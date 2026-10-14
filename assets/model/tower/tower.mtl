@@ -1,0 +1,16 @@
+newmtl Magic_tower:Magic_tower
+illum 4
+Kd 1.00 1.00 1.00
+Ka 1.00 1.00 1.00
+Tf 1.00 1.00 1.00
+map_Kd Magic_Tower_LP_BaseColor_v1.png
+Ni 1.45
+Ks 0.50 0.50 0.50
+Ns 225.00
+newmtl new_map_draw2:lambert2SG
+illum 4
+Kd 1.00 1.00 1.00
+Ka 1.00 1.00 1.00
+Tf 1.00 1.00 1.00
+map_Kd texture_diffuse.png
+Ni 1.00

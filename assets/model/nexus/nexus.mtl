@@ -1,0 +1,14 @@
+newmtl lambert2SG
+illum 4
+Kd 1.00 1.00 1.00
+Ka 1.00 1.00 1.00
+Tf 1.00 1.00 1.00
+map_Kd $RRGQ6ZR.jpg
+Ni 1.00
+newmtl new_map_draw2:lambert2SG
+illum 4
+Kd 1.00 1.00 1.00
+Ka 1.00 1.00 1.00
+Tf 1.00 1.00 1.00
+map_Kd texture_diffuse.png
+Ni 1.00

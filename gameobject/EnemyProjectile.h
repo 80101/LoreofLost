@@ -1,0 +1,75 @@
+#pragma once
+
+#include "gameobject.h"
+#include "../system/collision.h"
+
+class EnemyProjectile : public gameobject
+{
+public:
+    EnemyProjectile(IScene* scene) : gameobject(scene){}
+
+    void init() override;
+    void update(uint64_t deltatime) override;
+    void draw(uint64_t deltatime) override;
+    void dispose() override;
+
+    void SetDirection(const Vector3& direction);
+    void SetSpeed(const float& speed);
+
+    void SetStun(const bool& stun)
+    {
+        m_isStun = stun;
+    }
+
+    bool IsStun() const
+    {
+        return m_isStun;
+    }
+
+    bool IsDead() const
+    {
+        return isDestroyed();
+    }
+
+    void Kill()
+    {
+        Destroy();
+    }
+
+    const GM31::GE::Collision::BoundingSphere& GetBoundingSphere() const
+    {
+        return m_worldBS;
+    }
+
+    Vector3 getPos() const {
+        return m_srt.pos;
+    }
+
+    void setPosition(const Vector3& pos) override
+    {
+        gameobject::setPosition(pos);
+
+        m_worldBS.center = pos;
+        m_worldBS.radius = m_localBS.radius * m_srt.scale.x;
+    }
+
+    // ƒ‚ƒfƒ‹‚Ì–¼‘OŽæ“¾
+    virtual const char* GetModelName() const
+    {
+        return "enemy_ball2.obj";
+    }
+
+private:
+    float m_speed = 250.0f;
+
+  
+
+    bool m_isStun = false;
+
+    GM31::GE::Collision::BoundingSphere m_localBS;
+    GM31::GE::Collision::BoundingSphere m_worldBS;
+
+protected:
+    Vector3 m_direction = Vector3(0, 0, 0);
+    float m_lifeTime = 2.0f;
+};
