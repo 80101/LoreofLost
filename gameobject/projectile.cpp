@@ -10,6 +10,7 @@ void projectile::init()
 
 void projectile::update(uint64_t dt)
 {
+    float frameScale = (dt / 1000000.0f) * 65.0f;
     // 生きているなら目標座標を更新
     if (m_target != nullptr)
     {
@@ -31,7 +32,8 @@ void projectile::update(uint64_t dt)
     float dist = dir.Length();
 
     // 目的地に到着したら消える
-    if (dist < m_speed)
+    float moveDistance = m_speed * frameScale;
+    if (dist < moveDistance)
     {
         Kill();
         return;
@@ -48,7 +50,7 @@ void projectile::update(uint64_t dt)
     m_srt.rot.y = radian - PI * 0.5f;
 
     // 移動
-    m_srt.pos += dir * m_speed;
+    m_srt.pos += dir * moveDistance;
 
     // バウンディングスフィア更新
     const float halfLength = 18.0f;   // カプセル全長の1/2

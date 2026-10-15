@@ -29,6 +29,7 @@ void enemy::update(uint64_t dt) {
 	m_repathTimer -= dt / 1000000.0f;
 
 	float dtSec = dt / 1000000.0f;
+	float frameScale = dtSec * 65.0f;
 
 	// 攻撃が当たった時の白いアウトライン
 	if (m_hitFlashActive)
@@ -350,13 +351,13 @@ void enemy::update(uint64_t dt) {
 
 				m_move = dir * 0.8f;
 
-				m_srt.pos += m_move;
+				m_srt.pos += m_move * frameScale;
 			}
 		}
 	}
 
 	// 移動量に慣性をかける(減速率)
-	m_move += -m_move * RATE_MOVE_MODEL;
+	m_move = m_move * std::pow(1.0f - RATE_MOVE_MODEL, frameScale);
 
 	// HPバー更新
 	Vector3 hpBarPos = m_srt.pos;

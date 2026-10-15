@@ -7,6 +7,14 @@
 #include "../system/commontypes.h"
 #include "DamageTarget.h"
 
+// ƒvƒŒƒCƒ„[UŒ‚‚Ì‹­‚³
+enum class AttackImpactLevel
+{
+    Small,      // 0`50%
+    Medium,     // 50`80%
+    Large       // 80`100%
+};
+
 class projectile : public gameobject
 {
 public:
@@ -38,6 +46,16 @@ public:
     // ƒ_ƒ[ƒWæ“¾
     int GetDamage() const;
 
+    void SetImpactLevel(AttackImpactLevel level)
+    {
+        m_impactLevel = level;
+    }
+
+    AttackImpactLevel GetImpactLevel() const
+    {
+        return m_impactLevel;
+    }
+
 private:
 
     DamageTarget* m_target = nullptr;
@@ -54,4 +72,5 @@ private:
 
     // ‚±‚Ì’e‚ª—^‚¦‚éƒ_ƒ[ƒW
     int m_damage = 100;
+    AttackImpactLevel m_impactLevel = AttackImpactLevel::Small;
 };

@@ -36,14 +36,6 @@
 #include "../system/CPostProcess.h"
 #include <vector>
 
-// プレイヤー攻撃の強さ
-enum class AttackImpactLevel
-{
-	Small,      // 0～50%
-	Medium,     // 50～80%
-	Large       // 80～100%
-};
-
 class WallScene : public IScene 
 {
 public:

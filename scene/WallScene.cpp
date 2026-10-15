@@ -1103,7 +1103,7 @@ void WallScene::update(uint64_t deltatime)
 			auto damageNumber = std::make_unique<DamageNumber>();
 			D2D1_COLOR_F damageColor = D2D1::ColorF(D2D1::ColorF::White);
 
-			switch (m_attackImpactLevel)
+			switch (p->GetImpactLevel())
 			{
 
 			case AttackImpactLevel::Small:
@@ -2800,6 +2800,7 @@ void WallScene::CreateProjectile(DamageTarget* target)
 	int damage = CalculateAttackDamage(
 		distance,
 		attackRange);
+	p->SetImpactLevel(m_attackImpactLevel);
 
 	// 攻撃にダメージを設定
 	p->SetDamage(damage);
@@ -2829,6 +2830,7 @@ int WallScene::CalculateAttackDamage(const float& distance, const float& attackR
 	// 射程0なら通常ダメージ
 	if (attackRange <= 0.0f)
 	{
+		SetAttackImpactLevel(AttackImpactLevel::Small);
 		return static_cast<int>(baseDamage);
 	}
 
@@ -3126,6 +3128,12 @@ Structure* WallScene::PickStructure()
 void WallScene::MovePlayerWithPath(const Vector3& goal)
 {
 	m_smoothPath.clear();
+	auto clearCurrentPath = [this]()
+	{
+		m_player->StopDestination(m_player->getPos());
+		m_player->SetPath({});
+		m_minimap.SetPath({});
+	};
 
 	m_startNode =
 		m_navigationGrid.GetNodeFromWorld(
@@ -3136,6 +3144,7 @@ void WallScene::MovePlayerWithPath(const Vector3& goal)
 
 	if (!m_startNode || !m_goalNode)
 	{
+		clearCurrentPath();
 		return;
 	}
 
@@ -3150,6 +3159,7 @@ void WallScene::MovePlayerWithPath(const Vector3& goal)
 		m_startNode,
 		m_goalNode))
 	{
+		clearCurrentPath();
 		return;
 	}
 

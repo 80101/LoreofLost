@@ -26,6 +26,7 @@ void player::init() {
 void player::update(uint64_t dt) {
 
 	float delta = dt / 1000000.0f;
+	float frameScale = delta * 65.0f;
 
 	//---------------------------------
 	// Ž€–S’†
@@ -156,7 +157,7 @@ void player::update(uint64_t dt) {
 
 		float length = dir.Length();
 
-		if (length <= VALUE_MOVE_MODEL)
+		if (length <= VALUE_MOVE_MODEL * frameScale)
 		{
 			m_srt.pos.x = m_destination.x;
 			m_srt.pos.z = m_destination.z;
@@ -235,10 +236,10 @@ void player::update(uint64_t dt) {
 	}
 
 	/// ˆÊ’uˆÚ“®
-	m_srt.pos += m_move;
+	m_srt.pos += m_move * frameScale;
 
 	// ˆÚ“®—Ê‚ÉŠµ«‚ð‚©‚¯‚é(Œ¸‘¬—¦)
-	m_move += -m_move * RATE_MOVE_MODEL;
+	m_move = m_move * std::pow(1.0f - RATE_MOVE_MODEL, frameScale);
 
 }
 
