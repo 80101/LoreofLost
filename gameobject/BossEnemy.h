@@ -5,6 +5,19 @@
 class BossEnemy : public enemy
 {
 public:
+    struct SpacingTuning
+    {
+        float tellDuration = 0.35f;
+        float reverseTellDuration = 0.25f;
+        float movementSampleInterval = 0.2f;
+        float movementThreshold = 5.0f;
+        float retreatMaxDuration = 1.65f;
+        float retreatMaxDistance = 90.0f;
+        float retreatCommitDuration = 0.65f;
+        float pursueMaxDuration = 2.5f;
+        float pursueMaxDistance = 180.0f;
+    };
+
     BossEnemy(IScene* scene);
 
     void init() override;
@@ -23,6 +36,8 @@ public:
 
     Vector3 GetSpacingMovementGoal() const;
     void UpdateSpacingMovement(float dt);
+    void SetSpacingTuning(const SpacingTuning& tuning) { m_spacingTuning = tuning; }
+    const SpacingTuning& GetSpacingTuning() const { return m_spacingTuning; }
 
     // 攻撃要求
     bool IsAttackRequest() const
@@ -66,9 +81,9 @@ public:
     // Attack中でも移動可能
     bool CanMoveWhileAttacking() const override
     {
-        return m_attackPhase == AttackPhase::Ready &&
+        return m_attackPhase == AttackPhase::Ready && m_spacingActive &&
             (m_spacingAction == SpacingAction::Retreat ||
-             m_spacingAction == SpacingAction::Reverse);
+             m_spacingAction == SpacingAction::Pursue);
     }
 
     bool IsAttackRecoveryActive() const override
@@ -78,8 +93,14 @@ public:
 
     bool IsMovementLocked() const override
     {
+        if (m_state == EnemyState::Return)
+        {
+            return false;
+        }
+
         return m_spacingAction == SpacingAction::RetreatTell ||
             m_spacingAction == SpacingAction::ReverseTell ||
+            m_spacingAction == SpacingAction::RetreatHold ||
             m_attackPhase == AttackPhase::Windup ||
             m_attackPhase == AttackPhase::Recovery;
     }
@@ -87,15 +108,15 @@ public:
     // 再配置中か取得
     bool IsRepositioning() const override
     {
-        return m_attackPhase == AttackPhase::Ready &&
+        return m_attackPhase == AttackPhase::Ready && m_spacingActive &&
             (m_spacingAction == SpacingAction::Retreat ||
-             m_spacingAction == SpacingAction::Reverse);
+             m_spacingAction == SpacingAction::Pursue);
     }
 
     // ムキになってるか
     bool IsEnragedChasing() const override 
     { 
-        return m_enragedChaseTimer > 0.0f; 
+        return m_enragedChaseTimer > 0.0f || m_spacingActive;
     }
 
     // プレイヤーのHPが低いと追跡して倒したい。
@@ -109,12 +130,16 @@ public:
     {
         m_executeChaseStarted = false;
         m_executeChaseTimer = 0.0f;
+        m_attackPhase = AttackPhase::Ready;
+        m_attackPhaseTimer = 0.0f;
+        ResetSpacing();
     }
 
     // 帰還完了時に呼ばれる
     void OnEndReturn() override
     {
         m_forcedReturn = false;
+        ResetSpacing();
     }
 
     // HP30%未満なら強制帰還
@@ -143,7 +168,8 @@ public:
 
 private:
     enum class AttackPhase { Ready, Windup, Recovery };
-    enum class SpacingAction { Pursue, RetreatTell, Retreat, ReverseTell, Reverse };
+    enum class SpacingAction { None, RetreatTell, Retreat, RetreatHold, ReverseTell, Pursue };
+    enum class PlayerMovementIntent { Neutral, Approaching, Retreating };
 
     // 攻撃間隔
     float m_attackInterval = 3.0f;
@@ -155,9 +181,21 @@ private:
     float m_attackWindupDuration = 0.6f;
     float m_attackRecoveryDuration = 0.8f;
     Vector3 m_attackTargetPosition;
-    SpacingAction m_spacingAction = SpacingAction::Pursue;
+    SpacingAction m_spacingAction = SpacingAction::None;
     float m_spacingActionTimer = 0.0f;
-    int m_completedAttackCount = 0;
+    SpacingTuning m_spacingTuning;
+    bool m_spacingActive = false;
+    bool m_spacingPlayerWasHit = false;
+    bool m_hasSpacingPlayerSample = false;
+    float m_spacingObservationTimer = 0.0f;
+    float m_spacingRetreatCommitTimer = 0.0f;
+    Vector3 m_lastSpacingPlayerPosition;
+    Vector3 m_spacingRetreatStart;
+    Vector3 m_spacingRetreatGoal;
+    Vector3 m_spacingPursuitStart;
+    void BeginSpacingRetreat();
+    void BeginSpacingPursuit(bool showReversalTell = true);
+    void ResetSpacing();
 
     // 弾速
     float m_projectileSpeed = 100.0f;

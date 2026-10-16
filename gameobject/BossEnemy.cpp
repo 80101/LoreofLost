@@ -52,9 +52,8 @@ void BossEnemy::update(uint64_t delta)
 			m_attackPhase = AttackPhase::Ready;
 			m_attackPhaseTimer = 0.0f;
 			m_attackRequest = false;
-            m_spacingAction = SpacingAction::Pursue;
-            m_spacingActionTimer = 0.0f;
-            m_completedAttackCount = 0;
+			ResetSpacing();
+			m_forcedReturn = false;
 
 			m_state = EnemyState::Idle;
 		}
@@ -198,7 +197,6 @@ void BossEnemy::update(uint64_t delta)
 		else if (m_attackPhase == AttackPhase::Windup && m_attackPhaseTimer <= 0.0f)
 		{
 			m_attackRequest = true;
-			++m_completedAttackCount;
 			m_attackPhase = AttackPhase::Recovery;
 			m_attackPhaseTimer = m_attackRecoveryDuration;
 			m_attackTimer = m_attackInterval;
@@ -206,11 +204,9 @@ void BossEnemy::update(uint64_t delta)
 		else if (m_attackPhase == AttackPhase::Recovery && m_attackPhaseTimer <= 0.0f)
 		{
 			m_attackPhase = AttackPhase::Ready;
-			if (m_completedAttackCount % 2 == 0 && m_spacingAction == SpacingAction::Pursue)
+			if (!m_spacingActive)
 			{
-				m_spacingAction = SpacingAction::RetreatTell;
-				m_spacingActionTimer = 0.35f;
-				m_repathTimer = 0.0f;
+				BeginSpacingRetreat();
 			}
 		}
 
@@ -226,57 +222,39 @@ void BossEnemy::update(uint64_t delta)
 	UpdateSpacingMovement(dt);
 }
 
-void BossEnemy::UpdateSpacingMovement(float dt)
+void BossEnemy::ResetSpacing()
 {
-	if (m_spacingActionTimer > 0.0f)
+	m_spacingAction = SpacingAction::None;
+	m_spacingActionTimer = 0.0f;
+	m_spacingActive = false;
+	m_spacingPlayerWasHit = false;
+	m_spacingObservationTimer = 0.0f;
+	m_spacingRetreatCommitTimer = 0.0f;
+	m_hasSpacingPlayerSample = m_player != nullptr;
+	m_lastSpacingPlayerPosition = m_player != nullptr ? m_player->getPos() : Vector3();
+	m_spacingRetreatStart = Vector3();
+	m_spacingRetreatGoal = Vector3();
+	m_spacingPursuitStart = Vector3();
+}
+
+
+void BossEnemy::BeginSpacingRetreat()
+{
+	if (m_player == nullptr || m_state == EnemyState::Return ||
+		m_attackPhase != AttackPhase::Ready)
 	{
-		m_spacingActionTimer -= dt;
-		if (m_spacingActionTimer <= 0.0f)
-		{
-			switch (m_spacingAction)
-			{
-			case SpacingAction::RetreatTell:
-				m_spacingAction = SpacingAction::Retreat;
-				m_spacingActionTimer = 1.65f;
-				break;
-			case SpacingAction::Retreat:
-				m_spacingAction = SpacingAction::ReverseTell;
-				m_spacingActionTimer = 0.25f;
-				break;
-			case SpacingAction::ReverseTell:
-				m_spacingAction = SpacingAction::Reverse;
-				m_spacingActionTimer = 0.55f;
-				break;
-			case SpacingAction::Reverse:
-				m_spacingAction = SpacingAction::Pursue;
-				m_spacingActionTimer = 0.0f;
-				break;
-			default:
-				m_spacingActionTimer = 0.0f;
-				break;
-			}
-			m_repathTimer = 0.0f;
-		}
+		return;
 	}
 
-	if (m_spacingAction == SpacingAction::RetreatTell && m_player != nullptr)
-	{
-		SRT bossTransform = getSRT();
-		Vector3 awayDirection = bossTransform.pos - m_player->getPos();
-		awayDirection.y = 0.0f;
-		if (awayDirection.Length() > 0.001f)
-		{
-			bossTransform.rot.y = std::atan2(-awayDirection.x, -awayDirection.z);
-			setSRT(bossTransform);
-		}
-	}
-}
-Vector3 BossEnemy::GetSpacingMovementGoal() const
-{
-	if (m_player == nullptr || m_spacingAction != SpacingAction::Retreat)
-	{
-		return m_player != nullptr ? m_player->getPos() : getPos();
-	}
+	m_spacingActive = true;
+	m_spacingAction = SpacingAction::RetreatTell;
+	m_spacingActionTimer = (std::max)(0.0f, m_spacingTuning.tellDuration);
+	m_spacingPlayerWasHit = false;
+	m_spacingObservationTimer = 0.0f;
+	m_spacingRetreatCommitTimer = 0.0f;
+	m_hasSpacingPlayerSample = true;
+	m_lastSpacingPlayerPosition = m_player->getPos();
+	m_spacingRetreatStart = getPos();
 
 	Vector3 awayDirection = getPos() - m_player->getPos();
 	awayDirection.y = 0.0f;
@@ -285,7 +263,211 @@ Vector3 BossEnemy::GetSpacingMovementGoal() const
 		awayDirection = Vector3(1.0f, 0.0f, 0.0f);
 	}
 	awayDirection.Normalize();
-	return getPos() + awayDirection * 75.0f;
+	m_spacingRetreatGoal = m_spacingRetreatStart +
+		awayDirection * (std::max)(0.0f, m_spacingTuning.retreatMaxDistance);
+
+	m_repathTimer = 0.0f;
+}
+
+
+void BossEnemy::BeginSpacingPursuit(bool showReversalTell)
+{
+	if (!m_spacingActive || m_player == nullptr ||
+		m_state == EnemyState::Return || m_attackPhase != AttackPhase::Ready)
+	{
+		return;
+	}
+
+	m_spacingAction = showReversalTell ?
+		SpacingAction::ReverseTell : SpacingAction::Pursue;
+	m_spacingActionTimer = showReversalTell ?
+		(std::max)(0.0f, m_spacingTuning.reverseTellDuration) :
+		(std::max)(0.0f, m_spacingTuning.pursueMaxDuration);
+	m_spacingPlayerWasHit = false;
+	m_spacingObservationTimer = 0.0f;
+	m_hasSpacingPlayerSample = true;
+	m_lastSpacingPlayerPosition = m_player->getPos();
+	if (!showReversalTell)
+	{
+		m_spacingPursuitStart = getPos();
+	}
+	m_repathTimer = 0.0f;
+}
+
+
+void BossEnemy::UpdateSpacingMovement(float dt)
+{
+	// Return and attack phases take priority over spacing.
+	if (m_state == EnemyState::Return)
+	{
+		ResetSpacing();
+		return;
+	}
+	if (m_attackPhase == AttackPhase::Windup ||
+		m_attackPhase == AttackPhase::Recovery)
+	{
+		ResetSpacing();
+		return;
+	}
+	if (m_player == nullptr)
+	{
+		return;
+	}
+
+	PlayerMovementIntent intent = PlayerMovementIntent::Neutral;
+	m_spacingObservationTimer += dt;
+	const float sampleInterval = (std::max)(0.01f,
+		m_spacingTuning.movementSampleInterval);
+	if (m_spacingObservationTimer >= sampleInterval)
+	{
+		if (m_hasSpacingPlayerSample)
+		{
+			Vector3 playerDelta = m_player->getPos() - m_lastSpacingPlayerPosition;
+			playerDelta.y = 0.0f;
+			Vector3 radialDirection = m_player->getPos() - getPos();
+			radialDirection.y = 0.0f;
+			if (radialDirection.Length() > 0.001f)
+			{
+				radialDirection.Normalize();
+				const float radialMovement = playerDelta.x * radialDirection.x +
+					playerDelta.z * radialDirection.z;
+				const float threshold = (std::max)(0.0f,
+					m_spacingTuning.movementThreshold);
+				if (radialMovement >= threshold)
+				{
+					intent = PlayerMovementIntent::Retreating;
+				}
+				else if (radialMovement <= -threshold)
+				{
+					intent = PlayerMovementIntent::Approaching;
+				}
+			}
+		}
+		m_spacingObservationTimer = 0.0f;
+		m_lastSpacingPlayerPosition = m_player->getPos();
+		m_hasSpacingPlayerSample = true;
+	}
+
+	// In ordinary chase, only activate the spacing loop after the player
+	// clearly moves away. This keeps neutral movement from changing baseline AI.
+	if (!m_spacingActive)
+	{
+		if (m_state == EnemyState::Chase &&
+			intent == PlayerMovementIntent::Retreating)
+		{
+			BeginSpacingPursuit(false);
+		}
+		return;
+	}
+
+	if (m_spacingAction == SpacingAction::RetreatTell)
+	{
+		if (m_spacingPlayerWasHit ||
+			intent == PlayerMovementIntent::Approaching)
+		{
+			BeginSpacingPursuit();
+		}
+		else
+		{
+			m_spacingActionTimer -= dt;
+			if (m_spacingActionTimer <= 0.0f)
+			{
+				m_spacingAction = SpacingAction::Retreat;
+				m_spacingActionTimer = (std::max)(0.0f,
+					m_spacingTuning.retreatMaxDuration);
+				m_spacingRetreatCommitTimer = (std::max)(0.0f,
+					m_spacingTuning.retreatCommitDuration);
+				m_repathTimer = 0.0f;
+			}
+		}
+	}
+	else if (m_spacingAction == SpacingAction::ReverseTell)
+	{
+		m_spacingActionTimer -= dt;
+		if (m_spacingActionTimer <= 0.0f)
+		{
+			m_spacingAction = SpacingAction::Pursue;
+			m_spacingActionTimer = (std::max)(0.0f,
+				m_spacingTuning.pursueMaxDuration);
+			m_spacingPursuitStart = getPos();
+			m_repathTimer = 0.0f;
+		}
+	}
+	else if (m_spacingAction == SpacingAction::Retreat ||
+		m_spacingAction == SpacingAction::RetreatHold)
+	{
+		m_spacingRetreatCommitTimer = (std::max)(0.0f,
+			m_spacingRetreatCommitTimer - dt);
+		if (m_spacingPlayerWasHit ||
+			intent == PlayerMovementIntent::Approaching ||
+			(intent == PlayerMovementIntent::Retreating &&
+			 m_spacingRetreatCommitTimer <= 0.0f))
+		{
+			BeginSpacingPursuit();
+		}
+		else if (m_spacingAction == SpacingAction::Retreat)
+		{
+			m_spacingActionTimer -= dt;
+			Vector3 traveled = getPos() - m_spacingRetreatStart;
+			traveled.y = 0.0f;
+			const float maxDistance = (std::max)(0.0f,
+				m_spacingTuning.retreatMaxDistance);
+			if (m_spacingActionTimer <= 0.0f || traveled.Length() >= maxDistance)
+			{
+				m_spacingAction = SpacingAction::RetreatHold;
+				m_spacingActionTimer = 0.0f;
+				m_repathTimer = 0.0f;
+			}
+		}
+	}
+	else if (m_spacingAction == SpacingAction::Pursue)
+	{
+		m_spacingActionTimer -= dt;
+		Vector3 pursued = getPos() - m_spacingPursuitStart;
+		pursued.y = 0.0f;
+		if (m_spacingActionTimer <= 0.0f ||
+			pursued.Length() >= (std::max)(0.0f,
+				m_spacingTuning.pursueMaxDistance))
+		{
+			BeginSpacingRetreat();
+		}
+	}
+
+	if (m_spacingAction == SpacingAction::RetreatTell ||
+		m_spacingAction == SpacingAction::ReverseTell)
+	{
+		Vector3 facing = m_spacingAction == SpacingAction::RetreatTell ?
+			getPos() - m_player->getPos() : m_player->getPos() - getPos();
+		facing.y = 0.0f;
+		if (facing.Length() > 0.001f)
+		{
+			SRT transform = getSRT();
+			transform.rot.y = std::atan2(-facing.x, -facing.z);
+			setSRT(transform);
+		}
+	}
+}
+
+
+Vector3 BossEnemy::GetSpacingMovementGoal() const
+{
+	if (m_player == nullptr || !m_spacingActive ||
+		m_state == EnemyState::Return)
+	{
+		return m_player != nullptr ? m_player->getPos() : getPos();
+	}
+
+	if (m_spacingAction == SpacingAction::Retreat)
+	{
+		return m_spacingRetreatGoal;
+	}
+	if (m_spacingAction == SpacingAction::RetreatTell ||
+		m_spacingAction == SpacingAction::RetreatHold ||
+		m_spacingAction == SpacingAction::ReverseTell)
+	{
+		return getPos();
+	}
+	return m_player->getPos();
 }
 void BossEnemy::Damage(int damage)
 {
@@ -295,6 +477,14 @@ void BossEnemy::Damage(int damage)
 	} 
 	
 	m_hp -= damage; 
+
+	if (m_spacingActive &&
+		(m_spacingAction == SpacingAction::RetreatTell ||
+		 m_spacingAction == SpacingAction::Retreat ||
+		 m_spacingAction == SpacingAction::RetreatHold))
+	{
+		m_spacingPlayerWasHit = true;
+	}
 
 	// ダメージを受けたので「ムキになって追う」 
 	RandomEngine rnd; 
