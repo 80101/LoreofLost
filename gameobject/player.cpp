@@ -116,7 +116,7 @@ void player::update(uint64_t dt) {
 			float dist = dir.Length();
 
 			// ‹——£‚ªŽË’ö”ÍˆÍ“à‚È‚ç
-			if (dist <= m_attackRange)
+			if (dist <= m_attackRange || m_attackPhase == AttackPhase::Windup)
 			{
 				if (m_attackPhase == AttackPhase::Windup)
 				{

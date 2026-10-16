@@ -237,7 +237,7 @@ void BossEnemy::UpdateSpacingMovement(float dt)
 			{
 			case SpacingAction::RetreatTell:
 				m_spacingAction = SpacingAction::Retreat;
-				m_spacingActionTimer = 0.65f;
+				m_spacingActionTimer = 1.65f;
 				break;
 			case SpacingAction::Retreat:
 				m_spacingAction = SpacingAction::ReverseTell;
