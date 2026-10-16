@@ -148,6 +148,16 @@ public:
 		return false;
 	}
 
+	virtual bool IsAttackRecoveryActive() const
+	{
+		return false;
+	}
+
+	virtual bool IsMovementLocked() const
+	{
+		return false;
+	}
+
 	// ‹ŠEŠO‚Å‚à’ÇÕ‚ğ‘±‚¯‚éó‘Ô‚© 
 	virtual bool IsEnragedChasing() const 
 	{ 

@@ -110,6 +110,8 @@ public:
 	}
 
 private:
+	enum class AttackPhase { Ready, Windup, Recovery };
+
 	Vector3 m_move{0,0,0};				// ˆÚ“®—Ê
 	Vector3 m_destrot{0,0,0};			// –Ú•Wp¨
 
@@ -124,6 +126,10 @@ private:
 	float m_maxAttackCooldown = 0.5f;      // Å‘åUŒ‚‘¬“x‚ÌUŒ‚ŠÔŠu
 
 	float m_attackCooldownTimer = 0.0f;    // Ÿ‚ÌUŒ‚‚Ü‚Å‚ÌŠÔ
+	AttackPhase m_attackPhase = AttackPhase::Ready;
+	float m_attackPhaseTimer = 0.0f;
+	float m_attackWindupDuration = 0.2f;
+	float m_attackRecoveryDuration = 0.3f;
 
 	// UŒ‚‘¬“xƒXƒ^ƒbƒN
 	int m_attackSpeedStack = 0;

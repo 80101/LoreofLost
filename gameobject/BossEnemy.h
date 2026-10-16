@@ -16,6 +16,14 @@ public:
         return m_projectileSpeed;
     }
 
+    const Vector3& GetAttackTargetPosition() const
+    {
+        return m_attackTargetPosition;
+    }
+
+    Vector3 GetSpacingMovementGoal() const;
+    void UpdateSpacingMovement(float dt);
+
     // 攻撃要求
     bool IsAttackRequest() const
     {
@@ -58,14 +66,30 @@ public:
     // Attack中でも移動可能
     bool CanMoveWhileAttacking() const override
     {
-        return false;
+        return m_attackPhase == AttackPhase::Ready &&
+            (m_spacingAction == SpacingAction::Retreat ||
+             m_spacingAction == SpacingAction::Reverse);
+    }
+
+    bool IsAttackRecoveryActive() const override
+    {
+        return m_attackPhase == AttackPhase::Recovery;
+    }
+
+    bool IsMovementLocked() const override
+    {
+        return m_spacingAction == SpacingAction::RetreatTell ||
+            m_spacingAction == SpacingAction::ReverseTell ||
+            m_attackPhase == AttackPhase::Windup ||
+            m_attackPhase == AttackPhase::Recovery;
     }
 
     // 再配置中か取得
-    bool IsRepositioning() const
+    bool IsRepositioning() const override
     {
-        //return m_isRepositioning;
-        return false;
+        return m_attackPhase == AttackPhase::Ready &&
+            (m_spacingAction == SpacingAction::Retreat ||
+             m_spacingAction == SpacingAction::Reverse);
     }
 
     // ムキになってるか
@@ -108,7 +132,7 @@ public:
     // ボスが攻撃状態へ移るまでの反応時間
     float GetAttackReactionDelay() const override
     {
-        return 0.3f;
+        return 0.0f;
     }
 
     // 帰還中にプレイヤーを発見してから、再追跡するまでの時間
@@ -118,11 +142,22 @@ public:
     }
 
 private:
+    enum class AttackPhase { Ready, Windup, Recovery };
+    enum class SpacingAction { Pursue, RetreatTell, Retreat, ReverseTell, Reverse };
+
     // 攻撃間隔
     float m_attackInterval = 3.0f;
 
     // 攻撃タイマー
     float m_attackTimer = 0.0f;
+    AttackPhase m_attackPhase = AttackPhase::Ready;
+    float m_attackPhaseTimer = 0.0f;
+    float m_attackWindupDuration = 0.6f;
+    float m_attackRecoveryDuration = 0.8f;
+    Vector3 m_attackTargetPosition;
+    SpacingAction m_spacingAction = SpacingAction::Pursue;
+    float m_spacingActionTimer = 0.0f;
+    int m_completedAttackCount = 0;
 
     // 弾速
     float m_projectileSpeed = 100.0f;

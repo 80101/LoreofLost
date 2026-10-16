@@ -204,7 +204,7 @@ void enemy::update(uint64_t dt) {
 
 	case EnemyState::Attack:
 
-		if (distance > m_attackRange )
+		if (distance > m_attackRange && !IsAttackRecoveryActive())
 		{
 			m_state = EnemyState::Chase;
 			m_repathTimer = 0.0f;
@@ -320,7 +320,7 @@ void enemy::update(uint64_t dt) {
 
 	// UŒ‚‚ÍŠî–{“I‚É~‚Ü‚é
 	// ‚½‚¾‚µAAttack’†‚Å‚àˆÚ“®‰Â”\‚È“G‚ÍˆÚ“®‚·‚é
-	if (m_state == EnemyState::Attack && !CanMoveWhileAttacking())
+	if ((m_state == EnemyState::Attack && !CanMoveWhileAttacking()) || IsMovementLocked())
 	{
 		m_move = Vector3(0, 0, 0);
 	}

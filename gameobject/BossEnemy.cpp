@@ -1,5 +1,7 @@
 #include "BossEnemy.h"
 #include "player.h"
+#include <algorithm>
+#include <cmath>
 #include	"../system/Randomengine.h"
 
 BossEnemy::BossEnemy(IScene* scene) : enemy(scene)
@@ -47,6 +49,12 @@ void BossEnemy::update(uint64_t delta)
 			setPosition(m_spawnPosition);
 
 			m_attackTimer = 0.0f;
+			m_attackPhase = AttackPhase::Ready;
+			m_attackPhaseTimer = 0.0f;
+			m_attackRequest = false;
+            m_spacingAction = SpacingAction::Pursue;
+            m_spacingActionTimer = 0.0f;
+            m_completedAttackCount = 0;
 
 			m_state = EnemyState::Idle;
 		}
@@ -159,58 +167,126 @@ void BossEnemy::update(uint64_t delta)
 		}
 	}
 
-	// 攻撃
-	if (m_state == EnemyState::Attack)
+	if (m_attackTimer > 0.0f)
 	{
-		// 攻撃タイマーは常に減らす
-		if (m_attackTimer > 0.0f)
-		{
-			m_attackTimer -= dt;
+		m_attackTimer = (std::max)(0.0f, m_attackTimer - dt);
+	}
+	if (m_attackPhaseTimer > 0.0f)
+	{
+		m_attackPhaseTimer = (std::max)(0.0f, m_attackPhaseTimer - dt);
+	}
 
-			if (m_attackTimer < 0.0f)
+	if (m_attackPhase == AttackPhase::Windup && m_state != EnemyState::Attack)
+	{
+		m_attackPhase = AttackPhase::Ready;
+		m_attackPhaseTimer = 0.0f;
+	}
+
+	if (m_state == EnemyState::Attack && m_player != nullptr)
+	{
+		Vector3 toPlayer = m_player->getPos() - getPos();
+		toPlayer.y = 0.0f;
+		const float distance = toPlayer.Length();
+
+		if (m_attackPhase == AttackPhase::Ready &&
+			m_attackTimer <= 0.0f && distance <= m_attackRange)
+		{
+			m_attackPhase = AttackPhase::Windup;
+			m_attackPhaseTimer = m_attackWindupDuration;
+			m_attackTargetPosition = m_player->getPos();
+		}
+		else if (m_attackPhase == AttackPhase::Windup && m_attackPhaseTimer <= 0.0f)
+		{
+			m_attackRequest = true;
+			++m_completedAttackCount;
+			m_attackPhase = AttackPhase::Recovery;
+			m_attackPhaseTimer = m_attackRecoveryDuration;
+			m_attackTimer = m_attackInterval;
+		}
+		else if (m_attackPhase == AttackPhase::Recovery && m_attackPhaseTimer <= 0.0f)
+		{
+			m_attackPhase = AttackPhase::Ready;
+			if (m_completedAttackCount % 2 == 0 && m_spacingAction == SpacingAction::Pursue)
 			{
-				m_attackTimer = 0.0f;
+				m_spacingAction = SpacingAction::RetreatTell;
+				m_spacingActionTimer = 0.35f;
+				m_repathTimer = 0.0f;
 			}
 		}
 
-		// 射程内なら攻撃判定
-		//if (m_state == EnemyState::Attack)
-		//{
-			Vector3 playerPos = m_player->getPos();
-			Vector3 bossPos = getPos();
-
-			Vector3 toPlayer = playerPos - bossPos;
-			toPlayer.y = 0.0f;
-
-			float distance = toPlayer.Length();
-
-			// タイマーが0かつ射程内なら即攻撃
-			if (m_attackTimer <= 0.0f &&
-				distance <= m_attackRange)
-			{
-				m_attackRequest = true;
-
-				// 攻撃したときだけタイマーをリセット
-				m_attackTimer = m_attackInterval;
-			}
-		//}
+		if (m_attackPhase == AttackPhase::Windup)
+		{
+			SRT bossTransform = getSRT();
+			Vector3 aimDirection = m_attackTargetPosition - bossTransform.pos;
+			bossTransform.rot.y = std::atan2(-aimDirection.x, -aimDirection.z);
+			setSRT(bossTransform);
+		}
 	}
 
-	if (m_state == EnemyState::Chase)
-	{
-		// 攻撃タイマーは常に減らす
-		if (m_attackTimer > 0.0f)
-		{
-			m_attackTimer -= dt;
+	UpdateSpacingMovement(dt);
+}
 
-			if (m_attackTimer < 0.0f)
+void BossEnemy::UpdateSpacingMovement(float dt)
+{
+	if (m_spacingActionTimer > 0.0f)
+	{
+		m_spacingActionTimer -= dt;
+		if (m_spacingActionTimer <= 0.0f)
+		{
+			switch (m_spacingAction)
 			{
-				m_attackTimer = 0.0f;
+			case SpacingAction::RetreatTell:
+				m_spacingAction = SpacingAction::Retreat;
+				m_spacingActionTimer = 0.65f;
+				break;
+			case SpacingAction::Retreat:
+				m_spacingAction = SpacingAction::ReverseTell;
+				m_spacingActionTimer = 0.25f;
+				break;
+			case SpacingAction::ReverseTell:
+				m_spacingAction = SpacingAction::Reverse;
+				m_spacingActionTimer = 0.55f;
+				break;
+			case SpacingAction::Reverse:
+				m_spacingAction = SpacingAction::Pursue;
+				m_spacingActionTimer = 0.0f;
+				break;
+			default:
+				m_spacingActionTimer = 0.0f;
+				break;
 			}
+			m_repathTimer = 0.0f;
+		}
+	}
+
+	if (m_spacingAction == SpacingAction::RetreatTell && m_player != nullptr)
+	{
+		SRT bossTransform = getSRT();
+		Vector3 awayDirection = bossTransform.pos - m_player->getPos();
+		awayDirection.y = 0.0f;
+		if (awayDirection.Length() > 0.001f)
+		{
+			bossTransform.rot.y = std::atan2(-awayDirection.x, -awayDirection.z);
+			setSRT(bossTransform);
 		}
 	}
 }
+Vector3 BossEnemy::GetSpacingMovementGoal() const
+{
+	if (m_player == nullptr || m_spacingAction != SpacingAction::Retreat)
+	{
+		return m_player != nullptr ? m_player->getPos() : getPos();
+	}
 
+	Vector3 awayDirection = getPos() - m_player->getPos();
+	awayDirection.y = 0.0f;
+	if (awayDirection.Length() <= 0.001f)
+	{
+		awayDirection = Vector3(1.0f, 0.0f, 0.0f);
+	}
+	awayDirection.Normalize();
+	return getPos() + awayDirection * 75.0f;
+}
 void BossEnemy::Damage(int damage)
 {
 	if (m_dead) 

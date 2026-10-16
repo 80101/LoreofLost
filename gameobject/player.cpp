@@ -1,5 +1,6 @@
 #include	<cstdint>
 #include	<cmath>
+#include	<algorithm>
 #include	<dinput.h>
 #include	"player.h"	
 #include	"../system/commontypes.h"
@@ -65,7 +66,11 @@ void player::update(uint64_t dt) {
 	// 通常攻撃クールダウン
 	if (m_attackCooldownTimer > 0.0f)
 	{
-		m_attackCooldownTimer -= delta;
+		m_attackCooldownTimer = (std::max)(0.0f, m_attackCooldownTimer - delta);
+	}
+	if (m_attackPhaseTimer > 0.0f && m_attackPhase != AttackPhase::Windup)
+	{
+		m_attackPhaseTimer = (std::max)(0.0f, m_attackPhaseTimer - delta);
 	}
 
 	// 攻撃速度アップの維持タイマー
@@ -96,6 +101,11 @@ void player::update(uint64_t dt) {
 		{
 			m_attackChasingTarget = false;
 			m_attackTarget = nullptr;
+			if (m_attackPhase == AttackPhase::Windup)
+			{
+				m_attackPhase = AttackPhase::Ready;
+				m_attackPhaseTimer = 0.0f;
+			}
 		}
 		// ターゲットがいるなら
 		else
@@ -108,7 +118,11 @@ void player::update(uint64_t dt) {
 			// 距離が射程範囲内なら
 			if (dist <= m_attackRange)
 			{
-				if (m_attackCooldownTimer <= 0.0f)
+				if (m_attackPhase == AttackPhase::Windup)
+				{
+					m_attackPhaseTimer = (std::max)(0.0f, m_attackPhaseTimer - delta);
+				}
+				if (m_attackPhase == AttackPhase::Ready && m_attackCooldownTimer <= 0.0f)
 				{
 					// 敵の方向を見る
 					dir.Normalize();
@@ -116,10 +130,8 @@ void player::update(uint64_t dt) {
 					float radian = atan2f(-dir.x, -dir.z);
 					m_destrot.y = radian;
 
-					m_requestAttack = true;// 攻撃可能状態
-
-					// クールダウン開始
-					m_attackCooldownTimer = m_attackCooldown;
+					m_attackPhase = AttackPhase::Windup;
+					m_attackPhaseTimer = m_attackWindupDuration;
 
 					// 攻撃速度スタックを増加
 					if (m_attackSpeedStack < MAX_ATTACKSPEED_STACK)
@@ -134,13 +146,35 @@ void player::update(uint64_t dt) {
 					// 初期攻撃間隔から最大攻撃速度時の攻撃間隔
 					m_attackCooldown =	m_initialAttackCooldown + (m_maxAttackCooldown - m_initialAttackCooldown) * stackRate;
 
-					// 攻撃速度アップ状態を維持
-					m_attackSpeedTimer = m_attackSpeedDuration;
 				}
-				m_isMove = false;       // 移動停止
+				if (m_attackPhase == AttackPhase::Windup)
+				{
+					m_isMove = false;
+					if (m_attackPhaseTimer <= 0.0f)
+					{
+						m_requestAttack = true;
+						m_attackPhase = AttackPhase::Recovery;
+						m_attackPhaseTimer = m_attackRecoveryDuration;
+						m_attackCooldownTimer = m_attackCooldown;
+						m_attackSpeedTimer = m_attackSpeedDuration;
+					}
+				}
+				else if (m_attackPhase == AttackPhase::Recovery)
+				{
+					m_isMove = false;
+					if (m_attackPhaseTimer <= 0.0f)
+					{
+						m_attackPhase = AttackPhase::Ready;
+					}
+				}
 			}
 			else
 			{
+				if (m_attackPhase == AttackPhase::Windup)
+				{
+					m_attackPhase = AttackPhase::Ready;
+					m_attackPhaseTimer = 0.0f;
+				}
 				// WallSceneが経路更新するので何もしない
 			}
 		}
@@ -296,6 +330,14 @@ void player::SetDestination(const Vector3& pos)
 	// Yは現在の高さを維持
 	m_destination.y = m_srt.pos.y;
 
+	if (m_attackPhase == AttackPhase::Recovery)
+	{
+		m_attackPhase = AttackPhase::Ready;
+		m_attackPhaseTimer = 0.0f;
+		m_attackChasingTarget = false;
+		m_attackTarget = nullptr;
+	}
+
 	m_isMove = true;
 }
 
@@ -350,6 +392,12 @@ void player::StopAttack()
 	m_attackTarget = nullptr;     // クリックしたターゲット
 	m_attackChasingTarget = false; // 攻撃のための移動中か
 	m_requestAttack = false;       // 攻撃可能状態
+	if (m_attackPhase == AttackPhase::Windup ||
+		m_attackPhase == AttackPhase::Recovery)
+	{
+		m_attackPhase = AttackPhase::Ready;
+		m_attackPhaseTimer = 0.0f;
+	}
 }
 
 // アタックムーブ開始
@@ -382,6 +430,8 @@ void player::StopAttackMove()
 	m_attackTarget = nullptr;
 	m_attackChasingTarget = false;
 	m_requestAttack = false;
+	m_attackPhase = AttackPhase::Ready;
+	m_attackPhaseTimer = 0.0f;
 }
 
 void player::ForcedStopAttackMove()
@@ -393,6 +443,8 @@ void player::ForcedStopAttackMove()
 	m_attackTarget = nullptr;
 	m_attackChasingTarget = false;
 	m_requestAttack = false;
+	m_attackPhase = AttackPhase::Ready;
+	m_attackPhaseTimer = 0.0f;
 }
 
 void player::AddRange(const float& range)

@@ -1030,7 +1030,7 @@ void WallScene::update(uint64_t deltatime)
 				{
 					CreateBossProjectile(
 						boss->getPos(),
-						m_player->getPos(),
+						boss->GetAttackTargetPosition(),
 						boss->GetProjectileSpeed(),
 						false);
 
@@ -3234,6 +3234,14 @@ void WallScene::MoveEnemyWithPath(enemy* e)
 	Node* start = m_navigationGrid.GetNodeFromWorld(e->getPos());
 
 	Vector3 goalPos = m_player->getPos();
+
+	if (auto* boss = dynamic_cast<BossEnemy*>(e))
+	{
+		if (e->GetState() != EnemyState::Return)
+		{
+			goalPos = boss->GetSpacingMovementGoal();
+		}
+	}
 
 	// 帰還中は持ち場へ向かう
 	if (e->GetState() == EnemyState::Return)
