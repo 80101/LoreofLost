@@ -2191,7 +2191,7 @@ void WallScene::init()
         "assets/model/Archer/Erika Archer With Bow Arrow.fbx",
         "assets/model/Archer/");
     const aiScene* archerIdleScene = m_archerAnimationData.LoadAnimation(
-        "assets/motion/Archer/Standing Aim Idle 01.fbx",
+        "assets/motion/Archer/Standing Draw Arrow.fbx",
         "ArcherIdle");
     if (archerIdleScene != nullptr && archerIdleScene->mNumAnimations > 0)
     {
