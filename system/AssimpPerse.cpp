@@ -2,6 +2,7 @@
 #include	<iostream>
 #include	<unordered_map>
 #include	<cassert>
+#include <assimp/config.h>
 #include	"CTexture.h"
 #include	"AssimpPerse.h"
 #include	"CTreeNode.h"
@@ -53,10 +54,16 @@ namespace myAssimp{
 		return g_BoneDictionary;
 	}
 
+	std::vector<std::vector<BONE>> GetBonesPerMeshes()
+	{
+		return g_BonesPerMeshes;
+	}
+
 	// 空のボーン辞書（キーはボーン名）を作成する（ノードを再帰で辿り空の辞書を作成する）
 	void CreateEmptyBoneDictionary(aiNode* node)
 	{
 		BONE bone{};
+		bone.NodeMatrix = node->mTransformation;
 
 		// ボーン名で参照できるように空のボーン情報をセットする
 		g_BoneDictionary[node->mName.C_Str()] = bone;
@@ -165,8 +172,12 @@ namespace myAssimp{
 	}
 
 	// ボーン情報を取得する（ノードを再帰で辿りボーン情報を取得する）
-	void GetBone(const aiScene* pScene)
+void GetBone(const aiScene* pScene)
 	{
+		// Reset the global hierarchy before parsing another model.
+		g_AssimpNodeNameTree.m_nodedata.clear();
+		g_AssimpNodeNameTree.m_parent = nullptr;
+		g_AssimpNodeNameTree.m_children.clear();
 		// 空のボーン辞書を作成する（キー（ボーン名）だけの取り出し）
 		CreateEmptyBoneDictionary(pScene->mRootNode);
 
@@ -340,6 +351,7 @@ namespace myAssimp{
 
 		// シーン情報構築
 		Assimp::Importer importer;
+		importer.SetPropertyBool(AI_CONFIG_IMPORT_FBX_PRESERVE_PIVOTS, false);
 
 		// シーン情報を構築
 		const aiScene* pScene = importer.ReadFile(

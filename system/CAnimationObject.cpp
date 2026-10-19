@@ -1,39 +1,40 @@
-#include	"CAnimationObject.h"
+ï»¿#include <algorithm>
+#include "CAnimationObject.h"
 
 void CAnimationObject::Init()
 {
-	// ƒ{[ƒ“ƒRƒ“ƒrƒl[ƒVƒ‡ƒ“s—ñ‰Šú‰»
-	m_BoneCombMatrix.Create();							// 20240723 
+    m_CurrentTimeSeconds = 0.0;
+    m_BoneCombMatrix.Create();
 }
 
-void CAnimationObject::Update(float dt) 
+void CAnimationObject::Update(float dt)
 {
-	int frame = static_cast<int>(m_CurrentFrame);
-	// ƒAƒjƒ[ƒVƒ‡ƒ“ƒƒbƒVƒ…XV
-	m_AnimMesh->Update(m_BoneCombMatrix,frame);
-	m_CurrentFrame+=dt;
+    if (m_AnimMesh == nullptr)
+    {
+        return;
+    }
+
+    m_CurrentTimeSeconds += (std::max)(0.0f, dt);
+    m_AnimMesh->Update(m_BoneCombMatrix, m_CurrentTimeSeconds);
 }
 
 void CAnimationObject::BlendUpdate(float dt)
 {
-	int frame = static_cast<int>(m_CurrentFrame);
+    if (m_AnimMesh == nullptr)
+    {
+        return;
+    }
 
-	// ƒAƒjƒ[ƒVƒ‡ƒ“ƒƒbƒVƒ…XV
-	m_AnimMesh->UpdateBlended(m_BoneCombMatrix, frame);
-
-	m_CurrentFrame += dt;
+    m_CurrentTimeSeconds += (std::max)(0.0f, dt);
+    m_AnimMesh->UpdateBlended(m_BoneCombMatrix, m_CurrentTimeSeconds);
 }
-
 
 void CAnimationObject::Draw()
 {
-	// ƒ{[ƒ“ƒRƒ“ƒrƒl[ƒVƒ‡ƒ“‚ğ’è”ƒoƒbƒtƒ@‚Ö”½‰f‚³‚¹‚é
-	m_BoneCombMatrix.Update();
+    if (m_AnimMesh == nullptr)
+    {
+        return;
+    }
 
-	// ’è”ƒoƒbƒtƒ@GPU‚ÖƒZƒbƒg
-	m_BoneCombMatrix.SetGPU();
-
-	// ƒƒbƒVƒ…•`‰æ
-	m_AnimMesh->Draw();
+    m_AnimMesh->Draw(m_BoneCombMatrix);
 }
-

@@ -43,6 +43,8 @@ struct BONE
     Matrix4x4 Matrix{};            ///< 親子関係を考慮した行列
     Matrix4x4 AnimationMatrix{};   ///< 自分の変形のみを考慮した行列
     Matrix4x4 OffsetMatrix{};      ///< ボーンオフセット行列
+    Matrix4x4 BaseMatrix{};        ///< Original local node transform
+    Matrix4x4 GlobalMatrix{};      ///< Animated node transform in model hierarchy
     int idx=0;                     ///< 配列中のインデックス
     std::vector<WEIGHT> weights;   ///< このボーンが影響を与える頂点とウェイト値のリスト
 };

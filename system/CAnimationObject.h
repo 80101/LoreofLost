@@ -1,23 +1,19 @@
-#pragma once
-#include	"commontypes.h"
-#include	"BoneCombMatrix.h"
-#include	"CAnimationMeshBlender.h"
+ï»¿#pragma once
+
+#include "commontypes.h"
+#include "BoneCombMatrix.h"
+#include "CAnimationMeshBlender.h"
 
 class CAnimationObject
 {
-	// ƒ{[ƒ“ƒRƒ“ƒrƒl[ƒVƒ‡ƒ“s—ñ—p’è”ƒoƒbƒtƒ@“à—e
-	BoneCombMatrix m_BoneCombMatrix{};							// 20240723
+    BoneCombMatrix m_BoneCombMatrix{};
+    CAnimationMeshBlender* m_AnimMesh = nullptr;
+    double m_CurrentTimeSeconds = 0.0;
 
-	// ƒAƒjƒ[ƒVƒ‡ƒ“ƒƒbƒVƒ…
-	CAnimationMeshBlender*	m_AnimMesh = nullptr;
-
-	// Œ»İƒtƒŒ[ƒ€
-	float m_CurrentFrame = 0;
 public:
-	void Init();
-	void Update(float dt);
-	void BlendUpdate(float dt);
-	void Draw();
-	void SetAnimationMesh(CAnimationMeshBlender* animmesh) { m_AnimMesh = animmesh; }
+    void Init();
+    void Update(float dt);
+    void BlendUpdate(float dt);
+    void Draw();
+    void SetAnimationMesh(CAnimationMeshBlender* animmesh) { m_AnimMesh = animmesh; }
 };
-

@@ -1,30 +1,26 @@
-#pragma once
-#include	<assimp\Importer.hpp>
-#include	<assimp\scene.h>
-#include	<assimp\postprocess.h>
-#include	<assimp/cimport.h>
-#include	<unordered_map>
-#include	"NonCopyable.h"
+ï»¿#pragma once
 
-class CAnimationData : NonCopyable{
-	// ‚±‚ÌƒAƒjƒ[ƒVƒ‡ƒ“‚ÌƒpƒX–¼
-	std::string m_filename;
+#include <assimp/Importer.hpp>
+#include <assimp/scene.h>
+#include <assimp/postprocess.h>
+#include <assimp/cimport.h>
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include "NonCopyable.h"
 
-	// ƒAƒjƒ[ƒVƒ‡ƒ“ƒf[ƒ^Ši”[«‘iƒL[‚Íƒ‚[ƒVƒ‡ƒ“–¼j
-	std::unordered_map<std::string, const aiScene*> m_Animation;
+class CAnimationData : NonCopyable
+{
+    std::unordered_map<std::string, const aiScene*> m_Animation;
+    std::unordered_map<std::string, std::unique_ptr<Assimp::Importer>> m_Importers;
 
-	// importer‰ğ•ú‚³‚ê‚éÛ@ƒV[ƒ“‚à‰ğ•ú‚³‚ê‚é‚Ì‚Åƒƒ“ƒo•Ï”‚É‚µ‚Ä‚é
-	Assimp::Importer m_importer;	// ƒ{[ƒ“î•ñ
 public:
-	// ƒAƒjƒ[ƒVƒ‡ƒ“ƒf[ƒ^“Ç‚İ‚İ
-	const aiScene* LoadAnimation(const std::string filename, const std::string name);
+    const aiScene* LoadAnimation(const std::string& filename, const std::string& name);
+    const aiAnimation* GetAnimation(const std::string& name, unsigned int index = 0) const;
 
-	// w’è‚µ‚½–¼‘O‚ÌƒAƒjƒ[ƒVƒ‡ƒ“‚ğæ“¾‚·‚é
-	aiAnimation* GetAnimation(const char* name, int idx);
-
-	// ƒAƒjƒ[ƒVƒ‡ƒ“ƒf[ƒ^‚ªŠi”[‚³‚ê‚Ä‚¢‚é‚‚‰‚r‚ƒ‚…‚‚…‚ğŠl“¾‚·‚é
-	const aiScene* GetAiScene(std::string name) 
-	{ 
-		return m_Animation[name]; 
-	}
+    const aiScene* GetAiScene(const std::string& name) const
+    {
+        const auto it = m_Animation.find(name);
+        return it == m_Animation.end() ? nullptr : it->second;
+    }
 };

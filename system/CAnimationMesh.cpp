@@ -1,176 +1,430 @@
-#include	<iostream>
-#include	"CAnimationMesh.h"
-#include	"utility.h"
+ï»¿#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <utility>
+#include "CAnimationMesh.h"
+#include "utility.h"
 
-void CAnimationMesh::SetCurentAnimation(aiAnimation * currentanimation) {
-	m_CurrentAnimation = currentanimation;
+namespace
+{
+    CTreeNode<std::string>* FindNode(
+        CTreeNode<std::string>* node,
+        const std::string& name)
+    {
+        if (node == nullptr)
+        {
+            return nullptr;
+        }
+        if (node->m_nodedata == name)
+        {
+            return node;
+        }
+        for (auto& child : node->m_children)
+        {
+            if (auto* found = FindNode(child.get(), name))
+            {
+                return found;
+            }
+        }
+        return nullptr;
+    }
+
+    Vector3 ToVector3(const aiVector3D& value)
+    {
+        return Vector3(value.x, value.y, value.z);
+    }
+
+    Quaternion ToQuaternion(const aiQuaternion& value)
+    {
+        return Quaternion(value.x, value.y, value.z, value.w);
+    }
+
+    Vector3 SampleVectorKeys(
+        unsigned int count,
+        const aiVectorKey* keys,
+        double timeTicks,
+        const Vector3& fallback)
+    {
+        if (count == 0 || keys == nullptr)
+        {
+            return fallback;
+        }
+        if (count == 1 || timeTicks <= keys[0].mTime)
+        {
+            return ToVector3(keys[0].mValue);
+        }
+        if (timeTicks >= keys[count - 1].mTime)
+        {
+            return ToVector3(keys[count - 1].mValue);
+        }
+
+        for (unsigned int i = 0; i + 1 < count; ++i)
+        {
+            if (timeTicks <= keys[i + 1].mTime)
+            {
+                const double span = keys[i + 1].mTime - keys[i].mTime;
+                const float amount = span > 0.0
+                    ? static_cast<float>((timeTicks - keys[i].mTime) / span)
+                    : 0.0f;
+                return Vector3::Lerp(
+                    ToVector3(keys[i].mValue),
+                    ToVector3(keys[i + 1].mValue),
+                    amount);
+            }
+        }
+        return ToVector3(keys[count - 1].mValue);
+    }
+
+    Quaternion SampleQuaternionKeys(
+        unsigned int count,
+        const aiQuatKey* keys,
+        double timeTicks,
+        const Quaternion& fallback)
+    {
+        if (count == 0 || keys == nullptr)
+        {
+            return fallback;
+        }
+        if (count == 1 || timeTicks <= keys[0].mTime)
+        {
+            return ToQuaternion(keys[0].mValue);
+        }
+        if (timeTicks >= keys[count - 1].mTime)
+        {
+            return ToQuaternion(keys[count - 1].mValue);
+        }
+
+        for (unsigned int i = 0; i + 1 < count; ++i)
+        {
+            if (timeTicks <= keys[i + 1].mTime)
+            {
+                const double span = keys[i + 1].mTime - keys[i].mTime;
+                const float amount = span > 0.0
+                    ? static_cast<float>((timeTicks - keys[i].mTime) / span)
+                    : 0.0f;
+                return Quaternion::Slerp(
+                    ToQuaternion(keys[i].mValue),
+                    ToQuaternion(keys[i + 1].mValue),
+                    amount);
+            }
+        }
+        return ToQuaternion(keys[count - 1].mValue);
+    }
 }
 
-// ƒm[ƒhƒcƒŠ[•\¦(debug—p)
-static void DispNodeTree(CTreeNode<std::string>* ptree) 
+void CAnimationMesh::SetCurrentAnimation(const aiAnimation* currentanimation)
 {
-	std::cout << ptree->m_nodedata << std::endl;
-
-	for (unsigned int n = 0; n < ptree->m_children.size(); n++)
-	{
-		DispNodeTree(ptree->m_children[n].get());
-	}
+    m_CurrentAnimation = currentanimation;
 }
 
 void CAnimationMesh::Draw()
 {
-	// ƒƒbƒVƒ…•`‰æ
-	m_StaticMeshRenderer.Draw();
+    m_StaticMeshRenderer.Draw();
 }
 
-
-void CAnimationMesh::Load(std::string filename, std::string texturedirectory) 
+void CAnimationMesh::Draw(BoneCombMatrix& bonecombarray)
 {
-	// ƒƒbƒVƒ…“Ç‚İ‚İ
-	CStaticMesh::Load(filename, texturedirectory);
+    m_StaticMeshRenderer.DrawWithSubsetCallback([this, &bonecombarray](std::size_t meshIndex)
+    {
+        for (const auto& [name, bone] : m_BoneDictionary)
+        {
+            if (bone.idx < 0 || bone.idx >= MAX_BONE)
+            {
+                continue;
+            }
 
-	// ƒAƒjƒ[ƒVƒ‡ƒ“ƒf[ƒ^(ASSIMP—pj
-	std::unordered_map<std::string, GM31::GE::myAssimp::BONE> assimp_BoneDictionary{};	// 20240714 DX‰»
-
-	// ƒ{[ƒ“«‘æ“¾iƒ{[ƒ“–¼‚ğƒL[‚É‚µ‚Äƒ{[ƒ“î•ñ‚ªæ‚ê‚éj
-	assimp_BoneDictionary = GM31::GE::myAssimp::GetBoneDictionary();					// 20240714 DX‰»
-
-	for (auto& asimpbone : assimp_BoneDictionary) {										// 20240714 DX‰»
-		BONE dxbone;																	// 20240714 DX‰»	
-
-		dxbone.meshname = asimpbone.second.meshname;									// 20240714 DX‰»
-		dxbone.armaturename = asimpbone.second.armaturename;							// 20240714 DX‰»
-		dxbone.bonename = asimpbone.second.bonename;									// 20240714 DX‰»
-		dxbone.idx = asimpbone.second.idx;												// 20240714 DX‰»
-
-		dxbone.OffsetMatrix = utility::aiMtxToDxMtx(asimpbone.second.OffsetMatrix);
-		dxbone.AnimationMatrix = Matrix4x4::Identity;										// 20240714 DX‰»
-		dxbone.Matrix = Matrix4x4::Identity;												// 20240714 DX‰»
-
-		dxbone.weights.clear();															// 20240714 DX‰»
-		for (auto& asimpweight : asimpbone.second.weights)								// 20240714 DX‰»	
-		{
-			WEIGHT dxweight;															// 20240714 DX‰»			
-			dxweight.bonename = asimpweight.bonename;									// 20240714 DX‰»
-			dxweight.meshname = asimpweight.meshname;									// 20240714 DX‰»
-			dxweight.vertexindex = asimpweight.vertexindex;								// 20240714 DX‰»
-			dxweight.weight = asimpweight.weight;										// 20240714 DX‰»
-			dxbone.weights.push_back(dxweight);											// 20240714 DX‰»		
-		}																				// 20240714 DX‰»
-
-		m_BoneDictionary[asimpbone.first] = dxbone;										// 20240714 DX‰»
-	}																	
-
-	// ƒ{[ƒ“–¼ƒcƒŠ[æ“¾
-	m_AssimpNodeNameTree = GM31::GE::myAssimp::GetBoneNameTree();
-
-	// ƒŒƒ“ƒ_ƒ‰‰Šú‰»
-	m_StaticMeshRenderer.Init(*this);
-
+            Matrix4x4 offsetMatrix = bone.OffsetMatrix;
+            if (meshIndex < m_MeshBoneOffsets.size())
+            {
+                const auto offsetIt = m_MeshBoneOffsets[meshIndex].find(bone.idx);
+                if (offsetIt != m_MeshBoneOffsets[meshIndex].end())
+                {
+                    offsetMatrix = offsetIt->second;
+                }
+            }
+            const Matrix4x4 skinMatrix = offsetMatrix * bone.GlobalMatrix * m_InverseRootMatrix;
+            bonecombarray.ConstantBufferMemory.BoneCombMtx[bone.idx] = skinMatrix.Transpose();
+        }
+        bonecombarray.Update();
+        bonecombarray.SetGPU();
+    });
 }
 
-// ŠK‘w\‘¢‚ğl—¶‚µ‚½ƒ{[ƒ“ƒRƒ“ƒrƒl[ƒVƒ‡ƒ“s—ñ‚ğXV
+void CAnimationMesh::Load(std::string filename, std::string texturedirectory)
+{
+    CStaticMesh::Load(filename, texturedirectory);
+
+    m_BoneDictionary.clear();
+    const auto assimpBoneDictionary = GM31::GE::myAssimp::GetBoneDictionary();
+    for (const auto& [name, source] : assimpBoneDictionary)
+    {
+        BONE bone{};
+        bone.meshname = source.meshname;
+        bone.armaturename = source.armaturename;
+        bone.bonename = source.bonename;
+        bone.idx = source.idx;
+        bone.OffsetMatrix = utility::aiMtxToDxMtx(source.OffsetMatrix);
+        bone.BaseMatrix = utility::aiMtxToDxMtx(source.NodeMatrix);
+        bone.AnimationMatrix = bone.BaseMatrix;
+        bone.Matrix = Matrix4x4::Identity;
+        for (const auto& sourceWeight : source.weights)
+        {
+            WEIGHT weight{};
+            weight.bonename = sourceWeight.bonename;
+            weight.meshname = sourceWeight.meshname;
+            weight.vertexindex = sourceWeight.vertexindex;
+            weight.weight = sourceWeight.weight;
+            bone.weights.push_back(weight);
+        }
+        m_BoneDictionary.emplace(name, std::move(bone));
+    }
+
+    m_MeshBoneOffsets.clear();
+    const auto assimpBonesPerMesh = GM31::GE::myAssimp::GetBonesPerMeshes();
+    m_MeshBoneOffsets.resize(assimpBonesPerMesh.size());
+    for (std::size_t meshIndex = 0; meshIndex < assimpBonesPerMesh.size(); ++meshIndex)
+    {
+        for (const auto& meshBone : assimpBonesPerMesh[meshIndex])
+        {
+            const auto boneIt = m_BoneDictionary.find(meshBone.bonename);
+            if (boneIt != m_BoneDictionary.end() && !meshBone.weights.empty())
+            {
+                m_MeshBoneOffsets[meshIndex][boneIt->second.idx] =
+                    utility::aiMtxToDxMtx(meshBone.OffsetMatrix);
+            }
+        }
+    }
+
+    m_AssimpNodeNameTree = GM31::GE::myAssimp::GetBoneNameTree();
+    const auto rootBone = m_BoneDictionary.find(m_AssimpNodeNameTree.m_nodedata);
+    if (rootBone != m_BoneDictionary.end())
+    {
+        m_InverseRootMatrix = rootBone->second.BaseMatrix.Invert();
+    }
+    m_StaticMeshRenderer.Init(*this);
+}
+
 void CAnimationMesh::UpdateBoneMatrix(
-	CTreeNode<std::string>* ptree, 
-	Matrix4x4 matrix)														// 20240714 DX‰»	
+    CTreeNode<std::string>* ptree,
+    Matrix4x4 parentMatrix)
 {
-	// ƒm[ƒh–¼‚©‚çƒ{[ƒ“«‘‚ğg‚Á‚Äƒ{[ƒ“î•ñ‚ğæ“¾
-	BONE* bone = &m_BoneDictionary[ptree->m_nodedata];						// 20240714 DX‰»		
+    if (ptree == nullptr)
+    {
+        return;
+    }
 
-	Matrix4x4 bonecombination;												// 20240714 DX‰»G
+    Matrix4x4 childParentMatrix = parentMatrix;
+    auto boneIt = m_BoneDictionary.find(ptree->m_nodedata);
+    if (boneIt != m_BoneDictionary.end())
+    {
+        BONE& bone = boneIt->second;
+        bone.GlobalMatrix = bone.AnimationMatrix * parentMatrix;
+        bone.Matrix = bone.OffsetMatrix * bone.GlobalMatrix * m_InverseRootMatrix;
+        childParentMatrix = bone.GlobalMatrix;
+    }
 
-	// ƒ{[ƒ“ƒIƒtƒZƒbƒgs—ñ~ƒ{[ƒ“ƒAƒjƒƒ[ƒVƒ‡ƒ“s—ñ~‹tƒ{[ƒ“ƒIƒtƒZƒbƒgs—ñ
-	bonecombination = bone->OffsetMatrix * bone->AnimationMatrix * matrix;	// 20240714 DX‰»
-	bone->Matrix = bonecombination;											// 20240714 DX‰»
-
-	// ©•ª‚Ìp¨‚ğ•\‚·s—ñ‚ğì¬
-	Matrix4x4 mybonemtx;													// 20240714 DX‰»
-	mybonemtx = bone->AnimationMatrix * matrix;								// 20240714 DX‰»
-	// qƒm[ƒh‚É‘Î‚µ‚ÄÄ‹A“I‚Éˆ—											// 20240714 DX‰»
-	for (unsigned int n = 0; n < ptree->m_children.size(); n++)				// 20240714 DX‰»
-	{																		// 20240714 DX‰»
-		UpdateBoneMatrix(ptree->m_children[n].get(), mybonemtx);			// 20240714 DX‰»
-	}																		// 20240714 DX‰»
+    for (auto& child : ptree->m_children)
+    {
+        UpdateBoneMatrix(child.get(), childParentMatrix);
+    }
 }
 
-// ƒ[ƒJƒ‹ƒ|[ƒY¶¬
 void CAnimationMesh::BuildLocalPoseMap(
-	const aiAnimation* animationdata,
-	int& CurrentFrame,
-	std::unordered_map<std::string, SRTQ>& localposemap)
+    const aiAnimation* animation,
+    double timeSeconds,
+    std::unordered_map<std::string, SRTQ>& localposemap)
 {
-	// ƒAƒjƒ[ƒVƒ‡ƒ“ƒf[ƒ^æ“¾
-	const aiAnimation* animation = animationdata;
+    localposemap.clear();
+    if (animation == nullptr)
+    {
+        return;
+    }
 
-	// ƒ{[ƒ“”•ªƒ‹[ƒv‚µ‚Äƒ{[ƒ“s—ñ‚ğì¬
-	for (unsigned int c = 0; c < animation->mNumChannels; c++)
-	{
-		aiNodeAnim* nodeAnim = animation->mChannels[c];
+    const double ticksPerSecond = animation->mTicksPerSecond > 0.0
+        ? animation->mTicksPerSecond
+        : 25.0;
+    double timeTicks = (std::max)(0.0, timeSeconds) * ticksPerSecond;
+    if (animation->mDuration > 0.0)
+    {
+        timeTicks = std::fmod(timeTicks, animation->mDuration);
+    }
 
-		int f;
+    for (unsigned int channelIndex = 0; channelIndex < animation->mNumChannels; ++channelIndex)
+    {
+        const aiNodeAnim* channel = animation->mChannels[channelIndex];
+        if (channel == nullptr)
+        {
+            continue;
+        }
 
-		f = CurrentFrame % nodeAnim->mNumRotationKeys;				//ŠÈˆÕÀ‘•
-		aiQuaternion rot = nodeAnim->mRotationKeys[f].mValue;
+        const std::string nodeName = channel->mNodeName.C_Str();
+        SRTQ pose{};
 
-		f = CurrentFrame % nodeAnim->mNumPositionKeys;				//ŠÈˆÕÀ‘•
-		aiVector3D pos = nodeAnim->mPositionKeys[f].mValue;
-
-		// assimp SRT=>DX”Å@SRT
-		Vector3 s = { 1.0f,1.0f,1.0f };		// 20240714 DX‰»
-		Vector3 t = { pos.x,pos.y,pos.z };	// 20240714 DX‰»
-		Quaternion r{};						// 20240714 DX‰»
-
-		r.x = rot.x;						// 20240714 DX‰»
-		r.y = rot.y;						// 20240714 DX‰»
-		r.z = rot.z;						// 20240714 DX‰»
-		r.w = rot.w;						// 20240714 DX‰»
-
-		SRTQ srtq;
-		srtq.scale = s;
-		srtq.pos = t;
-		srtq.rot = Vector3(0, 0, 0);
-		srtq.quat = r;
-
-		localposemap[nodeAnim->mNodeName.C_Str()] = srtq;
-	}
+        pose.pos = SampleVectorKeys(
+            channel->mNumPositionKeys,
+            channel->mPositionKeys,
+            timeTicks,
+            pose.pos);
+        pose.scale = SampleVectorKeys(
+            channel->mNumScalingKeys,
+            channel->mScalingKeys,
+            timeTicks,
+            pose.scale);
+        pose.quat = SampleQuaternionKeys(
+            channel->mNumRotationKeys,
+            channel->mRotationKeys,
+            timeTicks,
+            pose.quat);
+        localposemap.emplace(nodeName, pose);
+    }
 }
 
-// ƒAƒjƒ[ƒVƒ‡ƒ“‚ÌXV
-void CAnimationMesh::Update(BoneCombMatrix& bonecombarray,int& CurrentFrame)
+void CAnimationMesh::Update(BoneCombMatrix& bonecombarray, double timeSeconds)
 {
-	// ƒAƒjƒ[ƒVƒ‡ƒ“ƒf[ƒ^æ“¾
-	aiAnimation* animation = m_CurrentAnimation;
+    if (m_CurrentAnimation == nullptr)
+    {
+        return;
+    }
 
-	// ƒ[ƒJƒ‹ƒ|[ƒY‚ğ¶¬
-	std::unordered_map<std::string, SRTQ> localpose;
-	BuildLocalPoseMap(
-		m_CurrentAnimation,
-		CurrentFrame,
-		localpose);
+    for (auto& [name, bone] : m_BoneDictionary)
+    {
+        bone.AnimationMatrix = bone.BaseMatrix;
+    }
 
-	// localpose ‚Ì’†g‚ğ 1 Œ‚¸‚Âæ‚èo‚·
-	for (auto& pair : localpose) {
-		// map ‚ÌuƒL[iƒ{[ƒ“–¼jv‚Æu’liSRTQƒf[ƒ^jv‚ğ–¾¦“I‚Éæ‚èo‚·
-		const std::string& bonename = pair.first;   // ƒ{[ƒ“‚Ì–¼‘O
-		SRTQ& srtq = pair.second;                   // ˆÊ’uE‰ñ“]EƒXƒP[ƒ‹‚Ìî•ñ
+    std::unordered_map<std::string, SRTQ> localpose;
+    BuildLocalPoseMap(m_CurrentAnimation, timeSeconds, localpose);
+    for (const auto& [boneName, pose] : localpose)
+    {
+        auto boneIt = m_BoneDictionary.find(boneName);
+        if (boneIt == m_BoneDictionary.end())
+        {
+            continue;
+        }
 
-		// ƒm[ƒh–¼‚©‚çƒ{[ƒ“«‘‚ğg‚Á‚Äassimp‚Ìƒ{[ƒ“î•ñ‚ğæ“¾
-		BONE* bone = &m_BoneDictionary[bonename];
+        boneIt->second.AnimationMatrix =
+            Matrix4x4::CreateScale(pose.scale) *
+            Matrix4x4::CreateFromQuaternion(pose.quat) *
+            Matrix4x4::CreateTranslation(pose.pos);
+    }
 
-		Matrix4x4 scalemtx = Matrix4x4::CreateScale(srtq.scale);
-		Matrix4x4 rotmtx = Matrix4x4::CreateFromQuaternion(srtq.quat);
-		Matrix4x4 transmtx = Matrix4x4::CreateTranslation(srtq.pos);
+    UpdateBoneMatrix(&m_AssimpNodeNameTree, Matrix4x4::Identity);
+    ApplyBoneAttachments();
+    WriteBoneCombMatrices(bonecombarray);
+}
 
-		// ƒ[ƒJƒ‹À•W‚©‚çƒ{[ƒ“‚ÌƒAƒjƒ[ƒVƒ‡ƒ“s—ñ‚ğì¬
-		bone->AnimationMatrix = scalemtx * rotmtx * transmtx;
-	}
+void CAnimationMesh::AttachBone(
+    const std::string& bone,
+    const std::string& parentBone,
+    const Matrix4x4& localOffset)
+{
+    m_BoneAttachments[bone] = { parentBone, localOffset };
+}
 
+bool CAnimationMesh::GetBoneGlobalMatrix(
+    const std::string& bone,
+    Matrix4x4& outGlobalMatrix) const
+{
+    const auto it = m_BoneDictionary.find(bone);
+    if (it == m_BoneDictionary.end())
+    {
+        return false;
+    }
+    outGlobalMatrix = it->second.GlobalMatrix;
+    return true;
+}
 
-	UpdateBoneMatrix(&m_AssimpNodeNameTree, Matrix4x4::Identity);		// 20240714 DX‰»	
+bool CAnimationMesh::GetBoneLocalBounds(
+    const std::string& bone,
+    Vector3& outMin,
+    Vector3& outMax) const
+{
+    const auto boneIt = m_BoneDictionary.find(bone);
+    if (boneIt == m_BoneDictionary.end())
+    {
+        return false;
+    }
 
-	// ƒ{[ƒ“ƒRƒ“ƒrƒl[ƒVƒ‡ƒ“s—ñ‚Ì”z—ñ‚ğƒZƒbƒg
-	for (const auto& bone : m_BoneDictionary)
-	{
-		bonecombarray.ConstantBufferMemory.BoneCombMtx[bone.second.idx] = bone.second.Matrix.Transpose();	// 20240714 DX‰»
-	}
+    bool foundVertex = false;
+    const auto& vertices = GetVertices();
+    const auto& subsets = GetSubsets();
+    for (std::size_t meshIndex = 0; meshIndex < subsets.size(); ++meshIndex)
+    {
+        if (meshIndex >= m_MeshBoneOffsets.size())
+        {
+            continue;
+        }
+        const auto offsetIt = m_MeshBoneOffsets[meshIndex].find(boneIt->second.idx);
+        if (offsetIt == m_MeshBoneOffsets[meshIndex].end())
+        {
+            continue;
+        }
+
+        const SUBSET& subset = subsets[meshIndex];
+        const std::size_t end = (std::min)(
+            vertices.size(),
+            static_cast<std::size_t>(subset.VertexBase) + subset.VertexNum);
+        for (std::size_t vertexIndex = subset.VertexBase; vertexIndex < end; ++vertexIndex)
+        {
+            const VERTEX_3D& vertex = vertices[vertexIndex];
+            bool influencedByBone = false;
+            for (int influence = 0; influence < 4; ++influence)
+            {
+                if (vertex.BoneWeight[influence] > 0.0f && vertex.BoneName[influence] == bone)
+                {
+                    influencedByBone = true;
+                    break;
+                }
+            }
+            if (!influencedByBone)
+            {
+                continue;
+            }
+
+            const Vector3 position = Vector3::Transform(vertex.Position, offsetIt->second);
+            if (!foundVertex)
+            {
+                outMin = position;
+                outMax = position;
+                foundVertex = true;
+            }
+            else
+            {
+                outMin.x = (std::min)(outMin.x, position.x);
+                outMin.y = (std::min)(outMin.y, position.y);
+                outMin.z = (std::min)(outMin.z, position.z);
+                outMax.x = (std::max)(outMax.x, position.x);
+                outMax.y = (std::max)(outMax.y, position.y);
+                outMax.z = (std::max)(outMax.z, position.z);
+            }
+        }
+    }
+    return foundVertex;
+}
+
+void CAnimationMesh::ApplyBoneAttachments()
+{
+    for (const auto& [boneName, attachment] : m_BoneAttachments)
+    {
+        auto boneIt = m_BoneDictionary.find(boneName);
+        const auto parentIt = m_BoneDictionary.find(attachment.parentBone);
+        CTreeNode<std::string>* node = FindNode(&m_AssimpNodeNameTree, boneName);
+        if (boneIt == m_BoneDictionary.end() || parentIt == m_BoneDictionary.end() || node == nullptr)
+        {
+            continue;
+        }
+
+        boneIt->second.AnimationMatrix = attachment.localOffset;
+        UpdateBoneMatrix(node, parentIt->second.GlobalMatrix);
+    }
+}
+
+void CAnimationMesh::WriteBoneCombMatrices(BoneCombMatrix& bonecombarray)
+{
+    for (const auto& [name, bone] : m_BoneDictionary)
+    {
+        if (bone.idx >= 0 && bone.idx < MAX_BONE)
+        {
+            bonecombarray.ConstantBufferMemory.BoneCombMtx[bone.idx] = bone.Matrix.Transpose();
+        }
+    }
 }

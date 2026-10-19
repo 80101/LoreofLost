@@ -58,7 +58,8 @@ namespace myAssimp
 		std::string bonename;						// ボーン名
 		std::string meshname;						// メッシュ名
 		std::string armaturename;					// アーマチュア名
-		aiMatrix4x4 Matrix{};						// 親子関係を考慮した行列
+		aiMatrix4x4 Matrix{};						// Combined parent transform
+		aiMatrix4x4 NodeMatrix{};					// Original local node transform
 		aiMatrix4x4 AnimationMatrix{};				// 自分の事だけを考えた行列
 		aiMatrix4x4 OffsetMatrix{};					// ボーンオフセット行列
 		int			idx;							// 配列の何番目か			
@@ -79,6 +80,8 @@ namespace myAssimp
 
 	std::unordered_map<std::string, BONE> GetBoneDictionary();
 
+
+	std::vector<std::vector<BONE>> GetBonesPerMeshes();
 	CTreeNode<std::string> GetBoneNameTree();
 }
 }	

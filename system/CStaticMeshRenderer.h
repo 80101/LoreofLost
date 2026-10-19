@@ -1,5 +1,8 @@
 #pragma once
 
+#include <cstddef>
+#include <functional>
+
 #include	"CStaticMesh.h"
 #include	"CMeshRenderer.h"
 #include	"CTexture.h"
@@ -14,4 +17,5 @@ class CStaticMeshRenderer : public CMeshRenderer
 public:	
 	void Init(CStaticMesh& mesh);
 	void Draw();
+	void DrawWithSubsetCallback(const std::function<void(std::size_t)>& beforeSubset);
 };

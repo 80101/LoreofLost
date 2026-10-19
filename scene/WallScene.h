@@ -32,6 +32,12 @@
 #include "../system/NavigationGrid.h"
 #include "../system/AStar.h"
 #include "../system/Sound.h"
+#include "../system/CAnimationData.h"
+#include "../system/CAnimationMeshBlender.h"
+#include "../system/CAnimationObject.h"
+#include "../system/CStaticMesh.h"
+#include "../system/CStaticMeshRenderer.h"
+#include "../system/transform.h"
 #include "../system/CRenderTarget.h"
 #include "../system/CPostProcess.h"
 #include <vector>
@@ -109,6 +115,12 @@ private:
 	std::array<std::unique_ptr<Segment>,3> m_segments;		// ローカル軸表示用線分
 
 	std::unique_ptr<field>m_background; // 背景
+
+	CAnimationData m_archerAnimationData;
+	CAnimationMeshBlender m_archerMesh;
+	CAnimationObject m_archerAnimation;
+	SRT m_archerSrt{};
+	bool m_archerReady = false;
 
 	std::unique_ptr<player>	m_player;						//	プレイヤ
 	std::unique_ptr<Rangeindicator> m_rangeIndicator;       // 射程範囲オブジェクト

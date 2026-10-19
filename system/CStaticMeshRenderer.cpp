@@ -31,24 +31,18 @@ void CStaticMeshRenderer::Init(CStaticMesh& mesh)
 
 void CStaticMeshRenderer::Draw()
 {
-	// インデックスバッファ・頂点バッファをセット
+	DrawWithSubsetCallback({});
+}
+
+void CStaticMeshRenderer::DrawWithSubsetCallback(const std::function<void(std::size_t)>& beforeSubset)
+{
 	BeforeDraw();
-
-	// マテリアル数分ループ 
-	for (int i = 0; i < m_Subsets.size(); i++)
+	for (std::size_t i = 0; i < m_Subsets.size(); ++i)
 	{
-		// マテリアルをセット(サブセット情報の中にあるマテリアルインデックを使用する)
+		if (beforeSubset) beforeSubset(i);
 		m_Materiales[m_Subsets[i].MaterialIdx]->SetGPU();
-
 		if (m_Materiales[m_Subsets[i].MaterialIdx]->isDiffuseTextureEnable())
-		{
 			m_DiffuseTextures[m_Subsets[i].MaterialIdx]->SetGPU();
-		}
-
-		// サブセットの描画
-		DrawSubset(
-			m_Subsets[i].IndexNum,							// 描画するインデックス数
-			m_Subsets[i].IndexBase,							// 最初のインデックスバッファの位置	
-			m_Subsets[i].VertexBase);						// 頂点バッファの最初から使用
+		DrawSubset(m_Subsets[i].IndexNum, m_Subsets[i].IndexBase, m_Subsets[i].VertexBase);
 	}
 }

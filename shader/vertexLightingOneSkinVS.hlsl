@@ -6,15 +6,23 @@ PS_IN main(in VSONESKIN_IN In)
 
 	// ワンスキン頂点ブレンドの処理
     float4x4 comb = (float4x4) 0;
+    float weightSum = 0.0;
     for (int i = 0; i < 4; i++)
     {
-		// 重みを計算しながら行列生成
-        comb += BoneMatrix[In.BoneIndex[i]] * In.BoneWeight[i];
+        int boneIndex = In.BoneIndex[i];
+        float boneWeight = In.BoneWeight[i];
+        if (boneIndex >= 0 && boneIndex < MAX_BONE && boneWeight > 0.0)
+        {
+            comb += BoneMatrix[boneIndex] * boneWeight;
+            weightSum += boneWeight;
+        }
     }
 
-    float4 Pos;
-
-    Pos = mul(In.Position,comb);
+    float4 Pos = In.Position;
+    if (weightSum > 0.0)
+    {
+        Pos = mul(In.Position, comb / weightSum);
+    }
     In.Position = Pos;
 
 	//

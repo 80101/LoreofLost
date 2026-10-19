@@ -6,6 +6,19 @@
 class CAnimationMeshBlender : public CAnimationMesh
 {
 public:
+    void AttachBone(const std::string& bone, const std::string& parentBone, const Matrix4x4& localOffset)
+    {
+        CAnimationMesh::AttachBone(bone, parentBone, localOffset);
+    }
+    bool GetBoneGlobalMatrix(const std::string& bone, Matrix4x4& outGlobalMatrix) const
+    {
+        return CAnimationMesh::GetBoneGlobalMatrix(bone, outGlobalMatrix);
+    }
+    bool GetBoneLocalBounds(const std::string& bone, Vector3& outMin, Vector3& outMax) const
+    {
+        return CAnimationMesh::GetBoneLocalBounds(bone, outMin, outMax);
+    }
+
 
     // モーションブレンドステート
     struct blendanimstate {
@@ -27,7 +40,7 @@ public:
 
     void UpdateBlended(
         BoneCombMatrix& outBoneComb, 
-        int& CurrentFrame);
+        double timeSeconds);
 
     void SetBlendrate(float rate) {
         m_blendrate = rate;

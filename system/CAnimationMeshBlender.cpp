@@ -59,18 +59,22 @@ void CAnimationMeshBlender::BlendLocalPose(
     }
 }
 
-void CAnimationMeshBlender::UpdateBlended(BoneCombMatrix& bonecombarray, int& CurrentFrame)
+void CAnimationMeshBlender::UpdateBlended(BoneCombMatrix& bonecombarray, double timeSeconds)
 {
+    for (auto& [name, bone] : m_BoneDictionary) {
+        bone.AnimationMatrix = bone.BaseMatrix;
+    }
+
     // 1) Aローカル姿勢マップを構築
     std::unordered_map<std::string, SRTQ> localposefrom;
     std::unordered_map<std::string, SRTQ> localposeto;
 
-    if (m_toblendstate.animatiodata != nullptr) {
-        BuildLocalPoseMap(m_fromblendstate.animatiodata, CurrentFrame, localposefrom);
+    if (m_fromblendstate.animatiodata != nullptr) {
+        BuildLocalPoseMap(m_fromblendstate.animatiodata, timeSeconds, localposefrom);
     }
 
     if (m_toblendstate.animatiodata != nullptr) {
-        BuildLocalPoseMap(m_toblendstate.animatiodata, CurrentFrame, localposeto);
+        BuildLocalPoseMap(m_toblendstate.animatiodata, timeSeconds, localposeto);
     }
 
     // ブレンドしたローカルポーズを生成
@@ -80,7 +84,9 @@ void CAnimationMeshBlender::UpdateBlended(BoneCombMatrix& bonecombarray, int& Cu
     // 2)　グローバルポーズを生成する
     for (auto& [bonename, srtq] : blendedlocalpose) {
         // ノード名からボーン辞書を使ってassimpのボーン情報を取得
-        BONE* bone = &m_BoneDictionary[bonename];
+        auto boneIt = m_BoneDictionary.find(bonename);
+        if (boneIt == m_BoneDictionary.end()) continue;
+        BONE* bone = &boneIt->second;
 
         Matrix4x4 scalemtx = Matrix4x4::CreateScale(srtq.scale);
         Matrix4x4 rotmtx = Matrix4x4::CreateFromQuaternion(srtq.quat);
@@ -91,10 +97,6 @@ void CAnimationMeshBlender::UpdateBlended(BoneCombMatrix& bonecombarray, int& Cu
 
     // ボーンコンビネーション行列をすべて再帰を使用して更新する
     UpdateBoneMatrix(&m_AssimpNodeNameTree, Matrix4x4::Identity);
-
-    // ボーンコンビネーション行列の配列をセット
-    for (const auto& bone : m_BoneDictionary)
-    {
-        bonecombarray.ConstantBufferMemory.BoneCombMtx[bone.second.idx] = bone.second.Matrix.Transpose();
-    }
+    ApplyBoneAttachments();
+    WriteBoneCombMatrices(bonecombarray);
 }

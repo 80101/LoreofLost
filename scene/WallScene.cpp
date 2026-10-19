@@ -259,6 +259,11 @@ WallScene::WallScene()
 
 void WallScene::update(uint64_t deltatime)
 {
+    if (m_archerReady)
+    {
+        m_archerAnimation.Update(static_cast<float>(deltatime) / 1000000.0f);
+    }
+
 	// 前フレームのカメラシェイクを解除
 	m_camera.ClearShake();
 
@@ -1604,7 +1609,14 @@ void WallScene::draw(uint64_t deltatime)
 		ShaderManager::Get<CShader>("Shader3D")->SetGPU();					// シェーダをセット
 		MeshManager::getRenderer<CStaticMeshRenderer>("car000.x")->Draw();	// メッシュを描画
 	}
-	// プレイヤーBS描画
+    if (m_archerReady)
+    {
+        Matrix4x4 world = m_archerSrt.GetMatrix();
+        Renderer::SetWorldMatrix(&world);
+        ShaderManager::Get<CShader>("Shader3DSkin")->SetGPU();
+        m_archerAnimation.Draw();
+    }
+    // プレイヤーBS描画
 	if(m_drawPlayerBS)
 	{
 		auto bs = m_player->GetWorldBoundingSphere();
@@ -2125,7 +2137,16 @@ void WallScene::init()
 		ShaderManager::Register<CShader>("Shader3D", std::move(shader));
 	}
 	// 白アウトライン用
-	if (!ShaderManager::Get<CShader>("OutlineShader"))
+    if (!ShaderManager::Get<CShader>("Shader3DSkin"))
+    {
+        std::unique_ptr<CShader> skinShader = std::make_unique<CShader>();
+        skinShader->Create(
+            "shader/vertexLightingOneSkinVS.hlsl",
+            "shader/vertexLightingPS.hlsl");
+        ShaderManager::Register<CShader>("Shader3DSkin", std::move(skinShader));
+    }
+
+    if (!ShaderManager::Get<CShader>("OutlineShader"))
 	{
 		std::unique_ptr<CShader> shader =
 			std::make_unique<CShader>();
@@ -2165,7 +2186,66 @@ void WallScene::init()
 		MeshManager::RegisterMeshRenderer<CStaticMeshRenderer>(g_loadmodel[cnt].meshid, std::move(meshrenderer));
 	}
 
-	m_background = std::make_unique<field>(this);
+	// Load the skinned archer and its separate idle clip.
+    m_archerMesh.Load(
+        "assets/model/Archer/Erika Archer With Bow Arrow.fbx",
+        "assets/model/Archer/");
+    const aiScene* archerIdleScene = m_archerAnimationData.LoadAnimation(
+        "assets/motion/Archer/Standing Aim Idle 01.fbx",
+        "ArcherIdle");
+    if (archerIdleScene != nullptr && archerIdleScene->mNumAnimations > 0)
+    {
+        const aiAnimation* idleAnimation = m_archerAnimationData.GetAnimation("ArcherIdle", 0);
+        if (idleAnimation != nullptr)
+        {
+            m_archerMesh.SetCurrentAnimation(idleAnimation);
+            m_archerAnimation.SetAnimationMesh(&m_archerMesh);
+            m_archerAnimation.Init();
+            m_archerAnimation.Update(0.0f);
+
+            Matrix4x4 rightHandMatrix;
+            Matrix4x4 leftHandMatrix;
+            Vector3 arrowMin;
+            Vector3 arrowMax;
+            if (m_archerMesh.GetBoneGlobalMatrix("mixamorig:RightHandIndex1", rightHandMatrix) &&
+                m_archerMesh.GetBoneGlobalMatrix("mixamorig:LeftHand", leftHandMatrix) &&
+                m_archerMesh.GetBoneLocalBounds("mixamorig:arrow", arrowMin, arrowMax))
+            {
+                const Vector3 nockPosition(
+                    rightHandMatrix._41,
+                    rightHandMatrix._42,
+                    rightHandMatrix._43);
+                const Vector3 bowHandPosition(
+                    leftHandMatrix._41,
+                    leftHandMatrix._42,
+                    leftHandMatrix._43);
+                Vector3 arrowDirection = bowHandPosition - nockPosition;
+                if (arrowDirection.LengthSquared() > 1.0e-8f)
+                {
+                    arrowDirection.Normalize();
+                    Matrix4x4 arrowWorld = Matrix4x4::CreateWorld(
+                        Vector3::Zero,
+                        arrowDirection,
+                        Vector3(0.0f, 1.0f, 0.0f));
+                    const Vector3 nockOffset = Vector3::Transform(
+                        Vector3(0.0f, 0.0f, arrowMax.z),
+                        arrowWorld);
+                    arrowWorld._41 = nockPosition.x - nockOffset.x;
+                    arrowWorld._42 = nockPosition.y - nockOffset.y;
+                    arrowWorld._43 = nockPosition.z - nockOffset.z;
+
+                    m_archerMesh.AttachBone(
+                        "mixamorig:arrow",
+                        "mixamorig:RightHandIndex1",
+                        arrowWorld * rightHandMatrix.Invert());
+                    m_archerAnimation.Update(0.0f);
+                }
+            }
+            m_archerReady = true;
+        }
+    }
+
+    m_background = std::make_unique<field>(this);
 	m_background->init();
 
 	// プレイヤー生成
@@ -2345,7 +2425,42 @@ void WallScene::init()
 		SRT srt{};
 		m_player->SetLocalBoundingSphere(GM31::GE::Collision::calcBSphere(vs, srt));
 	}
-	// PLAYER WBS作成
+    if (m_archerReady)
+    {
+        const auto& vertices = m_archerMesh.GetVertices();
+        float minX = 0.0f;
+        float maxX = 0.0f;
+        float minY = 0.0f;
+        float maxY = 0.0f;
+        if (!vertices.empty())
+        {
+            minX = vertices.front().Position.x;
+            maxX = minX;
+            minY = vertices.front().Position.y;
+            maxY = minY;
+            for (const auto& vertex : vertices)
+            {
+                minX = (std::min)(minX, vertex.Position.x);
+                maxX = (std::max)(maxX, vertex.Position.x);
+                minY = (std::min)(minY, vertex.Position.y);
+                maxY = (std::max)(maxY, vertex.Position.y);
+            }
+        }
+
+        const float playerRadius = m_player->GetLocalBoundingSphere().radius;
+        const float modelHeight = maxY - minY;
+        const float desiredHeight = playerRadius * 2.0f;
+        const float uniformScale = modelHeight > 0.001f && desiredHeight > 0.0f
+            ? desiredHeight / modelHeight
+            : 1.0f;
+        m_archerSrt.scale = Vector3(uniformScale, uniformScale, uniformScale);
+        m_archerSrt.rot = Vector3::Zero;
+        const float rightOffset = playerRadius + playerRadius * 0.1f - minX * uniformScale;
+        m_archerSrt.pos = m_player->getPos() + Vector3(rightOffset, -minY * uniformScale, 0.0f);
+
+    }
+
+    // PLAYER WBS作成
 	m_player->SetWorldBoundingSphere(
 		transformBSphere(
 			m_player->GetLocalBoundingSphere(),

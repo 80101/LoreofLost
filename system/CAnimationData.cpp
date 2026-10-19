@@ -1,26 +1,29 @@
-#include	<cassert>
-#include	<iostream>
-#include	"CAnimationData.h"
+Ôªø#include <iostream>
+#include <assimp/config.h>
+#include "CAnimationData.h"
 
-const aiScene* CAnimationData::LoadAnimation(const std::string filename, const std::string name)
+const aiScene* CAnimationData::LoadAnimation(const std::string& filename, const std::string& name)
 {
-	// ÉVÅ[ÉìèÓïÒÇç\íz
-	m_Animation[name] = m_importer.ReadFile(
-		filename.c_str(),
-		aiProcess_ConvertToLeftHanded);
-	assert(m_Animation[name]);
+    auto importer = std::make_unique<Assimp::Importer>();
+    importer->SetPropertyBool(AI_CONFIG_IMPORT_FBX_PRESERVE_PIVOTS, false);
+    const aiScene* scene = importer->ReadFile(filename, aiProcess_ConvertToLeftHanded);
+    if (scene == nullptr)
+    {
+        std::cerr << "Animation load error: " << filename << " " << importer->GetErrorString() << std::endl;
+        return nullptr;
+    }
 
-	if (m_Animation[name] == nullptr) {
-		std::cout << " animation load error " << filename  << " " << m_importer.GetErrorString();
-	}
-
-	return m_Animation[name];
+    m_Animation[name] = scene;
+    m_Importers[name] = std::move(importer);
+    return scene;
 }
 
-// éwíËÇµÇΩñºëOÇÃÉAÉjÉÅÅ[ÉVÉáÉìÉfÅ[É^ÇéÊìæÇ∑ÇÈ
-aiAnimation* CAnimationData::GetAnimation(const char* name, int idx) {
-
-	aiAnimation* animation = m_Animation[name]->mAnimations[idx];
-
-	return animation;
+const aiAnimation* CAnimationData::GetAnimation(const std::string& name, unsigned int index) const
+{
+    const auto sceneIt = m_Animation.find(name);
+    if (sceneIt == m_Animation.end() || sceneIt->second == nullptr || index >= sceneIt->second->mNumAnimations)
+    {
+        return nullptr;
+    }
+    return sceneIt->second->mAnimations[index];
 }

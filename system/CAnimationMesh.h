@@ -1,10 +1,16 @@
-#pragma once
+ï»¿#pragma once
 
+#include <assimp/Importer.hpp>
+#include <assimp/scene.h>
+#include <assimp/postprocess.h>
+#include <assimp/cimport.h>
+#include <unordered_map>
+#include <vector>
 #include "transform.h"
 #include "CStaticMesh.h"
 #include "AssimpPerse.h"
 #include "CAnimationData.h"
-#include "CTreeNode.h"	
+#include "CTreeNode.h"
 #include "renderer.h"
 #include "BoneCombMatrix.h"
 #include "CStaticMeshRenderer.h"
@@ -12,35 +18,35 @@
 class CAnimationMesh : public CStaticMesh
 {
 protected:
-	// ƒ{[ƒ“«‘
-	std::unordered_map<std::string, BONE> m_BoneDictionary{};	// 20240714 DX‰»
+    std::unordered_map<std::string, BONE> m_BoneDictionary{};
+    const aiAnimation* m_CurrentAnimation{};
+    std::vector<std::unordered_map<int, Matrix4x4>> m_MeshBoneOffsets{};
+    struct BoneAttachment
+    {
+        std::string parentBone;
+        Matrix4x4 localOffset{ Matrix4x4::Identity };
+    };
+    std::unordered_map<std::string, BoneAttachment> m_BoneAttachments{};
+    Matrix4x4 m_InverseRootMatrix{ Matrix4x4::Identity };
+    CTreeNode<std::string> m_AssimpNodeNameTree{};
+    CStaticMeshRenderer m_StaticMeshRenderer{};
 
-	// ƒJƒŒƒ“ƒg‚ÌƒAƒjƒ[ƒVƒ‡ƒ“ƒf[ƒ^
-	aiAnimation* m_CurrentAnimation{};
-
-	// assimp ƒm[ƒh–¼ƒcƒŠ[ieqŠÖŒW‚ª‚í‚©‚éj
-	CTreeNode<std::string>	m_AssimpNodeNameTree{};
-
-	// ƒŒƒ“ƒ_ƒ‰
-	CStaticMeshRenderer m_StaticMeshRenderer{};
-
-	// ƒ[ƒJƒ‹ƒ|[ƒY¶¬
-	void BuildLocalPoseMap(
-		const aiAnimation* animationdata,
-		int& CurrentFrame,
-		std::unordered_map<std::string, SRTQ>& localposemap);
+    void BuildLocalPoseMap(
+        const aiAnimation* animationdata,
+        double timeSeconds,
+        std::unordered_map<std::string, SRTQ>& localposemap);
+    void ApplyBoneAttachments();
+    void WriteBoneCombMatrices(BoneCombMatrix& bonecombarray);
 
 public:
-	void SetCurentAnimation(aiAnimation* currentanimation);
-
-	void Load(std::string filename, std::string texturedirectory = "");
-
-	// ŠK‘w\‘¢‚ğl—¶‚µ‚½ƒ{[ƒ“ƒRƒ“ƒrƒl[ƒVƒ‡ƒ“s—ñ‚ğXV
-	void UpdateBoneMatrix(CTreeNode<std::string>* ptree, Matrix4x4 matrix);		// 20240714 DX‰»	
-
-	// ƒAƒjƒ[ƒVƒ‡ƒ“‚ÌXV
-	void Update(BoneCombMatrix& bonecombarray, int& CurrentFrame);
-
-	// •`‰æ
-	void Draw();
+    void SetCurrentAnimation(const aiAnimation* currentanimation);
+    void SetCurentAnimation(aiAnimation* currentanimation) { SetCurrentAnimation(currentanimation); }
+    void Load(std::string filename, std::string texturedirectory = "");
+    void UpdateBoneMatrix(CTreeNode<std::string>* ptree, Matrix4x4 matrix);
+    void Update(BoneCombMatrix& bonecombarray, double timeSeconds);
+    void Draw();
+    void Draw(BoneCombMatrix& bonecombarray);
+    void AttachBone(const std::string& bone, const std::string& parentBone, const Matrix4x4& localOffset);
+    bool GetBoneGlobalMatrix(const std::string& bone, Matrix4x4& outGlobalMatrix) const;
+    bool GetBoneLocalBounds(const std::string& bone, Vector3& outMin, Vector3& outMax) const;
 };
