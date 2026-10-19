@@ -2204,29 +2204,45 @@ void WallScene::init()
             m_archerAnimation.Update(0.0f);
 
             Matrix4x4 rightHandMatrix;
-            Matrix4x4 leftHandMatrix;
+            Matrix4x4 rightIndexTipMatrix;
             Vector3 arrowMin;
             Vector3 arrowMax;
             if (m_archerMesh.GetBoneGlobalMatrix("mixamorig:RightHandIndex1", rightHandMatrix) &&
-                m_archerMesh.GetBoneGlobalMatrix("mixamorig:LeftHand", leftHandMatrix) &&
+                m_archerMesh.GetBoneGlobalMatrix("mixamorig:RightHandIndex2", rightIndexTipMatrix) &&
                 m_archerMesh.GetBoneLocalBounds("mixamorig:arrow", arrowMin, arrowMax))
             {
                 const Vector3 nockPosition(
                     rightHandMatrix._41,
                     rightHandMatrix._42,
                     rightHandMatrix._43);
-                const Vector3 bowHandPosition(
-                    leftHandMatrix._41,
-                    leftHandMatrix._42,
-                    leftHandMatrix._43);
-                Vector3 arrowDirection = bowHandPosition - nockPosition;
+                const Vector3 fingerTipPosition(
+                    rightIndexTipMatrix._41,
+                    rightIndexTipMatrix._42,
+                    rightIndexTipMatrix._43);
+                Vector3 arrowDirection = fingerTipPosition - nockPosition;
                 if (arrowDirection.LengthSquared() > 1.0e-8f)
                 {
                     arrowDirection.Normalize();
+
+                    // Use the finger's local frame for roll while aligning
+                    // the arrow shaft with the animated index finger.
+                    Vector3 handUp(
+                        rightHandMatrix._11,
+                        rightHandMatrix._12,
+                        rightHandMatrix._13);
+                    if (handUp.Cross(arrowDirection).LengthSquared() <= 1.0e-8f)
+                    {
+                        handUp = Vector3(0.0f, 1.0f, 0.0f);
+                        if (handUp.Cross(arrowDirection).LengthSquared() <= 1.0e-8f)
+                        {
+                            handUp = Vector3(1.0f, 0.0f, 0.0f);
+                        }
+                    }
+
                     Matrix4x4 arrowWorld = Matrix4x4::CreateWorld(
                         Vector3::Zero,
                         arrowDirection,
-                        Vector3(0.0f, 1.0f, 0.0f));
+                        handUp);
                     const Vector3 nockOffset = Vector3::Transform(
                         Vector3(0.0f, 0.0f, arrowMax.z),
                         arrowWorld);
