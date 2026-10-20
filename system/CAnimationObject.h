@@ -9,11 +9,25 @@ class CAnimationObject
     BoneCombMatrix m_BoneCombMatrix{};
     CAnimationMeshBlender* m_AnimMesh = nullptr;
     double m_CurrentTimeSeconds = 0.0;
+    const aiAnimation* m_CurrentAnimation = nullptr;
+    float m_PlaybackSpeed = 1.0f;
+    bool m_Loop = true;
+    bool m_RemoveHorizontalRootMotion = false;
+    bool m_Finished = false;
 
 public:
     void Init();
     void Update(float dt);
     void BlendUpdate(float dt);
     void Draw();
+    void PlayAnimation(
+        const aiAnimation* animation,
+        bool loop = true,
+        float playbackSpeed = 1.0f,
+        bool removeHorizontalRootMotion = false);
+    bool IsFinished() const { return m_Finished; }
+    float GetCurrentTimeSeconds() const { return static_cast<float>(m_CurrentTimeSeconds); }
+    float GetPlaybackSpeed() const { return m_PlaybackSpeed; }
+    float GetDurationSeconds() const;
     void SetAnimationMesh(CAnimationMeshBlender* animmesh) { m_AnimMesh = animmesh; }
 };

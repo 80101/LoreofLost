@@ -2,6 +2,7 @@
 #include <memory>
 #include <array>
 #include <cstdint>
+#include <string>
 #include "../system/SceneClassFactory.h"
 #include "../system/IScene.h"
 #include "../system/C3DShape.h"
@@ -88,6 +89,10 @@ public:
 	bool IsTowerAlive() const; // タワーが残ってるか調べる
 
 	void DebugDrawOption(); // imgui描画ON/OFF描画切り替え
+	void DebugPlayerModelSettings();
+	void ApplyArcherModelScale();
+	bool LoadPlayerModelSettings();
+	bool SavePlayerModelSettings() const;
 
 	void DebugParticleRenderTarget(); // パーティクル用レンダーターゲットをImgUIに描画
 	void DebugBloomRenderTarget(); // パーティクルにブルームを掛けたレンダーターゲットを描画
@@ -121,6 +126,23 @@ private:
 	CAnimationObject m_archerAnimation;
 	SRT m_archerSrt{};
 	bool m_archerReady = false;
+	const aiAnimation* m_archerIdleAnimation = nullptr;
+	const aiAnimation* m_archerRunAnimation = nullptr;
+	const aiAnimation* m_archerAttackAnimation = nullptr;
+	const aiAnimation* m_archerRecoilAnimation = nullptr;
+	enum class ArcherAnimationState { None, Idle, Run, Attack, Recoil };
+	ArcherAnimationState m_archerAnimationState = ArcherAnimationState::None;
+	uint64_t m_archerAttackSequence = 0;
+	float m_archerGroundOffset = 0.0f;
+	float m_archerModelBaseScale = 1.0f;
+	float m_archerModelMinY = 0.0f;
+	float m_archerScaleMultiplier = 1.0f;
+	Vector3 m_playerProjectileSpawnOffset = Vector3::Zero;
+	float m_attackSpawnTiming = 0.65f;
+	std::string m_playerModelSettingsStatus;
+	void UpdateArcherAnimation(float dt);
+	void UpdatePlayerAttackMove();
+	void OrderPlayerAttack(DamageTarget* target);
 
 	std::unique_ptr<player>	m_player;						//	プレイヤ
 	std::unique_ptr<Rangeindicator> m_rangeIndicator;       // 射程範囲オブジェクト

@@ -7,6 +7,10 @@
 #include	<utility>
 #include	<vector>
 #include	<cmath>
+#include <cstdlib>
+#include <fstream>
+#include <iomanip>
+#include <iterator>
 #include	"WallScene.h"
 #include	"../system/CShader.h"
 #include	"../system/MeshManager.h"
@@ -251,6 +255,126 @@ namespace {
 
 		return worldCapsule;
 	}
+
+	bool ReadJsonFloat(const std::string& json, const char* key, float& value)
+	{
+		const std::string quotedKey = std::string("\"") + key + "\"";
+		const std::size_t keyPosition = json.find(quotedKey);
+		if (keyPosition == std::string::npos)
+		{
+			return false;
+		}
+
+		const std::size_t colonPosition = json.find(':', keyPosition + quotedKey.size());
+		if (colonPosition == std::string::npos)
+		{
+			return false;
+		}
+
+		char* end = nullptr;
+		const char* numberStart = json.c_str() + colonPosition + 1;
+		const float parsed = std::strtof(numberStart, &end);
+		if (end == numberStart || !std::isfinite(parsed))
+		{
+			return false;
+		}
+
+		value = parsed;
+		return true;
+	}
+}
+
+void WallScene::UpdateArcherAnimation(float dt)
+{
+	if (!m_archerReady || !m_player)
+	{
+		return;
+	}
+
+	ArcherAnimationState desiredState = ArcherAnimationState::Idle;
+	const aiAnimation* desiredAnimation = m_archerIdleAnimation;
+	bool loop = true;
+	float playbackSpeed = 1.0f;
+
+	if (m_player->IsAttackWindup() && m_archerAttackAnimation)
+	{
+		desiredState = ArcherAnimationState::Attack;
+		desiredAnimation = m_archerAttackAnimation;
+		loop = false;
+		playbackSpeed = m_player->GetAttackAnimationSpeed();
+	}
+	else if (m_player->IsAttackRecovery() && m_archerRecoilAnimation)
+	{
+		desiredState = ArcherAnimationState::Recoil;
+		desiredAnimation = m_archerRecoilAnimation;
+		loop = false;
+		// 短い後隙モーションも攻撃モーションと同じ倍率で加速する。
+		playbackSpeed = m_player->GetAttackAnimationSpeed();
+		const double ticksPerSecond = m_archerRecoilAnimation->mTicksPerSecond > 0.0
+			? m_archerRecoilAnimation->mTicksPerSecond
+			: 25.0;
+		const float clipDuration = static_cast<float>(
+			m_archerRecoilAnimation->mDuration / ticksPerSecond);
+		const float timeUntilNextAttack = m_player->GetAttackRecoveryTimeRemaining();
+		if (clipDuration > 0.0f && timeUntilNextAttack > 0.0f)
+		{
+			// 長いクリップは次の攻撃可能時刻までに収まる速度を確保する。
+			playbackSpeed = (std::max)(playbackSpeed, clipDuration / timeUntilNextAttack);
+		}
+	}
+	else if (m_player->IsMoving() && m_archerRunAnimation)
+	{
+		desiredState = ArcherAnimationState::Run;
+		desiredAnimation = m_archerRunAnimation;
+	}
+	m_archerMesh.SetArrowVisible(desiredState == ArcherAnimationState::Attack);
+
+	const bool newAttack = desiredState == ArcherAnimationState::Attack &&
+		m_archerAttackSequence != m_player->GetAttackSequence();
+	if (desiredAnimation && (desiredState != m_archerAnimationState || newAttack))
+	{
+		m_archerAnimation.PlayAnimation(
+			desiredAnimation,
+			loop,
+			playbackSpeed,
+			desiredState == ArcherAnimationState::Run);
+		m_archerAnimationState = desiredState;
+		if (desiredState == ArcherAnimationState::Attack)
+		{
+			m_archerAttackSequence = m_player->GetAttackSequence();
+		}
+	}
+
+	m_archerAnimation.Update(dt);
+
+	if (m_archerAnimationState == ArcherAnimationState::Attack &&
+		m_player->IsAttackWindup())
+	{
+		const float attackDuration = m_archerAnimation.GetDurationSeconds();
+		const float attackEventTime = attackDuration * std::clamp(m_attackSpawnTiming, 0.0f, 1.0f);
+		if (attackDuration <= 0.0f ||
+			m_archerAnimation.GetCurrentTimeSeconds() >= attackEventTime)
+		{
+			const float remainingWindupSeconds = (std::max)(0.0f,
+				attackDuration - m_archerAnimation.GetCurrentTimeSeconds()) /
+				(std::max)(0.001f, m_archerAnimation.GetPlaybackSpeed());
+			m_player->TriggerAttack(remainingWindupSeconds);
+		}
+	}
+
+	if (m_archerAnimationState == ArcherAnimationState::Attack &&
+		m_archerAnimation.IsFinished())
+	{
+		m_player->CompleteAttackWindup();
+		if (m_archerRecoilAnimation)
+		{
+			UpdateArcherAnimation(0.0f);
+		}
+	}
+
+	const SRT playerSrt = m_player->getSRT();
+	m_archerSrt.rot = playerSrt.rot;
+	m_archerSrt.pos = playerSrt.pos + Vector3(0.0f, m_archerGroundOffset, 0.0f);
 }
 
 WallScene::WallScene()
@@ -259,11 +383,6 @@ WallScene::WallScene()
 
 void WallScene::update(uint64_t deltatime)
 {
-    if (m_archerReady)
-    {
-        m_archerAnimation.Update(static_cast<float>(deltatime) / 1000000.0f);
-    }
-
 	// 前フレームのカメラシェイクを解除
 	m_camera.ClearShake();
 
@@ -590,16 +709,7 @@ void WallScene::update(uint64_t deltatime)
 						s->StartSelected();
 					}
 
-					m_player->ForcedStopAttackMove(); // アタックムーブを止める
-
-					Vector3 goal = ResolveMoveGoal(target->getPos());
-
-					MovePlayerWithPath(goal);
-
-					m_lastAttackTargetPos = target->getPos();
-					m_hasAttackPath = true;
-
-					m_player->StartAttack(target);
+					OrderPlayerAttack(target);
 				}
 				else
 				{
@@ -659,16 +769,7 @@ void WallScene::update(uint64_t deltatime)
 					s->StartSelected();
 				}
 
-				m_player->ForcedStopAttackMove(); // アタックムーブを止める
-
-				Vector3 goal = ResolveMoveGoal(target->getPos());
-
-				MovePlayerWithPath(goal);
-
-				m_lastAttackTargetPos = target->getPos();
-				m_hasAttackPath = true;
-
-				m_player->StartAttack(target);
+				OrderPlayerAttack(target);
 			}
 			else
 			{
@@ -696,9 +797,8 @@ void WallScene::update(uint64_t deltatime)
 		// Sキー押したら移動を止める
 		if (CInputManager::GetInstance().IsKeyPressed(DIK_S))
 		{
-			Vector3 stoppos = Vector3(0.0f, 0.0f, 0.0f);
-			m_player->StopAttack();
-			m_player->StopDestination(stoppos);
+			m_player->ForcedStopAttackMove();
+			m_player->StopDestination(m_player->getPos());
 		}
 
 		//==================================================
@@ -728,32 +828,22 @@ void WallScene::update(uint64_t deltatime)
 		//----------------------------------
 		//  プレイヤー更新
 		//----------------------------------
-		// アタックムーブ
-		if (m_player->IsAttackMoveMode())
-		{
-			if (m_player->GetAttackTarget() == nullptr)
-			{
-				DamageTarget* target = FindAttackMoveTarget();
-
-				if (target)
-				{
-					m_player->StartAttack(target);
-				}
-			}
-		}
+		UpdatePlayerAttackMove();
 
 		DamageTarget* target = m_player->GetAttackTarget();
 
-		if (target && !target->IsDead())
+		// 直接指定した対象の追跡経路だけを更新する。
+		// アタックムーブでは保存したクリック地点を目的地として維持する。
+		if (!m_player->IsAttackMoveMode() &&
+			!m_player->IsAttackWindup() && !m_player->IsAttackRecovery() &&
+			target && !target->IsDead())
 		{
-			float dist = (target->getPos() - m_player->getPos()).Length();
-
-			if (dist > m_player->GetAttackRange())
+			if (!m_player->IsTargetInAttackRange(target))
 			{
 				// 敵がある程度移動した場合だけ経路を再計算
 				float targetMoveDistance = (target->getPos() - m_lastAttackTargetPos).Length();
 
-				if (targetMoveDistance > 20.0f)
+				if (!m_player->IsMoving() || !m_hasAttackPath || targetMoveDistance > 20.0f)
 				{
 					Vector3 goal = ResolveMoveGoal(target->getPos());
 
@@ -794,6 +884,11 @@ void WallScene::update(uint64_t deltatime)
 				m_player->GetLocalBoundingSphere(),
 				m_player->getSRT()));
 
+		if (m_archerReady)
+		{
+			UpdateArcherAnimation(static_cast<float>(deltatime) / 1000000.0f);
+		}
+
 		// ミニマップにプレイヤー位置を渡す
 		m_minimap.SetPlayerPosition(
 			m_player->getPos()
@@ -817,7 +912,7 @@ void WallScene::update(uint64_t deltatime)
 
 		// プレイヤーの頭上に配置
 		Vector3 hpBarPos = playerPos;
-		hpBarPos.y += 30.0f;
+		hpBarPos.y += 60.0f;
 		m_playerHPBar->SetPosition(hpBarPos);
 		// カメラ
 		m_playerHPBar->SetViewMatrix(m_camera.GetViewMatrix());
@@ -1052,6 +1147,10 @@ void WallScene::update(uint64_t deltatime)
 	// プレイヤー攻撃と敵の当たり判定
 	for (auto& p : m_projectiles)
 	{
+		if (p->IsDead())
+		{
+			continue;
+		}
 		DamageTarget* target = p->GetTarget();
 
 		if (target == nullptr)
@@ -1254,47 +1353,8 @@ void WallScene::update(uint64_t deltatime)
 				break;
 			}
 
-			if (m_player->IsAttackMoveMode())
-			{
-				m_player->StopAttackMove();
-
-				Vector3 pos =
-					m_player->GetAttackMoveDestination();
-
-				MovePlayerWithPath(pos);
-			}
-			else
-			{
-				if (target->IsDead())
-				{
-					m_player->StopAttack();
-				}
-			}
+			// 着弾は攻撃対象・攻撃段階・移動指示を変更しない。
 		}
-
-		/*if (GM31::GE::Collision::CollisionSphereCapsule(
-			target->GetWorldBoundingSphere(),
-			p->GetBoundingCapsule()))
-		{
-			p->Kill();
-			target->Damage(100);
-
-			if (m_player->IsAttackMoveMode())
-			{
-				m_player->StopAttackMove();
-
-				Vector3 pos = m_player->GetAttackMoveDestination();
-
-				MovePlayerWithPath(pos);
-			}
-			else
-			{
-				if (target->IsDead())
-				{
-					m_player->StopAttack();
-				}
-			}
-		}*/
 	}
 
 
@@ -1383,6 +1443,21 @@ void WallScene::update(uint64_t deltatime)
 			bs.radius);
 
 		structure->SetObstacleRemoved(true);
+	}
+
+	// 敵オブジェクトを破棄する前に参照を解除する。
+	// 対象が死亡しても発射済みの攻撃・後隙とアタックムーブの指示は残す。
+	if (DamageTarget* target = m_player->GetAttackTarget(); target && target->IsDead())
+	{
+		m_player->ClearAttackTarget();
+	}
+	for (auto& p : m_projectiles)
+	{
+		if (DamageTarget* target = p->GetTarget(); target && target->IsDead())
+		{
+			p->SetTarget(nullptr);
+			p->Kill();
+		}
 	}
 	m_projectiles.erase(
 		std::remove_if(
@@ -1607,7 +1682,10 @@ void WallScene::draw(uint64_t deltatime)
 		Renderer::SetWorldMatrix(&worldmtx);
 
 		ShaderManager::Get<CShader>("Shader3D")->SetGPU();					// シェーダをセット
-		MeshManager::getRenderer<CStaticMeshRenderer>("car000.x")->Draw();	// メッシュを描画
+		if (!m_archerReady)
+		{
+			MeshManager::getRenderer<CStaticMeshRenderer>("car000.x")->Draw();	// メッシュを描画
+		}
 	}
     if (m_archerReady)
     {
@@ -2110,6 +2188,7 @@ void WallScene::draw(uint64_t deltatime)
 
 void WallScene::init()
 {
+	LoadPlayerModelSettings();
 
 	// サウンド初期化
 	m_sound.Init();
@@ -2186,23 +2265,36 @@ void WallScene::init()
 		MeshManager::RegisterMeshRenderer<CStaticMeshRenderer>(g_loadmodel[cnt].meshid, std::move(meshrenderer));
 	}
 
-	// Load the skinned archer and its separate idle clip.
+    // Load the player model and its state-specific animation clips.
     m_archerMesh.Load(
         "assets/model/Archer/Erika Archer With Bow Arrow.fbx",
         "assets/model/Archer/");
-    const aiScene* archerIdleScene = m_archerAnimationData.LoadAnimation(
-        "assets/motion/Archer/Standing Draw Arrow.fbx",
-        "ArcherIdle");
-    if (archerIdleScene != nullptr && archerIdleScene->mNumAnimations > 0)
+    const auto loadArcherClip = [this](const char* path, const char* key) -> const aiAnimation*
     {
-        const aiAnimation* idleAnimation = m_archerAnimationData.GetAnimation("ArcherIdle", 0);
-        if (idleAnimation != nullptr)
-        {
-            m_archerMesh.SetCurrentAnimation(idleAnimation);
-            m_archerAnimation.SetAnimationMesh(&m_archerMesh);
-            m_archerAnimation.Init();
-            m_archerAnimation.Update(0.0f);
+        const aiScene* scene = m_archerAnimationData.LoadAnimation(path, key);
+        return scene != nullptr && scene->mNumAnimations > 0
+            ? m_archerAnimationData.GetAnimation(key, 0)
+            : nullptr;
+    };
+    m_archerIdleAnimation = loadArcherClip(
+        "assets/motion/Archer/Unarmed Idle 01.fbx", "ArcherIdle");
+    m_archerRunAnimation = loadArcherClip(
+        "assets/motion/Archer/Standing Sprint Forward.fbx", "ArcherRun");
+    m_archerAttackAnimation = loadArcherClip(
+        "assets/motion/Archer/Standing Draw Arrow.fbx", "ArcherAttack");
+    m_archerRecoilAnimation = loadArcherClip(
+        "assets/motion/Archer/Standing Aim Recoil.fbx", "ArcherRecoil");
 
+    if (m_archerIdleAnimation && m_archerAttackAnimation)
+    {
+        m_archerMesh.SetCurrentAnimation(m_archerAttackAnimation);
+        m_archerAnimation.SetAnimationMesh(&m_archerMesh);
+        m_archerAnimation.Init();
+        m_archerAnimation.PlayAnimation(m_archerAttackAnimation, false, 1.0f);
+
+        const aiAnimation* idleAnimation = m_archerIdleAnimation;
+        if (m_archerAttackAnimation != nullptr)
+        {
             Matrix4x4 rightHandMatrix;
             Matrix4x4 rightIndexTipMatrix;
             Vector3 arrowMin;
@@ -2257,8 +2349,12 @@ void WallScene::init()
                     m_archerAnimation.Update(0.0f);
                 }
             }
-            m_archerReady = true;
         }
+
+        m_archerAnimation.PlayAnimation(idleAnimation, true, 1.0f);
+        m_archerMesh.SetArrowVisible(false);
+        m_archerAnimationState = ArcherAnimationState::Idle;
+        m_archerReady = true;
     }
 
     m_background = std::make_unique<field>(this);
@@ -2469,10 +2565,11 @@ void WallScene::init()
         const float uniformScale = modelHeight > 0.001f && desiredHeight > 0.0f
             ? desiredHeight / modelHeight
             : 1.0f;
-        m_archerSrt.scale = Vector3(uniformScale, uniformScale, uniformScale);
-        m_archerSrt.rot = Vector3::Zero;
-        const float rightOffset = playerRadius + playerRadius * 0.1f - minX * uniformScale;
-        m_archerSrt.pos = m_player->getPos() + Vector3(rightOffset, -minY * uniformScale, 0.0f);
+        m_archerModelBaseScale = uniformScale;
+        m_archerModelMinY = minY;
+        ApplyArcherModelScale();
+        m_archerSrt.rot = m_player->getSRT().rot;
+        m_archerSrt.pos = m_player->getPos() + Vector3(0.0f, m_archerGroundOffset, 0.0f);
 
     }
 
@@ -2497,6 +2594,10 @@ void WallScene::init()
 	DebugUI::RedistDebugFunction([this]()
 		{
 			DebugDrawOption();
+		});
+	DebugUI::RedistDebugFunction([this]()
+		{
+			DebugPlayerModelSettings();
 		});
 
 	//// パーティクル用レンダーターゲット描画
@@ -2905,7 +3006,7 @@ void WallScene::CreateProjectile(DamageTarget* target)
 
 	//OutputDebugStringA(buf);
 
-	if (target == nullptr)
+	if (target == nullptr || target->IsDead())
 	{
 		return;
 	}
@@ -2936,8 +3037,12 @@ void WallScene::CreateProjectile(DamageTarget* target)
 	// 攻撃にダメージを設定
 	p->SetDamage(damage);
 
-	// 位置を設定
-	p->setPosition(playerPos);
+	// The editor offset is expressed in the player's local horizontal frame.
+	const Matrix4x4 playerRotation = Matrix4x4::CreateRotationY(m_player->getSRT().rot.y);
+	const Vector3 worldSpawnOffset = Vector3::Transform(
+		m_playerProjectileSpawnOffset,
+		playerRotation);
+	p->setPosition(playerPos + worldSpawnOffset);
 
 	// ターゲット設定
 	p->SetTarget(target);
@@ -3560,6 +3665,143 @@ void WallScene::DebugDrawOption()
 
 }
 
+void WallScene::ApplyArcherModelScale()
+{
+	const float scale = m_archerModelBaseScale * m_archerScaleMultiplier;
+	m_archerSrt.scale = Vector3(scale, scale, scale);
+	m_archerGroundOffset = -m_archerModelMinY * scale;
+}
+
+bool WallScene::LoadPlayerModelSettings()
+{
+	constexpr const char* settingsPath = "assets/SaveDate/player_model_settings.json";
+	std::ifstream input(settingsPath, std::ios::binary);
+	if (!input)
+	{
+		return false;
+	}
+
+	const std::string json(
+		(std::istreambuf_iterator<char>(input)),
+		std::istreambuf_iterator<char>());
+	float scaleMultiplier = 1.0f;
+	float attackSpawnTiming = 0.65f;
+	Vector3 spawnOffset = Vector3::Zero;
+	if (!ReadJsonFloat(json, "characterScaleMultiplier", scaleMultiplier) ||
+		!ReadJsonFloat(json, "x", spawnOffset.x) ||
+		!ReadJsonFloat(json, "y", spawnOffset.y) ||
+		!ReadJsonFloat(json, "z", spawnOffset.z))
+	{
+		return false;
+	}
+
+	m_archerScaleMultiplier = std::clamp(scaleMultiplier, 0.5f, 3.0f);
+	ReadJsonFloat(json, "attackSpawnTiming", attackSpawnTiming);
+	m_attackSpawnTiming = std::clamp(attackSpawnTiming, 0.0f, 1.0f);
+	spawnOffset.x = std::clamp(spawnOffset.x, -200.0f, 200.0f);
+	spawnOffset.y = std::clamp(spawnOffset.y, -200.0f, 200.0f);
+	spawnOffset.z = std::clamp(spawnOffset.z, -200.0f, 200.0f);
+	m_playerProjectileSpawnOffset = spawnOffset;
+	return true;
+}
+
+bool WallScene::SavePlayerModelSettings() const
+{
+	constexpr const char* settingsPath = "assets/SaveDate/player_model_settings.json";
+	std::ofstream output(settingsPath, std::ios::binary | std::ios::trunc);
+	if (!output)
+	{
+		return false;
+	}
+
+	output << std::fixed << std::setprecision(4)
+		<< "{\n"
+		<< "  \"characterScaleMultiplier\": " << m_archerScaleMultiplier << ",\n"
+		<< "  \"attackSpawnTiming\": " << m_attackSpawnTiming << ",\n"
+		<< "  \"projectileSpawnOffset\": {\n"
+		<< "    \"x\": " << m_playerProjectileSpawnOffset.x << ",\n"
+		<< "    \"y\": " << m_playerProjectileSpawnOffset.y << ",\n"
+		<< "    \"z\": " << m_playerProjectileSpawnOffset.z << "\n"
+		<< "  }\n"
+		<< "}\n";
+	return output.good();
+}
+
+void WallScene::DebugPlayerModelSettings()
+{
+	ImGui::Separator();
+	ImGui::Text("Player Model and Projectile");
+	if (ImGui::SliderFloat("Character size", &m_archerScaleMultiplier, 0.5f, 3.0f, "%.2fx"))
+	{
+		ApplyArcherModelScale();
+	}
+	ImGui::Text("Projectile offset from player origin (local coordinates)");
+	ImGui::DragFloat3(
+		"Spawn offset",
+		&m_playerProjectileSpawnOffset.x,
+		0.5f,
+		-200.0f,
+		200.0f,
+		"%.1f");
+	ImGui::Text("Attack spawn timing within attack animation");
+	float attackSpawnPercent = m_attackSpawnTiming * 100.0f;
+	ImGui::SetNextItemWidth(300.0f);
+	bool attackSpawnTimingChanged = ImGui::SliderFloat(
+		"##AttackSpawnTimingSlider",
+		&attackSpawnPercent,
+		0.0f,
+		100.0f,
+		"%.2f%%");
+	ImGui::SameLine();
+	ImGui::SetNextItemWidth(90.0f);
+	attackSpawnTimingChanged |= ImGui::InputFloat(
+		"##AttackSpawnTimingInput",
+		&attackSpawnPercent,
+		0.01f,
+		1.0f,
+		"%.2f",
+		ImGuiInputTextFlags_CharsDecimal);
+	ImGui::SameLine();
+	ImGui::Text("%%");
+	if (attackSpawnTimingChanged)
+	{
+		attackSpawnPercent = std::round(std::clamp(attackSpawnPercent, 0.0f, 100.0f) * 100.0f) / 100.0f;
+		m_attackSpawnTiming = attackSpawnPercent / 100.0f;
+	}
+	if (ImGui::Button("Reset player settings"))
+	{
+		m_archerScaleMultiplier = 1.0f;
+		m_playerProjectileSpawnOffset = Vector3::Zero;
+		m_attackSpawnTiming = 0.65f;
+		ApplyArcherModelScale();
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Save JSON"))
+	{
+		m_playerModelSettingsStatus = SavePlayerModelSettings()
+			? "Settings saved"
+			: "Could not write settings JSON";
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Load JSON"))
+	{
+		if (LoadPlayerModelSettings())
+		{
+			ApplyArcherModelScale();
+			m_playerModelSettingsStatus = "Settings loaded";
+		}
+		else
+		{
+			m_playerModelSettingsStatus = "Could not read settings JSON";
+		}
+	}
+	if (!m_playerModelSettingsStatus.empty())
+	{
+		ImGui::TextUnformatted(m_playerModelSettingsStatus.c_str());
+	}
+	ImGui::Text("JSON: assets/SaveDate/player_model_settings.json");
+}
+
 void WallScene::DebugParticleRenderTarget()
 {
 	ImGui::Begin("Particle Bloom Debug");
@@ -3617,43 +3859,103 @@ void WallScene::DebugBloomRenderTarget()
 	ImGui::End();
 }
 
+void WallScene::OrderPlayerAttack(DamageTarget* target)
+{
+	if (!m_player->CanControl() || !target || target->IsDead())
+	{
+		return;
+	}
+
+	// 直接指定への切り替えでは移動指示だけを解除する。
+	m_player->CancelAttackMoveOrder();
+	if (m_player->GetAttackTarget() == target)
+	{
+		// 同じ対象への再指示は攻撃・後隙・モーションの再生時刻を維持する。
+		return;
+	}
+
+	// 別の対象への指示は現在の動作を中断するが、発射済みの待ち時間は残す。
+	m_player->StopAttack();
+	m_player->StopDestination(m_player->getPos());
+	m_player->StartAttack(target);
+	m_hasAttackPath = false;
+	// 射程外の場合の経路は通常の追跡更新で作成する。
+}
+
+void WallScene::UpdatePlayerAttackMove()
+{
+	if (!m_player->IsAttackMoveMode() || !m_player->CanControl())
+	{
+		return;
+	}
+
+	DamageTarget* target = m_player->GetAttackTarget();
+	if (target && target->IsDead())
+	{
+		m_player->ClearAttackTarget();
+		target = nullptr;
+	}
+
+	// 発射済みの攻撃と後隙が終わるまでは、再選択や経路移動を始めない。
+	if (m_player->IsAttackWindup() || m_player->IsAttackRecovery())
+	{
+		return;
+	}
+
+	// 生存していて射程内にいる現在の対象を維持する。
+	if (m_player->IsTargetInAttackRange(target))
+	{
+		m_player->StopDestination(m_player->getPos());
+		return;
+	}
+
+	if (target)
+	{
+		m_player->ClearAttackTarget();
+	}
+
+	target = FindAttackMoveTarget();
+	if (target)
+	{
+		m_player->StartAttack(target);
+		m_player->StopDestination(m_player->getPos());
+		m_hasAttackPath = false;
+	}
+	else if (!m_player->IsMoving())
+	{
+		// 攻撃による停止位置から、保存していた目的地への経路を作り直す。
+		MovePlayerWithPath(m_player->GetAttackMoveDestination());
+	}
+}
+
 // アタックムーブ中の射程内の敵検索
 DamageTarget* WallScene::FindAttackMoveTarget()
 {
 	DamageTarget* result = nullptr;
-
-	float bestDistance = FLT_MAX;
-
-	Vector3 playerPos = m_player->getPos();
-
-	Vector3 clickPos = m_player->GetAttackMoveDestination();
-
-	float attackRange = m_player->GetAttackRange();
+	float bestDistanceSquared = FLT_MAX;
+	const Vector3 clickPos = m_player->GetAttackMoveDestination();
+	auto considerTarget = [&](DamageTarget* target)
+	{
+		if (!m_player->IsTargetInAttackRange(target))
+		{
+			return;
+		}
+		Vector3 offset = target->getPos() - clickPos;
+		offset.y = 0.0f;
+		const float distanceSquared = offset.LengthSquared();
+		if (distanceSquared < bestDistanceSquared)
+		{
+			bestDistanceSquared = distanceSquared;
+			result = target;
+		}
+	};
 
 	//--------------------------------
 	// 敵検索
 	//--------------------------------
 	for (auto& enemy : m_enemies)
 	{
-		if (enemy->IsDead())
-		{
-			continue;
-		}
-
-		float playerDistance = (enemy->getPos() - playerPos).Length();
-
-		if (playerDistance > attackRange)
-		{
-			continue;
-		}
-
-		float clickDistance = (enemy->getPos() - clickPos).Length();
-
-		if (clickDistance < bestDistance)
-		{
-			bestDistance = clickDistance;
-			result = enemy.get();
-		}
+		considerTarget(enemy.get());
 	}
 
 	//--------------------------------
@@ -3661,31 +3963,13 @@ DamageTarget* WallScene::FindAttackMoveTarget()
 	//--------------------------------
 	for (auto& structure : m_structures)
 	{
-		if (structure->IsDead())
-		{
-			continue;
-		}
-
 		if (dynamic_cast<Nexus*>(structure.get()) &&
 			IsTowerAlive())
 		{
 			continue;
 		}
 
-		float playerDistance = (structure->getPos() - playerPos).Length();
-
-		if (playerDistance > attackRange)
-		{
-			continue;
-		}
-
-		float clickDistance = (structure->getPos() - clickPos).Length();
-
-		if (clickDistance < bestDistance)
-		{
-			bestDistance = clickDistance;
-			result = structure.get();
-		}
+		considerTarget(structure.get());
 	}
 	return result;
 }

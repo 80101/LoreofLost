@@ -34,11 +34,17 @@ void CStaticMeshRenderer::Draw()
 	DrawWithSubsetCallback({});
 }
 
-void CStaticMeshRenderer::DrawWithSubsetCallback(const std::function<void(std::size_t)>& beforeSubset)
+void CStaticMeshRenderer::DrawWithSubsetCallback(
+	const std::function<void(std::size_t)>& beforeSubset,
+	const std::function<bool(std::size_t)>& shouldDraw)
 {
 	BeforeDraw();
 	for (std::size_t i = 0; i < m_Subsets.size(); ++i)
 	{
+		if (shouldDraw && !shouldDraw(i))
+		{
+			continue;
+		}
 		if (beforeSubset) beforeSubset(i);
 		m_Materiales[m_Subsets[i].MaterialIdx]->SetGPU();
 		if (m_Materiales[m_Subsets[i].MaterialIdx]->isDiffuseTextureEnable())

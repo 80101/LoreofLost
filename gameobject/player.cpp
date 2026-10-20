@@ -72,6 +72,11 @@ void player::update(uint64_t dt) {
 	{
 		m_attackPhaseTimer = (std::max)(0.0f, m_attackPhaseTimer - delta);
 	}
+	if (m_attackPhase == AttackPhase::Recovery &&
+		m_attackPhaseTimer <= 0.0f && m_attackCooldownTimer <= 0.0f)
+	{
+		m_attackPhase = AttackPhase::Ready;
+	}
 
 	// 攻撃速度アップの維持タイマー
 	if (m_attackSpeedTimer > 0.0f)
@@ -92,92 +97,49 @@ void player::update(uint64_t dt) {
 		m_attackSpeedEffect.update(delta);
 	}
 
-	// 攻撃のための移動中なら
+	// 対象の寿命と攻撃の進行は分ける。発射済みなら後隙まで進める。
 	if (m_attackChasingTarget)
 	{
-		// ターゲットがいないなら攻撃中止
-		if (m_attackTarget == nullptr ||
-			m_attackTarget->IsDead())
+		if (m_attackTarget == nullptr || m_attackTarget->IsDead())
 		{
-			m_attackChasingTarget = false;
-			m_attackTarget = nullptr;
-			if (m_attackPhase == AttackPhase::Windup)
+			ClearAttackTarget();
+		}
+		else if (IsTargetInAttackRange(m_attackTarget))
+		{
+			// 攻撃待ちの間も経路移動と残っている移動量を止める。
+			StopDestination(m_srt.pos);
+			if (m_attackPhase == AttackPhase::Ready && m_attackCooldownTimer <= 0.0f)
 			{
-				m_attackPhase = AttackPhase::Ready;
+				Vector3 dir = m_attackTarget->getPos() - m_srt.pos;
+				dir.y = 0.0f;
+				if (dir.LengthSquared() > 0.0f)
+				{
+					m_destrot.y = atan2f(-dir.x, -dir.z);
+				}
+
+				m_attackPhase = AttackPhase::Windup;
 				m_attackPhaseTimer = 0.0f;
+				m_attackIssuedDuringWindup = false;
+				++m_attackSequence;
+
+				if (m_attackSpeedStack < MAX_ATTACKSPEED_STACK)
+				{
+					++m_attackSpeedStack;
+				}
+				const float stackRate = static_cast<float>(m_attackSpeedStack) /
+					static_cast<float>(MAX_ATTACKSPEED_STACK);
+				m_attackCooldown = m_initialAttackCooldown +
+					(m_maxAttackCooldown - m_initialAttackCooldown) * stackRate;
+				// 1回の攻撃では、発射・後隙まで同じ攻撃速度を使う。
+				m_currentAttackCooldown = m_attackCooldown;
 			}
 		}
-		// ターゲットがいるなら
-		else
-		{
-			Vector3 dir = m_attackTarget->getSRT().pos - m_srt.pos;
+	}
 
-			// 敵とプレイヤーの距離
-			float dist = dir.Length();
-
-			// 距離が射程範囲内なら
-			if (dist <= m_attackRange || m_attackPhase == AttackPhase::Windup)
-			{
-				if (m_attackPhase == AttackPhase::Windup)
-				{
-					m_attackPhaseTimer = (std::max)(0.0f, m_attackPhaseTimer - delta);
-				}
-				if (m_attackPhase == AttackPhase::Ready && m_attackCooldownTimer <= 0.0f)
-				{
-					// 敵の方向を見る
-					dir.Normalize();
-
-					float radian = atan2f(-dir.x, -dir.z);
-					m_destrot.y = radian;
-
-					m_attackPhase = AttackPhase::Windup;
-					m_attackPhaseTimer = m_attackWindupDuration;
-
-					// 攻撃速度スタックを増加
-					if (m_attackSpeedStack < MAX_ATTACKSPEED_STACK)
-					{
-						m_attackSpeedStack++;
-					}
-
-					// スタック数から攻撃間隔を計算
-					float stackRate = static_cast<float>(m_attackSpeedStack) /
-						              static_cast<float>(MAX_ATTACKSPEED_STACK);
-
-					// 初期攻撃間隔から最大攻撃速度時の攻撃間隔
-					m_attackCooldown =	m_initialAttackCooldown + (m_maxAttackCooldown - m_initialAttackCooldown) * stackRate;
-
-				}
-				if (m_attackPhase == AttackPhase::Windup)
-				{
-					m_isMove = false;
-					if (m_attackPhaseTimer <= 0.0f)
-					{
-						m_requestAttack = true;
-						m_attackPhase = AttackPhase::Recovery;
-						m_attackPhaseTimer = m_attackRecoveryDuration;
-						m_attackCooldownTimer = m_attackCooldown;
-						m_attackSpeedTimer = m_attackSpeedDuration;
-					}
-				}
-				else if (m_attackPhase == AttackPhase::Recovery)
-				{
-					m_isMove = false;
-					if (m_attackPhaseTimer <= 0.0f)
-					{
-						m_attackPhase = AttackPhase::Ready;
-					}
-				}
-			}
-			else
-			{
-				if (m_attackPhase == AttackPhase::Windup)
-				{
-					m_attackPhase = AttackPhase::Ready;
-					m_attackPhaseTimer = 0.0f;
-				}
-				// WallSceneが経路更新するので何もしない
-			}
-		}
+	// 着弾や対象の死亡では攻撃モーション・後隙を中断しない。
+	if (IsAttackWindup() || IsAttackRecovery())
+	{
+		StopDestination(m_srt.pos);
 	}
 
 	// ワールド座標　ビュー変換行列　プロジェクション行列　ビューポート変換行列　＝　スクリーン座標
@@ -330,27 +292,20 @@ void player::SetDestination(const Vector3& pos)
 	// Yは現在の高さを維持
 	m_destination.y = m_srt.pos.y;
 
-	if (m_attackPhase == AttackPhase::Recovery)
-	{
-		m_attackPhase = AttackPhase::Ready;
-		m_attackPhaseTimer = 0.0f;
-		m_attackChasingTarget = false;
-		m_attackTarget = nullptr;
-	}
-
 	m_isMove = true;
 }
 
 void player::StopDestination(const Vector3& pos)
 {
 	m_destination = pos; // 目標地点
-	m_isMove = false; // 移動停止 
+	m_isMove = false; // 移動停止
+	m_move = Vector3::Zero;
 }
 
 // 攻撃開始
 void player::StartAttack(DamageTarget* target)
 {
-	if (!CanControl())
+	if (!CanControl() || target == nullptr || target->IsDead())
 	{
 		return;
 	}
@@ -360,6 +315,35 @@ void player::StartAttack(DamageTarget* target)
 
 	// 普通の移動は止める
 	//m_isMove = false;
+}
+
+// 対象だけを解除し、発射済みの攻撃・後隙と移動指示は維持する。
+void player::ClearAttackTarget()
+{
+	m_attackTarget = nullptr;
+	m_attackChasingTarget = false;
+	m_requestAttack = false;
+	if (m_attackPhase == AttackPhase::Windup && !m_attackIssuedDuringWindup)
+	{
+		m_attackPhase = AttackPhase::Ready;
+		m_attackPhaseTimer = 0.0f;
+	}
+}
+
+bool player::IsTargetInAttackRange(const DamageTarget* target) const
+{
+	if (target == nullptr || target->IsDead())
+	{
+		return false;
+	}
+	Vector3 offset = target->getPos() - m_srt.pos;
+	offset.y = 0.0f;
+	return offset.LengthSquared() <= m_attackRange * m_attackRange;
+}
+
+uint64_t player::GetAttackSequence() const
+{
+	return m_attackSequence;
 }
 
 // ターゲット取得
@@ -375,6 +359,56 @@ bool player::IsAttackRequest() const
 }
 
 // 攻撃終了後呼び出し 攻撃可能状態をfalse
+void player::TriggerAttack(float remainingWindupSeconds)
+{
+	if (m_attackPhase != AttackPhase::Windup || m_attackIssuedDuringWindup ||
+		!CanControl() || m_attackTarget == nullptr || m_attackTarget->IsDead())
+	{
+		return;
+	}
+	m_requestAttack = true;
+	m_attackIssuedDuringWindup = true;
+	// 発射時に次の攻撃可能時刻を確定する。入力による中断では解除しない。
+	m_attackCooldownTimer = (std::max)(0.0f, remainingWindupSeconds) + m_currentAttackCooldown;
+	m_attackSpeedTimer = m_attackSpeedDuration;
+}
+void player::CompleteAttackWindup()
+{
+	if (m_attackPhase != AttackPhase::Windup) return;
+	if (!m_attackIssuedDuringWindup)
+	{
+		TriggerAttack();
+	}
+	m_attackPhase = AttackPhase::Recovery;
+	// 発射時に確定した待ち時間の残りを後隙として使う。
+	m_attackPhaseTimer = m_attackCooldownTimer;
+}
+
+bool player::IsAttackWindup() const
+{
+	return m_attackPhase == AttackPhase::Windup;
+}
+
+bool player::IsAttackRecovery() const
+{
+	return m_attackPhase == AttackPhase::Recovery;
+}
+
+bool player::IsMoving() const
+{
+	return m_isMove;
+}
+
+float player::GetAttackAnimationSpeed() const
+{
+	return m_currentAttackCooldown > 0.0f ? m_initialAttackCooldown / m_currentAttackCooldown : 1.0f;
+}
+
+float player::GetAttackRecoveryTimeRemaining() const
+{
+	return (std::max)(m_attackPhaseTimer, m_attackCooldownTimer);
+}
+
 void player::ClearAttackRequest()
 {
 	m_requestAttack = false;
@@ -424,27 +458,16 @@ Vector3 player::GetAttackMoveDestination() const
 	return m_attackMoveDestination;
 }
 
-// アタックムーブフラグをfalse
-void player::StopAttackMove()
+void player::CancelAttackMoveOrder()
 {
-	m_attackTarget = nullptr;
-	m_attackChasingTarget = false;
-	m_requestAttack = false;
-	m_attackPhase = AttackPhase::Ready;
-	m_attackPhaseTimer = 0.0f;
+	m_attackMoveMode = false;
+	m_attackMoveDestination = Vector3::Zero;
 }
 
 void player::ForcedStopAttackMove()
 {
-	m_attackMoveMode = false;
-
-	m_attackMoveDestination = Vector3(0, 0, 0);
-
-	m_attackTarget = nullptr;
-	m_attackChasingTarget = false;
-	m_requestAttack = false;
-	m_attackPhase = AttackPhase::Ready;
-	m_attackPhaseTimer = 0.0f;
+	CancelAttackMoveOrder();
+	StopAttack();
 }
 
 void player::AddRange(const float& range)
@@ -470,6 +493,7 @@ void player::SetPath(const std::vector<Vector3>& path)
 	}
 
 	m_move = Vector3::Zero;
+	m_isMove = false;
 
 	m_path = path;
 	m_pathIndex = 0;

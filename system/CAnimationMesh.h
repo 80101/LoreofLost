@@ -28,22 +28,31 @@ protected:
     };
     std::unordered_map<std::string, BoneAttachment> m_BoneAttachments{};
     Matrix4x4 m_InverseRootMatrix{ Matrix4x4::Identity };
+    int m_ArrowMeshSubsetIndex = -1;
+    bool m_ArrowVisible = true;
     CTreeNode<std::string> m_AssimpNodeNameTree{};
     CStaticMeshRenderer m_StaticMeshRenderer{};
 
     void BuildLocalPoseMap(
         const aiAnimation* animationdata,
         double timeSeconds,
-        std::unordered_map<std::string, SRTQ>& localposemap);
+        std::unordered_map<std::string, SRTQ>& localposemap,
+        bool loop = true,
+        bool removeHorizontalRootMotion = false);
     void ApplyBoneAttachments();
     void WriteBoneCombMatrices(BoneCombMatrix& bonecombarray);
 
 public:
     void SetCurrentAnimation(const aiAnimation* currentanimation);
+    void SetArrowVisible(bool visible) { m_ArrowVisible = visible; }
     void SetCurentAnimation(aiAnimation* currentanimation) { SetCurrentAnimation(currentanimation); }
     void Load(std::string filename, std::string texturedirectory = "");
     void UpdateBoneMatrix(CTreeNode<std::string>* ptree, Matrix4x4 matrix);
-    void Update(BoneCombMatrix& bonecombarray, double timeSeconds);
+    void Update(
+        BoneCombMatrix& bonecombarray,
+        double timeSeconds,
+        bool loop = true,
+        bool removeHorizontalRootMotion = false);
     void Draw();
     void Draw(BoneCombMatrix& bonecombarray);
     void AttachBone(const std::string& bone, const std::string& parentBone, const Matrix4x4& localOffset);

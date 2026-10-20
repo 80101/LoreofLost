@@ -17,5 +17,7 @@ class CStaticMeshRenderer : public CMeshRenderer
 public:	
 	void Init(CStaticMesh& mesh);
 	void Draw();
-	void DrawWithSubsetCallback(const std::function<void(std::size_t)>& beforeSubset);
+	void DrawWithSubsetCallback(
+		const std::function<void(std::size_t)>& beforeSubset,
+		const std::function<bool(std::size_t)>& shouldDraw = {});
 };

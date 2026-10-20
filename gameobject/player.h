@@ -47,9 +47,19 @@ public:
 
 	// 通常攻撃（右クリック）
 	void StartAttack(DamageTarget* target); // 攻撃開始
+	void ClearAttackTarget(); // 対象のみ解除し、発射済みの攻撃と後隙は維持
+	bool IsTargetInAttackRange(const DamageTarget* target) const;
+	uint64_t GetAttackSequence() const; // 攻撃開始ごとに増加する識別番号
 	DamageTarget* GetAttackTarget() const;  // ターゲット取得
 	bool IsAttackRequest() const; // 攻撃可能状態判定取得
-	void ClearAttackRequest();    // 攻撃終了後呼び出し 攻撃可能状態をfalse
+	void ClearAttackRequest();
+	void TriggerAttack(float remainingWindupSeconds = 0.0f);
+	void CompleteAttackWindup();
+	bool IsAttackWindup() const;
+	bool IsAttackRecovery() const;
+	bool IsMoving() const;
+	float GetAttackAnimationSpeed() const;
+	float GetAttackRecoveryTimeRemaining() const;    // 攻撃終了後呼び出し 攻撃可能状態をfalse
 	float GetAttackRange() const; // 射程範囲取得
 	void StopAttack();            // 攻撃中止
 
@@ -57,7 +67,7 @@ public:
 	void StartAttackMove(const Vector3& pos); // アタックムーブ開始
 	bool IsAttackMoveMode() const;            // アタックムーブフラグ取得
 	Vector3 GetAttackMoveDestination() const; // Aキー＋左クリックした地点した座標取得
-	void StopAttackMove();                    // アタックムーブでの移動を継続しながらターゲットを無くす
+	void CancelAttackMoveOrder(); // 移動指示のみ解除し、現在の攻撃は維持
 	void ForcedStopAttackMove();              // 強制的にアタックムーブを全て止める
 
 	void AddRange(const float& range); // レンジ加算
@@ -125,11 +135,12 @@ private:
 	float m_initialAttackCooldown = 0.8f; // 初期クールダウン
 	float m_maxAttackCooldown = 0.5f;      // 最大攻撃速度時の攻撃間隔
 
+	float m_currentAttackCooldown = m_initialAttackCooldown; // 今回の攻撃開始時に確定した後隙
 	float m_attackCooldownTimer = 0.0f;    // 次の攻撃までの時間
 	AttackPhase m_attackPhase = AttackPhase::Ready;
 	float m_attackPhaseTimer = 0.0f;
-	float m_attackWindupDuration = 0.2f;
-	float m_attackRecoveryDuration = 0.3f;
+	uint64_t m_attackSequence = 0;
+	bool m_attackIssuedDuringWindup = false;
 
 	// 攻撃速度スタック
 	int m_attackSpeedStack = 0;

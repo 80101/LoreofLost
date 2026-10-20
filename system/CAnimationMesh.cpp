@@ -119,7 +119,12 @@ void CAnimationMesh::SetCurrentAnimation(const aiAnimation* currentanimation)
 
 void CAnimationMesh::Draw()
 {
-    m_StaticMeshRenderer.Draw();
+    m_StaticMeshRenderer.DrawWithSubsetCallback(
+        {},
+        [this](std::size_t meshIndex)
+        {
+            return m_ArrowVisible || static_cast<int>(meshIndex) != m_ArrowMeshSubsetIndex;
+        });
 }
 
 void CAnimationMesh::Draw(BoneCombMatrix& bonecombarray)
@@ -147,6 +152,9 @@ void CAnimationMesh::Draw(BoneCombMatrix& bonecombarray)
         }
         bonecombarray.Update();
         bonecombarray.SetGPU();
+    }, [this](std::size_t meshIndex)
+    {
+        return m_ArrowVisible || static_cast<int>(meshIndex) != m_ArrowMeshSubsetIndex;
     });
 }
 
@@ -180,6 +188,7 @@ void CAnimationMesh::Load(std::string filename, std::string texturedirectory)
     }
 
     m_MeshBoneOffsets.clear();
+    m_ArrowMeshSubsetIndex = -1;
     const auto assimpBonesPerMesh = GM31::GE::myAssimp::GetBonesPerMeshes();
     m_MeshBoneOffsets.resize(assimpBonesPerMesh.size());
     for (std::size_t meshIndex = 0; meshIndex < assimpBonesPerMesh.size(); ++meshIndex)
@@ -191,6 +200,48 @@ void CAnimationMesh::Load(std::string filename, std::string texturedirectory)
             {
                 m_MeshBoneOffsets[meshIndex][boneIt->second.idx] =
                     utility::aiMtxToDxMtx(meshBone.OffsetMatrix);
+            }
+        }
+    }
+
+    const auto arrowBone = m_BoneDictionary.find("mixamorig:arrow");
+    if (arrowBone != m_BoneDictionary.end())
+    {
+        const auto& vertices = GetVertices();
+        const auto& subsets = GetSubsets();
+        for (std::size_t subsetIndex = 0; subsetIndex < subsets.size(); ++subsetIndex)
+        {
+            if (subsetIndex >= m_MeshBoneOffsets.size() ||
+                m_MeshBoneOffsets[subsetIndex].find(arrowBone->second.idx) ==
+                    m_MeshBoneOffsets[subsetIndex].end())
+            {
+                continue;
+            }
+
+            const SUBSET& subset = subsets[subsetIndex];
+            const std::size_t vertexEnd = (std::min)(
+                vertices.size(),
+                static_cast<std::size_t>(subset.VertexBase) + subset.VertexNum);
+            for (std::size_t vertexIndex = subset.VertexBase; vertexIndex < vertexEnd; ++vertexIndex)
+            {
+                const VERTEX_3D& vertex = vertices[vertexIndex];
+                for (int influence = 0; influence < 4; ++influence)
+                {
+                    if (vertex.BoneWeight[influence] > 0.0f &&
+                        vertex.BoneName[influence] == "mixamorig:arrow")
+                    {
+                        m_ArrowMeshSubsetIndex = static_cast<int>(subsetIndex);
+                        break;
+                    }
+                }
+                if (m_ArrowMeshSubsetIndex >= 0)
+                {
+                    break;
+                }
+            }
+            if (m_ArrowMeshSubsetIndex >= 0)
+            {
+                break;
             }
         }
     }
@@ -232,7 +283,9 @@ void CAnimationMesh::UpdateBoneMatrix(
 void CAnimationMesh::BuildLocalPoseMap(
     const aiAnimation* animation,
     double timeSeconds,
-    std::unordered_map<std::string, SRTQ>& localposemap)
+    std::unordered_map<std::string, SRTQ>& localposemap,
+    bool loop,
+    bool removeHorizontalRootMotion)
 {
     localposemap.clear();
     if (animation == nullptr)
@@ -246,7 +299,9 @@ void CAnimationMesh::BuildLocalPoseMap(
     double timeTicks = (std::max)(0.0, timeSeconds) * ticksPerSecond;
     if (animation->mDuration > 0.0)
     {
-        timeTicks = std::fmod(timeTicks, animation->mDuration);
+        timeTicks = loop
+            ? std::fmod(timeTicks, animation->mDuration)
+            : (std::min)(timeTicks, animation->mDuration);
     }
 
     for (unsigned int channelIndex = 0; channelIndex < animation->mNumChannels; ++channelIndex)
@@ -275,11 +330,25 @@ void CAnimationMesh::BuildLocalPoseMap(
             channel->mRotationKeys,
             timeTicks,
             pose.quat);
+
+        // Mixamo's Hips node carries the character's forward travel in this
+        // clip. Keep its first-frame X/Z offset while preserving vertical bob.
+        if (removeHorizontalRootMotion && nodeName == "mixamorig:Hips" &&
+            channel->mNumPositionKeys > 0 && channel->mPositionKeys != nullptr)
+        {
+            const Vector3 rootStart = ToVector3(channel->mPositionKeys[0].mValue);
+            pose.pos.x = rootStart.x;
+            pose.pos.z = rootStart.z;
+        }
         localposemap.emplace(nodeName, pose);
     }
 }
 
-void CAnimationMesh::Update(BoneCombMatrix& bonecombarray, double timeSeconds)
+void CAnimationMesh::Update(
+    BoneCombMatrix& bonecombarray,
+    double timeSeconds,
+    bool loop,
+    bool removeHorizontalRootMotion)
 {
     if (m_CurrentAnimation == nullptr)
     {
@@ -292,7 +361,7 @@ void CAnimationMesh::Update(BoneCombMatrix& bonecombarray, double timeSeconds)
     }
 
     std::unordered_map<std::string, SRTQ> localpose;
-    BuildLocalPoseMap(m_CurrentAnimation, timeSeconds, localpose);
+    BuildLocalPoseMap(m_CurrentAnimation, timeSeconds, localpose, loop, removeHorizontalRootMotion);
     for (const auto& [boneName, pose] : localpose)
     {
         auto boneIt = m_BoneDictionary.find(boneName);
