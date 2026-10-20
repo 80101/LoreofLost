@@ -168,6 +168,9 @@
     <ClCompile Include="gameobject\Tower.cpp" />
     <ClCompile Include="gameobject\wall.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="prototype\SpacingApp.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
     <ClCompile Include="scene\ResultScene.cpp" />
     <ClCompile Include="scene\TitleScene.cpp" />
     <ClCompile Include="scene\WallScene.cpp" />
