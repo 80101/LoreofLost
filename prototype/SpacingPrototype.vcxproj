@@ -52,6 +52,7 @@
   <ItemGroup>
     <ClInclude Include="SpacingApp.h" />
     <ClInclude Include="SpacingSimulation.h" />
+    <ClInclude Include="SettingsStore.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

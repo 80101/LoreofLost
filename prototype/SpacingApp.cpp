@@ -9,6 +9,7 @@
 #include <filesystem>
 #include "SpacingApp.h"
 #include "SpacingSimulation.h"
+#include "SettingsStore.h"
 #include "../system/imgui/imgui.h"
 #include "../system/imgui/imgui_impl_win32.h"
 #include "../system/imgui/imgui_impl_dx11.h"
@@ -29,6 +30,7 @@ constexpr ImU32 Muted = IM_COL32(136, 155, 175, 255);
 constexpr ImU32 Cyan = IM_COL32(87, 225, 207, 255);
 constexpr ImU32 Orange = IM_COL32(255, 146, 112, 255);
 constexpr ImU32 Gold = IM_COL32(240, 202, 112, 255);
+constexpr ImU32 Danger = IM_COL32(255, 102, 120, 255);
 constexpr float Pi = 3.14159265359f;
 
 ID3D11Device* device = nullptr;
@@ -59,6 +61,14 @@ void Bar(ImDrawList* draw, ImVec2 pos, float width, float progress, ImU32 color,
     if (progress > 0)
         draw->AddRectFilled(pos, {pos.x + width * std::clamp(progress, 0.f, 1.f), pos.y + height},
             color, height * .5f);
+}
+void HealthBar(ImDrawList* draw, ImVec2 pos, float width, int hp, ImU32 color, float height) {
+    const float segment = (width - 3 * (Fighter::MaxHp - 1)) / Fighter::MaxHp;
+    for (int i = 0; i < Fighter::MaxHp; ++i) {
+        const float x = pos.x + i * (segment + 3);
+        draw->AddRectFilled({x, pos.y}, {x + segment, pos.y + height},
+            i < hp ? (hp == 1 ? Danger : color) : Border, 2);
+    }
 }
 void Dashed(ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 color) {
     const float dx = b.x - a.x, dy = b.y - a.y;
@@ -150,11 +160,21 @@ class Client {
     Vec2 marker;
     ImVec2 arenaOrigin{}, arenaSize{};
     float scale = 1;
+    std::filesystem::path settingsPath;
+    std::string saveStatus;
+    bool saveFailed = false;
+
+    void SaveAppliedSettings() {
+        saveFailed = !SaveSettings(settingsPath, {sim.settings, ranges, intentions, slow});
+        saveStatus = saveFailed ? "保存できませんでした。再戦で再試行します。" : "保存済み / 次回起動時に復元します";
+    }
 
     ImVec2 Screen(Vec2 p) const { return {arenaOrigin.x + p.x * scale, arenaOrigin.y + p.y * scale}; }
     Vec2 World(ImVec2 p) const { return {(p.x - arenaOrigin.x) / scale, (p.y - arenaOrigin.y) / scale}; }
     void Restart(bool start = true) {
         sim.Reset(pending);
+        pending = sim.settings;
+        SaveAppliedSettings();
         intro = !start;
         paused = false;
         help = false;
@@ -189,6 +209,7 @@ class Client {
         ImVec2 mouse = ImGui::GetIO().MousePos;
         bool inside = mouse.x >= arenaOrigin.x && mouse.x <= arenaOrigin.x + arenaSize.x &&
             mouse.y >= arenaOrigin.y && mouse.y <= arenaOrigin.y + arenaSize.y;
+        if (inside && ImGui::IsKeyPressed(ImGuiKey_Q, false)) sim.StartPoke(0, World(mouse));
         if (inside && (ImGui::IsMouseClicked(ImGuiMouseButton_Right) ||
                        ImGui::IsMouseClicked(ImGuiMouseButton_Left))) {
             Vec2 point = World(mouse);
@@ -202,26 +223,55 @@ class Client {
             }
         }
     }
-    void ScoreCard(ImDrawList* draw, ImVec2 pos, float width, int actor) {
+    void FighterCard(ImDrawList* draw, ImVec2 pos, float width, int actor) {
         const Fighter& f = sim.fighters[actor];
         const ImU32 color = actor == 0 ? Cyan : Orange;
-        Box(draw, pos, {pos.x + width, pos.y + 95});
+        Box(draw, pos, {pos.x + width, pos.y + 181});
         draw->AddCircleFilled({pos.x + 18, pos.y + 20}, 4, color);
         Text(draw, {pos.x + 30, pos.y + 10}, 17, color, actor == 0 ? "YOU" : "RIVAL / AI");
         char status[80];
-        if (f.windup > 0) std::snprintf(status, sizeof status, "発射まで %.2f s", f.windup);
+        if (f.pokeWindup > 0) std::snprintf(status, sizeof status, "牽制予告 %.2f s", f.pokeWindup);
+        else if (f.pokeRecovery > 0) std::snprintf(status, sizeof status, "硬直 %.2f s", f.pokeRecovery);
+        else if (f.windup > 0) std::snprintf(status, sizeof status, "発射まで %.2f s", f.windup);
         else if (f.cooldown > 0) std::snprintf(status, sizeof status, "次の攻撃 %.2f s", f.cooldown);
         else std::snprintf(status, sizeof status, "READY");
-        Text(draw, {pos.x + width - 155, pos.y + 12}, 15, f.cooldown <= 0 ? color : Muted, status);
-        Text(draw, {pos.x + 16, pos.y + 40}, 15, Muted, "HIT");
-        for (int i = 0; i < 5; ++i)
-            draw->AddCircleFilled({pos.x + 63 + i * 19, pos.y + 51}, 5, i < f.hits ? color : Border);
+        Text(draw, {pos.x + width - 155, pos.y + 12}, 15,
+            sim.ActionLocked(actor) ? Gold : sim.CanAttack(actor) ? color : Muted, status);
+        char health[30];
+        std::snprintf(health, sizeof health, "HP %d/%d", f.hp, Fighter::MaxHp);
+        Text(draw, {pos.x + 16, pos.y + 40}, 15, f.hp == 1 ? Danger : White, health);
+        HealthBar(draw, {pos.x + 78, pos.y + 46}, width * .53f - 90, f.hp, color, 10);
         Text(draw, {pos.x + width * .53f, pos.y + 40}, 15, Muted, "資源");
         for (int i = 0; i < 5; ++i)
             Diamond(draw, {pos.x + width * .53f + 49 + i * 17, pos.y + 51}, 5,
                 i < f.resources ? Gold : Border);
-        Bar(draw, {pos.x + 16, pos.y + 76}, width - 32,
-            1 - f.cooldown / sim.settings.cycle, color, 5);
+        const bool away = sim.InEnemyTerritory(actor, f.position);
+        const bool penalty = sim.PenaltyActive(actor);
+        char territory[100];
+        std::snprintf(territory, sizeof territory, "%s / %s %.2f s",
+            away ? "敵陣" : "自陣", penalty ? "延長中" : "周期",
+            penalty ? f.attackCycle : sim.CycleAt(actor, f.position));
+        Text(draw, {pos.x + 16, pos.y + 75}, 14, away || penalty ? Gold : Muted, territory);
+        if (sim.outcome == Outcome::Playing && (sim.fighters[1 - actor].hp == 1 || f.resources >= 4))
+            Text(draw, {pos.x + width - 92, pos.y + 75}, 13, color, "MATCH POINT");
+        Bar(draw, {pos.x + 16, pos.y + 103}, width - 32,
+            sim.ActionLocked(actor) ? 0 : 1 - f.cooldown / f.attackCycle, penalty ? Gold : color, 5);
+        char poke[100];
+        if (!sim.settings.pokeEnabled) std::snprintf(poke, sizeof poke, "牽制 OFF");
+        else if (f.pokeWindup > 0) std::snprintf(poke, sizeof poke, "Q 牽制 / ため %.2f s", f.pokeWindup);
+        else if (f.pokeRecovery > 0) std::snprintf(poke, sizeof poke, "Q 牽制 / 硬直 %.2f s", f.pokeRecovery);
+        else if (f.pokeCooldown > 0) std::snprintf(poke, sizeof poke, "Q 牽制 / 再使用まで %.2f s", f.pokeCooldown);
+        else if (sim.CanPoke(actor)) std::snprintf(poke, sizeof poke, "Q 牽制 READY / 射程%.0f", sim.settings.poke.range);
+        else std::snprintf(poke, sizeof poke, "Q 牽制 / 通常攻撃の発射準備中");
+        Text(draw, {pos.x + 16, pos.y + 117}, 14, sim.CanPoke(actor) ? color : Muted, poke);
+        Bar(draw, {pos.x + 16, pos.y + 141}, width - 32,
+            sim.settings.pokeEnabled ? 1 - f.pokeCooldown / sim.settings.poke.cooldown : 0, color, 4);
+        char invasion[100];
+        if (!sim.settings.territoryDamageEnabled) std::snprintf(invasion, sizeof invasion, "敵陣の滞在ダメージ OFF");
+        else if (away) std::snprintf(invasion, sizeof invasion, "敵陣ダメージまで %.1f s / HP -1", sim.TerritoryDamageIn(actor));
+        else std::snprintf(invasion, sizeof invasion, "敵陣の滞在猶予 %.1f s / 自陣は安全", sim.settings.territoryGrace);
+        Text(draw, {pos.x + 16, pos.y + 157}, 14,
+            away && sim.settings.territoryDamageEnabled ? Danger : Muted, invasion);
     }
     void DrawFighter(ImDrawList* draw, int actor) {
         const Fighter& f = sim.fighters[actor];
@@ -229,8 +279,8 @@ class Client {
         const ImU32 color = actor == 0 ? Cyan : Orange;
         const float radius = sim.settings.range * scale;
         if (ranges) {
-            draw->AddCircleFilled(point, radius, Alpha(color, f.cooldown <= 0 ? 13 : 5), 100);
-            if (f.cooldown <= 0) draw->AddCircle(point, radius, Alpha(color, 125), 100, 1.6f);
+            draw->AddCircleFilled(point, radius, Alpha(color, sim.CanAttack(actor) ? 13 : 5), 100);
+            if (sim.CanAttack(actor)) draw->AddCircle(point, radius, Alpha(color, 125), 100, 1.6f);
             else DashedCircle(draw, point, radius, Alpha(color, 70));
         }
         draw->AddCircleFilled(Add(point, {0, 5}), 20 * scale, IM_COL32(0, 0, 0, 100));
@@ -245,17 +295,62 @@ class Client {
             float progress = 1 - f.windup / sim.settings.windup;
             draw->PathArcTo(point, 28 * scale, -Pi * .5f, -Pi * .5f + 2 * Pi * std::max(.01f, progress), 40);
             draw->PathStroke(Gold, ImDrawFlags_None, 3.f);
-            Centered(draw, Add(point, {0, -56 * scale}), 15, Gold, "発射準備");
+            Centered(draw, Add(point, {0, -44 * scale - 44}), 15, Gold, "発射準備");
         }
-        Centered(draw, Add(point, {0, -37 * scale}), 14, color, actor == 0 ? "YOU" : "AI");
-        Bar(draw, Add(point, {-28, 28 * scale}), 56, 1 - f.cooldown / sim.settings.cycle, color);
+        if (sim.ActionLocked(actor)) {
+            draw->AddCircle(point, 29 * scale, Gold, 40, 2);
+            Centered(draw, Add(point, {0, -44 * scale - 44}), 15, Gold,
+                f.pokeWindup > 0 ? "牽制 / 方向固定" : "硬直 / 踏み込む隙");
+        }
+        char health[40];
+        std::snprintf(health, sizeof health, "%s  HP %d/%d", actor == 0 ? "YOU" : "AI", f.hp, Fighter::MaxHp);
+        Centered(draw, Add(point, {0, -44 * scale - 25}), 14, f.hp == 1 ? Danger : color, health);
+        HealthBar(draw, Add(point, {-28, -44 * scale - 6}), 56, f.hp, color, 6);
+        const bool penalty = sim.PenaltyActive(actor);
+        Bar(draw, Add(point, {-28, 28 * scale}), 56, sim.ActionLocked(actor) ? 0 : 1 - f.cooldown / f.attackCycle,
+            penalty ? Gold : color);
         char buffer[40];
-        std::snprintf(buffer, sizeof buffer, f.cooldown > 0 ? "%.2f s" : "READY", f.cooldown);
-        Centered(draw, Add(point, {0, 35 * scale}), 12, f.cooldown <= 0 ? color : Muted, buffer);
+        if (f.pokeWindup > 0) std::snprintf(buffer, sizeof buffer, "予告 %.2f s", f.pokeWindup);
+        else if (f.pokeRecovery > 0) std::snprintf(buffer, sizeof buffer, "硬直 %.2f s", f.pokeRecovery);
+        else std::snprintf(buffer, sizeof buffer, f.cooldown > 0 ? "%.2f s" : "READY", f.cooldown);
+        Centered(draw, Add(point, {0, 35 * scale}), 12, sim.ActionLocked(actor) ? Gold : color, buffer);
+        if (sim.settings.pokeEnabled) {
+            std::snprintf(buffer, sizeof buffer, f.pokeCooldown > 0 ? "Q %.1f s" : "Q READY", f.pokeCooldown);
+            Centered(draw, Add(point, {0, 35 * scale + 18}), 12, f.pokeCooldown > 0 ? Muted : color, buffer);
+        }
+        if (penalty || sim.InEnemyTerritory(actor, f.position))
+            Centered(draw, Add(point, {0, 35 * scale + 36}), 14, Gold,
+                penalty ? "周期1.45秒 / 延長中" : "敵陣 / 発射時1.45秒");
+        if (sim.settings.territoryDamageEnabled && sim.InEnemyTerritory(actor, f.position)) {
+            std::snprintf(buffer, sizeof buffer, "HP -1 まで %.1f s", sim.TerritoryDamageIn(actor));
+            Centered(draw, Add(point, {0, 35 * scale + 54}), 14, Danger, buffer);
+            draw->AddCircle(point, 33 * scale, Alpha(Danger, 200), 40, 2);
+        }
+    }
+    void DrawPokeLine(ImDrawList* draw, int actor, Vec2 direction, bool casting) {
+        const auto& f = sim.fighters[actor];
+        const ImU32 color = actor == 0 ? Cyan : Orange;
+        const Vec2 end = f.position + direction * sim.settings.poke.range;
+        const Vec2 side{-direction.y * sim.settings.poke.radius, direction.x * sim.settings.poke.radius};
+        draw->AddQuadFilled(Screen(f.position + side), Screen(end + side),
+            Screen(end - side), Screen(f.position - side), Alpha(color, casting ? 65 : 15));
+        draw->AddLine(Screen(f.position + side), Screen(end + side), Alpha(color, casting ? 220 : 70), 1.5f);
+        draw->AddLine(Screen(f.position - side), Screen(end - side), Alpha(color, casting ? 220 : 70), 1.5f);
+        Dashed(draw, Screen(f.position), Screen(end), Alpha(color, casting ? 240 : 95));
+        draw->AddCircle(Screen(end), sim.settings.poke.radius * scale, Alpha(color, casting ? 220 : 70), 20);
+        if (casting) {
+            const float progress = 1 - f.pokeWindup / sim.settings.poke.windup;
+            draw->AddLine(Screen(f.position), Screen(f.position + direction * (sim.settings.poke.range * progress)), Gold, 3);
+            char text[80];
+            std::snprintf(text, sizeof text, "方向固定 / 発射 %.2f s", f.pokeWindup);
+            Centered(draw, Add(Screen(f.position + direction * (sim.settings.poke.range * .53f)), {0, -28}), 15, Gold, text);
+        }
     }
     void DrawArena(ImDrawList* draw) {
         draw->AddRectFilled(arenaOrigin, Add(arenaOrigin, arenaSize), IM_COL32(15, 25, 34, 255), 10);
         draw->PushClipRect(arenaOrigin, Add(arenaOrigin, arenaSize), true);
+        draw->AddRectFilled(Screen({0, 0}), Screen({Simulation::Midline, 650}), Alpha(Cyan, 12));
+        draw->AddRectFilled(Screen({Simulation::Midline, 0}), Screen({1000, 650}), Alpha(Orange, 14));
         for (int x = 0; x <= 1000; x += 50)
             draw->AddLine(Screen({static_cast<float>(x), 0}), Screen({static_cast<float>(x), 650}),
                 IM_COL32(34, 48, 59, x % 250 == 0 ? 150 : 70));
@@ -263,10 +358,14 @@ class Client {
             draw->AddLine(Screen({0, static_cast<float>(y)}), Screen({1000, static_cast<float>(y)}),
                 IM_COL32(34, 48, 59, y % 250 == 0 ? 150 : 70));
         draw->AddCircle(Screen({500, 325}), 120 * scale, IM_COL32(51, 62, 68, 150), 80);
-        Text(draw, Add(arenaOrigin, {16, 12}), 12, Muted, "SPACING ARENA   /   通常攻撃のみ");
+        draw->AddLine(Screen({Simulation::Midline, 0}), Screen({Simulation::Midline, 650}),
+            Alpha(White, 160), 2.f);
+        Centered(draw, Screen({250, 16}), 18, Cyan, "YOU の陣地");
+        Centered(draw, Screen({750, 16}), 18, Orange, "AI の陣地");
+        Centered(draw, Screen({500, 610}), 16, Gold, "敵陣で通常攻撃を発射すると、攻撃周期 1.45秒");
         const Vec2 player = sim.fighters[0].position;
         const Vec2 enemy = sim.fighters[1].position;
-        if (intentions) {
+        if (intentions && sim.intent != Intent::Poke) {
             ImU32 intentColor = sim.intent == Intent::Resource ? Gold :
                 sim.intent == Intent::Retreat ? Muted : Orange;
             Vec2 target = sim.intent == Intent::Resource ? sim.resource.position : sim.aiDestination;
@@ -279,6 +378,15 @@ class Client {
             draw->AddCircle(Screen(enemy), 25 * scale, White, 40, 1.5f);
         if (p.order == Order::Resource && sim.resource.active)
             draw->AddCircle(Screen(sim.resource.position), 26 * scale, Cyan, 40);
+
+        const Vec2 mouse = World(ImGui::GetIO().MousePos);
+        if (Running() && sim.CanPoke(0) && mouse.x >= 0 && mouse.x <= 1000 && mouse.y >= 0 && mouse.y <= 650 &&
+            Distance(mouse, player) >= 1)
+            DrawPokeLine(draw, 0, Unit(mouse - player), false);
+        // Own aiming aid remains available; incoming telegraphs have a separate visibility setting.
+        for (int actor = 0; actor < 2; ++actor)
+            if (sim.settings.poke.telegraphVisible && sim.fighters[actor].pokeWindup > 0)
+                DrawPokeLine(draw, actor, sim.fighters[actor].pokeDirection, true);
 
         DrawFighter(draw, 0);
         DrawFighter(draw, 1);
@@ -305,12 +413,21 @@ class Client {
             draw->AddCircleFilled(pos, 4 * scale, White, 12);
             draw->AddCircleFilled(pos, 8 * scale, Alpha(color, 60), 12);
         }
+        for (const auto& shot : sim.pokeProjectiles) {
+            if (!sim.settings.poke.projectileVisible) continue;
+            const ImU32 color = shot.owner == 0 ? Cyan : Orange;
+            const ImVec2 pos = Screen(shot.position);
+            draw->AddCircleFilled(pos, sim.settings.poke.radius * scale, Alpha(color, 220), 24);
+            draw->AddLine(Screen(shot.position - shot.direction * 22), pos, color,
+                std::min(6.f, sim.settings.poke.radius) * scale);
+            draw->AddCircleFilled(pos, std::min(4.f, sim.settings.poke.radius * .5f) * scale, White, 16);
+        }
         for (const Effect& effect : sim.effects) {
             ImVec2 pos = Screen(effect.position);
             const float age = .85f - effect.life;
             draw->AddCircle(pos, (18 + age * 45) * scale,
                 Alpha(effect.owner == 0 ? Cyan : Orange, static_cast<int>(effect.life * 130)), 32, 2);
-            Centered(draw, Add(pos, {0, -55 - age * 22}), 17,
+            Centered(draw, Add(pos, {0, -90 - age * 22}), 17,
                 Alpha(effect.owner == 0 ? Cyan : Orange, static_cast<int>(std::min(1.f, effect.life * 2) * 255)),
                 effect.text.c_str());
         }
@@ -334,7 +451,11 @@ class Client {
         ImU32 color = sim.intent == Intent::Resource ? Gold :
             sim.intent == Intent::Retreat ? Muted : Orange;
         const char* title = sim.intent == Intent::Resource ? "資源を取りたい" :
-            sim.intent == Intent::Retreat ? "撃ち返されたくない" : "一発当てたい";
+            sim.intent == Intent::Retreat ? "自陣へ引きたい" :
+            sim.intent == Intent::Poke ? (sim.fighters[1].pokeRecovery > 0 ? "牽制の硬直中" : "牽制を当てたい") :
+            sim.intent == Intent::Dodge ? "横へ避けて返したい" :
+            sim.intent == Intent::Defend ? "自陣で迎え撃ちたい" :
+            sim.fighters[0].hp == 1 ? "最後の一発を狙いたい" : "隙に踏み込みたい";
         ImGui::TextColored(Color(color), "%s", title);
         ImGui::PushTextWrapPos(0);
         ImGui::TextColored(Color(Muted), "%s", sim.reason.c_str());
@@ -346,20 +467,72 @@ class Client {
         ImGui::ProgressBar(sim.intentRemaining / sim.settings.commitment, {-1, 19}, commitment);
         ImGui::PopStyleColor();
         ImGui::TextColored(Color(Muted), "観測の遅れ %.2f s", sim.settings.reaction);
+        ImGui::TextColored(Color(Gold), "通常：自陣 %.2f s / 敵陣 1.45 s", sim.settings.cycle);
+        ImGui::TextWrapped("発射した陣地で確定。帰還しても、その攻撃の待ち時間は残ります。");
+        if (sim.settings.territoryDamageEnabled)
+            ImGui::TextWrapped("敵陣に%.1f秒でHP -1。その後%.2f秒ごと。自陣へ戻ると滞在時間をリセット。",
+                sim.settings.territoryGrace, sim.settings.territoryDamageInterval);
+        if (sim.settings.pokeEnabled) {
+            ImGui::Spacing();
+            ImGui::TextColored(Color(Gold), "Q：マウス方向へ牽制 / HP -1");
+            ImGui::TextWrapped("ため %.2f秒 / 硬直 %.2f秒 / 再使用 %.2f秒",
+                sim.settings.poke.windup, sim.settings.poke.recovery, sim.settings.poke.cooldown);
+            ImGui::TextWrapped("予告線 %s / 弾 %s", sim.settings.poke.telegraphVisible ? "ON" : "OFF",
+                sim.settings.poke.projectileVisible ? "ON" : "OFF");
+        }
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
         ImGui::TextColored(Color(Muted), "VISIBILITY");
-        ImGui::Checkbox("射程を表示", &ranges);
-        ImGui::Checkbox("AIの目的地を表示", &intentions);
-        ImGui::Checkbox("スロー再生  /  0.5x", &slow);
+        bool displayChanged = ImGui::Checkbox("射程を表示", &ranges);
+        displayChanged |= ImGui::Checkbox("AIの目的地を表示", &intentions);
+        displayChanged |= ImGui::Checkbox("スロー再生  /  0.5x", &slow);
+        if (displayChanged) SaveAppliedSettings();
         ImGui::Spacing();
-        if (ImGui::CollapsingHeader("バランス調整")) {
-            ImGui::TextWrapped("変更は「設定を適用して再戦」で反映。両者の基本性能は共通です。");
+        ImGui::TextWrapped("調整値は再戦時に両者へ適用・自動保存します。未適用の変更は保存されません。");
+        ImGui::PushTextWrapPos(0);
+        ImGui::TextColored(Color(saveFailed ? Danger : Muted), "%s", saveStatus.c_str());
+        ImGui::PopTextWrapPos();
+        if (ImGui::Button("設定を適用して再戦", {-1, 34})) Restart();
+        if (ImGui::Button("全設定を初期値に戻して再戦", {-1, 30})) { pending = {}; Restart(); }
+        if (ImGui::CollapsingHeader("陣地 / 滞在ダメージの調整")) {
+            ImGui::Checkbox("敵陣の滞在ダメージを有効にする", &pending.territoryDamageEnabled);
+            ImGui::SetNextItemWidth(-1);
+            ImGui::SliderFloat("##territoryGrace", &pending.territoryGrace, .5f, 10.f,
+                "最初のダメージまで %.2f s", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SetNextItemWidth(-1);
+            ImGui::SliderFloat("##territoryInterval", &pending.territoryDamageInterval, .25f, 5.f,
+                "その後のダメージ間隔 %.2f s", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::TextWrapped("双方に適用。1回のダメージはHP1。自陣・中央線へ戻れば猶予が戻ります。HPは回復しません。");
+            if (ImGui::Button("陣地の変更を適用して再戦", {-1, 34})) Restart();
+        }
+        if (ImGui::CollapsingHeader("Q / 牽制攻撃の調整")) {
+            ImGui::Checkbox("両者の牽制攻撃を有効にする", &pending.pokeEnabled);
+            ImGui::Checkbox("予告線を表示", &pending.poke.telegraphVisible);
+            ImGui::Checkbox("飛んでいる弾を表示", &pending.poke.projectileVisible);
+            ImGui::TextWrapped("予告線OFFではAIも線を頼った回避をしません。自分の照準・残り時間・命中表示は残ります。");
+            ImGui::TextWrapped("通常攻撃の発射後は待ち時間中でもQ使用可。Qは通常攻撃の待ち時間を変更しません。ため・硬直中は通常攻撃できません。");
+            ImGui::SetNextItemWidth(-1);
+            ImGui::SliderFloat("##pokeWindup", &pending.poke.windup, .05f, 2.f, "ため時間  %.2f s", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SetNextItemWidth(-1);
+            ImGui::SliderFloat("##pokeRecovery", &pending.poke.recovery, 0.f, 3.f, "硬直時間  %.2f s", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SetNextItemWidth(-1);
+            ImGui::SliderFloat("##pokeCooldown", &pending.poke.cooldown, .5f, 10.f, "再使用時間  %.2f s", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SetNextItemWidth(-1);
+            ImGui::SliderFloat("##pokeRange", &pending.poke.range, 100.f, 600.f, "牽制の射程  %.0f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SetNextItemWidth(-1);
+            ImGui::SliderFloat("##pokeSpeed", &pending.poke.speed, 100.f, 1800.f, "弾速  %.0f / s", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SetNextItemWidth(-1);
+            ImGui::SliderFloat("##pokeRadius", &pending.poke.radius, 3.f, 45.f, "弾の太さ（半径） %.0f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::TextWrapped("Ctrl+クリックで数値入力。太さは見た目と当たり判定の両方に反映します。");
+            if (ImGui::Button("牽制の調整値だけ初期値へ", {-1, 30})) { pending.poke = {}; pending.pokeEnabled = true; }
+            if (ImGui::Button("牽制の変更を適用して再戦", {-1, 34})) Restart();
+        }
+        if (ImGui::CollapsingHeader("バランス調整 / 通常攻撃・AI")) {
             ImGui::SetNextItemWidth(-1);
             ImGui::SliderFloat("##range", &pending.range, 130, 260, "射程  %.0f");
             ImGui::SetNextItemWidth(-1);
-            ImGui::SliderFloat("##cycle", &pending.cycle, .65f, 1.6f, "攻撃周期  %.2f s");
+            ImGui::SliderFloat("##cycle", &pending.cycle, .65f, 1.4f, "自陣の攻撃周期  %.2f s");
             ImGui::SetNextItemWidth(-1);
             ImGui::SliderFloat("##windup", &pending.windup, .12f, .4f, "発射準備  %.2f s");
             ImGui::SetNextItemWidth(-1);
@@ -368,8 +541,6 @@ class Client {
             ImGui::SliderFloat("##reaction", &pending.reaction, .08f, .45f, "AI反応時間  %.2f s");
             ImGui::SetNextItemWidth(-1);
             ImGui::SliderFloat("##commit", &pending.commitment, .2f, .8f, "AI判断の維持  %.2f s");
-            if (ImGui::Button("設定を適用して再戦", {-1, 34})) Restart();
-            if (ImGui::Button("初期設定に戻して再戦", {-1, 30})) { pending = {}; Restart(); }
         }
         ImGui::Spacing();
         ImGui::Separator();
@@ -387,7 +558,7 @@ class Client {
         ImGui::Separator();
         ImGui::Spacing();
         ImGui::TextColored(Color(Muted), "CONTROLS");
-        ImGui::TextWrapped("右クリック：移動 / 対象を攻撃\nA：敵を攻撃    E：資源を攻撃\nS：停止    矢印キー：移動\nSpace：一時停止    R：再戦");
+        ImGui::TextWrapped("右クリック：移動 / 対象を攻撃\nQ：マウス方向へ牽制\nA：敵を攻撃    E：資源を攻撃\nS：停止    矢印キー：移動\nSpace：一時停止    R：再戦");
         ImGui::Spacing();
         ImGui::TextColored(Color(Muted), "左クリックでも移動・攻撃可能");
         ImGui::End();
@@ -400,8 +571,8 @@ class Client {
         draw->AddRectFilled(arenaOrigin, Add(arenaOrigin, arenaSize), IM_COL32(7, 13, 20, 195), 10);
         ImVec2 center = Add(arenaOrigin, {arenaSize.x * .5f, arenaSize.y * .5f});
         float width = std::min(490.f, arenaSize.x - 40);
-        ImGui::SetNextWindowPos({center.x - width * .5f, center.y - 166});
-        ImGui::SetNextWindowSize({width, 332});
+        ImGui::SetNextWindowPos({center.x - width * .5f, center.y - 193});
+        ImGui::SetNextWindowSize({width, 386});
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {28, 25});
         ImGui::Begin("##overlay", nullptr, ImGuiWindowFlags_NoDecoration |
             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollWithMouse);
@@ -415,20 +586,26 @@ class Client {
         if (ended) {
             ImGui::Text("%s", sim.resultReason.c_str());
             ImGui::Spacing();
-            ImGui::Text("あなた   HIT %d / 5    資源 %d / 5", sim.fighters[0].hits, sim.fighters[0].resources);
-            ImGui::Text("敵 AI     HIT %d / 5    資源 %d / 5", sim.fighters[1].hits, sim.fighters[1].resources);
+            ImGui::Text("あなた   HP %d / %d    資源 %d / 5", sim.fighters[0].hp, Fighter::MaxHp, sim.fighters[0].resources);
+            ImGui::Text("敵 AI     HP %d / %d    資源 %d / 5", sim.fighters[1].hp, Fighter::MaxHp, sim.fighters[1].resources);
             ImGui::Text("攻撃待ちへの差し込み  %d 回", sim.fighters[0].punishes);
+            ImGui::Text("牽制：命中 %d / 空振り %d", sim.fighters[0].pokesHit, sim.fighters[0].pokesMissed);
             ImGui::Text("ラウンド時間  %.1f 秒", sim.time);
         } else {
-            ImGui::TextWrapped("先に5発当てるか、金色の資源を5個取れば勝利。");
+            ImGui::TextWrapped("HPは5。1発で1減り、相手のHPを0にすれば勝利。金色の資源を5個取っても勝利。");
             ImGui::Spacing();
             ImGui::TextWrapped("右クリックで移動。敵をクリック、または A で攻撃。E で資源を狙います。");
             ImGui::Spacing();
-            ImGui::TextColored(Color(Gold), "資源を取った直後が、差し込むチャンス。");
-            ImGui::TextWrapped("攻撃中は短く停止します。発射後すぐに移動して、撃ち返しを避けよう。");
+            if (sim.settings.pokeEnabled) {
+                ImGui::TextColored(Color(Gold), "Q：マウス方向へ牽制。予告中は方向固定。");
+                ImGui::TextWrapped("ため%.2f秒、再使用%.2f秒、発射後の硬直%.2f秒。右の「Q / 牽制攻撃の調整」で変更できます。",
+                    sim.settings.poke.windup, sim.settings.poke.cooldown, sim.settings.poke.recovery);
+                ImGui::Spacing();
+            }
+            ImGui::TextWrapped("左が自陣。敵陣で通常攻撃を撃つと周期は1.45秒。通常攻撃の発射後は移動できます。");
         }
         ImGui::PopTextWrapPos();
-        ImGui::SetCursorPosY(265);
+        ImGui::SetCursorPosY(319);
         ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(35, 109, 101, 255));
         if (ImGui::Button(ended ? "もう一戦  /  R" : intro ? "対戦を始める  /  Space" : "再開  /  Space", {-1, 40})) {
             if (ended) Restart();
@@ -439,15 +616,41 @@ class Client {
         ImGui::PopStyleVar();
     }
 public:
+    Client() {
+        wchar_t location[32768]{};
+        const DWORD length = GetEnvironmentVariableW(L"LOCALAPPDATA", location, 32768);
+        if (length > 0 && length < 32768) settingsPath = std::filesystem::path(location) / L"SpacingLab" / L"settings.ini";
+        else {
+            const DWORD executableLength = GetModuleFileNameW(nullptr, location, 32768);
+            if (executableLength > 0 && executableLength < 32768)
+                settingsPath = std::filesystem::path(location).parent_path() / L"SpacingLab.settings.ini";
+            else settingsPath = L"SpacingLab.settings.ini";
+        }
+        SavedSettings saved;
+        const auto loaded = LoadSettings(settingsPath, saved);
+        if (loaded == SettingsLoad::Loaded) {
+            sim.Reset(saved.combat);
+            ranges = saved.ranges;
+            intentions = saved.intentions;
+            slow = saved.slow;
+            saveStatus = "前回の設定を読み込みました";
+        } else if (loaded == SettingsLoad::Missing) {
+            saveStatus = "初期設定 / 設定を適用すると保存します";
+        } else {
+            saveFailed = true;
+            saveStatus = "設定を読み込めないため、初期設定で起動しました";
+        }
+        pending = sim.settings;
+    }
     void Frame(float dt) {
         auto& io = ImGui::GetIO();
         const float w = io.DisplaySize.x, h = io.DisplaySize.y;
         constexpr float margin = 24, sideWidth = 318, gap = 20;
         const float leftWidth = w - margin * 2 - sideWidth - gap;
-        const float areaHeight = h - 274;
+        const float areaHeight = h - 360;
         scale = std::min(leftWidth / 1000.f, areaHeight / 650.f);
         arenaSize = {1000 * scale, 650 * scale};
-        arenaOrigin = {margin + (leftWidth - arenaSize.x) * .5f, 215 + (areaHeight - arenaSize.y) * .5f};
+        arenaOrigin = {margin + (leftWidth - arenaSize.x) * .5f, 301 + (areaHeight - arenaSize.y) * .5f};
         Input(dt * (slow ? .5f : 1.f));
         if (Running()) {
             accumulator += std::min(dt, .10f) * (slow ? .5f : 1.f);
@@ -460,14 +663,14 @@ public:
         ImDrawList* draw = ImGui::GetBackgroundDrawList();
         draw->AddRectFilled({0, 0}, {w, h}, Background);
         Text(draw, {margin, 20}, 30, White, "SPACING LAB");
-        Text(draw, {margin + 255, 32}, 13, Cyan, "PROTOTYPE  /  01");
-        Text(draw, {margin, 62}, 15, Muted, "一歩で誘う。一発を取る。");
+        Text(draw, {margin + 255, 32}, 13, Cyan, "PROTOTYPE  /  03");
+        Text(draw, {margin, 62}, 15, Muted, "牽制を誘う。横へ避ける。隙に踏み込む。");
         char clockText[64];
         std::snprintf(clockText, sizeof clockText, "%02d:%02d  /  %s", static_cast<int>(sim.time) / 60,
             static_cast<int>(sim.time) % 60, slow ? "0.5x" : "1.0x");
         Text(draw, {margin + leftWidth - 138, 62}, 15, Muted, clockText);
-        ScoreCard(draw, {margin, 103}, (leftWidth - 12) * .5f, 0);
-        ScoreCard(draw, {margin + (leftWidth + 12) * .5f, 103}, (leftWidth - 12) * .5f, 1);
+        FighterCard(draw, {margin, 103}, (leftWidth - 12) * .5f, 0);
+        FighterCard(draw, {margin + (leftWidth + 12) * .5f, 103}, (leftWidth - 12) * .5f, 1);
         DrawArena(draw);
         const float distance = Distance(sim.fighters[0].position, sim.fighters[1].position);
         char info[130];
