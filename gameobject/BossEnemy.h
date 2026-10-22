@@ -1,6 +1,7 @@
 #pragma once
 
 #include "enemy.h"
+#include <algorithm>
 
 class BossEnemy : public enemy
 {
@@ -36,7 +37,50 @@ public:
 
     Vector3 GetSpacingMovementGoal() const;
     void UpdateSpacingMovement(float dt);
+    void SetPrototypePlan(const Vector3& goal, bool attackPlayer)
+    {
+        const Vector3 delta = goal - m_prototypeGoal;
+        if (delta.LengthSquared() > 400.0f) m_repathTimer = 0.0f;
+        m_prototypeGoal = goal;
+        m_prototypeAttackPlayer = attackPlayer;
+    }
+    void SetPrototypeResourceTarget(const Vector3& position, int generation, bool attack)
+    {
+        m_prototypeResourcePosition = position;
+        m_prototypeResourceGeneration = generation;
+        m_prototypeAttackResource = attack;
+    }
+    bool IsResourceAttackRequest() const { return m_resourceAttackRequest; }
+    int GetResourceAttackGeneration() const { return m_resourceAttackGeneration; }
+    void ClearResourceAttackRequest() { m_resourceAttackRequest = false; }
+    float GetSpacingAttackCooldown() const { return m_attackTimer; }
+    bool CanStartSpacingAttack() const
+    {
+        return m_attackPhase == AttackPhase::Ready && m_attackTimer <= 0.0f && !m_spacingSkillLocked;
+    }
     void SetSpacingTuning(const SpacingTuning& tuning) { m_spacingTuning = tuning; }
+    void ConfigureSpacingMatch(int hp, float range, float interval, float windup, float recovery)
+    {
+        m_spacingMatchMode = true;
+        m_maxHP = (std::max)(1, hp);
+        m_hp = m_maxHP;
+        m_attackRange = (std::max)(0.0f, range);
+        m_attackInterval = (std::max)(0.05f, interval);
+        m_attackWindupDuration = (std::max)(0.0f, windup);
+        m_attackRecoveryDuration = (std::max)(0.0f, recovery);
+        m_attackTimer = 0.5f;
+        GetHPBar()->SetMaxHP(m_maxHP);
+        GetHPBar()->SetHP(m_hp);
+    }
+    void SetSpacingAttackInterval(float interval) { m_attackInterval = (std::max)(0.05f, interval); }
+    void SetSpacingAttackRange(float range) { m_attackRange = (std::max)(0.0f, range); }
+    void SetSpacingMovementSpeed(float speed) { m_moveSpeed = (std::max)(0.0f, speed); }
+    void SetSpacingProjectileSpeed(float speed) { m_projectileSpeed = (std::max)(0.0f, speed); }
+    void SetSpacingMaxHP(int hp) { const int newMaxHP = (std::max)(1, hp); if (newMaxHP > m_maxHP) m_hp += newMaxHP - m_maxHP; m_maxHP = newMaxHP; m_hp = (std::min)(m_hp, m_maxHP); GetHPBar()->SetMaxHP(m_maxHP); GetHPBar()->SetHP(m_hp); }
+    void SetSpacingAttackPhaseDurations(float windup, float recovery) { m_attackWindupDuration = (std::max)(0.0f, windup); m_attackRecoveryDuration = (std::max)(0.0f, recovery); }
+    void SetSpacingSkillLock(bool locked) { m_spacingSkillLocked = locked; }
+    bool IsSpacingMatchReady() const { return m_attackPhase != AttackPhase::Windup; }
+    bool IsSpacingMatchWindup() const { return m_attackPhase == AttackPhase::Windup; }
     const SpacingTuning& GetSpacingTuning() const { return m_spacingTuning; }
 
     // 攻撃要求
@@ -81,6 +125,7 @@ public:
     // Attack中でも移動可能
     bool CanMoveWhileAttacking() const override
     {
+        if (m_spacingMatchMode) return true;
         return m_attackPhase == AttackPhase::Ready && m_spacingActive &&
             (m_spacingAction == SpacingAction::Retreat ||
              m_spacingAction == SpacingAction::Pursue);
@@ -88,17 +133,19 @@ public:
 
     bool IsAttackRecoveryActive() const override
     {
+        if (m_spacingMatchMode) return false;
         return m_attackPhase == AttackPhase::Recovery;
     }
 
     bool IsMovementLocked() const override
     {
+        if (m_spacingMatchMode) return m_spacingSkillLocked || m_attackPhase == AttackPhase::Windup;
         if (m_state == EnemyState::Return)
         {
             return false;
         }
 
-        return m_spacingAction == SpacingAction::RetreatTell ||
+        return m_spacingSkillLocked || m_spacingAction == SpacingAction::RetreatTell ||
             m_spacingAction == SpacingAction::ReverseTell ||
             m_spacingAction == SpacingAction::RetreatHold ||
             m_attackPhase == AttackPhase::Windup ||
@@ -108,6 +155,7 @@ public:
     // 再配置中か取得
     bool IsRepositioning() const override
     {
+        if (m_spacingMatchMode) return true;
         return m_attackPhase == AttackPhase::Ready && m_spacingActive &&
             (m_spacingAction == SpacingAction::Retreat ||
              m_spacingAction == SpacingAction::Pursue);
@@ -181,6 +229,15 @@ private:
     float m_attackWindupDuration = 0.6f;
     float m_attackRecoveryDuration = 0.8f;
     Vector3 m_attackTargetPosition;
+    Vector3 m_prototypeGoal;
+    bool m_prototypeAttackPlayer = false;
+    bool m_prototypeAttackResource = false;
+    bool m_prototypeFiringResource = false;
+    bool m_resourceAttackRequest = false;
+    int m_prototypeResourceGeneration = 0;
+    int m_resourceAttackGeneration = 0;
+    Vector3 m_prototypeResourcePosition;
+    void UpdatePrototypeMatch(float dt);
     SpacingAction m_spacingAction = SpacingAction::None;
     float m_spacingActionTimer = 0.0f;
     SpacingTuning m_spacingTuning;
@@ -205,6 +262,8 @@ private:
 
     // 倒されてリスポーン待ちか
     bool m_dead = false;
+    bool m_spacingMatchMode = false;
+    bool m_spacingSkillLocked = false;
 
     // リスポーン時間
     float m_respawnTime = 5.0f;

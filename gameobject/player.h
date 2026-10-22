@@ -7,7 +7,6 @@
 #include	"enemy.h"
 #include "DamageTarget.h"
 #include <vector>
-#include "AttackSpeedEffect.h"
 
 class player : public gameobject {
 	//	
@@ -53,28 +52,28 @@ public:
 	DamageTarget* GetAttackTarget() const;  // ターゲット取得
 	bool IsAttackRequest() const; // 攻撃可能状態判定取得
 	void ClearAttackRequest();
-	void TriggerAttack(float remainingWindupSeconds = 0.0f);
+	void TriggerAttack(float remainingWindupSeconds = 0.0f, float elapsedWindupSeconds = 0.0f);
 	void CompleteAttackWindup();
 	bool IsAttackWindup() const;
 	bool IsAttackRecovery() const;
 	bool IsMoving() const;
-	float GetAttackAnimationSpeed() const;
+	float GetAttackAnimationSpeed(float clipDurationSeconds, float cycleFraction) const;
 	float GetAttackRecoveryTimeRemaining() const;    // 攻撃終了後呼び出し 攻撃可能状態をfalse
 	float GetAttackRange() const; // 射程範囲取得
 	void StopAttack();            // 攻撃中止
 
 	// 通常攻撃：アタックムーブ（Aキー＋左クリック）
-	void StartAttackMove(const Vector3& pos); // アタックムーブ開始
-	bool IsAttackMoveMode() const;            // アタックムーブフラグ取得
-	Vector3 GetAttackMoveDestination() const; // Aキー＋左クリックした地点した座標取得
-	void CancelAttackMoveOrder(); // 移動指示のみ解除し、現在の攻撃は維持
-	void ForcedStopAttackMove();              // 強制的にアタックムーブを全て止める
-
-	void AddRange(const float& range); // レンジ加算
 
 	void SetPath(const std::vector<Vector3>& path); // 経路を受け取る
 
-	void Damage(const int& damage); // ダメージ受ける
+	void Damage(const int& damage);
+	void ConfigureSpacingMatch(int hp, float attackRange, float attackCycle);
+	void SetSpacingMovementSpeed(float speed);
+	void SetSpacingAttackCycle(float attackCycle);
+	void SetSpacingAttackRange(float attackRange);
+	void SetSpacingMaxHP(int hp);
+	void SetSpacingActionLock(bool locked);
+	bool HasReleasedAttack() const { return m_attackIssuedDuringWindup; } // ダメージ受ける
 
 	// 死亡
 	bool IsDead() const;
@@ -108,16 +107,6 @@ public:
 	}
 
 	// スタック数取得
-	int GetAttackSpeedStack() const
-	{
-		return m_attackSpeedStack;
-	}
-
-	// スタックが一つでもあるか
-	bool IsAttackSpeedUp() const
-	{
-		return m_attackSpeedStack > 0;
-	}
 
 private:
 	enum class AttackPhase { Ready, Windup, Recovery };
@@ -131,9 +120,7 @@ private:
 	float m_attackRange = 150.0f;       // 射程範囲
 
 	// 攻撃速度
-	float m_attackCooldown = 0.0f;        // 現在の攻撃間隔
 	float m_initialAttackCooldown = 0.8f; // 初期クールダウン
-	float m_maxAttackCooldown = 0.5f;      // 最大攻撃速度時の攻撃間隔
 
 	float m_currentAttackCooldown = m_initialAttackCooldown; // 今回の攻撃開始時に確定した後隙
 	float m_attackCooldownTimer = 0.0f;    // 次の攻撃までの時間
@@ -143,24 +130,19 @@ private:
 	bool m_attackIssuedDuringWindup = false;
 
 	// 攻撃速度スタック
-	int m_attackSpeedStack = 0;
-	static constexpr int MAX_ATTACKSPEED_STACK = 5;
 
 
 	// 連続攻撃維持
-	float m_attackSpeedTimer = 0.0f;      // 攻撃速度アップ状態の残り時間
-	float m_attackSpeedDuration = 2.0f;   // この時間以内に攻撃すれば継続
-
-	AttackSpeedEffect m_attackSpeedEffect;
 
 	// 通常攻撃（右クリック）
 	DamageTarget* m_attackTarget = nullptr;     // クリックしたターゲット
 	bool  m_attackChasingTarget = false; // 攻撃のための移動中か
-	bool  m_requestAttack = false;       // 攻撃可能状態
+	bool  m_requestAttack = false;
+	bool m_spacingActionLocked = false;
+	bool m_spacingMatchMode = false;
+	float m_spacingMovementSpeed = 245.0f;
 
 	// 通常攻撃：アタックムーブ（Aキー＋左クリック）
-	bool m_attackMoveMode = false; // アタックムーブ中
-	Vector3 m_attackMoveDestination; // Aキー＋左クリックした地点
 
 	// 経路探索
 	std::vector<Vector3> m_path;

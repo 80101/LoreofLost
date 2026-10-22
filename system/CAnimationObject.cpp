@@ -68,6 +68,21 @@ void CAnimationObject::Update(float dt)
         m_RemoveHorizontalRootMotion);
 }
 
+void CAnimationObject::RefreshPose()
+{
+    if (m_AnimMesh == nullptr || m_CurrentAnimation == nullptr)
+    {
+        return;
+    }
+
+    m_AnimMesh->SetCurrentAnimation(m_CurrentAnimation);
+    m_AnimMesh->Update(
+        m_BoneCombMatrix,
+        m_CurrentTimeSeconds,
+        m_Loop,
+        m_RemoveHorizontalRootMotion);
+}
+
 void CAnimationObject::BlendUpdate(float dt)
 {
     if (m_AnimMesh == nullptr)

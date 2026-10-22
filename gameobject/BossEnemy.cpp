@@ -19,7 +19,8 @@ void BossEnemy::init()
 
 	m_viewRange = 160.0f;
 
-	m_moveSpeed = 2.0f;
+	m_moveSpeed = 180.0f;
+	m_repathInterval = 0.12f;
 
 	// 視界外になってから追跡を続ける時間
 	m_lostTargetTime = 0.5f;
@@ -35,10 +36,16 @@ void BossEnemy::init()
 void BossEnemy::update(uint64_t delta)
 {
 	float dt = delta / 1000000.0f;
+	if (m_spacingMatchMode)
+	{
+		UpdatePrototypeMatch(dt);
+		return;
+	}
 
 	// 死亡中
 	if (m_dead)
 	{
+		if (m_spacingMatchMode) return;
 		m_respawnTimer -= dt;
 
 		if (m_respawnTimer <= 0.0f)
@@ -61,19 +68,19 @@ void BossEnemy::update(uint64_t delta)
 		return;
 	}
 
-	// ムキになって追跡する時間を減らす 
-	if (m_enragedChaseTimer > 0.0f) 
-	{ 
-		m_enragedChaseTimer -= dt; 
+	// ムキになって追跡する時間を減らす
+	if (!m_spacingMatchMode && m_enragedChaseTimer > 0.0f)
+	{
+		m_enragedChaseTimer -= dt;
 
-		if (m_enragedChaseTimer < 0.0f) 
-		{ 
-			m_enragedChaseTimer = 0.0f; 
-		} 
+		if (m_enragedChaseTimer < 0.0f)
+		{
+			m_enragedChaseTimer = 0.0f;
+		}
 	}
 
 	// プレイヤーが瀕死になった後の追撃時間を減らす
-	if (m_executeChaseTimer > 0.0f)
+	if (!m_spacingMatchMode && m_executeChaseTimer > 0.0f)
 	{
 		m_executeChaseTimer -= dt;
 
@@ -84,7 +91,7 @@ void BossEnemy::update(uint64_t delta)
 	}
 
 	// プレイヤーが視界内にいて、HPが半分以下なら追撃開始
-	if (!m_executeChaseStarted &&
+	if (!m_spacingMatchMode && !m_executeChaseStarted &&
 		m_player != nullptr)
 	{
 		Vector3 playerPos = m_player->getPos();
@@ -102,7 +109,7 @@ void BossEnemy::update(uint64_t delta)
 	}
 
 	// 自分のHPが20%未満になったら帰還開始
-	if (m_hp < m_maxHP * 0.2f &&
+	if (!m_spacingMatchMode && m_hp < m_maxHP * 0.2f &&
 		m_state != EnemyState::Return)
 	{
 		m_forcedReturn = true;
@@ -118,7 +125,7 @@ void BossEnemy::update(uint64_t delta)
 	enemy::update(delta);
 
 	// 帰還中ならHP回復
-	if (m_state == EnemyState::Return)
+	if (m_state == EnemyState::Return && !m_spacingMatchMode)
 	{
 		m_healAccumulator += m_healHP * dt;
 
@@ -140,7 +147,7 @@ void BossEnemy::update(uint64_t delta)
 	}
 
 	// ミニオン召喚
-	if (m_firstSpawn)
+	if (!m_spacingMatchMode && m_firstSpawn)
 	{
 		m_firstSpawnTimer -= dt;
 
@@ -154,7 +161,7 @@ void BossEnemy::update(uint64_t delta)
 				m_spawnMinionInterval;
 		}
 	}
-	else
+	else if (!m_spacingMatchMode)
 	{
 		m_spawnMinionTimer -= dt;
 
@@ -298,7 +305,7 @@ void BossEnemy::BeginSpacingPursuit(bool showReversalTell)
 void BossEnemy::UpdateSpacingMovement(float dt)
 {
 	// Return and attack phases take priority over spacing.
-	if (m_state == EnemyState::Return)
+	if (m_state == EnemyState::Return && !m_spacingMatchMode)
 	{
 		ResetSpacing();
 		return;
@@ -451,6 +458,7 @@ void BossEnemy::UpdateSpacingMovement(float dt)
 
 Vector3 BossEnemy::GetSpacingMovementGoal() const
 {
+	if (m_spacingMatchMode) return m_prototypeGoal;
 	if (m_player == nullptr || !m_spacingActive ||
 		m_state == EnemyState::Return)
 	{
@@ -471,12 +479,12 @@ Vector3 BossEnemy::GetSpacingMovementGoal() const
 }
 void BossEnemy::Damage(int damage)
 {
-	if (m_dead) 
+	if (m_dead)
 	{
-		return; 
-	} 
-	
-	m_hp -= damage; 
+		return;
+	}
+
+	m_hp -= damage;
 
 	if (m_spacingActive &&
 		(m_spacingAction == SpacingAction::RetreatTell ||
@@ -486,20 +494,100 @@ void BossEnemy::Damage(int damage)
 		m_spacingPlayerWasHit = true;
 	}
 
-	// ダメージを受けたので「ムキになって追う」 
-	RandomEngine rnd; 
+	// ダメージを受けたので「ムキになって追う」
+	RandomEngine rnd;
 
-	m_enragedChaseTimer = static_cast<float>( rnd.uniformReal( m_enragedChaseMin, m_enragedChaseMax ) ); 
+	if (!m_spacingMatchMode)
+	{
+			m_enragedChaseTimer = static_cast<float>( rnd.uniformReal( m_enragedChaseMin, m_enragedChaseMax ) );
+	}
 
-	if (m_hp <= 0) 
-	{ 
+	if (m_hp <= 0)
+	{
 		m_hp = 0;
 
-		m_dead = true; 
+		m_dead = true;
 
-		m_respawnTimer = m_respawnTime; 
-	} 
+		m_respawnTimer = m_spacingMatchMode ? 0.0f : m_respawnTime;
+	}
 
-	// HPBarに反映 
-	GetHPBar()->SetHP(m_hp); 
+	// HPBarに反映
+	GetHPBar()->SetHP(m_hp);
+}
+
+void BossEnemy::UpdatePrototypeMatch(float dt)
+{
+    if (m_dead) return;
+    m_repathTimer -= dt;
+    m_attackTimer = (std::max)(0.0f, m_attackTimer - dt);
+    if (m_hitFlashActive)
+    {
+        m_hitFlashTimer += dt;
+        if (m_hitFlashTimer >= m_hitFlashDuration) m_hitFlashActive = false;
+    }
+    if (m_hitReactionActive)
+    {
+        m_hitReactionTimer += dt;
+        if (m_hitReactionTimer >= m_hitReactionDuration) m_hitReactionActive = false;
+    }
+    if (m_attackPhase == AttackPhase::Windup)
+    {
+        m_attackPhaseTimer = (std::max)(0.0f, m_attackPhaseTimer - dt);
+        if (m_attackPhaseTimer <= 0.0f)
+        {
+            if (m_prototypeFiringResource) m_resourceAttackRequest = true;
+            else m_attackRequest = true;
+            m_attackPhase = AttackPhase::Ready;
+            m_attackTimer = (std::max)(0.0f, m_attackInterval - m_attackWindupDuration);
+        }
+    }
+    else if (!m_spacingSkillLocked &&
+             (m_prototypeAttackPlayer || m_prototypeAttackResource) &&
+             m_attackTimer <= 0.0f && m_player != nullptr && !m_player->IsDead())
+    {
+        const bool resourceAttack = m_prototypeAttackResource && !m_prototypeAttackPlayer;
+        const Vector3 target = resourceAttack ? m_prototypeResourcePosition : m_player->getPos();
+        Vector3 towardPlayer = target - getPos();
+        towardPlayer.y = 0.0f;
+        if (towardPlayer.Length() <= m_attackRange)
+        {
+            m_attackPhase = AttackPhase::Windup;
+            m_attackPhaseTimer = m_attackWindupDuration;
+            m_attackTargetPosition = target;
+            m_prototypeFiringResource = resourceAttack;
+            m_resourceAttackGeneration = m_prototypeResourceGeneration;
+        }
+    }
+    if (!m_spacingSkillLocked && m_attackPhase != AttackPhase::Windup &&
+        !m_path.empty() && m_pathIndex < static_cast<int>(m_path.size()))
+    {
+        Vector3 direction = m_path[m_pathIndex] - getPos();
+        direction.y = 0.0f;
+        const float length = direction.Length();
+        if (length < 3.0f)
+        {
+            if (m_pathIndex + 1 < static_cast<int>(m_path.size())) ++m_pathIndex;
+            else m_path.clear();
+        }
+        else
+        {
+            direction *= 1.0f / length;
+            SRT transform = getSRT();
+            transform.pos += direction * (std::min)(length, m_moveSpeed * dt);
+            transform.rot.y = std::atan2(-direction.x, -direction.z);
+            setSRT(transform);
+        }
+    }
+    if (m_attackPhase == AttackPhase::Windup)
+    {
+        Vector3 aim = m_attackTargetPosition - getPos();
+        aim.y = 0.0f;
+        if (aim.LengthSquared() > 0.001f)
+        {
+            SRT transform = getSRT();
+            transform.rot.y = std::atan2(-aim.x, -aim.z);
+            setSRT(transform);
+        }
+    }
+    GetHPBar()->SetPosition(getPos() + Vector3(0.0f, 30.0f, 0.0f));
 }

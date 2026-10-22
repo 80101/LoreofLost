@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include <memory>
 #include <array>
+#include <deque>
 #include <cstdint>
 #include <string>
 #include "../system/SceneClassFactory.h"
@@ -8,6 +9,7 @@
 #include "../system/C3DShape.h"
 #include "../system/Camera.h"
 #include "../system/collision.h"
+#include "../gameobject/DamageTarget.h"
 #include "../gameobject/player.h"
 #include "../gameobject/field.h"
 #include "../gameobject/wall.h"
@@ -17,14 +19,11 @@
 #include "../gameobject/MoveIndicator.h"
 #include "../gameobject/Tower.h"
 #include "../gameobject/Nexus.h"
-#include "../gameobject/RangedMinion.h"
 #include "../gameobject/BossEnemy.h"
 #include "../gameobject/EnemyProjectile.h"
 #include "../gameobject/BossProjectile.h"
 #include "../gameobject/HPBar.h"
 #include "../gameobject/MouseCursor.h"
-#include "../gameobject/MiniMap.h"
-#include "../gameobject/HUD.h"
 #include "../gameobject/HitStop.h"
 #include "../gameobject/CameraShake.h"
 #include "../gameobject/DamageNumber.h"
@@ -43,11 +42,34 @@
 #include "../system/CPostProcess.h"
 #include <vector>
 
+class MatchResource : public DamageTarget
+{
+public:
+	void Place(const Vector3& position)
+	{
+		m_position = position;
+		m_sphere.center = position;
+		m_sphere.radius = 22.0f;
+	}
+	void Reset() { m_active = false; m_generation = 0; }
+	void Spawn() { m_active = true; ++m_generation; }
+	void Damage(int) override { m_active = false; }
+	bool IsDead() const override { return !m_active; }
+	const GM31::GE::Collision::BoundingSphere& GetWorldBoundingSphere() const override { return m_sphere; }
+	Vector3 getPos() const override { return m_position; }
+	SRT getSRT() const override { SRT value{}; value.pos = m_position; return value; }
+	int GetGeneration() const { return m_generation; }
+private:
+	Vector3 m_position;
+	GM31::GE::Collision::BoundingSphere m_sphere{};
+	bool m_active = false;
+	int m_generation = 0;
+};
+
 class WallScene : public IScene 
 {
 public:
 	static constexpr int ENEMYMAX = 50;
-	static constexpr int MAX_MINIONS = 5;
 
 	explicit WallScene();
 	void update(uint64_t deltatime) override;
@@ -59,26 +81,15 @@ public:
 		return m_player.get();
 	}
 
-	void DebugPlayerSRT();
-	void DebugStructures();
-
 	Vector3 GetMouseWorldPos(); // マウス(スクリーン座標)からワールド座標を求める
 
 	//void CreateProjectile(); // プレイヤー攻撃生成その１：プレイヤーの位置に生成、動かない
 	void CreateProjectile(DamageTarget* target); // プレイヤー攻撃生成その２：敵をクリック出来てたら敵への追尾
-	int CalculateAttackDamage(const float& distance, const float& attackRange); // 距離に応じてダメージ加算 / AttackImpactLevel決定
-	void CreateEnemyProjectile(const Vector3& startPos, const Vector3& targetPos, float speed, bool stun); // 敵攻撃生成 プレイヤーの方向に発射 追尾はしない
 	void CreateBossProjectile(const Vector3& startPos, const Vector3& targetPos, float speed, bool stun);  // ボス敵攻撃生成 プレイヤーの方向に発射 少し追
-	void SpawnMinions(BossEnemy* boss); // ボスの回りにミニオン召喚 座標を決定
-	void CreateRangedMinion(const Vector3& pos); // 指定の座標にミニオン召喚
-	int GetAliveRangedMinionCount() const; // 生きてるミニオンを数える
 
 	GM31::GE::Collision::Ray GetMouseRay(); // // スクリーン座標からワールド空間のレイを生成
 	enemy* PickEnemy(); // 敵がマウスと重なってるか判定
-	Structure* PickStructure(); // 建造物がマウスと重なってるか判定
 	DamageTarget* PickTarget(); // 攻撃可能オブジェクトがマウスと重なってるか判定
-
-	DamageTarget* FindAttackMoveTarget(); // アタックムーブ中の射程内の敵検索
 
 	void MovePlayerWithPath(const Vector3& goal); // A*経路探索でプレイヤー移動
 	std::vector<Vector3> SmoothPath(const std::vector<Vector3>& path, const float& radius); // 移動経路をスムーズに
@@ -86,7 +97,96 @@ public:
 
 	Vector3 ResolveMoveGoal(const Vector3& clickPos); // ゴールノードが壁の中にある時
 
-	bool IsTowerAlive() const; // タワーが残ってるか調べる
+
+	struct SpacingMatchSettings
+	{
+		int hp = 5;
+		float playerMoveSpeed = 245.0f;
+		float enemyMoveSpeed = 245.0f;
+		float autoProjectileSpeed = 850.0f;
+		float attackRange = 185.0f;
+		float attackCycle = 0.60f;
+		float enemyAttackCycle = 1.05f;
+		float enemyTerritoryAttackCycle = 1.45f;
+		float enemyAttackWindup = 0.22f;
+		float enemyAttackRecovery = 0.0f;
+		float aiReaction = 0.2f;
+		float aiCommitment = 0.45f;
+		float aiRetreatDistance = 120.0f;
+		float aiDodgeDistance = 95.0f;
+		float resourceInterval = 3.5f;
+		float qWindup = 0.5f;
+		float qRecovery = 0.9f;
+		float qCooldown = 4.0f;
+		float qRange = 300.0f;
+		float qProjectileSpeed = 700.0f;
+		float qWidth = 12.0f;
+		int qDamage = 1;
+		bool showQTelegraph = true;
+		bool showQProjectile = true;
+		bool territoryPenaltyEnabled = true;
+		float territoryGraceSeconds = 3.0f;
+		float territoryDamageInterval = 1.0f;
+		int territoryDamage = 1;
+		float territoryBoundaryX = 0.0f;
+	};
+	struct PokeState
+	{
+		bool windingUp = false;
+		float windupTimer = 0.0f;
+		float recoveryTimer = 0.0f;
+		float cooldownTimer = 0.0f;
+		Vector3 start;
+		Vector3 direction;
+		int castId = 0;
+	};
+	struct PokeShot
+	{
+		Vector3 position;
+		Vector3 direction;
+		float remaining = 0.0f;
+		bool fromPlayer = false;
+	};
+	enum class MatchIntent { Attack, Retreat, Resource, Defend, Poke, Dodge };
+	struct AIObservation
+	{
+		float time = 0.0f;
+		Vector3 playerPosition;
+		float playerAttackCooldown = 0.0f;
+		Vector3 pokeDirection;
+		float pokeWindup = 0.0f;
+		float pokeRecovery = 0.0f;
+		int pokeId = 0;
+		Vector3 resourcePosition;
+		bool resourceActive = false;
+		float resourceTimer = 0.0f;
+		int resourceGeneration = 0;
+	};
+	SpacingMatchSettings m_spacingSettings;
+	PokeState m_playerPoke;
+	PokeState m_enemyPoke;
+	std::vector<PokeShot> m_pokeShots;
+	MatchResource m_resource;
+	float m_resourceTimer = 2.5f;
+	int m_playerResources = 0;
+	int m_enemyResources = 0;
+	float m_playerTerritoryTimer = 0.0f;
+	float m_enemyTerritoryTimer = 0.0f;
+	bool m_spacingMatchEnded = false;
+	MatchIntent m_aiIntent = MatchIntent::Defend;
+	std::deque<AIObservation> m_aiObservations;
+	Vector3 m_aiDestination;
+	float m_aiTime = 0.0f;
+	float m_aiIntentRemaining = 0.0f;
+	int m_aiLastDodgedPoke = 0;
+	std::string m_aiReason;
+	std::string m_spacingSettingsStatus;
+	void UpdateSpacingMatch(float dt);
+	void UpdatePrototypeAI(BossEnemy* boss, float dt);
+	void DrawSpacingMatch();
+	void DebugSpacingMatch();
+	bool LoadSpacingSettings();
+	bool SaveSpacingSettings() const;
 
 	void DebugDrawOption(); // imgui描画ON/OFF描画切り替え
 	void DebugPlayerModelSettings();
@@ -94,25 +194,10 @@ public:
 	bool LoadPlayerModelSettings();
 	bool SavePlayerModelSettings() const;
 
-	void DebugParticleRenderTarget(); // パーティクル用レンダーターゲットをImgUIに描画
-	void DebugBloomRenderTarget(); // パーティクルにブルームを掛けたレンダーターゲットを描画
-
 	// マウスカーソルを取得
 	void SetMouseCursor(MouseCursor* cursor) override
 	{
 		m_mouseCursor = cursor;
-	}
-
-	// プレイヤー攻撃の強さ設定
-	void SetAttackImpactLevel(const AttackImpactLevel& level)
-	{
-		m_attackImpactLevel = level;
-	}
-
-	// プレイヤー攻撃の強さ取得
-	AttackImpactLevel GetAttackImpactLevel() const
-	{
-		return m_attackImpactLevel;
 	}
 
 private:
@@ -124,7 +209,9 @@ private:
 	CAnimationData m_archerAnimationData;
 	CAnimationMeshBlender m_archerMesh;
 	CAnimationObject m_archerAnimation;
+	CAnimationObject m_enemyArcherAnimation;
 	SRT m_archerSrt{};
+	SRT m_enemyArcherSrt{};
 	bool m_archerReady = false;
 	const aiAnimation* m_archerIdleAnimation = nullptr;
 	const aiAnimation* m_archerRunAnimation = nullptr;
@@ -132,6 +219,7 @@ private:
 	const aiAnimation* m_archerRecoilAnimation = nullptr;
 	enum class ArcherAnimationState { None, Idle, Run, Attack, Recoil };
 	ArcherAnimationState m_archerAnimationState = ArcherAnimationState::None;
+	ArcherAnimationState m_enemyArcherAnimationState = ArcherAnimationState::None;
 	uint64_t m_archerAttackSequence = 0;
 	float m_archerGroundOffset = 0.0f;
 	float m_archerModelBaseScale = 1.0f;
@@ -141,8 +229,10 @@ private:
 	float m_attackSpawnTiming = 0.65f;
 	std::string m_playerModelSettingsStatus;
 	void UpdateArcherAnimation(float dt);
-	void UpdatePlayerAttackMove();
+	void UpdateEnemyArcherAnimation(float dt);
 	void OrderPlayerAttack(DamageTarget* target);
+	void UpdateAttackMove();
+	void RequestRematch();
 
 	std::unique_ptr<player>	m_player;						//	プレイヤ
 	std::unique_ptr<Rangeindicator> m_rangeIndicator;       // 射程範囲オブジェクト
@@ -157,14 +247,7 @@ private:
 
 	std::unique_ptr<HPBar> m_playerHPBar; // プレイヤーのHPバー
 
-	GM31::GE::Collision::BoundingSphere m_rangedMinionLocalBS; // レンジミニオンのローカルBS
-
 	MouseCursor* m_mouseCursor = nullptr; // マウスカーソル
-
-	MiniMap m_minimap; // ミニマップ
-	bool m_isMiniMapCameraDragging = false; // ミニマップをクリックしたか
-
-	HUD m_HUD; // HUD
 
 
 	// ダメージフィードバック
@@ -181,22 +264,25 @@ private:
 
 	CRenderTarget m_sceneRenderTarget; // シーン全体を保存するレンダーターゲット
 
-	AttackImpactLevel m_attackImpactLevel = AttackImpactLevel::Small; // プレイヤー攻撃の強さ
 
 	bool m_FirstUpdate = true; // ゲームの最初のアップデート
 
-	bool m_attackMoveReady = true; // オートアタック可能
-
-	bool m_showAttackRange = false; // 射程の表示
+	bool m_showEnemyAttackRange = true;
+	bool m_attackMoveArmed = false;
+	bool m_attackMoveActive = false;
+	Vector3 m_attackMoveGoal = Vector3::Zero;
 
 	bool m_hasAttackPath = false; // 攻撃のためにパスを作成したか
 	Vector3 m_lastAttackTargetPos; // クリックした敵の位置
 
 	enemy* m_hoverEnemy = nullptr; // マウスが敵と重なってるかを判定
-	Structure* m_hoverStructure = nullptr; // マウスが建造物と重なってるかを判定
 
 	MapCollision m_floorCollision;
 	MapCollision m_wallCollision;
+	float m_mapMinX = -295.0f;
+	float m_mapMaxX = 295.0f;
+	float m_mapMinZ = -210.0f;
+	float m_mapMaxZ = 210.0f;
 
 	NavigationGrid m_navigationGrid;
 	AStar          m_playerAstar;
@@ -209,7 +295,7 @@ private:
 	bool  m_playerIsRespawn = false; // リスポーンか
 	float m_playerRespawnTime = 5.0f; // リスポーン待ち時間
 	float m_playerRespawnTimer = 0.0f; // リスポーンタイマー
-	Vector3 m_playerRespawnPos = Vector3(-440.0f, 0.0f, -590.0f); // リスポーン地点
+	Vector3 m_playerRespawnPos = Vector3(-100.0f, 0.0f, 0.0f); // リスポーン地点
 
 	Sound m_sound; // サウンド
 
@@ -225,7 +311,6 @@ private:
 	bool m_drawEnemyBS = false;         // 敵の当たり判定
 	bool m_drawStructureBS = false;     // 建造物の当たり判定
 	bool m_drawMouseHit = false;        // マウスと地面の当たる場所
-	bool m_drawRangedMinionRange = false; // 敵の射程
 	bool m_drawEnemyView = false;       // 敵の視界範囲
 
 

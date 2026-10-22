@@ -58,7 +58,7 @@ private:
 
 public:
 
-    bool Build(CStaticMesh* mesh, const Matrix4x4& world);
+    bool Build(CStaticMesh* mesh, const Matrix4x4& world, bool includePerimeterWalls = false);
 
     float GetGroundHeight(const float& x, const float& z) const;
 

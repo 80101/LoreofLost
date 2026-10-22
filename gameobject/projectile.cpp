@@ -10,7 +10,7 @@ void projectile::init()
 
 void projectile::update(uint64_t dt)
 {
-    float frameScale = (dt / 1000000.0f) * 65.0f;
+    float seconds = dt / 1000000.0f;
     // 生きているなら目標座標を更新
     if (m_target != nullptr)
     {
@@ -32,12 +32,12 @@ void projectile::update(uint64_t dt)
     float dist = dir.Length();
 
     // 目的地に到着したら消える
-    float moveDistance = m_speed * frameScale;
-    if (dist < moveDistance)
+    if (dist <= 0.001f)
     {
         Kill();
         return;
     }
+    const float moveDistance = dist < m_speed * seconds ? dist : m_speed * seconds;
 
     // 進行方向に正規化
     dir.Normalize();

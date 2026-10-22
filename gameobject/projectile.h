@@ -8,13 +8,6 @@
 #include "DamageTarget.h"
 
 // プレイヤー攻撃の強さ
-enum class AttackImpactLevel
-{
-    Small,      // 0～50%
-    Medium,     // 50～80%
-    Large       // 80～100%
-};
-
 class projectile : public gameobject
 {
 public:
@@ -27,6 +20,7 @@ public:
     void dispose() override;
 
     void SetTarget(DamageTarget* target);
+    void SetSpeed(float unitsPerSecond) { m_speed = unitsPerSecond < 0.0f ? 0.0f : unitsPerSecond; }
 
     const GM31::GE::Collision::BoundingCapsule& GetBoundingCapsule() const;
 
@@ -46,21 +40,11 @@ public:
     // ダメージ取得
     int GetDamage() const;
 
-    void SetImpactLevel(AttackImpactLevel level)
-    {
-        m_impactLevel = level;
-    }
-
-    AttackImpactLevel GetImpactLevel() const
-    {
-        return m_impactLevel;
-    }
-
 private:
 
     DamageTarget* m_target = nullptr;
 
-    float m_speed = 8.0f; // 移動スピード
+    float m_speed = 520.0f; // 移動スピード
 
     GM31::GE::Collision::BoundingCapsule m_bc; // 当たり判定
 
@@ -72,5 +56,4 @@ private:
 
     // この弾が与えるダメージ
     int m_damage = 100;
-    AttackImpactLevel m_impactLevel = AttackImpactLevel::Small;
 };

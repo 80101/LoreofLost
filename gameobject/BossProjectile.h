@@ -18,6 +18,7 @@ public:
     }
 
     void SetTarget(player* target);
+    void SetHomingPower(float strength) { m_homingPower = strength; }
 
 private:
     player* m_target = nullptr;

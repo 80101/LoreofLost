@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gameobject.h"
+#include <algorithm>
 #include "../system/collision.h"
 
 class EnemyProjectile : public gameobject
@@ -15,6 +16,8 @@ public:
 
     void SetDirection(const Vector3& direction);
     void SetSpeed(const float& speed);
+    void SetDamage(int damage) { m_damage = (std::max)(0, damage); }
+    int GetDamage() const { return m_damage; }
 
     void SetStun(const bool& stun)
     {
@@ -61,6 +64,7 @@ public:
 
 private:
     float m_speed = 250.0f;
+    int m_damage = 10;
 
   
 

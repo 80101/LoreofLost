@@ -1,5 +1,13 @@
-#include "DebugUI.h"
+ï»¿#include "DebugUI.h"
 #include "renderer.h"
+
+namespace {
+    template <typename Character>
+    const char* UiUtf8(const Character* text) noexcept
+    {
+        return reinterpret_cast<const char*>(text);
+    }
+}
 
 std::vector<std::function<void(void)>> DebugUI::m_debugfunction;
 
@@ -20,21 +28,23 @@ void DebugUI::Init(ID3D11Device* device, ID3D11DeviceContext* context)
     ImGui::StyleColorsDark();
     //ImGui::StyleColorsLight();
 
-    //io.Fonts->Clear();
-
-    //ImFontConfig cfg;
-    //cfg.OversampleH = 2;
-    //cfg.OversampleV = 1;
-    //cfg.MergeMode = false;
-
-    //// ƒƒCƒŠƒI or Yu Gothic ‚ğ„§iWindows 11 •W€“‹Új
-    //io.Fonts->AddFontFromFileTTF(
-    //    "C:\\Windows\\Fonts\\meiryo.ttc",
-    //    18.0f,
-    //    &cfg,
-    //    io.Fonts->GetGlyphRangesJapanese()   // © ‚±‚±‚ªd—v
-    //);
-    //io.Fonts->Build();
+    ImFontConfig fontConfig;
+    fontConfig.OversampleH = 2;
+    fontConfig.OversampleV = 1;
+    ImFont* japaneseFont = io.Fonts->AddFontFromFileTTF(
+        "assets/font/beaufortforlolja-bold.ttf",
+        18.0f,
+        &fontConfig,
+        io.Fonts->GetGlyphRangesJapanese());
+    if (!japaneseFont)
+    {
+        japaneseFont = io.Fonts->AddFontFromFileTTF(
+            "C:\\Windows\\Fonts\\meiryo.ttc",
+            18.0f,
+            &fontConfig,
+            io.Fonts->GetGlyphRangesJapanese());
+    }
+    io.FontDefault = japaneseFont ? japaneseFont : io.Fonts->AddFontDefault();
 
     // Setup Platform/Renderer backends
     ImGui_ImplWin32_Init(Application::GetWindow());
@@ -48,32 +58,32 @@ void DebugUI::DisposeUI() {
     ImGui::DestroyContext();
 }
 
-// ƒfƒoƒbƒO•\¦ŠÖ”‚Ì“o˜^
+// ãƒ‡ãƒãƒƒã‚°è¡¨ç¤ºé–¢æ•°ã®ç™»éŒ²
 void DebugUI::RedistDebugFunction(std::function<void(void)> f) {
     m_debugfunction.push_back(std::move(f));
 }
 
-// ƒV[ƒ“ŒÅ—L‚ÌƒfƒoƒbƒO•\¦‚ğ‘S‚Ä‰ğœ
+// ã‚·ãƒ¼ãƒ³å›ºæœ‰ã®ãƒ‡ãƒãƒƒã‚°è¡¨ç¤ºã‚’å…¨ã¦è§£é™¤
 void DebugUI::ClearDebugFunctions()
 {
     m_debugfunction.clear();
 }
 
 void DebugUI::Render() {
-    // ImGui‚ÌV‚µ‚¢ƒtƒŒ[ƒ€‚ğŠJn
+    // ImGuiã®æ–°ã—ã„ãƒ•ãƒ¬ãƒ¼ãƒ ã‚’é–‹å§‹
     ImGui_ImplDX11_NewFrame();
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
 
-    // ƒEƒBƒ“ƒhƒE‚ÆƒfƒoƒbƒOî•ñ‚Ì•`‰æ
-    ImGui::Begin("Debug Information");
+    // ã‚¦ã‚£ãƒ³ãƒ‰ã‚¦ã¨ãƒ‡ãƒãƒƒã‚°æƒ…å ±ã®æç”»
+    ImGui::Begin(UiUtf8(u8"å¯¾æˆ¦èª¿æ•´###Prototype Match Controls"));
     ImGuiIO& io = ImGui::GetIO();
-    ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
+    ImGui::Text(UiUtf8(u8"å¹³å‡ %.3f ms/ãƒ•ãƒ¬ãƒ¼ãƒ  (%.1f FPS)"), 1000.0f / io.Framerate, io.Framerate);
 
     ImGui::Separator();
 
-    // “o˜^‚³‚ê‚½ƒfƒoƒbƒO€–Ú‚ğ1‚Â‚ÌƒEƒBƒ“ƒhƒE“à‚É•\¦
-    if (ImGui::CollapsingHeader("Debug Options"))
+    // ç™»éŒ²ã•ã‚ŒãŸãƒ‡ãƒãƒƒã‚°é …ç›®ã‚’1ã¤ã®ã‚¦ã‚£ãƒ³ãƒ‰ã‚¦å†…ã«è¡¨ç¤º
+    if (ImGui::CollapsingHeader(UiUtf8(u8"å¯¾æˆ¦è¨­å®š###Match Tuning")))
     {
         for (auto& f : m_debugfunction)
         {
@@ -83,13 +93,13 @@ void DebugUI::Render() {
 
     ImGui::End();
 
-    // ƒfƒoƒbƒOŠÖ”‚ÌÀs
+    // ãƒ‡ãƒãƒƒã‚°é–¢æ•°ã®å®Ÿè¡Œ
     //for (auto& f : m_debugfunction)
     //{
     //    f();
     //}
 
-    // ƒtƒŒ[ƒ€‚ÌƒŒƒ“ƒ_ƒŠƒ“ƒO‚ğŠ®—¹
+    // ãƒ•ãƒ¬ãƒ¼ãƒ ã®ãƒ¬ãƒ³ãƒ€ãƒªãƒ³ã‚°ã‚’å®Œäº†
     ImGui::Render();
     ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
 
@@ -98,7 +108,7 @@ void DebugUI::Render() {
         ImGui::UpdatePlatformWindows();
         ImGui::RenderPlatformWindowsDefault();
 
-        // ƒQ[ƒ€‰æ–Ê‚ÌƒŒƒ“ƒ_[ƒ^[ƒQƒbƒg‚É–ß‚·
+        // ã‚²ãƒ¼ãƒ ç”»é¢ã®ãƒ¬ãƒ³ãƒ€ãƒ¼ã‚¿ãƒ¼ã‚²ãƒƒãƒˆã«æˆ»ã™
         Renderer::SetBackBuffer();
     }
 }

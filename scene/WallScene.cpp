@@ -2,6 +2,7 @@
 #include	<string>
 #include	<array>
 #include	<cstdint>
+#include	<cfloat>
 #include	<filesystem>
 #include	<string_view>
 #include	<utility>
@@ -19,6 +20,7 @@
 #include	"../system/renderer.h"
 #include	"../system/transform.h"
 #include	"../system/C3DShape.h"
+#include	"../system/LineDrawer.h"
 #include	"../system/commontypes.h"
 #include	"../system/PlaneDrawer.h"
 #include	"../system/imgui/imgui.h"
@@ -32,11 +34,43 @@
 #include	"../system/SphereDrawer.h"
 #include    "../system/CapsuleDrawer.h"
 #include	"../system/Inputmanager.h"
+#include	"../system/scenemanager.h"
 #include    "../system/utility.h"
 #include <algorithm>
 
 // 無名名前空間
 namespace {
+	template <typename Character>
+	const char* UiUtf8(const Character* text) noexcept
+	{
+		return reinterpret_cast<const char*>(text);
+	}
+	float DistanceXZ(const Vector3& a, const Vector3& b)
+	{
+		const float dx = a.x - b.x;
+		const float dz = a.z - b.z;
+		return std::sqrt(dx * dx + dz * dz);
+	}
+	Vector3 UnitXZ(Vector3 direction)
+	{
+		direction.y = 0.0f;
+		if (direction.LengthSquared() < 0.0001f) return Vector3(1.0f, 0.0f, 0.0f);
+		direction.Normalize();
+		return direction;
+	}
+	float SegmentDistanceXZ(const Vector3& point, const Vector3& start, const Vector3& end)
+	{
+		const float dx = end.x - start.x;
+		const float dz = end.z - start.z;
+		const float lengthSquared = dx * dx + dz * dz;
+		const float fraction = lengthSquared > 0.0001f
+			? std::clamp(((point.x - start.x) * dx + (point.z - start.z) * dz) / lengthSquared, 0.0f, 1.0f)
+			: 0.0f;
+		const float px = start.x + dx * fraction;
+		const float pz = start.z + dz * fraction;
+		return std::sqrt((point.x - px) * (point.x - px) + (point.z - pz) * (point.z - pz));
+	}
+
 
 	struct Load3DInfo {
 		std::string meshid{};
@@ -54,7 +88,7 @@ namespace {
 		return { reinterpret_cast<const char*>(u8name.data()), u8name.size() };
 	}
 
-	std::array<Load3DInfo, 12> g_loadmodel =
+	std::array<Load3DInfo, 10> g_loadmodel =
 	{
 			Load3DInfo(
 				"car000.x",
@@ -82,19 +116,9 @@ namespace {
 				"assets/model/obj/"),				// テクスチャのパス
 
 			Load3DInfo(
-		"new_map_draw2.obj",
-		"assets/model/map/source/new_map_draw2.obj",      // モデル名
-		"assets/model/map/source/"),                // テクスチャのパス
-
-			Load3DInfo(
-		"new_map_floor5_collision.obj",
-		"assets/model/map/source/new_map_floor5_collision.obj",      // モデル名
-		"assets/model/map/source/"),                // テクスチャのパス
-
-		Load3DInfo(
-		"new_map_wall3_collision.obj",
-		"assets/model/map/source/new_map_wall3_collision.obj",      // モデル名
-		"assets/model/map/source/"),                // テクスチャのパス
+		"PrototypeMap.obj",
+		"assets/model/PrototypeMap/PrototypeMap.obj",
+		"assets/model/PrototypeMap/"),
 
 		Load3DInfo(
 		"tower.obj",
@@ -301,20 +325,24 @@ void WallScene::UpdateArcherAnimation(float dt)
 		desiredState = ArcherAnimationState::Attack;
 		desiredAnimation = m_archerAttackAnimation;
 		loop = false;
-		playbackSpeed = m_player->GetAttackAnimationSpeed();
+		const double ticksPerSecond = m_archerAttackAnimation->mTicksPerSecond > 0.0
+			? m_archerAttackAnimation->mTicksPerSecond : 25.0;
+		const float clipDuration = static_cast<float>(
+			m_archerAttackAnimation->mDuration / ticksPerSecond);
+		// 攻撃モーションを周期の前半に収め、発射と次の攻撃を同じ周期で繰り返す。
+		playbackSpeed = m_player->GetAttackAnimationSpeed(clipDuration, 0.55f);
 	}
 	else if (m_player->IsAttackRecovery() && m_archerRecoilAnimation)
 	{
 		desiredState = ArcherAnimationState::Recoil;
 		desiredAnimation = m_archerRecoilAnimation;
 		loop = false;
-		// 短い後隙モーションも攻撃モーションと同じ倍率で加速する。
-		playbackSpeed = m_player->GetAttackAnimationSpeed();
 		const double ticksPerSecond = m_archerRecoilAnimation->mTicksPerSecond > 0.0
 			? m_archerRecoilAnimation->mTicksPerSecond
 			: 25.0;
 		const float clipDuration = static_cast<float>(
 			m_archerRecoilAnimation->mDuration / ticksPerSecond);
+		playbackSpeed = m_player->GetAttackAnimationSpeed(clipDuration, 0.45f);
 		const float timeUntilNextAttack = m_player->GetAttackRecoveryTimeRemaining();
 		if (clipDuration > 0.0f && timeUntilNextAttack > 0.0f)
 		{
@@ -358,7 +386,9 @@ void WallScene::UpdateArcherAnimation(float dt)
 			const float remainingWindupSeconds = (std::max)(0.0f,
 				attackDuration - m_archerAnimation.GetCurrentTimeSeconds()) /
 				(std::max)(0.001f, m_archerAnimation.GetPlaybackSpeed());
-			m_player->TriggerAttack(remainingWindupSeconds);
+			const float elapsedWindupSeconds = m_archerAnimation.GetCurrentTimeSeconds() /
+				(std::max)(0.001f, m_archerAnimation.GetPlaybackSpeed());
+			m_player->TriggerAttack(remainingWindupSeconds, elapsedWindupSeconds);
 		}
 	}
 
@@ -377,12 +407,80 @@ void WallScene::UpdateArcherAnimation(float dt)
 	m_archerSrt.pos = playerSrt.pos + Vector3(0.0f, m_archerGroundOffset, 0.0f);
 }
 
+void WallScene::UpdateEnemyArcherAnimation(float dt)
+{
+	if (!m_archerReady)
+	{
+		return;
+	}
+
+	auto bossIt = std::find_if(m_enemies.begin(), m_enemies.end(),
+		[](const std::unique_ptr<enemy>& candidate)
+		{
+			return dynamic_cast<BossEnemy*>(candidate.get()) != nullptr;
+		});
+	if (bossIt == m_enemies.end())
+	{
+		return;
+	}
+
+	auto* boss = static_cast<BossEnemy*>(bossIt->get());
+	ArcherAnimationState desiredState = ArcherAnimationState::Idle;
+	const aiAnimation* desiredAnimation = m_archerIdleAnimation;
+	bool loop = true;
+	float playbackSpeed = 1.0f;
+
+	if (boss->IsSpacingMatchWindup() && m_archerAttackAnimation)
+	{
+		desiredState = ArcherAnimationState::Attack;
+		desiredAnimation = m_archerAttackAnimation;
+		loop = false;
+		const double ticksPerSecond = m_archerAttackAnimation->mTicksPerSecond > 0.0
+			? m_archerAttackAnimation->mTicksPerSecond : 25.0;
+		const float clipDuration = static_cast<float>(
+			m_archerAttackAnimation->mDuration / ticksPerSecond);
+		const float windupDuration = (std::max)(0.05f, m_spacingSettings.enemyAttackWindup);
+		if (clipDuration > 0.0f)
+		{
+			playbackSpeed = clipDuration / windupDuration;
+		}
+	}
+	else if (boss->HasPath() && m_archerRunAnimation)
+	{
+		desiredState = ArcherAnimationState::Run;
+		desiredAnimation = m_archerRunAnimation;
+	}
+
+	if (desiredAnimation && desiredState != m_enemyArcherAnimationState)
+	{
+		m_enemyArcherAnimation.PlayAnimation(
+			desiredAnimation,
+			loop,
+			playbackSpeed,
+			desiredState == ArcherAnimationState::Run);
+		m_enemyArcherAnimationState = desiredState;
+	}
+	m_enemyArcherAnimation.Update(dt);
+
+	const SRT bossSrt = boss->getSRT();
+	m_enemyArcherSrt = bossSrt;
+	m_enemyArcherSrt.scale = m_archerSrt.scale;
+	m_enemyArcherSrt.pos = bossSrt.pos + Vector3(0.0f, m_archerGroundOffset, 0.0f);
+}
+
 WallScene::WallScene()
 {
 }
 
 void WallScene::update(uint64_t deltatime)
 {
+	if (CInputManager::GetInstance().IsKeyTriggered(DIK_R))
+	{
+		RequestRematch();
+		return;
+	}
+	if (m_spacingMatchEnded) return;
+
 	// 前フレームのカメラシェイクを解除
 	m_camera.ClearShake();
 
@@ -431,27 +529,10 @@ void WallScene::update(uint64_t deltatime)
 		m_hoverEnemy->SetMouseHover(true);
 	}
 
-	// マウスが建造物と重なってるか判定
-	m_hoverStructure = PickStructure();
-
-	for (auto& s : m_structures)
-	{
-		s->SetMouseHover(false);
-	}
-
-	if (m_hoverStructure != nullptr)
-	{
-		m_hoverStructure->SetMouseHover(true);
-	}
-
 	//----------------------------------
 	// マウスカーソル
 	//----------------------------------
-	if (CInputManager::GetInstance().IsKeyPressed(DIK_A))
-	{
-		m_mouseCursor->SetCursorType(MouseCursor::CursorType::AttackMove);
-	}
-	else if (m_hoverEnemy != nullptr || m_hoverStructure != nullptr)
+	if (m_hoverEnemy != nullptr)
 	{
 		m_mouseCursor->SetCursorType(MouseCursor::CursorType::EnemyHover);
 	}
@@ -543,8 +624,8 @@ void WallScene::update(uint64_t deltatime)
 		}
 
 		// カメラX座標を制限
-		const float minX = -850.0f;
-		const float maxX = 850.0f;
+		const float minX = m_mapMinX;
+		const float maxX = m_mapMaxX;
 		if (look.x < minX)
 		{
 			look.x = minX;
@@ -555,8 +636,8 @@ void WallScene::update(uint64_t deltatime)
 		}
 		pos.x = look.x; // X座標はlookと同じ
 		// カメラZ座標を制限
-		const float minZ = -850.0f;
-		const float maxZ = 850.0f;
+		const float minZ = m_mapMinZ;
+		const float maxZ = m_mapMaxZ;
 		if (look.z < minZ)
 		{
 			look.z = minZ;
@@ -576,185 +657,31 @@ void WallScene::update(uint64_t deltatime)
 		m_camera.SetLookat(look);
 	}
 
-	// ミニマップ左クリック開始
-	if (CInputManager::GetInstance().IsMousePressed(
-		CInputManager::MOUSE_LEFT))
-	{
-		int mouseX =
-			CDirectInput::GetInstance().GetMousePosX();
-
-		int mouseY =
-			CDirectInput::GetInstance().GetMousePosY();
-
-		if (m_minimap.IsInside(
-			static_cast<float>(mouseX),
-			static_cast<float>(mouseY)))
-		{
-
-			m_isMiniMapCameraDragging = true;
-
-		}
-	}
-
-	// ミニマップカメラ移動
-	if (m_isMiniMapCameraDragging)
-	{
-		int mouseX =
-			CDirectInput::GetInstance().GetMousePosX();
-
-		int mouseY =
-			CDirectInput::GetInstance().GetMousePosY();
-
-		// マウス位置をワールド座標に変換
-		Vector3 worldPos =
-			m_minimap.MiniMapToWorld(
-				Vector2(
-					static_cast<float>(mouseX),
-					static_cast<float>(mouseY)));
-
-		Vector3 look = m_camera.GetLookat();
-
-		// マウス位置へ少しずつ近づける
-		const float speed = 0.3f;
-
-		look.x += (worldPos.x - look.x) * speed;
-		look.z += (worldPos.z - look.z) * speed;
-
-		// カメラ範囲制限
-		const float minX = -850.0f;
-		const float maxX = 850.0f;
-		const float minZ = -850.0f;
-		const float maxZ = 850.0f;
-
-		look.x = std::clamp(look.x, minX, maxX);
-		look.z = std::clamp(look.z, minZ, maxZ);
-
-		// 現在のズームを維持
-		float zoom = m_camera.GetZoomRate();
-
-		Vector3 pos = m_camera.GetPosition();
-
-		pos.x = look.x;
-		pos.y = 400.0f * zoom;
-		pos.z = look.z - 250.0f * zoom;
-
-		m_camera.SetPosition(pos);
-		m_camera.SetLookat(look);
-	}
-	// マウス左クリックを離したか
-	if (CInputManager::GetInstance().IsMouseReleased(
-		CInputManager::MOUSE_LEFT))
-	{
-		m_isMiniMapCameraDragging = false;
-	}
-
-
 	//=======================================================================================
 	// ヒットストップ中は更新止める
 	//=======================================================================================
 	if (!m_hitStop.IsActive())
 	{
+		if (CInputManager::GetInstance().IsKeyTriggered(DIK_A))
+			m_attackMoveArmed = true;
+
+		if (m_attackMoveArmed &&
+			CInputManager::GetInstance().IsMouseTriggered(CInputManager::MOUSE_LEFT))
+		{
+			m_attackMoveArmed = false;
+			m_attackMoveActive = true;
+			m_attackMoveGoal = ResolveMoveGoal(GetMouseWorldPos());
+			m_player->StopAttack();
+			MovePlayerWithPath(m_attackMoveGoal);
+			m_moveIndicator->Show(m_attackMoveGoal + Vector3(0.0f, 0.5f, 0.0f), false);
+			UpdateAttackMove();
+		}
+
 		// マウス右クリック操作　敵をクリックしてたらプレイヤー攻撃生成　してないなら移動
 		if (CInputManager::GetInstance().IsMouseTriggered(CInputManager::MOUSE_RIGHT))
 		{
-			int mouseX =
-				CDirectInput::GetInstance().GetMousePosX();
-
-			int mouseY =
-				CDirectInput::GetInstance().GetMousePosY();
-
-			//========================================
-			// ミニマップ右クリック
-			//========================================
-			if (m_minimap.IsInside(
-				static_cast<float>(mouseX),
-				static_cast<float>(mouseY)))
-			{
-				// ミニマップ座標 → ワールド座標
-				Vector3 worldPos =
-					m_minimap.MiniMapToWorld(
-						Vector2(
-							static_cast<float>(mouseX),
-							static_cast<float>(mouseY)));
-
-				// 移動先を補正
-				Vector3 goal = ResolveMoveGoal(worldPos);
-
-				// アタックムーブを解除
-				m_player->ForcedStopAttackMove();
-
-				// 現在の攻撃を解除
-				m_player->StopAttack();
-
-				// A*で移動
-				MovePlayerWithPath(goal);
-			}
-			//========================================
-			// 通常画面での右クリック
-			//========================================
-			else
-			{
-
-				DamageTarget* target = PickTarget();
-
-				if (target)
-				{
-					if (auto* e = dynamic_cast<enemy*>(target))
-					{
-						e->StartSelected();
-					}
-
-					if (auto* s = dynamic_cast<Structure*>(target))
-					{
-						s->StartSelected();
-					}
-
-					OrderPlayerAttack(target);
-				}
-				else
-				{
-					Vector3 clickPos = GetMouseWorldPos();
-					clickPos.y += 0.5f;
-					m_moveIndicator->Show(clickPos, false); // クリック地点を描画開始
-
-					m_player->ForcedStopAttackMove(); // アタックムーブを止める
-
-					Vector3 goal = ResolveMoveGoal(GetMouseWorldPos());
-
-					MovePlayerWithPath(goal);
-				}
-			}
-		}
-
-		// Aキー入力取得
-		bool isA = CInputManager::GetInstance().IsKeyPressed(DIK_A);
-
-		// Aキーを押した瞬間に射程表示
-		if (CInputManager::GetInstance().IsKeyTriggered(DIK_A))
-		{
-			m_showAttackRange = true;
-		}
-
-		// Aキーを離したら
-		if (!isA)
-		{
-			// 次のアタックムーブ可能
-			m_attackMoveReady = true;
-
-			// 射程表示を消す
-			m_showAttackRange = false;
-		}
-		//// Aキーを離したら次のアタックムーブ可能
-		//if (!CInputManager::GetInstance().IsKeyPressed(DIK_A))
-		//{
-		//	m_attackMoveReady = true;
-		//}
-
-		// アタックムーブ操作　Aキー+左クリック
-		if (CInputManager::GetInstance().IsKeyPressed(DIK_A) &&
-			CInputManager::GetInstance().IsMouseTriggered(CInputManager::MOUSE_LEFT) &&
-			m_attackMoveReady)
-		{
+			m_attackMoveArmed = false;
+			m_attackMoveActive = false;
 			DamageTarget* target = PickTarget();
 
 			if (target)
@@ -764,78 +691,67 @@ void WallScene::update(uint64_t deltatime)
 					e->StartSelected();
 				}
 
-				if (auto* s = dynamic_cast<Structure*>(target))
-				{
-					s->StartSelected();
-				}
-
 				OrderPlayerAttack(target);
 			}
 			else
 			{
 				Vector3 clickPos = GetMouseWorldPos();
 				clickPos.y += 0.5f;
-				m_moveIndicator->Show(clickPos, true); // クリック地点を描画開始
+				m_moveIndicator->Show(clickPos, false);
+
+				m_player->StopAttack();
 
 				Vector3 goal = ResolveMoveGoal(GetMouseWorldPos());
 
-				// 右クリック攻撃中なら、その攻撃を解除
-				m_player->StopAttack();
-
-				m_player->StartAttackMove(goal);
-
 				MovePlayerWithPath(goal);
-
-				// アタックムーブ開始で射程表示OFF
-				m_showAttackRange = false;
 			}
-
-			// Aを離すまで再度アタックムーブできない
-			m_attackMoveReady = false;
 		}
 
 		// Sキー押したら移動を止める
 		if (CInputManager::GetInstance().IsKeyPressed(DIK_S))
 		{
-			m_player->ForcedStopAttackMove();
+			m_attackMoveArmed = false;
+			m_attackMoveActive = false;
+			m_player->StopAttack();
 			m_player->StopDestination(m_player->getPos());
 		}
-
-		//==================================================
-		// サモナースペル
-		//==================================================
-
-		// D
-		if (CInputManager::GetInstance().IsKeyTriggered(DIK_D))
+		if (CInputManager::GetInstance().IsKeyTriggered(DIK_E) && !m_resource.IsDead())
 		{
-			if (!m_HUD.IsSpellOnCooldown(0))
-			{
-				// 発動したと仮定
-				m_HUD.StartSpellCooldown(0, 10.0f);
-			}
-		}
-
-		// F
-		if (CInputManager::GetInstance().IsKeyTriggered(DIK_F))
-		{
-			if (!m_HUD.IsSpellOnCooldown(1))
-			{
-				// 発動したと仮定
-				m_HUD.StartSpellCooldown(1, 10.0f);
-			}
+			m_attackMoveArmed = false;
+			m_attackMoveActive = false;
+			OrderPlayerAttack(&m_resource);
 		}
 
 		//----------------------------------
 		//  プレイヤー更新
 		//----------------------------------
-		UpdatePlayerAttackMove();
+		if (CInputManager::GetInstance().IsKeyTriggered(DIK_Q) &&
+			m_playerPoke.cooldownTimer <= 0.0f && !m_playerPoke.windingUp &&
+			m_playerPoke.recoveryTimer <= 0.0f && m_player->CanControl() &&
+			(!m_player->IsAttackWindup() || m_player->HasReleasedAttack()))
+		{
+			Vector3 aim = GetMouseWorldPos() - m_player->getPos();
+			aim.y = 0.0f;
+			if (aim.LengthSquared() <= 0.001f)
+			{
+				aim = Vector3(sinf(m_player->getSRT().rot.y), 0.0f, -cosf(m_player->getSRT().rot.y));
+			}
+			aim.Normalize();
+			m_playerPoke.windingUp = true;
+			++m_playerPoke.castId;
+			m_playerPoke.windupTimer = (std::max)(0.0f, m_spacingSettings.qWindup);
+			m_playerPoke.cooldownTimer = (std::max)(0.0f, m_spacingSettings.qCooldown);
+			m_playerPoke.start = m_player->getPos() + Vector3(0.0f, 35.0f, 0.0f);
+			m_playerPoke.direction = aim;
+		}
+		UpdateSpacingMatch(static_cast<float>(deltatime) / 1000000.0f);
+		if (m_attackMoveActive) UpdateAttackMove();
 
 		DamageTarget* target = m_player->GetAttackTarget();
 
 		// 直接指定した対象の追跡経路だけを更新する。
-		// アタックムーブでは保存したクリック地点を目的地として維持する。
-		if (!m_player->IsAttackMoveMode() &&
-			!m_player->IsAttackWindup() && !m_player->IsAttackRecovery() &&
+		// Prototype auto-attacks follow only the explicitly selected opponent.
+		if (!m_player->IsAttackWindup() &&
 			target && !target->IsDead())
 		{
 			if (!m_player->IsTargetInAttackRange(target))
@@ -889,11 +805,6 @@ void WallScene::update(uint64_t deltatime)
 			UpdateArcherAnimation(static_cast<float>(deltatime) / 1000000.0f);
 		}
 
-		// ミニマップにプレイヤー位置を渡す
-		m_minimap.SetPlayerPosition(
-			m_player->getPos()
-		);
-
 		// 射程範囲位置更新
 		SRT rangeSRT = m_rangeIndicator->getSRT();
 		Vector3 playerPos = m_player->getPos();
@@ -907,9 +818,6 @@ void WallScene::update(uint64_t deltatime)
 		m_playerHPBar->SetHP(m_player->GetHP());
 		m_playerHPBar->SetMaxHP(m_player->GetMaxHP());
 
-		// HUDにプレイヤーのHPを渡す
-		m_HUD.SetHP(m_player->GetHP(), m_player->GetMaxHP());
-
 		// プレイヤーの頭上に配置
 		Vector3 hpBarPos = playerPos;
 		hpBarPos.y += 60.0f;
@@ -918,25 +826,7 @@ void WallScene::update(uint64_t deltatime)
 		m_playerHPBar->SetViewMatrix(m_camera.GetViewMatrix());
 
 		// リスポーン
-		if (m_player->IsDead())
-		{
-			if (!m_playerIsRespawn)
-			{
-				m_playerIsRespawn = true;
-				m_playerRespawnTimer = m_playerRespawnTime;
-			}
-		}
-		if (m_playerIsRespawn)
-		{
-			m_playerRespawnTimer -= deltatime / 1000000.0f;
-
-			if (m_playerRespawnTimer <= 0.0f)
-			{
-				m_playerIsRespawn = false;
-
-				m_player->Respawn(m_playerRespawnPos);
-			}
-		}
+		if (m_player->IsDead()) m_spacingMatchEnded = true;
 
 		// クリック位置更新
 		m_moveIndicator->update(deltatime);
@@ -972,30 +862,6 @@ void WallScene::update(uint64_t deltatime)
 				transformBCapsule(
 					s->GetLocalBoundingCapsule(),
 					s->getSRT()));
-		}
-
-		// ミニマップにタワーとネクサスの位置を渡す
-		std::vector<Vector3> towerPositions;
-		for (auto& s : m_structures)
-		{
-			if (!s || s->IsDead()) { continue; }
-
-			if (dynamic_cast<Tower*>(s.get()))
-			{
-				towerPositions.push_back(s->getPos());
-			}
-		}
-		m_minimap.SetTowerPositions(towerPositions);
-
-		for (auto& s : m_structures)
-		{
-			if (!s || s->IsDead()) { continue; }
-
-			if (dynamic_cast<Nexus*>(s.get()))
-			{
-				m_minimap.SetNexusPosition(s->getPos());
-				break;
-			}
 		}
 
 		//----------------------------------
@@ -1039,6 +905,9 @@ void WallScene::update(uint64_t deltatime)
 			// プレイヤーと同じように滑らかに補正
 			enemySRT.pos.y +=
 				(targetY - enemySRT.pos.y) * 0.2f;
+			enemySRT.pos = m_wallCollision.ResolveWallCollision(
+				enemySRT.pos,
+				e->GetLocalBoundingSphere().radius * enemySRT.scale.x);
 
 			e->setPosition(enemySRT.pos);
 		}
@@ -1051,27 +920,7 @@ void WallScene::update(uint64_t deltatime)
 					e->GetLocalBoundingSphere(),
 					e->getSRT()));
 		}
-
-		// ミニマップに位置を渡す
-		std::vector<Vector3> enemyPositions;
-		std::vector<Vector3> bossPositions;
-
-		for (auto& e : m_enemies)
-		{
-			if (!e || e->IsDead()) { continue; }
-
-			if (dynamic_cast<BossEnemy*>(e.get()))
-			{
-				bossPositions.push_back(e->getPos());
-			}
-			else
-			{
-				enemyPositions.push_back(e->getPos());
-			}
-		}
-
-		m_minimap.SetEnemyPositions(enemyPositions);
-		m_minimap.SetBossPositions(bossPositions);
+		UpdateEnemyArcherAnimation(static_cast<float>(deltatime) / 1000000.0f);
 
 		//----------------------------------
 		//  プレイヤー/敵　攻撃更新
@@ -1097,35 +946,20 @@ void WallScene::update(uint64_t deltatime)
 		// 敵が攻撃可能状態なら敵が攻撃生成
 		for (auto& e : m_enemies)
 		{
-			if (auto* ranged = dynamic_cast<RangedMinion*>(e.get()))
+			if (auto* boss = dynamic_cast<BossEnemy*>(e.get()))
 			{
-				if (!ranged->IsAttackRequest())
+				if (boss->IsResourceAttackRequest())
 				{
-					continue;
-				}
-
-				CreateEnemyProjectile(
-					ranged->getPos(),
-					m_player->getPos(),
-					ranged->GetProjectileSpeed(),
-					false);
-
-				ranged->ClearAttackRequest();
-			}
-			else if (auto* boss = dynamic_cast<BossEnemy*>(e.get()))
-			{
-				// ミニオン召喚
-				if (boss->IsSpawnMinionRequest())
-				{
-					if (GetAliveRangedMinionCount() <= 2)
+					boss->ClearResourceAttackRequest();
+					if (!m_resource.IsDead() &&
+						boss->GetResourceAttackGeneration() == m_resource.GetGeneration())
 					{
-						SpawnMinions(boss);
+						m_resource.Damage(1);
+						++m_enemyResources;
+						m_resourceTimer = m_spacingSettings.resourceInterval;
 					}
-
-					boss->ClearSpawnMinionRequest();
 				}
-
-				// 攻撃
+				// Prototype match uses the boss as its only opponent.
 				if (boss->IsAttackRequest())
 				{
 					CreateBossProjectile(
@@ -1144,219 +978,49 @@ void WallScene::update(uint64_t deltatime)
 	//----------------------------------
 	//  当たり判定
 	//----------------------------------
-	// プレイヤー攻撃と敵の当たり判定
+	// Prototype auto-attacks deal one match point to the opposing fighter.
 	for (auto& p : m_projectiles)
 	{
-		if (p->IsDead())
+		if (p->IsDead()) continue;
+		if (p->GetTarget() == &m_resource)
 		{
+			if (m_resource.IsDead()) { p->Kill(); continue; }
+			if (GM31::GE::Collision::CollisionSphereCapsule(
+				m_resource.GetWorldBoundingSphere(), p->GetBoundingCapsule()))
+			{
+				p->Kill();
+				m_resource.Damage(1);
+				++m_playerResources;
+				m_resourceTimer = m_spacingSettings.resourceInterval;
+			}
 			continue;
 		}
-		DamageTarget* target = p->GetTarget();
-
-		if (target == nullptr)
-		{
-			continue;
-		}
-
-		if (target->IsDead())
+		auto* target = dynamic_cast<BossEnemy*>(p->GetTarget());
+		if (!target || target->IsDead())
 		{
 			p->Kill();
 			continue;
 		}
+		if (!GM31::GE::Collision::CollisionSphereCapsule(
+			target->GetWorldBoundingSphere(), p->GetBoundingCapsule())) continue;
 
-		bool hit = false;
+		p->Kill();
+		target->Damage(1);
+		target->StartHitFlash();
+		m_sound.Play(SOUND_LABEL_HIT);
 
-		// 建造物ならCapsule
-		if (auto* structure = dynamic_cast<Structure*>(target))
-		{
-			hit =
-				GM31::GE::Collision::CollisionCapsule(
-					structure->GetWorldBoundingCapsule(),
-					p->GetBoundingCapsule());
-		}
-		// 敵ならSphere
-		else
-		{
-			hit =
-				GM31::GE::Collision::CollisionSphereCapsule(
-					target->GetWorldBoundingSphere(),
-					p->GetBoundingCapsule());
-		}
-
-		if (hit)
-		{
-			p->Kill();
-
-			target->Damage(p->GetDamage());
-
-
-			// ヒット音
-			m_sound.Play(SOUND_LABEL_HIT);
-
-			// ヒット時の白フラッシュ
-			if (auto* enemy = dynamic_cast<BossEnemy*>(target))
-			{
-				enemy->StartHitFlash();
-			}
-			else if (auto* enemy = dynamic_cast<RangedMinion*>(target))
-			{
-				enemy->StartHitFlash();
-			}
-
-
-			auto damageNumber = std::make_unique<DamageNumber>();
-			D2D1_COLOR_F damageColor = D2D1::ColorF(D2D1::ColorF::White);
-
-			switch (p->GetImpactLevel())
-			{
-
-			case AttackImpactLevel::Small:
-
-				damageColor = D2D1::ColorF(D2D1::ColorF::White);
-
-				// ダメージ数字
-				damageNumber->Start(
-					p->GetDamage(),
-					target->getSRT().pos + Vector3(0, 20, 0),
-					p->GetDirection(),
-					m_camera,
-					20.0f,// サイズ
-					damageColor
-				);
-
-				m_damageNumbers.push_back(std::move(damageNumber));
-
-				// ヒットストップなし
-
-				// カメラシェイクなし
-
-					// パーティクル
-				m_particleManager.Emit(
-					target->getSRT().pos,
-					p->GetDirection(),
-					5); // 数
-
-				// エネミーならヒットバック
-				if (auto* enemy = dynamic_cast<::enemy*>(target))
-				{
-					enemy->StartHitReaction(p->GetDirection(), 0.5f);
-				}
-				else if (auto* structure = dynamic_cast<Structure*>(target))
-				{
-					structure->StartHitShake(
-						p->GetDirection(),
-						0.10f, // 時間
-						0.10f, // 最大角度
-						2.0f);// 回数
-				}
-
-				break;
-
-			case AttackImpactLevel::Medium:
-
-				damageColor = D2D1::ColorF(D2D1::ColorF::Yellow);
-
-				// ダメージ数字
-				damageNumber->Start(
-					p->GetDamage(),
-					target->getSRT().pos + Vector3(0, 20, 0),
-					p->GetDirection(),
-					m_camera,
-					25.0f,// サイズ
-					damageColor
-				);
-
-				m_damageNumbers.push_back(std::move(damageNumber));
-
-				m_hitStop.Start(1); // ヒットストップ開始
-
-				// カメラシェイク
-				m_cameraShake.Start(
-					0.6f,                               // 強さ
-					0.12f,                              // 時間
-					CameraShake::Direction::XZ,         // 方向
-					20.0f,                              // 細かさ
-					CameraShake::Falloff::EaseOut,       // 終わり方
-					0.008f                              // 回転シェイク強度
-				);
-
-				// パーティクル
-				m_particleManager.Emit(
-					target->getSRT().pos,
-					p->GetDirection(),
-					10); // 数
-
-				// エネミーならヒットバック
-				if (auto* enemy = dynamic_cast<::enemy*>(target))
-				{
-					enemy->StartHitReaction(p->GetDirection(), 3.0f);
-				}
-				else if (auto* structure = dynamic_cast<Structure*>(target))
-				{
-					structure->StartHitShake(
-						p->GetDirection(),
-						0.14f, // 時間
-						0.10f, // 最大角度
-						2.0f);// 回数
-				}
-
-				break;
-
-			case AttackImpactLevel::Large:
-
-				damageColor = D2D1::ColorF(D2D1::ColorF::OrangeRed);
-
-				// ダメージ数字
-				damageNumber->Start(
-					p->GetDamage(),
-					target->getSRT().pos + Vector3(0, 20, 0),
-					p->GetDirection(),
-					m_camera,
-					40.0f, // サイズ
-					damageColor // 色
-				);
-
-				m_damageNumbers.push_back(std::move(damageNumber));
-
-				m_hitStop.Start(1.5); // ヒットストップ開始
-
-				// カメラシェイク
-				m_cameraShake.Start(
-					0.9f,                               // 強さ
-					0.15f,                              // 時間
-					CameraShake::Direction::XZ,         // 方向
-					25.0f,                              // 細かさ
-					CameraShake::Falloff::EaseOut,       // 終わり方
-					0.015f                              // 回転シェイク強度
-				);
-
-				// パーティクル
-				m_particleManager.Emit(
-					target->getSRT().pos,
-					p->GetDirection(),
-					20); // 数
-
-				// エネミーならヒットバック
-				if (auto* enemy = dynamic_cast<::enemy*>(target))
-				{
-					enemy->StartHitReaction(p->GetDirection(), 5.0f);
-				}
-				else if (auto* structure = dynamic_cast<Structure*>(target))
-				{
-					structure->StartHitShake(
-						p->GetDirection(),
-						0.18f, // 時間
-						0.10f, // 最大角度
-						2.0f);// 回数
-				}
-
-				break;
-			}
-
-			// 着弾は攻撃対象・攻撃段階・移動指示を変更しない。
-		}
+		auto damageNumber = std::make_unique<DamageNumber>();
+		damageNumber->Start(
+			1,
+			target->getPos() + Vector3(0.0f, 20.0f, 0.0f),
+			p->GetDirection(),
+			m_camera,
+			20.0f,
+			D2D1::ColorF(D2D1::ColorF::White));
+		m_damageNumbers.push_back(std::move(damageNumber));
+		m_particleManager.Emit(target->getPos(), p->GetDirection(), 5);
+		target->StartHitReaction(p->GetDirection(), 0.5f);
 	}
-
 
 	// 敵弾とプレイヤーの当たり判定
 	for (auto& p : m_enemyProjectiles)
@@ -1376,7 +1040,7 @@ void WallScene::update(uint64_t deltatime)
 			p->Kill();
 
 			// プレイヤーにダメージ
-			m_player->Damage(10);
+			m_player->Damage(p->GetDamage());
 
 			// スタン弾ならスタン
 			if (p->IsStun())
@@ -1393,6 +1057,14 @@ void WallScene::update(uint64_t deltatime)
 
 
 	//----------------------------------
+	if (m_player->IsDead() || m_playerResources >= 5 || m_enemyResources >= 5)
+		m_spacingMatchEnded = true;
+	for (const auto& candidate : m_enemies)
+	{
+		const auto* boss = dynamic_cast<const BossEnemy*>(candidate.get());
+		if (boss && boss->GetHP() <= 0) m_spacingMatchEnded = true;
+	}
+
 	//  カメラ更新
 	//----------------------------------
 	// ホイールを操作 ズーム拡縮
@@ -1413,12 +1085,6 @@ void WallScene::update(uint64_t deltatime)
 		m_cameraShake.GetOffset(),
 		m_cameraShake.GetRotationOffset()
 	);
-
-	// ミニマップにカメラ位置を渡す
-	m_minimap.SetCameraPosition(m_camera.GetLookat());
-
-	// HUD 更新
-	m_HUD.Update(deltatime);
 
 	//----------------------------------
 	//  削除
@@ -1468,22 +1134,6 @@ void WallScene::update(uint64_t deltatime)
 				return p->IsDead();
 			}),
 		m_projectiles.end());
-
-	m_enemies.erase(
-		std::remove_if(
-			m_enemies.begin(),
-			m_enemies.end(),
-			[](const std::unique_ptr<enemy>& e)
-			{
-				// ボスは削除しない
-				if (dynamic_cast<BossEnemy*>(e.get()))
-				{
-					return false;
-				}
-
-				return e->IsDead();
-			}),
-		m_enemies.end());
 
 	m_enemyProjectiles.erase(
 		std::remove_if(
@@ -1543,8 +1193,9 @@ void WallScene::draw(uint64_t deltatime)
 
 		ShaderManager::Get<CShader>("Shader3D")->SetGPU();
 
-		MeshManager::getRenderer<CStaticMeshRenderer>("new_map_draw2.obj")->Draw();
+		MeshManager::getRenderer<CStaticMeshRenderer>("PrototypeMap.obj")->Draw();
 	}
+	DrawSpacingMatch();
 
 	// 床用コリジョンマップ描画
 	if (m_drawFloorCollision)
@@ -1561,7 +1212,7 @@ void WallScene::draw(uint64_t deltatime)
 
 		ShaderManager::Get<CShader>("Shader3D")->SetGPU();
 
-		MeshManager::getRenderer<CStaticMeshRenderer>("new_map_floor5_collision.obj")->Draw();
+		MeshManager::getRenderer<CStaticMeshRenderer>("PrototypeMap.obj")->Draw();
 	}
 
 	// 壁用コリジョンマップ描画
@@ -1579,7 +1230,7 @@ void WallScene::draw(uint64_t deltatime)
 
 		ShaderManager::Get<CShader>("Shader3D")->SetGPU();
 
-		MeshManager::getRenderer<CStaticMeshRenderer>("new_map_wall3_collision.obj")->Draw();
+		MeshManager::getRenderer<CStaticMeshRenderer>("PrototypeMap.obj")->Draw();
 	}
 
 	// 建造物描画
@@ -1657,11 +1308,6 @@ void WallScene::draw(uint64_t deltatime)
 
 			Color color(1, 1, 1, 0.5f);
 
-			if (s.get() == m_hoverStructure)
-			{
-				color = Color(1, 0, 0, 1);   // 赤
-			}
-
 			CapsuleDrawerDraw(
 				bc.startpoint,
 				bc.endpoint,
@@ -1692,6 +1338,8 @@ void WallScene::draw(uint64_t deltatime)
         Matrix4x4 world = m_archerSrt.GetMatrix();
         Renderer::SetWorldMatrix(&world);
         ShaderManager::Get<CShader>("Shader3DSkin")->SetGPU();
+        m_archerMesh.SetArrowVisible(m_archerAnimationState == ArcherAnimationState::Attack);
+        m_archerAnimation.RefreshPose();
         m_archerAnimation.Draw();
     }
     // プレイヤーBS描画
@@ -1723,6 +1371,18 @@ void WallScene::draw(uint64_t deltatime)
 		}
 
 		Matrix4x4 world = e->getSRT().GetMatrix();
+		if (auto* boss = dynamic_cast<BossEnemy*>(e.get()); boss && m_archerReady)
+		{
+			world = m_enemyArcherSrt.GetMatrix();
+			Renderer::SetWorldMatrix(&world);
+			Renderer::SetDepthEnable(true);
+			Renderer::SetCullMode(D3D11_CULL_BACK);
+			ShaderManager::Get<CShader>("Shader3DSkin")->SetGPU();
+			m_archerMesh.SetArrowVisible(boss->IsSpacingMatchWindup());
+			m_enemyArcherAnimation.RefreshPose();
+			m_enemyArcherAnimation.Draw();
+			continue;
+		}
 
 		Renderer::SetWorldMatrix(&world);
 
@@ -1880,102 +1540,10 @@ void WallScene::draw(uint64_t deltatime)
 
 
 
-	// プレイヤーの射程範囲描画
-	if (m_showAttackRange)
+	// Aキーでアタックムーブの地点を選ぶ間、プレイヤーの通常攻撃射程を表示。
+	if (m_attackMoveArmed)
 	{
-		// ラインで描画
-	/*	const int SEGMENTS = 64;
-
-		Vector3 center = m_player->getSRT().pos;
-		float r = m_player->GetAttackRange();
-
-		for (int i = 0; i < SEGMENTS; i++)
-		{
-
-			float a0 = PI * 2.0f * i / SEGMENTS;
-			float a1 = PI * 2.0f * (i + 1) / SEGMENTS;
-
-			Vector3 p0(
-				center.x + cosf(a0) * r,
-				center.y,
-				center.z + sinf(a0) * r);
-
-			Vector3 p1(
-				center.x + cosf(a1) * r,
-				center.y,
-				center.z + sinf(a1) * r);
-
-			Segment seg(p0, p1);
-			seg.Draw(Matrix4x4::Identity, Color(0.4f, 0.9f, 1, 0.8));
-		}*/
-
 		m_rangeIndicator->draw(deltatime);
-	}
-
-	// 遠距離ミニオン射程範囲描画
-	if (m_drawRangedMinionRange)
-	{
-		const int SEGMENTS = 64;
-
-		for (auto& minion : m_enemies)
-		{
-			if (!minion || minion->IsDead())
-			{
-				continue;
-			}
-
-			auto* ranged = dynamic_cast<RangedMinion*>(minion.get());
-			auto* boss = dynamic_cast<BossEnemy*>(minion.get());
-
-			if (ranged)
-			{
-				Vector3 center = ranged->getSRT().pos;
-				float r = ranged->GetAttackRange();
-
-				for (int i = 0; i < SEGMENTS; i++)
-				{
-					float a0 = PI * 2.0f * i / SEGMENTS;
-					float a1 = PI * 2.0f * (i + 1) / SEGMENTS;
-
-					Vector3 p0(
-						center.x + cosf(a0) * r,
-						center.y,
-						center.z + sinf(a0) * r);
-
-					Vector3 p1(
-						center.x + cosf(a1) * r,
-						center.y,
-						center.z + sinf(a1) * r);
-
-					Segment seg(p0, p1);
-					seg.Draw(Matrix4x4::Identity, Color(1.0f, 0.0f, 0.0f, 0.8f));
-				}
-			}
-			else if (boss)
-			{
-				Vector3 center = boss->getSRT().pos;
-				float r = boss->GetAttackRange();
-
-				for (int i = 0; i < SEGMENTS; i++)
-				{
-					float a0 = PI * 2.0f * i / SEGMENTS;
-					float a1 = PI * 2.0f * (i + 1) / SEGMENTS;
-
-					Vector3 p0(
-						center.x + cosf(a0) * r,
-						center.y,
-						center.z + sinf(a0) * r);
-
-					Vector3 p1(
-						center.x + cosf(a1) * r,
-						center.y,
-						center.z + sinf(a1) * r);
-
-					Segment seg(p0, p1);
-					seg.Draw(Matrix4x4::Identity, Color(1.0f, 0.0f, 0.0f, 0.8f));
-				}
-			}
-		}
 	}
 
 	// 敵の視界
@@ -2146,12 +1714,6 @@ void WallScene::draw(uint64_t deltatime)
 
 	// ============================================================
 
-	// ミニマップ
-	m_minimap.Draw();
-
-	// HUD
-	m_HUD.Draw();
-
 	// ダメージ数字
 	for (auto& damageNumber : m_damageNumbers)
 	{
@@ -2189,6 +1751,23 @@ void WallScene::draw(uint64_t deltatime)
 void WallScene::init()
 {
 	LoadPlayerModelSettings();
+	LoadSpacingSettings();
+	m_playerPoke = PokeState{};
+	m_enemyPoke = PokeState{};
+	m_pokeShots.clear();
+	m_resource.Reset();
+	m_resourceTimer = 2.5f;
+	m_playerResources = 0;
+	m_enemyResources = 0;
+	m_playerTerritoryTimer = 0.0f;
+	m_enemyTerritoryTimer = 0.0f;
+	m_spacingMatchEnded = false;
+	m_aiIntent = MatchIntent::Defend;
+	m_aiObservations.clear();
+	m_aiTime = 0.0f;
+	m_aiIntentRemaining = 0.0f;
+	m_aiLastDodgedPoke = 0;
+	m_aiReason.clear();
 
 	// サウンド初期化
 	m_sound.Init();
@@ -2354,6 +1933,10 @@ void WallScene::init()
         m_archerAnimation.PlayAnimation(idleAnimation, true, 1.0f);
         m_archerMesh.SetArrowVisible(false);
         m_archerAnimationState = ArcherAnimationState::Idle;
+		m_enemyArcherAnimation.SetAnimationMesh(&m_archerMesh);
+		m_enemyArcherAnimation.Init();
+		m_enemyArcherAnimation.PlayAnimation(m_archerIdleAnimation, true, 1.0f);
+		m_enemyArcherAnimationState = ArcherAnimationState::Idle;
         m_archerReady = true;
     }
 
@@ -2363,6 +1946,7 @@ void WallScene::init()
 	// プレイヤー生成
 	m_player = std::make_unique<player>(this);
 	m_player->init();
+	m_player->ConfigureSpacingMatch(m_spacingSettings.hp, m_spacingSettings.attackRange, m_spacingSettings.attackCycle);
 
 	// プレイヤー射程生成
 	m_rangeIndicator = std::make_unique<Rangeindicator>(this);
@@ -2382,21 +1966,6 @@ void WallScene::init()
 	);
 	m_playerHPBar->init();
 
-	// 遠距離ミニオン用ローカルBS
-	{
-		CStaticMesh* mesh = MeshManager::getMesh<CStaticMesh>("car002.x");
-		const std::vector<VERTEX_3D>& vertices = mesh->GetVertices();
-
-		std::vector<Vector3> vs;
-
-		for (auto& v : vertices)
-		{
-			vs.push_back(v.Position);
-		}
-
-		SRT srt;
-		m_rangedMinionLocalBS = GM31::GE::Collision::calcBSphere(vs, srt);
-	}
 	// ボスエネミー用ローカルBS
 	GM31::GE::Collision::BoundingSphere BossLocalBS;
 	{
@@ -2414,79 +1983,21 @@ void WallScene::init()
 		BossLocalBS = GM31::GE::Collision::calcBSphere(vs, srt);
 	}
 
-	// 遠距離ミニオン1体生成
-	{
-		Vector3 towerPos = Vector3(237.0f, 6.0f, -247.0f);
-
-		std::vector<Vector3> offsets =
-		{
-			Vector3(-80.0f, 0.0f, -80.0f),
-			Vector3(-120.0f, 0.0f, -60.0f),
-			Vector3(-60.0f, 0.0f, -130.0f),
-			Vector3(-150.0f, 0.0f, -110.0f),
-			Vector3(-100.0f, 0.0f, -160.0f)
-		};
-
-		for (int i = 0; i < 5; i++)
-		{
-			auto e = std::make_unique<RangedMinion>(this);
-
-			e->init();
-
-			e->SetLocalBoundingSphere(m_rangedMinionLocalBS);
-
-			Vector3 spawnPos =
-				towerPos + offsets[i];
-
-			// 地面の高さ
-			float groundY =
-				m_floorCollision.GetGroundHeight(
-					spawnPos.x,
-					spawnPos.z);
-
-			spawnPos.y =
-				groundY +
-				m_rangedMinionLocalBS.radius;
-
-			// 壁から押し出す
-			spawnPos =
-				m_wallCollision.ResolveWallCollision(
-					spawnPos,
-					m_rangedMinionLocalBS.radius);
-
-			SRT srt;
-			srt.pos = spawnPos;
-			srt.rot = Vector3(0, 0, 0);
-			srt.scale = Vector3(1, 1, 1);
-
-			e->setSRT(srt);
-
-			e->GetHPBar()->SetPosition(
-				Vector3(
-					spawnPos.x,
-					spawnPos.y + 30.0f,
-					spawnPos.z));
-
-			e->SetPlayer(m_player.get());
-
-			e->SetHomePosition(e->getPos());
-
-			m_enemies.push_back(std::move(e));
-		}
-	}
 	// ボスエネミー1体生成
 	{
 		auto e = std::make_unique<BossEnemy>(this);
 
 		e->init();
+		e->ConfigureSpacingMatch(
+			m_spacingSettings.hp,
+			m_spacingSettings.attackRange,
+			m_spacingSettings.enemyAttackCycle,
+			m_spacingSettings.enemyAttackWindup,
+			m_spacingSettings.enemyAttackRecovery);
 
 		e->SetLocalBoundingSphere(BossLocalBS);
 
-		Vector3 nexusPos =
-			Vector3(608.0f, 43.0f, 430.0f);
-
-		Vector3 spawnPos =
-			nexusPos + Vector3(-150.0f, 0.0f, -150.0f);
+		Vector3 spawnPos(100.0f, 0.0f, 0.0f);
 
 		// 地面の高さ
 		float groundY =
@@ -2520,10 +2031,11 @@ void WallScene::init()
 
 		e->SetSpawnPosition(spawnPos);
 		e->SetHomePosition(spawnPos);
+		e->SetPrototypePlan(spawnPos, false);
+		m_aiDestination = spawnPos;
 
 		m_enemies.push_back(std::move(e));
 	}
-
 	// PLAYER BS作成
 	{
 		CStaticMesh* mesh = MeshManager::getMesh<CStaticMesh>("car000.x");
@@ -2580,25 +2092,14 @@ void WallScene::init()
 			m_player->getSRT()));
 
 	// プレイヤのパラメータを設定
-	//DebugUI::RedistDebugFunction([this]() {
-	//	DebugPlayerSRT();
-	//	});
-
-	//// 建造物パラメータ
-	//DebugUI::RedistDebugFunction([this]()
-	//	{
-	//		DebugStructures();
-	//	});
-
-	// 描画ON/OFF切り替えパラメータ
-	DebugUI::RedistDebugFunction([this]()
-		{
-			DebugDrawOption();
-		});
 	DebugUI::RedistDebugFunction([this]()
 		{
 			DebugPlayerModelSettings();
 		});
+	DebugUI::RedistDebugFunction([this]()
+		{
+		DebugSpacingMatch();
+	});
 
 	//// パーティクル用レンダーターゲット描画
 	//DebugUI::RedistDebugFunction([this]()
@@ -2611,11 +2112,6 @@ void WallScene::init()
 	//	{
 	//		DebugBloomRenderTarget();
 	//	});
-
-	DebugUI::RedistDebugFunction([this]()
-		{
-			m_HUD.DebugDrawOption();
-		});
 
 
 	//タワーローカルBS
@@ -2724,21 +2220,32 @@ void WallScene::init()
 
 
 	// 床
-	CStaticMesh* floorMesh = MeshManager::getMesh<CStaticMesh>("new_map_floor5_collision.obj");
+	CStaticMesh* floorMesh = MeshManager::getMesh<CStaticMesh>("PrototypeMap.obj");
 	m_floorCollision.Build(floorMesh, world);
 
-	// 壁
-	CStaticMesh* wallMesh = MeshManager::getMesh<CStaticMesh>("new_map_wall3_collision.obj");
-	m_wallCollision.Build(wallMesh, world);
+	// 平面モデルを壁用にも読み込み、外周から見えない境界壁を作る。
+	CStaticMesh* wallMesh = MeshManager::getMesh<CStaticMesh>("PrototypeMap.obj");
+	m_wallCollision.Build(wallMesh, world, true);
+	m_mapMinX = FLT_MAX;
+	m_mapMaxX = -FLT_MAX;
+	m_mapMinZ = FLT_MAX;
+	m_mapMaxZ = -FLT_MAX;
+	for (const auto& vertex : floorMesh->GetVertices())
+	{
+		m_mapMinX = (std::min)(m_mapMinX, vertex.Position.x);
+		m_mapMaxX = (std::max)(m_mapMaxX, vertex.Position.x);
+		m_mapMinZ = (std::min)(m_mapMinZ, vertex.Position.z);
+		m_mapMaxZ = (std::max)(m_mapMaxZ, vertex.Position.z);
+	}
 
 	// グリッド
 	m_navigationGrid.Build(
 		m_floorCollision,
 		m_wallCollision,
-		-900,
-		900,
-		-900,
-		900,
+		m_mapMinX,
+		m_mapMaxX,
+		m_mapMinZ,
+		m_mapMaxZ,
 		20.0f,
 		m_player->GetWorldBoundingSphere().radius);
 
@@ -2760,12 +2267,12 @@ void WallScene::init()
 				s->GetLocalBoundingCapsule(),
 				s->getSRT()));
 	}
-
-	// ミニマップ
-	m_minimap.Init();
-
-	// HUD
-	m_HUD.Init();
+	Vector3 resourcePosition(m_spacingSettings.territoryBoundaryX, 0.0f, 0.0f);
+	if (Node* node = m_navigationGrid.FindAdjacentWalkableNode(
+		m_navigationGrid.GetNodeFromWorld(resourcePosition)))
+		resourcePosition = node->worldPos;
+	resourcePosition.y = m_floorCollision.GetGroundHeight(resourcePosition.x, resourcePosition.z) + 30.0f;
+	m_resource.Place(resourcePosition);
 
 	// フォント
 	Renderer::GetDirectWrite().SetFonts(
@@ -2817,114 +2324,11 @@ void WallScene::dispose()
 	// サウンド
 	m_sound.Uninit();
 
-	// ミニマップ
-	m_minimap.Dispose();
-
 	// 現在のシーン固有のDebugUIを解除
 	DebugUI::ClearDebugFunctions();
 }
 
-void WallScene::DebugPlayerSRT()
-{
-	ImGui::Begin("debug Player SRT");
 
-	SRT playercurrentsrt = m_player->getSRT();
-	Vector3 scale = playercurrentsrt.scale;
-	Vector3 rot = playercurrentsrt.rot;
-
-	bool isChanged = false;
-
-	// スライダーが操作されて値が変わった場合、isChanged が true になる
-	isChanged |= ImGui::SliderFloat3("rotation", &rot.x, -PI, PI);
-	isChanged |= ImGui::SliderFloat3("scale", &scale.x, 1.0f, 10.0f);
-
-	if (isChanged)
-	{
-		playercurrentsrt.rot = rot;
-		playercurrentsrt.scale = scale;
-
-		m_player->setSRT(playercurrentsrt);
-	}
-
-	ImGui::End();
-}
-
-void WallScene::DebugStructures()
-{
-	ImGui::Begin("Structure");
-
-	static int selected = 0;
-
-	const char* names[] =
-	{
-		"Tower",
-		"Nexus"
-	};
-
-	ImGui::Combo(
-		"Structure",
-		&selected,
-		names,
-		IM_ARRAYSIZE(names));
-
-	if (selected >= m_structures.size())
-	{
-		ImGui::End();
-		return;
-	}
-
-	Structure* structure =
-		m_structures[selected].get();
-
-	SRT srt = structure->getSRT();
-
-	Vector3 pos = srt.pos;
-	Vector3 rot = srt.rot;
-	Vector3 scale = srt.scale;
-
-	bool changed = false;
-
-	changed |= ImGui::SliderFloat3(
-		"Position",
-		&pos.x,
-		-1000.0f,
-		1000.0f);
-
-	changed |= ImGui::SliderFloat3(
-		"Rotation",
-		&rot.x,
-		-PI,
-		PI);
-
-	changed |= ImGui::SliderFloat3(
-		"Scale",
-		&scale.x,
-		0.1f,
-		10.0f);
-
-	if (changed)
-	{
-		srt.pos = pos;
-		srt.rot = rot;
-		srt.scale = scale;
-
-		structure->setSRT(srt);
-
-		// BoundingSphereを更新
-		structure->SetWorldBoundingSphere(
-			transformBSphere(
-				structure->GetLocalBoundingSphere(),
-				structure->getSRT()));
-
-		// BoundingCapsuleを更新
-		structure->SetWorldBoundingCapsule(
-			transformBCapsule(
-				structure->GetLocalBoundingCapsule(),
-				structure->getSRT()));
-	}
-
-	ImGui::End();
-}
 
 // マウス(スクリーン座標)からワールド座標を求める
 Vector3 WallScene::GetMouseWorldPos()
@@ -2990,7 +2394,6 @@ Vector3 WallScene::GetMouseWorldPos()
 // プレイヤー攻撃生成
 void WallScene::CreateProjectile(DamageTarget* target)
 {
-	//OutputDebugStringA("CreateProjectile\n");
 
 	//if (target == nullptr)
 	//{
@@ -3022,20 +2425,12 @@ void WallScene::CreateProjectile(DamageTarget* target)
 	// 発射時のターゲット位置
 	Vector3 targetPos = target->getPos();
 
-	// 発射時の距離
-	float distance = (targetPos - playerPos).Length();
-
-	// プレイヤーの最大攻撃射程
-	float attackRange = m_player->GetAttackRange();
-
-	// 距離からダメージを決定
-	int damage = CalculateAttackDamage(
-		distance,
-		attackRange);
-	p->SetImpactLevel(m_attackImpactLevel);
+	// One confirmed hit removes one match point.
+	const int damage = 1;
 
 	// 攻撃にダメージを設定
 	p->SetDamage(damage);
+	p->SetSpeed(m_spacingSettings.autoProjectileSpeed);
 
 	// The editor offset is expressed in the player's local horizontal frame.
 	const Matrix4x4 playerRotation = Matrix4x4::CreateRotationY(m_player->getSRT().rot.y);
@@ -3046,91 +2441,10 @@ void WallScene::CreateProjectile(DamageTarget* target)
 
 	// ターゲット設定
 	p->SetTarget(target);
+	p->update(0);
 
 	m_projectiles.push_back(std::move(p));
 
-}
-
-int WallScene::CalculateAttackDamage(const float& distance, const float& attackRange)
-{
-	// 基本ダメージ
-	constexpr float baseDamage = 100.0f;
-
-	//========================================
-	// 距離ごとの追加ダメージ
-	//========================================
-	constexpr float damageAt50 = 0.0f;
-	constexpr float damageAt80 = 50.0f;
-	constexpr float damageAt100 = 80.0f;
-
-	// 射程0なら通常ダメージ
-	if (attackRange <= 0.0f)
-	{
-		SetAttackImpactLevel(AttackImpactLevel::Small);
-		return static_cast<int>(baseDamage);
-	}
-
-	//========================================
-	// 距離を「射程に対する割合」にする
-	//========================================
-	float ratio = distance / attackRange;
-
-	ratio = std::clamp(ratio, 0.0f, 1.0f);
-
-	float bonusDamage = 0.0f;
-
-
-	//========================================
-	// 0% ～ 50%
-	//========================================
-	if (ratio < 0.5f)
-	{
-		float t = ratio / 0.5f;
-		bonusDamage = damageAt50 * t;
-		SetAttackImpactLevel(AttackImpactLevel::Small);
-	}
-
-	//========================================
-	// 50% ～ 80%
-	//========================================
-	else if (ratio < 0.8f)
-	{
-		float t = (ratio - 0.5f) / (0.8f - 0.5f);
-		bonusDamage = damageAt50 + (damageAt80 - damageAt50) * t;
-		SetAttackImpactLevel(AttackImpactLevel::Medium);
-	}
-
-	//========================================
-	// 80% ～ 100%
-	//========================================
-	else
-	{
-		float t = (ratio - 0.8f) / (1.0f - 0.8f);
-		bonusDamage = damageAt80 + (damageAt100 - damageAt80) * t;
-		SetAttackImpactLevel(AttackImpactLevel::Large);
-	}
-
-
-	return static_cast<int>(baseDamage + bonusDamage);
-}
-
-void WallScene::CreateEnemyProjectile(const Vector3& startPos, const Vector3& targetPos, float speed, bool stun)
-{
-	auto p = std::make_unique<EnemyProjectile>(this);
-
-	p->init();
-
-	p->setPosition(startPos);
-
-	Vector3 dir = targetPos - startPos;
-
-	p->SetDirection(dir);
-
-	p->SetSpeed(speed);
-
-	p->SetStun(stun);
-
-	m_enemyProjectiles.push_back(std::move(p));
 }
 
 void WallScene::CreateBossProjectile(const Vector3& startPos, const Vector3& targetPos, float speed, bool stun)
@@ -3145,105 +2459,15 @@ void WallScene::CreateBossProjectile(const Vector3& startPos, const Vector3& tar
 
 	p->SetDirection(dir);
 	p->SetSpeed(speed);
+	p->SetDamage(1);
 	p->SetStun(stun);
+	p->SetHomingPower(1.0f);
 
 	p->SetTarget(m_player.get());
 
 	m_enemyProjectiles.push_back(std::move(p));
 }
 
-void WallScene::SpawnMinions(BossEnemy* boss)
-{
-	RandomEngine rnd;
-
-	Vector3 bossPos = boss->getPos();
-
-	const float minRadius = 80.0f;
-	const float maxRadius = 180.0f;
-
-	int current = GetAliveRangedMinionCount();
-	int need = MAX_MINIONS - current;
-
-	for (int i = 0; i < need; i++)
-	{
-		bool found = false;
-		Vector3 spawnPos;
-
-		// 最大20回くらい位置を探す
-		for (int j = 0; j < 20; j++)
-		{
-			float angle = (float)rnd.uniformReal(0.0f, PI * 2.0f);
-			float radius = (float)rnd.uniformReal(minRadius, maxRadius);
-
-			spawnPos.x = bossPos.x + cosf(angle) * radius;
-			spawnPos.z = bossPos.z + sinf(angle) * radius;
-
-			spawnPos.y = m_floorCollision.GetGroundHeight(
-				spawnPos.x,
-				spawnPos.z);
-
-			if (m_navigationGrid.IsWalkable(spawnPos))
-			{
-				found = true;
-				break;
-			}
-		}
-
-		if (found)
-		{
-			CreateRangedMinion(spawnPos);
-		}
-	}
-}
-
-void WallScene::CreateRangedMinion(const Vector3& pos)
-{
-	auto e = std::make_unique<RangedMinion>(this);
-
-	e->init();
-
-	e->SetLocalBoundingSphere(m_rangedMinionLocalBS);
-
-	SRT srt;
-	srt.pos = pos;      // 渡された座標に置くだけ
-	srt.scale = Vector3(1, 1, 1);
-
-	e->setSRT(srt);
-	e->GetHPBar()->SetPosition(Vector3(srt.pos.x, srt.pos.y + 30.0f, srt.pos.z));
-
-	e->SetPlayer(m_player.get());
-
-	// 召喚位置を持ち場にする
-	e->SetHomePosition(e->getPos());
-
-	m_enemies.push_back(std::move(e));
-}
-
-int WallScene::GetAliveRangedMinionCount() const
-{
-	int count = 0;
-
-	for (const auto& e : m_enemies)
-	{
-		auto* minion = dynamic_cast<RangedMinion*>(e.get());
-
-		if (!minion)
-		{
-			continue;
-		}
-
-		if (minion->IsDead())
-		{
-			continue;
-		}
-
-		count++;
-	}
-
-	return count;
-}
-
-// スクリーン座標からワールド空間のレイを生成
 GM31::GE::Collision::Ray WallScene::GetMouseRay()
 {
 	int mouseX = CInputManager::GetInstance().GetMouseX();
@@ -3328,39 +2552,6 @@ enemy* WallScene::PickEnemy()
 	return result;
 }
 
-Structure* WallScene::PickStructure()
-{
-	GM31::GE::Collision::Ray ray = GetMouseRay();
-
-	Structure* result = nullptr;
-	float nearestDistance = FLT_MAX;
-
-	for (auto& structure : m_structures)
-	{
-		if (structure->IsDead())
-		{
-			continue;
-		}
-
-		float hitDistance;
-
-		if (GM31::GE::Collision::CollisionRayCapsule(
-			ray.origin,
-			ray.direction,
-			structure->GetWorldBoundingCapsule(),
-			hitDistance))
-		{
-			if (hitDistance < nearestDistance)
-			{
-				nearestDistance = hitDistance;
-				result = structure.get();
-			}
-		}
-	}
-
-	return result;
-}
-
 void WallScene::MovePlayerWithPath(const Vector3& goal)
 {
 	m_smoothPath.clear();
@@ -3368,7 +2559,6 @@ void WallScene::MovePlayerWithPath(const Vector3& goal)
 	{
 		m_player->StopDestination(m_player->getPos());
 		m_player->SetPath({});
-		m_minimap.SetPath({});
 	};
 
 	m_startNode =
@@ -3413,9 +2603,6 @@ void WallScene::MovePlayerWithPath(const Vector3& goal)
 
 	// スムーズ化後の経路を保存
 	m_smoothPath = path;
-
-	// ミニマップに経路渡す
-	m_minimap.SetPath(m_smoothPath);
 
 	m_player->SetPath(path);
 }
@@ -3485,15 +2672,6 @@ void WallScene::MoveEnemyWithPath(enemy* e)
 		goalPos = e->GetHomePosition();
 	}
 
-	// 遠距離ミニオンだけプレイヤーの回りに散らばる
-	if (auto* ranged = dynamic_cast<RangedMinion*>(e))
-	{
-		if (e->GetState() != EnemyState::Return)
-		{
-			goalPos += ranged->GetGoalOffset();
-		}
-	}
-
 	Node* goal = m_navigationGrid.GetNodeFromWorld(goalPos);
 
 	// 目的地が歩行不可なら近傍の歩行可能ノードを取得
@@ -3513,6 +2691,7 @@ void WallScene::MoveEnemyWithPath(enemy* e)
 
 	// 最大経路探索範囲
 	float searchRange = 300.0f;
+	if (dynamic_cast<BossEnemy*>(e)) searchRange = 2500.0f;
 
 	if (e->GetState() == EnemyState::Return)
 	{
@@ -3545,67 +2724,16 @@ void WallScene::MoveEnemyWithPath(enemy* e)
 
 DamageTarget* WallScene::PickTarget()
 {
-	GM31::GE::Collision::Ray ray = GetMouseRay();
-
-	DamageTarget* result = nullptr;
-	float nearestDistance = FLT_MAX;
-
-	// 敵
-	for (auto& enemy : m_enemies)
+	if (enemy* opponent = PickEnemy()) return opponent;
+	if (!m_resource.IsDead())
 	{
-		if (enemy->IsDead())
-		{
-			continue;
-		}
-
-		float hitDistance;
-
-		if (GM31::GE::Collision::CollisionRaySphere(
-			ray.origin,
-			ray.direction,
-			enemy->GetWorldBoundingSphere(),
-			hitDistance))
-		{
-			if (hitDistance < nearestDistance)
-			{
-				nearestDistance = hitDistance;
-				result = enemy.get();
-			}
-		}
+		const auto ray = GetMouseRay();
+		float hitDistance = 0.0f;
+		if (GM31::GE::Collision::CollisionRaySphere(ray.origin, ray.direction,
+			m_resource.GetWorldBoundingSphere(), hitDistance))
+			return &m_resource;
 	}
-
-	// 建造物
-	for (auto& structure : m_structures)
-	{
-		if (structure->IsDead())
-		{
-			continue;
-		}
-
-		// タワーが残っている間はネクサスは選択できない
-		if (dynamic_cast<Nexus*>(structure.get()) &&
-			IsTowerAlive())
-		{
-			continue;
-		}
-
-		float hitDistance;
-
-		if (GM31::GE::Collision::CollisionRayCapsule(
-			ray.origin,
-			ray.direction,
-			structure->GetWorldBoundingCapsule(),
-			hitDistance))
-		{
-			if (hitDistance < nearestDistance)
-			{
-				nearestDistance = hitDistance;
-				result = structure.get();
-			}
-		}
-	}
-
-	return result;
+	return nullptr;
 }
 
 Vector3 WallScene::ResolveMoveGoal(const Vector3& clickPos)
@@ -3631,36 +2759,596 @@ Vector3 WallScene::ResolveMoveGoal(const Vector3& clickPos)
 		clickPos);
 }
 
-bool WallScene::IsTowerAlive() const
+void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 {
-	for (const auto& s : m_structures)
+	if (!boss || !m_player || m_spacingMatchEnded) return;
+	const Vector3 enemyPosition = boss->getPos();
+	m_aiTime += dt;
+	m_aiIntentRemaining = (std::max)(0.0f, m_aiIntentRemaining - dt);
+	m_aiObservations.push_back({m_aiTime, m_player->getPos(),
+		m_player->GetAttackRecoveryTimeRemaining(), m_playerPoke.direction,
+		m_playerPoke.windingUp ? m_playerPoke.windupTimer : 0.0f,
+		m_playerPoke.recoveryTimer, m_playerPoke.castId,
+		m_resource.getPos(), !m_resource.IsDead(), m_resourceTimer,
+		m_resource.GetGeneration()});
+	while (m_aiObservations.size() > 1 &&
+		m_aiObservations[1].time <= m_aiTime - m_spacingSettings.aiReaction)
+		m_aiObservations.pop_front();
+	const AIObservation& observed = m_aiObservations.front();
+	const float distance = DistanceXZ(enemyPosition, observed.playerPosition);
+	const bool inEnemyTerritory = enemyPosition.x < m_spacingSettings.territoryBoundaryX;
+	const bool canAttack = boss->CanStartSpacingAttack() &&
+		!m_enemyPoke.windingUp && m_enemyPoke.recoveryTimer <= 0.0f;
+	const bool canPoke = boss->IsSpacingMatchReady() &&
+		m_enemyPoke.cooldownTimer <= 0.0f && !m_enemyPoke.windingUp &&
+		m_enemyPoke.recoveryTimer <= 0.0f;
+	const float timeToHome = inEnemyTerritory
+		? (m_spacingSettings.territoryBoundaryX - enemyPosition.x) /
+			(std::max)(1.0f, m_spacingSettings.enemyMoveSpeed) : 0.0f;
+	const bool territoryDanger = m_spacingSettings.territoryPenaltyEnabled && inEnemyTerritory &&
+		m_spacingSettings.territoryGraceSeconds - m_enemyTerritoryTimer <= timeToHome + 0.3f;
+
+	if (boss->IsSpacingMatchWindup() || m_enemyPoke.windingUp ||
+		m_enemyPoke.recoveryTimer > 0.0f)
 	{
-		if (dynamic_cast<Tower*>(s.get()) &&
-			!s->IsDead())
+		boss->SetPrototypePlan(m_aiDestination, false);
+		return;
+	}
+	if (territoryDanger) m_aiIntentRemaining = 0.0f;
+	if (!territoryDanger && m_spacingSettings.showQTelegraph &&
+		observed.pokeWindup > 0.0f && observed.pokeId != m_aiLastDodgedPoke)
+	{
+		const Vector3 end = observed.playerPosition +
+			observed.pokeDirection * m_spacingSettings.qRange;
+		const float hitRadius = m_spacingSettings.qWidth +
+			boss->GetWorldBoundingSphere().radius + 12.0f;
+		if (SegmentDistanceXZ(enemyPosition, observed.playerPosition, end) < hitRadius)
 		{
-			return true;
+			m_aiLastDodgedPoke = observed.pokeId;
+			const Vector3 side(-observed.pokeDirection.z, 0.0f, observed.pokeDirection.x);
+			const Vector3 a = enemyPosition + side * m_spacingSettings.aiDodgeDistance;
+			const Vector3 b = enemyPosition - side * m_spacingSettings.aiDodgeDistance;
+			m_aiDestination = SegmentDistanceXZ(a, observed.playerPosition, end) >=
+				SegmentDistanceXZ(b, observed.playerPosition, end) ? a : b;
+			m_aiIntent = MatchIntent::Dodge;
+			m_aiIntentRemaining = (std::max)(0.5f,
+				observed.pokeWindup + m_spacingSettings.aiReaction - 0.2f);
+			m_aiReason = UiUtf8(u8"予告線を見て横に避け、発射後の隙を狙う");
+			boss->SetPrototypePlan(m_aiDestination, false);
+			return;
 		}
 	}
+	if (m_aiIntent == MatchIntent::Dodge && observed.pokeRecovery > 0.0f)
+		m_aiIntentRemaining = 0.0f;
+	if (m_aiIntentRemaining <= 0.0f)
+	{
+		const bool matchPoint = m_player->GetHP() == 1;
+		if (territoryDanger)
+		{
+			m_aiIntent = MatchIntent::Retreat;
+			m_aiReason = UiUtf8(u8"敵陣の滞在ダメージが迫り、自陣へ戻る");
+		}
+		else if (boss->GetSpacingAttackCooldown() > 0.12f &&
+			!(canPoke && !inEnemyTerritory && distance > m_spacingSettings.attackRange + 20.0f &&
+				distance < m_spacingSettings.qRange - 12.0f))
+		{
+			m_aiIntent = MatchIntent::Retreat;
+			m_aiReason = UiUtf8(u8"通常攻撃の待ち時間に自陣へ引く");
+		}
+		else if (canAttack && observed.pokeRecovery > 0.1f &&
+			distance < m_spacingSettings.attackRange + 100.0f)
+		{
+			m_aiIntent = MatchIntent::Attack;
+			m_aiReason = UiUtf8(u8"牽制の硬直に踏み込んで通常攻撃を返す");
+		}
+		else if (canAttack && matchPoint &&
+			distance < m_spacingSettings.attackRange + 160.0f)
+		{
+			m_aiIntent = MatchIntent::Attack;
+			m_aiReason = UiUtf8(u8"あと一発なので敵陣でも踏み込む");
+		}
+		else if (inEnemyTerritory)
+		{
+			m_aiIntent = MatchIntent::Retreat;
+			m_aiReason = UiUtf8(u8"敵陣のペナルティを避ける");
+		}
+		else if (distance > (std::min)(m_spacingSettings.attackRange + 20.0f,
+			m_spacingSettings.qRange - 40.0f) &&
+			distance < m_spacingSettings.qRange - 12.0f && canPoke &&
+			!(observed.resourceActive &&
+				DistanceXZ(enemyPosition, observed.resourcePosition) <= m_spacingSettings.attackRange &&
+				distance > m_spacingSettings.attackRange + 55.0f))
+		{
+			m_enemyPoke.windingUp = true;
+			++m_enemyPoke.castId;
+			m_enemyPoke.windupTimer = (std::max)(0.0f, m_spacingSettings.qWindup);
+			m_enemyPoke.cooldownTimer = (std::max)(0.0f, m_spacingSettings.qCooldown);
+			m_enemyPoke.start = enemyPosition + Vector3(0.0f, 35.0f, 0.0f);
+			m_enemyPoke.direction = UnitXZ(observed.playerPosition - enemyPosition);
+			m_aiIntent = MatchIntent::Poke;
+			m_aiIntentRemaining = m_spacingSettings.qWindup;
+			m_aiDestination = enemyPosition;
+			m_aiReason = UiUtf8(u8"射程外からQで牽制する。方向は固定");
+			boss->SetPrototypePlan(enemyPosition, false);
+			return;
+		}
+		else if (observed.playerPosition.x > m_spacingSettings.territoryBoundaryX ||
+			distance < m_spacingSettings.attackRange + 75.0f)
+		{
+			m_aiIntent = MatchIntent::Defend;
+			m_aiReason = UiUtf8(u8"自陣の境界付近で迎撃する");
+		}
+		else if (observed.resourceActive || observed.resourceTimer < 1.1f)
+		{
+			m_aiIntent = MatchIntent::Resource;
+			m_aiReason = observed.resourceActive
+				? UiUtf8(u8"資源を取って勝利に近づく")
+				: UiUtf8(u8"次の資源の出現位置へ向かう");
+		}
+		else
+		{
+			m_aiIntent = MatchIntent::Defend;
+			m_aiReason = UiUtf8(u8"自陣で次の接近に備える");
+		}
+		m_aiIntentRemaining = (std::max)(0.0f, m_spacingSettings.aiCommitment);
+		const Vector3 away = UnitXZ(enemyPosition - observed.playerPosition);
+		if (m_aiIntent == MatchIntent::Retreat)
+		{
+			m_aiDestination = enemyPosition + away * m_spacingSettings.aiRetreatDistance;
+			m_aiDestination.x = (std::max)(m_spacingSettings.territoryBoundaryX + 55.0f,
+				m_aiDestination.x);
+			if (territoryDanger)
+			{
+				m_aiDestination.x = m_spacingSettings.territoryBoundaryX + 55.0f;
+				m_aiDestination.z = enemyPosition.z;
+			}
+			if (boss->GetSpacingAttackCooldown() > 0.0f)
+				m_aiIntentRemaining = (std::min)(m_aiIntentRemaining, boss->GetSpacingAttackCooldown());
+		}
+		else if (m_aiIntent == MatchIntent::Resource)
+		{
+			m_aiDestination = observed.resourcePosition +
+				UnitXZ(enemyPosition - observed.resourcePosition) *
+				(m_spacingSettings.attackRange * 0.68f);
+			m_aiDestination.x = (std::max)(m_spacingSettings.territoryBoundaryX + 25.0f,
+				m_aiDestination.x);
+		}
+		else
+		{
+			const float spacing = m_aiIntent == MatchIntent::Defend && canPoke &&
+				distance > m_spacingSettings.attackRange + 20.0f
+				? (std::min)(m_spacingSettings.qRange - 40.0f,
+					m_spacingSettings.attackRange + 60.0f)
+				: m_spacingSettings.attackRange - 16.0f;
+			m_aiDestination = observed.playerPosition + away * spacing;
+			if (m_aiIntent == MatchIntent::Defend)
+				m_aiDestination.x = (std::max)(m_spacingSettings.territoryBoundaryX + 25.0f,
+					m_aiDestination.x);
+		}
+	}
+	const bool attackPlayer = m_aiIntent == MatchIntent::Attack ||
+		(m_aiIntent == MatchIntent::Defend && !inEnemyTerritory);
+	boss->SetPrototypePlan(m_aiDestination, attackPlayer);
+}
 
-	return false;
+void WallScene::UpdateSpacingMatch(float dt)
+{
+	if (!m_player) return;
+	const float step = (std::max)(0.0f, dt);
+	if (m_resource.IsDead())
+	{
+		m_resourceTimer = (std::max)(0.0f, m_resourceTimer - step);
+		if (m_resourceTimer <= 0.0f) m_resource.Spawn();
+	}
+	const float cycle = m_player->getPos().x > m_spacingSettings.territoryBoundaryX
+		? m_spacingSettings.enemyTerritoryAttackCycle
+		: m_spacingSettings.attackCycle;
+	m_player->SetSpacingMovementSpeed(m_spacingSettings.playerMoveSpeed);
+	m_player->SetSpacingAttackCycle(cycle);
+	m_player->SetSpacingAttackRange(m_spacingSettings.attackRange);
+	m_player->SetSpacingMaxHP(m_spacingSettings.hp);
+
+	BossEnemy* boss = nullptr;
+	for (auto& candidate : m_enemies)
+	{
+		boss = dynamic_cast<BossEnemy*>(candidate.get());
+		if (boss) break;
+	}
+	if (boss)
+	{
+		boss->SetSpacingMovementSpeed(m_spacingSettings.enemyMoveSpeed);
+		boss->SetSpacingProjectileSpeed(m_spacingSettings.autoProjectileSpeed);
+		boss->SetSpacingAttackRange(m_spacingSettings.attackRange);
+		boss->SetSpacingMaxHP(m_spacingSettings.hp);
+		boss->SetSpacingAttackPhaseDurations(m_spacingSettings.enemyAttackWindup, m_spacingSettings.enemyAttackRecovery);
+		boss->SetSpacingAttackInterval(boss->getPos().x < m_spacingSettings.territoryBoundaryX
+			? m_spacingSettings.enemyTerritoryAttackCycle
+			: m_spacingSettings.enemyAttackCycle);
+	}
+
+	const auto advancePoke = [step](PokeState& state)
+	{
+		state.cooldownTimer = (std::max)(0.0f, state.cooldownTimer - step);
+		state.recoveryTimer = (std::max)(0.0f, state.recoveryTimer - step);
+		if (state.windingUp)
+		{
+			state.windupTimer = (std::max)(0.0f, state.windupTimer - step);
+		}
+	};
+	advancePoke(m_playerPoke);
+	advancePoke(m_enemyPoke);
+
+	if (boss && !boss->IsDead() && !m_spacingMatchEnded)
+	{
+		UpdatePrototypeAI(boss, step);
+		boss->SetPrototypeResourceTarget(m_resource.getPos(), m_resource.GetGeneration(),
+			m_aiIntent == MatchIntent::Resource && !m_aiObservations.empty() &&
+			m_aiObservations.front().resourceActive &&
+			m_aiObservations.front().resourceGeneration == m_resource.GetGeneration() &&
+			!m_resource.IsDead());
+	}
+
+	if (m_playerPoke.windingUp && m_playerPoke.windupTimer <= 0.0f)
+	{
+		m_playerPoke.windingUp = false;
+		m_pokeShots.push_back({m_playerPoke.start, m_playerPoke.direction,
+			m_spacingSettings.qRange, true});
+		m_playerPoke.recoveryTimer = (std::max)(0.0f, m_spacingSettings.qRecovery);
+	}
+	if (m_enemyPoke.windingUp && m_enemyPoke.windupTimer <= 0.0f)
+	{
+		m_enemyPoke.windingUp = false;
+		m_pokeShots.push_back({m_enemyPoke.start, m_enemyPoke.direction,
+			m_spacingSettings.qRange, false});
+		m_enemyPoke.recoveryTimer = (std::max)(0.0f, m_spacingSettings.qRecovery);
+	}
+	std::vector<PokeShot> flying;
+	for (PokeShot shot : m_pokeShots)
+	{
+		const float travel = (std::min)(shot.remaining,
+			m_spacingSettings.qProjectileSpeed * step);
+		const Vector3 end = shot.position + shot.direction * travel;
+		const auto* target = shot.fromPlayer
+			? (boss && !boss->IsDead() ? &boss->GetWorldBoundingSphere() : nullptr)
+			: (!m_player->IsDead() ? &m_player->GetWorldBoundingSphere() : nullptr);
+		if (target && SegmentDistanceXZ(target->center, shot.position, end) <=
+			target->radius + m_spacingSettings.qWidth)
+		{
+			if (shot.fromPlayer) { boss->Damage(m_spacingSettings.qDamage); boss->StartHitFlash(); }
+			else m_player->Damage(m_spacingSettings.qDamage);
+		}
+		else if (shot.remaining - travel > 0.001f)
+		{
+			shot.position = end;
+			shot.remaining -= travel;
+			flying.push_back(shot);
+		}
+	}
+	m_pokeShots = std::move(flying);
+	m_player->SetSpacingActionLock(
+		m_playerPoke.windingUp || m_playerPoke.recoveryTimer > 0.0f);
+	if (boss)
+	{
+		boss->SetSpacingSkillLock(
+			m_enemyPoke.windingUp || m_enemyPoke.recoveryTimer > 0.0f);
+	}
+
+	if (m_spacingSettings.territoryPenaltyEnabled)
+	{
+		const auto applyTerritoryPressure = [this, step](float& timer, bool insideEnemyTerritory, const auto& damage)
+		{
+			if (!insideEnemyTerritory)
+			{
+				timer = 0.0f;
+				return;
+			}
+			timer += step;
+			const float grace = (std::max)(0.0f, m_spacingSettings.territoryGraceSeconds);
+			const float interval = (std::max)(0.05f, m_spacingSettings.territoryDamageInterval);
+			if (timer >= grace + interval)
+			{
+				damage();
+				timer = grace;
+			}
+		};
+		applyTerritoryPressure(m_playerTerritoryTimer,
+			m_player->getPos().x > m_spacingSettings.territoryBoundaryX,
+			[this]() { m_player->Damage(m_spacingSettings.territoryDamage); });
+		if (boss)
+		{
+			applyTerritoryPressure(m_enemyTerritoryTimer,
+				boss->getPos().x < m_spacingSettings.territoryBoundaryX,
+				[boss, this]() { boss->Damage(m_spacingSettings.territoryDamage); });
+		}
+	}
+	else
+	{
+		m_playerTerritoryTimer = 0.0f;
+		m_enemyTerritoryTimer = 0.0f;
+	}
+	if (boss && boss->GetHP() <= 0) m_spacingMatchEnded = true;
+}
+
+void WallScene::DrawSpacingMatch()
+{
+	SetLineWidth(3.0f);
+	LineDrawerDraw(m_mapMaxZ - m_mapMinZ,
+		Vector3(m_spacingSettings.territoryBoundaryX, 8.0f, m_mapMinZ),
+		Vector3(0.0f, 0.0f, 1.0f), Color(0.35f, 0.85f, 1.0f, 0.95f));
+	if (m_showEnemyAttackRange)
+	{
+		constexpr int segments = 64;
+		for (const auto& candidate : m_enemies)
+		{
+			const auto* boss = dynamic_cast<const BossEnemy*>(candidate.get());
+			if (!boss || boss->IsDead()) continue;
+			const Vector3 center = boss->getPos();
+			const float radius = boss->GetAttackRange();
+			for (int i = 0; i < segments; ++i)
+			{
+				const float a0 = PI * 2.0f * i / segments;
+				const float a1 = PI * 2.0f * (i + 1) / segments;
+				Vector3 p0(center.x + cosf(a0) * radius, 0.0f, center.z + sinf(a0) * radius);
+				Vector3 p1(center.x + cosf(a1) * radius, 0.0f, center.z + sinf(a1) * radius);
+				p0.y = m_floorCollision.GetGroundHeight(p0.x, p0.z) + 8.0f;
+				p1.y = m_floorCollision.GetGroundHeight(p1.x, p1.z) + 8.0f;
+				Vector3 edge = p1 - p0;
+				LineDrawerDraw(edge.Length(), p0, edge, Color(1.0f, 0.45f, 0.2f, 0.9f));
+			}
+		}
+	}
+	if (!m_resource.IsDead())
+	{
+		const Vector3 center = m_resource.getPos();
+		LineDrawerDraw(55.0f, center + Vector3(-27.5f, 0.0f, 0.0f),
+			Vector3(1.0f, 0.0f, 0.0f), Color(1.0f, 0.8f, 0.2f, 1.0f));
+		LineDrawerDraw(55.0f, center + Vector3(0.0f, 0.0f, -27.5f),
+			Vector3(0.0f, 0.0f, 1.0f), Color(1.0f, 0.8f, 0.2f, 1.0f));
+	}
+	if (m_spacingSettings.showQTelegraph)
+	{
+		if (m_playerPoke.windingUp)
+		{
+			LineDrawerDraw(m_spacingSettings.qRange, m_playerPoke.start,
+				m_playerPoke.direction, Color(0.2f, 0.85f, 1.0f, 1.0f));
+		}
+		if (m_enemyPoke.windingUp)
+		{
+			LineDrawerDraw(m_spacingSettings.qRange, m_enemyPoke.start,
+				m_enemyPoke.direction, Color(1.0f, 0.25f, 0.2f, 1.0f));
+		}
+	}
+	if (m_spacingSettings.showQProjectile)
+	{
+		for (const PokeShot& shot : m_pokeShots)
+			LineDrawerDraw(22.0f, shot.position - shot.direction * 11.0f,
+				shot.direction, shot.fromPlayer
+					? Color(0.2f, 0.85f, 1.0f, 1.0f)
+					: Color(1.0f, 0.3f, 0.2f, 1.0f));
+	}
+	if (m_player && m_player->IsAttackWindup() && m_player->GetAttackTarget())
+	{
+		Vector3 toTarget = m_player->GetAttackTarget()->getPos() - m_player->getPos();
+		toTarget.y = 0.0f;
+		LineDrawerDraw(toTarget.Length(), m_player->getPos() + Vector3(0.0f, 42.0f, 0.0f),
+			toTarget, Color(1.0f, 0.8f, 0.2f, 0.9f));
+	}
+	for (const auto& candidate : m_enemies)
+	{
+		const auto* boss = dynamic_cast<const BossEnemy*>(candidate.get());
+		if (boss && boss->IsSpacingMatchWindup())
+		{
+			Vector3 aim = boss->GetAttackTargetPosition() - boss->getPos();
+			aim.y = 0.0f;
+			LineDrawerDraw(aim.Length(), boss->getPos() + Vector3(0.0f, 42.0f, 0.0f),
+				aim, Color(1.0f, 0.4f, 0.2f, 0.9f));
+		}
+	}
+}
+
+bool WallScene::LoadSpacingSettings()
+{
+	std::ifstream input("assets/SaveDate/spacing_match_settings.json", std::ios::binary);
+	if (!input) return false;
+	const std::string json((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+	float value = 0.0f;
+	if (ReadJsonFloat(json, "hp", value)) m_spacingSettings.hp = static_cast<int>(value);
+	ReadJsonFloat(json, "playerMoveSpeed", m_spacingSettings.playerMoveSpeed);
+	ReadJsonFloat(json, "enemyMoveSpeed", m_spacingSettings.enemyMoveSpeed);
+	ReadJsonFloat(json, "autoProjectileSpeed", m_spacingSettings.autoProjectileSpeed);
+	ReadJsonFloat(json, "attackRange", m_spacingSettings.attackRange);
+	ReadJsonFloat(json, "attackCycle", m_spacingSettings.attackCycle);
+	m_spacingSettings.enemyAttackCycle = m_spacingSettings.attackCycle;
+	ReadJsonFloat(json, "enemyAttackCycle", m_spacingSettings.enemyAttackCycle);
+	ReadJsonFloat(json, "enemyTerritoryAttackCycle", m_spacingSettings.enemyTerritoryAttackCycle);
+	ReadJsonFloat(json, "enemyAttackWindup", m_spacingSettings.enemyAttackWindup);
+	ReadJsonFloat(json, "enemyAttackRecovery", m_spacingSettings.enemyAttackRecovery);
+	ReadJsonFloat(json, "aiReaction", m_spacingSettings.aiReaction);
+	ReadJsonFloat(json, "aiCommitment", m_spacingSettings.aiCommitment);
+	ReadJsonFloat(json, "aiRetreatDistance", m_spacingSettings.aiRetreatDistance);
+	ReadJsonFloat(json, "aiDodgeDistance", m_spacingSettings.aiDodgeDistance);
+	ReadJsonFloat(json, "resourceInterval", m_spacingSettings.resourceInterval);
+	ReadJsonFloat(json, "playerAttackReleaseTiming", m_attackSpawnTiming);
+	ReadJsonFloat(json, "qWindup", m_spacingSettings.qWindup);
+	ReadJsonFloat(json, "qRecovery", m_spacingSettings.qRecovery);
+	ReadJsonFloat(json, "qCooldown", m_spacingSettings.qCooldown);
+	ReadJsonFloat(json, "qRange", m_spacingSettings.qRange);
+	ReadJsonFloat(json, "qProjectileSpeed", m_spacingSettings.qProjectileSpeed);
+	ReadJsonFloat(json, "qWidth", m_spacingSettings.qWidth);
+	if (ReadJsonFloat(json, "qDamage", value)) m_spacingSettings.qDamage = static_cast<int>(value);
+	if (ReadJsonFloat(json, "showQTelegraph", value)) m_spacingSettings.showQTelegraph = value >= 0.5f;
+	if (ReadJsonFloat(json, "showQProjectile", value)) m_spacingSettings.showQProjectile = value >= 0.5f;
+	if (ReadJsonFloat(json, "territoryPenaltyEnabled", value)) m_spacingSettings.territoryPenaltyEnabled = value >= 0.5f;
+	ReadJsonFloat(json, "territoryGraceSeconds", m_spacingSettings.territoryGraceSeconds);
+	ReadJsonFloat(json, "territoryDamageInterval", m_spacingSettings.territoryDamageInterval);
+	if (ReadJsonFloat(json, "territoryDamage", value)) m_spacingSettings.territoryDamage = static_cast<int>(value);
+	ReadJsonFloat(json, "territoryBoundaryX", m_spacingSettings.territoryBoundaryX);
+	m_spacingSettings.hp = std::clamp(m_spacingSettings.hp, 1, 20);
+	m_spacingSettings.playerMoveSpeed = std::clamp(m_spacingSettings.playerMoveSpeed, 50.0f, 500.0f);
+	m_spacingSettings.enemyMoveSpeed = std::clamp(m_spacingSettings.enemyMoveSpeed, 50.0f, 500.0f);
+	m_spacingSettings.autoProjectileSpeed = std::clamp(m_spacingSettings.autoProjectileSpeed, 100.0f, 1800.0f);
+	m_spacingSettings.aiReaction = std::clamp(m_spacingSettings.aiReaction, 0.0f, 0.6f);
+	m_spacingSettings.aiCommitment = std::clamp(m_spacingSettings.aiCommitment, 0.1f, 1.5f);
+	m_spacingSettings.aiRetreatDistance = std::clamp(m_spacingSettings.aiRetreatDistance, 20.0f, 300.0f);
+	m_spacingSettings.aiDodgeDistance = std::clamp(m_spacingSettings.aiDodgeDistance, 20.0f, 250.0f);
+	m_spacingSettings.resourceInterval = std::clamp(m_spacingSettings.resourceInterval, 0.5f, 30.0f);
+	m_spacingSettings.attackRange = std::clamp(m_spacingSettings.attackRange, 50.0f, 500.0f);
+	m_spacingSettings.attackCycle = std::clamp(m_spacingSettings.attackCycle, 0.2f, 3.0f);
+	m_spacingSettings.enemyAttackCycle = std::clamp(m_spacingSettings.enemyAttackCycle, 0.2f, 3.0f);
+	m_spacingSettings.enemyTerritoryAttackCycle = std::clamp(m_spacingSettings.enemyTerritoryAttackCycle, 0.2f, 5.0f);
+	m_spacingSettings.qWindup = std::clamp(m_spacingSettings.qWindup, 0.0f, 2.5f);
+	m_spacingSettings.qRecovery = std::clamp(m_spacingSettings.qRecovery, 0.0f, 3.0f);
+	m_spacingSettings.qCooldown = std::clamp(m_spacingSettings.qCooldown, 0.0f, 10.0f);
+	m_spacingSettings.qRange = std::clamp(m_spacingSettings.qRange, 50.0f, 600.0f);
+	m_spacingSettings.qProjectileSpeed = std::clamp(m_spacingSettings.qProjectileSpeed, 100.0f, 1800.0f);
+	m_spacingSettings.qWidth = std::clamp(m_spacingSettings.qWidth, 1.0f, 100.0f);
+	m_spacingSettings.qDamage = std::clamp(m_spacingSettings.qDamage, 1, 5);
+	m_spacingSettings.territoryGraceSeconds = std::clamp(m_spacingSettings.territoryGraceSeconds, 0.0f, 20.0f);
+	m_spacingSettings.territoryDamageInterval = std::clamp(m_spacingSettings.territoryDamageInterval, 0.1f, 10.0f);
+	m_spacingSettings.territoryDamage = std::clamp(m_spacingSettings.territoryDamage, 1, 5);
+	m_attackSpawnTiming = std::clamp(m_attackSpawnTiming, 0.0f, 1.0f);
+	return true;
+}
+
+bool WallScene::SaveSpacingSettings() const
+{
+	std::ofstream output("assets/SaveDate/spacing_match_settings.json", std::ios::binary | std::ios::trunc);
+	if (!output) return false;
+	output << std::fixed << std::setprecision(3)
+		<< "{\n"
+		<< "  \"hp\": " << m_spacingSettings.hp << ",\n"
+		<< "  \"playerMoveSpeed\": " << m_spacingSettings.playerMoveSpeed << ",\n"
+		<< "  \"enemyMoveSpeed\": " << m_spacingSettings.enemyMoveSpeed << ",\n"
+		<< "  \"autoProjectileSpeed\": " << m_spacingSettings.autoProjectileSpeed << ",\n"
+		<< "  \"attackRange\": " << m_spacingSettings.attackRange << ",\n"
+		<< "  \"attackCycle\": " << m_spacingSettings.attackCycle << ",\n"
+		<< "  \"enemyAttackCycle\": " << m_spacingSettings.enemyAttackCycle << ",\n"
+		<< "  \"enemyTerritoryAttackCycle\": " << m_spacingSettings.enemyTerritoryAttackCycle << ",\n"
+		<< "  \"enemyAttackWindup\": " << m_spacingSettings.enemyAttackWindup << ",\n"
+		<< "  \"enemyAttackRecovery\": " << m_spacingSettings.enemyAttackRecovery << ",\n"
+		<< "  \"aiReaction\": " << m_spacingSettings.aiReaction << ",\n"
+		<< "  \"aiCommitment\": " << m_spacingSettings.aiCommitment << ",\n"
+		<< "  \"aiRetreatDistance\": " << m_spacingSettings.aiRetreatDistance << ",\n"
+		<< "  \"aiDodgeDistance\": " << m_spacingSettings.aiDodgeDistance << ",\n"
+		<< "  \"resourceInterval\": " << m_spacingSettings.resourceInterval << ",\n"
+		<< "  \"playerAttackReleaseTiming\": " << m_attackSpawnTiming << ",\n"
+		<< "  \"qWindup\": " << m_spacingSettings.qWindup << ",\n"
+		<< "  \"qRecovery\": " << m_spacingSettings.qRecovery << ",\n"
+		<< "  \"qCooldown\": " << m_spacingSettings.qCooldown << ",\n"
+		<< "  \"qRange\": " << m_spacingSettings.qRange << ",\n"
+		<< "  \"qProjectileSpeed\": " << m_spacingSettings.qProjectileSpeed << ",\n"
+		<< "  \"qWidth\": " << m_spacingSettings.qWidth << ",\n"
+		<< "  \"qDamage\": " << m_spacingSettings.qDamage << ",\n"
+		<< "  \"showQTelegraph\": " << (m_spacingSettings.showQTelegraph ? 1 : 0) << ",\n"
+		<< "  \"showQProjectile\": " << (m_spacingSettings.showQProjectile ? 1 : 0) << ",\n"
+		<< "  \"territoryPenaltyEnabled\": " << (m_spacingSettings.territoryPenaltyEnabled ? 1 : 0) << ",\n"
+		<< "  \"territoryGraceSeconds\": " << m_spacingSettings.territoryGraceSeconds << ",\n"
+		<< "  \"territoryDamageInterval\": " << m_spacingSettings.territoryDamageInterval << ",\n"
+		<< "  \"territoryDamage\": " << m_spacingSettings.territoryDamage << ",\n"
+		<< "  \"territoryBoundaryX\": " << m_spacingSettings.territoryBoundaryX << "\n"
+		<< "}\n";
+	return output.good();
+}
+
+void WallScene::DebugSpacingMatch()
+{
+	ImGui::Text(UiUtf8(u8"1対1 / 初期HP %d"), m_spacingSettings.hp);
+	ImGui::Text(UiUtf8(u8"自分のHP: %d / %d"), m_player ? m_player->GetHP() : 0, m_spacingSettings.hp);
+	for (const auto& candidate : m_enemies)
+	{
+		const auto* boss = dynamic_cast<const BossEnemy*>(candidate.get());
+		if (boss) ImGui::Text(UiUtf8(u8"AIのHP: %d / %d"), boss->GetHP(), m_spacingSettings.hp);
+	}
+	ImGui::Text(UiUtf8(u8"Q再使用 %.1f秒 / ため %.2f秒 / 硬直 %.2f秒"),
+		m_playerPoke.cooldownTimer, m_playerPoke.windupTimer, m_playerPoke.recoveryTimer);
+	ImGui::Text(UiUtf8(u8"敵陣の滞在: %.1f秒 / 猶予 %.1f秒"), m_playerTerritoryTimer, m_spacingSettings.territoryGraceSeconds);
+	ImGui::Text(UiUtf8(u8"資源: 自分 %d / AI %d (5個で勝利)"), m_playerResources, m_enemyResources);
+	ImGui::Text(UiUtf8(u8"資源: %s / 次の出現 %.1f秒 / Eで攻撃"),
+		m_resource.IsDead() ? UiUtf8(u8"待機中") : UiUtf8(u8"出現中"), m_resourceTimer);
+	if (!m_aiReason.empty())
+		ImGui::TextWrapped(UiUtf8(u8"AIの狙い: %s / 次の判断 %.2f秒"),
+			m_aiReason.c_str(), m_aiIntentRemaining);
+	if (m_spacingMatchEnded)
+	{
+		const bool won = m_player && m_player->GetHP() > 0 && m_enemyResources < 5;
+		ImGui::TextColored(won ? ImVec4(0.3f, 1.0f, 0.45f, 1.0f) : ImVec4(1.0f, 0.3f, 0.25f, 1.0f),
+			won ? UiUtf8(u8"勝利") : UiUtf8(u8"敗北"));
+	}
+	ImGui::TextUnformatted(UiUtf8(u8"右クリック: 敵を攻撃 / 地面を移動   A: 射程表示 → 左クリック: アタックムーブ   R: 再戦"));
+	if (m_attackMoveArmed)
+		ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.25f, 1.0f), UiUtf8(u8"アタックムーブ: 攻撃地点を左クリック"));
+	if (ImGui::Button(UiUtf8(u8"再戦 (R)"))) RequestRematch();
+	ImGui::Separator();
+	ImGui::Text(UiUtf8(u8"移動・AI"));
+	ImGui::SliderFloat(UiUtf8(u8"自分の移動速度"), &m_spacingSettings.playerMoveSpeed, 50.0f, 500.0f, "%.0f");
+	ImGui::SliderFloat(UiUtf8(u8"AIの移動速度"), &m_spacingSettings.enemyMoveSpeed, 50.0f, 500.0f, "%.0f");
+	ImGui::SliderFloat(UiUtf8(u8"通常攻撃の弾速"), &m_spacingSettings.autoProjectileSpeed, 100.0f, 1800.0f, "%.0f");
+	ImGui::SliderFloat(UiUtf8(u8"AIの観測遅延"), &m_spacingSettings.aiReaction, 0.0f, 0.6f, UiUtf8(u8"%.2f秒"));
+	ImGui::SliderFloat(UiUtf8(u8"AIの判断維持"), &m_spacingSettings.aiCommitment, 0.1f, 1.5f, UiUtf8(u8"%.2f秒"));
+	ImGui::SliderFloat(UiUtf8(u8"AIが引く距離"), &m_spacingSettings.aiRetreatDistance, 20.0f, 300.0f, "%.0f");
+	ImGui::SliderFloat(UiUtf8(u8"AIのQ回避距離"), &m_spacingSettings.aiDodgeDistance, 20.0f, 250.0f, "%.0f");
+	ImGui::SliderFloat(UiUtf8(u8"資源の再出現間隔"), &m_spacingSettings.resourceInterval, 0.5f, 30.0f, UiUtf8(u8"%.1f秒"));
+	ImGui::Separator();
+	ImGui::Text(UiUtf8(u8"通常攻撃"));
+	ImGui::SliderInt(UiUtf8(u8"初期HP"), &m_spacingSettings.hp, 1, 20);
+	ImGui::SliderFloat(UiUtf8(u8"射程"), &m_spacingSettings.attackRange, 50.0f, 500.0f, "%.0f");
+	ImGui::SliderFloat(UiUtf8(u8"自分の攻撃周期（小さいほど速い）"), &m_spacingSettings.attackCycle, 0.2f, 3.0f, UiUtf8(u8"%.2f秒"));
+	ImGui::SliderFloat(UiUtf8(u8"AIの攻撃周期"), &m_spacingSettings.enemyAttackCycle, 0.2f, 3.0f, UiUtf8(u8"%.2f秒"));
+	ImGui::SliderFloat(UiUtf8(u8"敵陣での攻撃周期"), &m_spacingSettings.enemyTerritoryAttackCycle, 0.2f, 5.0f, UiUtf8(u8"%.2f秒"));
+	ImGui::SliderFloat(UiUtf8(u8"AIの発射準備"), &m_spacingSettings.enemyAttackWindup, 0.0f, 2.0f, UiUtf8(u8"%.2f秒"));
+	float releasePercent = m_attackSpawnTiming * 100.0f;
+	if (ImGui::SliderFloat(UiUtf8(u8"自分の通常攻撃の発射時点"), &releasePercent, 0.0f, 100.0f, "%.0f%%"))
+	{
+		m_attackSpawnTiming = releasePercent / 100.0f;
+	}
+	const float activeCycle = m_player &&
+		m_player->getPos().x > m_spacingSettings.territoryBoundaryX
+		? m_spacingSettings.enemyTerritoryAttackCycle : m_spacingSettings.attackCycle;
+	ImGui::Text(UiUtf8(u8"現在の発射準備 約%.2f秒 / 攻撃周期 %.2f秒"),
+		activeCycle * 0.55f * m_attackSpawnTiming, activeCycle);
+	ImGui::Separator();
+	ImGui::Text(UiUtf8(u8"Qスキル（カーソル方向に発射）"));
+	ImGui::Checkbox(UiUtf8(u8"Qの予告線を表示"), &m_spacingSettings.showQTelegraph);
+	ImGui::Checkbox(UiUtf8(u8"Qの弾を表示"), &m_spacingSettings.showQProjectile);
+	ImGui::SliderFloat(UiUtf8(u8"Qのため時間"), &m_spacingSettings.qWindup, 0.0f, 2.5f, UiUtf8(u8"%.2f秒"));
+	ImGui::SliderFloat(UiUtf8(u8"Qの硬直時間"), &m_spacingSettings.qRecovery, 0.0f, 3.0f, UiUtf8(u8"%.2f秒"));
+	ImGui::SliderFloat(UiUtf8(u8"Qの再使用待ち"), &m_spacingSettings.qCooldown, 0.0f, 10.0f, UiUtf8(u8"%.2f秒"));
+	ImGui::SliderFloat(UiUtf8(u8"Qの射程"), &m_spacingSettings.qRange, 50.0f, 600.0f, "%.0f");
+	ImGui::SliderFloat(UiUtf8(u8"Qの弾速"), &m_spacingSettings.qProjectileSpeed, 100.0f, 1800.0f, "%.0f");
+	ImGui::SliderFloat(UiUtf8(u8"Qの幅"), &m_spacingSettings.qWidth, 1.0f, 100.0f, "%.0f");
+	ImGui::SliderInt(UiUtf8(u8"Qのダメージ"), &m_spacingSettings.qDamage, 1, 5);
+	ImGui::Separator();
+	ImGui::Text(UiUtf8(u8"陣地"));
+	ImGui::Checkbox(UiUtf8(u8"敵陣の滞在ペナルティ"), &m_spacingSettings.territoryPenaltyEnabled);
+	ImGui::SliderFloat(UiUtf8(u8"ダメージまでの猶予"), &m_spacingSettings.territoryGraceSeconds, 0.0f, 20.0f, UiUtf8(u8"%.1f秒"));
+	ImGui::SliderFloat(UiUtf8(u8"ダメージ間隔"), &m_spacingSettings.territoryDamageInterval, 0.1f, 10.0f, UiUtf8(u8"%.1f秒"));
+	ImGui::SliderInt(UiUtf8(u8"滞在ダメージ"), &m_spacingSettings.territoryDamage, 1, 5);
+	ImGui::SliderFloat(UiUtf8(u8"陣地の境界X"), &m_spacingSettings.territoryBoundaryX, -300.0f, 300.0f, "%.0f");
+	ImGui::Checkbox(UiUtf8(u8"敵の射程を表示"), &m_showEnemyAttackRange);
+	if (ImGui::Button(UiUtf8(u8"対戦設定を保存")))
+	{
+		m_spacingSettingsStatus = SaveSpacingSettings() ? UiUtf8(u8"設定を保存しました") : UiUtf8(u8"設定を保存できませんでした");
+	}
+	ImGui::SameLine();
+	if (ImGui::Button(UiUtf8(u8"調整値を初期化"))) m_spacingSettings = SpacingMatchSettings{};
+	if (!m_spacingSettingsStatus.empty()) ImGui::TextUnformatted(m_spacingSettingsStatus.c_str());
 }
 
 void WallScene::DebugDrawOption()
 {
 
 
-	ImGui::Checkbox("Floor Collision", &m_drawFloorCollision);
-	ImGui::Checkbox("Wall Collision", &m_drawWallCollision);
-	ImGui::Checkbox("Navigation Grid", &m_drawNavigationGrid);
-	ImGui::Checkbox("Player Navigation Grid", &m_drawPlayerNavigationGrid);
-	ImGui::Checkbox("Enemy Navigation Grid", &m_drawEnemyNavigationGrid); 
-	ImGui::Checkbox("Player BC", &m_drawPlayerBS);
-	ImGui::Checkbox("Player Attack BC", &m_drawPlayerAttackBC);
-	ImGui::Checkbox("Enemy BS", &m_drawEnemyBS);
-	ImGui::Checkbox("Structure BS", &m_drawStructureBS);
-	ImGui::Checkbox("Mouse Ground Hit", &m_drawMouseHit);
-	ImGui::Checkbox("RagedMinion Range", &m_drawRangedMinionRange);
-	ImGui::Checkbox("Enemy View Range", &m_drawEnemyView);
+	ImGui::Checkbox(UiUtf8(u8"床の当たり判定"), &m_drawFloorCollision);
+	ImGui::Checkbox(UiUtf8(u8"壁の当たり判定"), &m_drawWallCollision);
+	ImGui::Checkbox(UiUtf8(u8"経路探索グリッド"), &m_drawNavigationGrid);
+	ImGui::Checkbox(UiUtf8(u8"自分の経路探索グリッド"), &m_drawPlayerNavigationGrid);
+	ImGui::Checkbox(UiUtf8(u8"AIの経路探索グリッド"), &m_drawEnemyNavigationGrid);
+	ImGui::Checkbox(UiUtf8(u8"自分の当たり判定"), &m_drawPlayerBS);
+	ImGui::Checkbox(UiUtf8(u8"自分の攻撃判定"), &m_drawPlayerAttackBC);
+	ImGui::Checkbox(UiUtf8(u8"AIの当たり判定"), &m_drawEnemyBS);
+	ImGui::Checkbox(UiUtf8(u8"建造物の当たり判定"), &m_drawStructureBS);
+	ImGui::Checkbox(UiUtf8(u8"マウス位置の地面判定"), &m_drawMouseHit);
+	ImGui::Checkbox(UiUtf8(u8"AIの視界"), &m_drawEnemyView);
 
 
 }
@@ -3730,20 +3418,20 @@ bool WallScene::SavePlayerModelSettings() const
 void WallScene::DebugPlayerModelSettings()
 {
 	ImGui::Separator();
-	ImGui::Text("Player Model and Projectile");
-	if (ImGui::SliderFloat("Character size", &m_archerScaleMultiplier, 0.5f, 3.0f, "%.2fx"))
+	ImGui::Text(UiUtf8(u8"キャラクターと弾の見た目"));
+	if (ImGui::SliderFloat(UiUtf8(u8"キャラクターの大きさ"), &m_archerScaleMultiplier, 0.5f, 3.0f, UiUtf8(u8"%.2f倍")))
 	{
 		ApplyArcherModelScale();
 	}
-	ImGui::Text("Projectile offset from player origin (local coordinates)");
+	ImGui::Text(UiUtf8(u8"弾の発射位置（キャラクター基準）"));
 	ImGui::DragFloat3(
-		"Spawn offset",
+		UiUtf8(u8"発射位置のずれ"),
 		&m_playerProjectileSpawnOffset.x,
 		0.5f,
 		-200.0f,
 		200.0f,
 		"%.1f");
-	ImGui::Text("Attack spawn timing within attack animation");
+	ImGui::Text(UiUtf8(u8"攻撃モーション内の発射時点"));
 	float attackSpawnPercent = m_attackSpawnTiming * 100.0f;
 	ImGui::SetNextItemWidth(300.0f);
 	bool attackSpawnTimingChanged = ImGui::SliderFloat(
@@ -3768,7 +3456,7 @@ void WallScene::DebugPlayerModelSettings()
 		attackSpawnPercent = std::round(std::clamp(attackSpawnPercent, 0.0f, 100.0f) * 100.0f) / 100.0f;
 		m_attackSpawnTiming = attackSpawnPercent / 100.0f;
 	}
-	if (ImGui::Button("Reset player settings"))
+	if (ImGui::Button(UiUtf8(u8"見た目の設定を初期化")))
 	{
 		m_archerScaleMultiplier = 1.0f;
 		m_playerProjectileSpawnOffset = Vector3::Zero;
@@ -3776,88 +3464,33 @@ void WallScene::DebugPlayerModelSettings()
 		ApplyArcherModelScale();
 	}
 	ImGui::SameLine();
-	if (ImGui::Button("Save JSON"))
+	if (ImGui::Button(UiUtf8(u8"見た目の設定を保存")))
 	{
 		m_playerModelSettingsStatus = SavePlayerModelSettings()
-			? "Settings saved"
-			: "Could not write settings JSON";
+			? UiUtf8(u8"設定を保存しました")
+			: UiUtf8(u8"設定を保存できませんでした");
 	}
 	ImGui::SameLine();
-	if (ImGui::Button("Load JSON"))
+	if (ImGui::Button(UiUtf8(u8"見た目の設定を読み込む")))
 	{
 		if (LoadPlayerModelSettings())
 		{
 			ApplyArcherModelScale();
-			m_playerModelSettingsStatus = "Settings loaded";
+			m_playerModelSettingsStatus = UiUtf8(u8"設定を読み込みました");
 		}
 		else
 		{
-			m_playerModelSettingsStatus = "Could not read settings JSON";
+			m_playerModelSettingsStatus = UiUtf8(u8"設定を読み込めませんでした");
 		}
 	}
 	if (!m_playerModelSettingsStatus.empty())
 	{
 		ImGui::TextUnformatted(m_playerModelSettingsStatus.c_str());
 	}
-	ImGui::Text("JSON: assets/SaveDate/player_model_settings.json");
+	ImGui::Text(UiUtf8(u8"保存先: assets/SaveDate/player_model_settings.json"));
 }
 
-void WallScene::DebugParticleRenderTarget()
-{
-	ImGui::Begin("Particle Bloom Debug");
 
-	ImGui::Text("Original");
-
-	ImGui::Image(
-		(ImTextureID)m_particleRenderTarget.GetShaderResourceView(),
-		ImVec2(300, 169)
-	);
-
-	ImGui::Text("Horizontal Blur");
-
-	ImGui::Image(
-		(ImTextureID)m_blurHorizontalRenderTarget.GetShaderResourceView(),
-		ImVec2(300, 169)
-	);
-
-	ImGui::Text("Vertical Blur");
-
-	ImGui::Image(
-		(ImTextureID)m_blurVerticalRenderTarget.GetShaderResourceView(),
-		ImVec2(300, 169)
-	);
-
-	ImGui::End();
-}
-
-void WallScene::DebugBloomRenderTarget()
-{
-	ImGui::Begin("Bloom RenderTarget");
-
-	ImGui::Text("Scene RT");
-
-	if (m_sceneRenderTarget.GetShaderResourceView())
-	{
-		ImGui::Image(
-			(ImTextureID)m_sceneRenderTarget.GetShaderResourceView(),
-			ImVec2(320.0f, 180.0f)
-		);
-	}
-
-	ImGui::Separator();
-
-	ImGui::Text("Vertical Blur RT");
-
-	if (m_blurVerticalRenderTarget.GetShaderResourceView())
-	{
-		ImGui::Image(
-			(ImTextureID)m_blurVerticalRenderTarget.GetShaderResourceView(),
-			ImVec2(320.0f, 180.0f)
-		);
-	}
-
-	ImGui::End();
-}
 
 void WallScene::OrderPlayerAttack(DamageTarget* target)
 {
@@ -3867,7 +3500,6 @@ void WallScene::OrderPlayerAttack(DamageTarget* target)
 	}
 
 	// 直接指定への切り替えでは移動指示だけを解除する。
-	m_player->CancelAttackMoveOrder();
 	if (m_player->GetAttackTarget() == target)
 	{
 		// 同じ対象への再指示は攻撃・後隙・モーションの再生時刻を維持する。
@@ -3882,96 +3514,36 @@ void WallScene::OrderPlayerAttack(DamageTarget* target)
 	// 射程外の場合の経路は通常の追跡更新で作成する。
 }
 
-void WallScene::UpdatePlayerAttackMove()
+void WallScene::UpdateAttackMove()
 {
-	if (!m_player->IsAttackMoveMode() || !m_player->CanControl())
-	{
-		return;
-	}
+	if (!m_attackMoveActive || !m_player || !m_player->CanControl()) return;
 
-	DamageTarget* target = m_player->GetAttackTarget();
-	if (target && target->IsDead())
+	BossEnemy* nearest = nullptr;
+	float nearestDistance = FLT_MAX;
+	for (const auto& candidate : m_enemies)
 	{
-		m_player->ClearAttackTarget();
-		target = nullptr;
+		auto* boss = dynamic_cast<BossEnemy*>(candidate.get());
+		if (!boss || boss->IsDead() || !m_player->IsTargetInAttackRange(boss)) continue;
+		const float distance = DistanceXZ(m_player->getPos(), boss->getPos());
+		if (distance < nearestDistance)
+		{
+			nearest = boss;
+			nearestDistance = distance;
+		}
 	}
-
-	// 発射済みの攻撃と後隙が終わるまでは、再選択や経路移動を始めない。
-	if (m_player->IsAttackWindup() || m_player->IsAttackRecovery())
+	if (nearest)
 	{
-		return;
+		m_attackMoveActive = false;
+		OrderPlayerAttack(nearest);
 	}
-
-	// 生存していて射程内にいる現在の対象を維持する。
-	if (m_player->IsTargetInAttackRange(target))
+	else if (!m_player->IsMoving() && DistanceXZ(m_player->getPos(), m_attackMoveGoal) < 12.0f)
 	{
-		m_player->StopDestination(m_player->getPos());
-		return;
-	}
-
-	if (target)
-	{
-		m_player->ClearAttackTarget();
-	}
-
-	target = FindAttackMoveTarget();
-	if (target)
-	{
-		m_player->StartAttack(target);
-		m_player->StopDestination(m_player->getPos());
-		m_hasAttackPath = false;
-	}
-	else if (!m_player->IsMoving())
-	{
-		// 攻撃による停止位置から、保存していた目的地への経路を作り直す。
-		MovePlayerWithPath(m_player->GetAttackMoveDestination());
+		m_attackMoveActive = false;
 	}
 }
 
-// アタックムーブ中の射程内の敵検索
-DamageTarget* WallScene::FindAttackMoveTarget()
+void WallScene::RequestRematch()
 {
-	DamageTarget* result = nullptr;
-	float bestDistanceSquared = FLT_MAX;
-	const Vector3 clickPos = m_player->GetAttackMoveDestination();
-	auto considerTarget = [&](DamageTarget* target)
-	{
-		if (!m_player->IsTargetInAttackRange(target))
-		{
-			return;
-		}
-		Vector3 offset = target->getPos() - clickPos;
-		offset.y = 0.0f;
-		const float distanceSquared = offset.LengthSquared();
-		if (distanceSquared < bestDistanceSquared)
-		{
-			bestDistanceSquared = distanceSquared;
-			result = target;
-		}
-	};
-
-	//--------------------------------
-	// 敵検索
-	//--------------------------------
-	for (auto& enemy : m_enemies)
-	{
-		considerTarget(enemy.get());
-	}
-
-	//--------------------------------
-	// 建造物検索
-	//--------------------------------
-	for (auto& structure : m_structures)
-	{
-		if (dynamic_cast<Nexus*>(structure.get()) &&
-			IsTowerAlive())
-		{
-			continue;
-		}
-
-		considerTarget(structure.get());
-	}
-	return result;
+	SaveSpacingSettings();
+	SceneManager::SetCurrentScene("WallScene");
 }
-
-

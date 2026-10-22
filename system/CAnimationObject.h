@@ -18,6 +18,9 @@ class CAnimationObject
 public:
     void Init();
     void Update(float dt);
+    // Re-evaluate this animation's pose without advancing its clock. Useful
+    // when multiple characters share one skinned mesh instance.
+    void RefreshPose();
     void BlendUpdate(float dt);
     void Draw();
     void PlayAnimation(

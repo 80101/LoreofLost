@@ -80,10 +80,13 @@ void MapCollision::AddWallTriangleToGrid(
     }
 }
 
-bool MapCollision::Build(CStaticMesh* mesh, const Matrix4x4& world)
+bool MapCollision::Build(CStaticMesh* mesh, const Matrix4x4& world, bool includePerimeterWalls)
 {
     m_floorTriangles.clear();
     m_wallTriangles.clear();
+    m_wallGrid.clear();
+    m_wallGridWidth = 0;
+    m_wallGridHeight = 0;
 
     if (!mesh)
     {
@@ -139,6 +142,54 @@ bool MapCollision::Build(CStaticMesh* mesh, const Matrix4x4& world)
     // ï«Spatial GridÇçÏÇÈ
     // =========================
 
+    // A plane has no vertical triangles. Use its outside edges as invisible walls.
+    if (includePerimeterWalls && m_wallTriangles.empty() && !m_floorTriangles.empty())
+    {
+        float minX = FLT_MAX, maxX = -FLT_MAX;
+        float minY = FLT_MAX, maxY = -FLT_MAX;
+        float minZ = FLT_MAX, maxZ = -FLT_MAX;
+        const auto expandBounds = [&](const Vector3& point)
+        {
+            minX = (std::min)(minX, point.x);
+            maxX = (std::max)(maxX, point.x);
+            minY = (std::min)(minY, point.y);
+            maxY = (std::max)(maxY, point.y);
+            minZ = (std::min)(minZ, point.z);
+            maxZ = (std::max)(maxZ, point.z);
+        };
+        for (const auto& tri : m_floorTriangles)
+        {
+            expandBounds(tri.v0);
+            expandBounds(tri.v1);
+            expandBounds(tri.v2);
+        }
+
+        const float bottomY = minY - 100.0f;
+        const float topY = maxY + 100.0f;
+        const auto addTriangle = [&](const Vector3& a, const Vector3& b, const Vector3& c)
+        {
+            Triangle tri{};
+            tri.v0 = a;
+            tri.v1 = b;
+            tri.v2 = c;
+            tri.normal = (b - a).Cross(c - a);
+            tri.normal.Normalize();
+            m_wallTriangles.push_back(tri);
+        };
+        const auto addSide = [&](float x0, float z0, float x1, float z1)
+        {
+            const Vector3 a(x0, bottomY, z0);
+            const Vector3 b(x1, bottomY, z1);
+            const Vector3 c(x1, topY, z1);
+            const Vector3 d(x0, topY, z0);
+            addTriangle(a, b, c);
+            addTriangle(a, c, d);
+        };
+        addSide(minX, minZ, maxX, minZ);
+        addSide(maxX, minZ, maxX, maxZ);
+        addSide(maxX, maxZ, minX, maxZ);
+        addSide(minX, maxZ, minX, minZ);
+    }
     if (m_wallTriangles.empty())
     {
         return true;
