@@ -35,6 +35,7 @@
 #include "../system/CAnimationData.h"
 #include "../system/CAnimationMeshBlender.h"
 #include "../system/CAnimationObject.h"
+#include "../system/CTexture.h"
 #include "../system/CStaticMesh.h"
 #include "../system/CStaticMeshRenderer.h"
 #include "../system/transform.h"
@@ -100,6 +101,11 @@ public:
 
 	struct SpacingMatchSettings
 	{
+		float hudScale = 0.75f;
+		float hudPlayerOffsetX = 0.0f;
+		float hudPlayerOffsetY = 0.0f;
+		float hudEnemyOffsetX = 0.0f;
+		float hudEnemyOffsetY = 0.0f;
 		int hp = 5;
 		float playerMoveSpeed = 245.0f;
 		float enemyMoveSpeed = 245.0f;
@@ -184,6 +190,10 @@ public:
 	void UpdateSpacingMatch(float dt);
 	void UpdatePrototypeAI(BossEnemy* boss, float dt);
 	void DrawSpacingMatch();
+	void DrawMatchHUD();
+	CTexture m_hudPanel;
+	CTexture m_hudPlayerHP;
+	CTexture m_hudEnemyHP;
 	void DebugSpacingMatch();
 	bool LoadSpacingSettings();
 	bool SaveSpacingSettings() const;

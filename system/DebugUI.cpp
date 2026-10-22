@@ -10,6 +10,12 @@ namespace {
 }
 
 std::vector<std::function<void(void)>> DebugUI::m_debugfunction;
+std::vector<std::function<void(void)>> DebugUI::m_hudFunctions;
+
+void DebugUI::RegisterHUD(std::function<void(void)> draw)
+{
+    m_hudFunctions.push_back(std::move(draw));
+}
 
 void DebugUI::Init(ID3D11Device* device, ID3D11DeviceContext* context) 
 {
@@ -67,6 +73,7 @@ void DebugUI::RedistDebugFunction(std::function<void(void)> f) {
 void DebugUI::ClearDebugFunctions()
 {
     m_debugfunction.clear();
+    m_hudFunctions.clear();
 }
 
 void DebugUI::Render() {
@@ -74,6 +81,12 @@ void DebugUI::Render() {
     ImGui_ImplDX11_NewFrame();
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
+
+    // Gameplay HUD remains visible independently of the tuning window.
+    for (auto& draw : m_hudFunctions)
+    {
+        draw();
+    }
 
     // ウィンドウとデバッグ情報の描画
     ImGui::Begin(UiUtf8(u8"対戦調整###Prototype Match Controls"));

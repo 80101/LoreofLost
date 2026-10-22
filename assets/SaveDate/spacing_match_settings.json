@@ -1,4 +1,9 @@
 {
+  "hudScale": 0.750,
+  "hudPlayerOffsetX": -25.800,
+  "hudPlayerOffsetY": 79.000,
+  "hudEnemyOffsetX": 25.200,
+  "hudEnemyOffsetY": 79.000,
   "hp": 5,
   "playerMoveSpeed": 119.000,
   "enemyMoveSpeed": 99.000,

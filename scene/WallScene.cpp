@@ -2092,6 +2092,11 @@ void WallScene::init()
 			m_player->getSRT()));
 
 	// プレイヤのパラメータを設定
+	m_hudPanel.Load(std::string("assets/UI/panel_brown.png"));
+	m_hudPlayerHP.Load(std::string("assets/UI/barGreen_horizontalMid.png"));
+	m_hudEnemyHP.Load(std::string("assets/UI/barRed_horizontalMid.png"));
+	DebugUI::RegisterHUD([this]() { DrawMatchHUD(); });
+
 	DebugUI::RedistDebugFunction([this]()
 		{
 			DebugPlayerModelSettings();
@@ -3152,6 +3157,17 @@ bool WallScene::LoadSpacingSettings()
 	if (!input) return false;
 	const std::string json((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
 	float value = 0.0f;
+	ReadJsonFloat(json, "hudScale", m_spacingSettings.hudScale);
+	m_spacingSettings.hudScale = std::clamp(m_spacingSettings.hudScale, 0.5f, 1.25f);
+	const auto readHudOffset = [&](const char* key, float& offset)
+	{
+		ReadJsonFloat(json, key, offset);
+		offset = std::clamp(offset, -100.0f, 100.0f);
+	};
+	readHudOffset("hudPlayerOffsetX", m_spacingSettings.hudPlayerOffsetX);
+	readHudOffset("hudPlayerOffsetY", m_spacingSettings.hudPlayerOffsetY);
+	readHudOffset("hudEnemyOffsetX", m_spacingSettings.hudEnemyOffsetX);
+	readHudOffset("hudEnemyOffsetY", m_spacingSettings.hudEnemyOffsetY);
 	if (ReadJsonFloat(json, "hp", value)) m_spacingSettings.hp = static_cast<int>(value);
 	ReadJsonFloat(json, "playerMoveSpeed", m_spacingSettings.playerMoveSpeed);
 	ReadJsonFloat(json, "enemyMoveSpeed", m_spacingSettings.enemyMoveSpeed);
@@ -3216,6 +3232,11 @@ bool WallScene::SaveSpacingSettings() const
 	if (!output) return false;
 	output << std::fixed << std::setprecision(3)
 		<< "{\n"
+		<< "  \"hudScale\": " << m_spacingSettings.hudScale << ",\n"
+		<< "  \"hudPlayerOffsetX\": " << m_spacingSettings.hudPlayerOffsetX << ",\n"
+		<< "  \"hudPlayerOffsetY\": " << m_spacingSettings.hudPlayerOffsetY << ",\n"
+		<< "  \"hudEnemyOffsetX\": " << m_spacingSettings.hudEnemyOffsetX << ",\n"
+		<< "  \"hudEnemyOffsetY\": " << m_spacingSettings.hudEnemyOffsetY << ",\n"
 		<< "  \"hp\": " << m_spacingSettings.hp << ",\n"
 		<< "  \"playerMoveSpeed\": " << m_spacingSettings.playerMoveSpeed << ",\n"
 		<< "  \"enemyMoveSpeed\": " << m_spacingSettings.enemyMoveSpeed << ",\n"
@@ -3250,8 +3271,134 @@ bool WallScene::SaveSpacingSettings() const
 	return output.good();
 }
 
+void WallScene::DrawMatchHUD()
+{
+	if (!m_player) return;
+	const BossEnemy* opponent = nullptr;
+	for (const auto& candidate : m_enemies)
+	{
+		if (const auto* boss = dynamic_cast<const BossEnemy*>(candidate.get()))
+		{
+			opponent = boss;
+			break;
+		}
+	}
+	if (!opponent) return;
+
+	const ImGuiViewport* viewport = ImGui::GetMainViewport();
+	if (viewport->Size.x <= 0.0f || viewport->Size.y <= 0.0f) return;
+	const float scale = (std::min)(1.25f,
+		(std::min)(viewport->Size.x / 900.0f, viewport->Size.y / 600.0f)) * m_spacingSettings.hudScale;
+	const float originX = viewport->Pos.x + (viewport->Size.x - 664.0f * scale) * 0.5f;
+	const float originY = viewport->Pos.y + 18.0f * scale;
+	ImDrawList* draw = ImGui::GetBackgroundDrawList(ImGui::GetMainViewport());
+	ImFont* font = ImGui::GetFont();
+	const ImU32 textColor = IM_COL32(248, 240, 218, 255);
+	const ImU32 mutedColor = IM_COL32(206, 193, 160, 255);
+	draw->PushClipRect(viewport->Pos,
+		ImVec2(viewport->Pos.x + viewport->Size.x, viewport->Pos.y + viewport->Size.y), true);
+
+	auto panel = [&](float offsetX, float moveX, float moveY, const char* title, int health, int maxHealth,
+		int resources, CTexture& hpTexture, ImU32 teamColor)
+	{
+		// Store movement as a percentage of the viewport, and keep the complete panel on screen.
+		const float x = std::clamp(originX + offsetX * scale + viewport->Size.x * moveX / 100.0f,
+			viewport->Pos.x, viewport->Pos.x + (std::max)(0.0f, viewport->Size.x - 323.0f * scale));
+		const float y = std::clamp(originY + viewport->Size.y * moveY / 100.0f,
+			viewport->Pos.y, viewport->Pos.y + (std::max)(0.0f, viewport->Size.y - 137.0f * scale));
+		auto point = [&](float px, float py) { return ImVec2(x + px * scale, y + py * scale); };
+		auto label = [&](float px, float py, float size, const char* text, ImU32 color)
+		{
+			draw->AddText(font, size * scale, point(px, py), color, text);
+		};
+		draw->AddRectFilled(point(3, 5), point(323, 137), IM_COL32(0, 0, 0, 110), 8 * scale);
+		if (auto* texture = m_hudPanel.GetShaderResourceView())
+		{
+			// Nine-slice keeps the wooden frame's corners at their original proportions.
+			const float xs[] = { 0, 10, 310, 320 };
+			const float ys[] = { 0, 10, 122, 132 };
+			const float uv[] = { 0, 0.1f, 0.9f, 1 };
+			for (int row = 0; row < 3; ++row)
+				for (int col = 0; col < 3; ++col)
+					draw->AddImage(reinterpret_cast<ImTextureID>(texture),
+						point(xs[col], ys[row]), point(xs[col + 1], ys[row + 1]),
+						ImVec2(uv[col], uv[row]), ImVec2(uv[col + 1], uv[row + 1]));
+		}
+		else
+		{
+			draw->AddRectFilled(point(0, 0), point(320, 132), IM_COL32(136, 105, 65, 255), 5 * scale);
+		}
+		draw->AddRectFilled(point(9, 9), point(311, 123), IM_COL32(21, 32, 27, 244), 3 * scale);
+		draw->AddRectFilled(point(19, 17), point(23, 35), teamColor, 1 * scale);
+		label(32, 14, 20, title, textColor);
+		label(20, 48, 16, "HP", mutedColor);
+		char hpText[48];
+		maxHealth = (std::max)(1, maxHealth);
+		health = std::clamp(health, 0, maxHealth);
+		snprintf(hpText, sizeof(hpText), "%d / %d", health, maxHealth);
+		const float hpWidth = font->CalcTextSizeA(22 * scale, FLT_MAX, 0, hpText).x / scale;
+		label(300 - hpWidth, 43, 22, hpText, textColor);
+
+		const float ratio = static_cast<float>(health) / maxHealth;
+		draw->AddRectFilled(point(19, 72), point(301, 88), IM_COL32(7, 13, 10, 255));
+		if (ratio > 0)
+		{
+			if (auto* texture = hpTexture.GetShaderResourceView())
+				draw->AddImage(reinterpret_cast<ImTextureID>(texture), point(20, 73),
+					point(20 + 280 * ratio, 87), ImVec2(0, 0), ImVec2(ratio, 1));
+			else
+				draw->AddRectFilled(point(20, 73), point(20 + 280 * ratio, 87), teamColor);
+		}
+		if (maxHealth <= 20)
+			for (int i = 1; i < maxHealth; ++i)
+				draw->AddLine(point(20 + 280.0f * i / maxHealth, 73),
+					point(20 + 280.0f * i / maxHealth, 87), IM_COL32(12, 21, 15, 210), scale);
+		label(20, 99, 16, UiUtf8(u8"資源"), mutedColor);
+		for (int i = 0; i < 5; ++i)
+		{
+			const float center = 105.0f + i * 25.0f;
+			const ImVec2 diamond[] = { point(center, 99), point(center + 7, 106),
+				point(center, 113), point(center - 7, 106) };
+			draw->AddConvexPolyFilled(diamond, 4,
+				i < resources ? IM_COL32(238, 192, 88, 255) : IM_COL32(64, 72, 53, 255));
+		}
+		char resourceText[48];
+		snprintf(resourceText, sizeof(resourceText), "%d / 5", resources);
+		const float resourceWidth = font->CalcTextSizeA(18 * scale, FLT_MAX, 0, resourceText).x / scale;
+		label(300 - resourceWidth, 97, 18, resourceText, textColor);
+	};
+	panel(0, m_spacingSettings.hudPlayerOffsetX, m_spacingSettings.hudPlayerOffsetY,
+		UiUtf8(u8"自分 / PLAYER"), m_player->GetHP(), m_player->GetMaxHP(),
+		m_playerResources, m_hudPlayerHP, IM_COL32(132, 214, 150, 255));
+	panel(344, m_spacingSettings.hudEnemyOffsetX, m_spacingSettings.hudEnemyOffsetY,
+		UiUtf8(u8"敵 / AI"), opponent->GetHP(), opponent->GetMaxHP(),
+		m_enemyResources, m_hudEnemyHP, IM_COL32(237, 129, 107, 255));
+	draw->PopClipRect();
+}
+
 void WallScene::DebugSpacingMatch()
 {
+	ImGui::TextUnformatted(UiUtf8(u8"対戦UI"));
+	float hudPercent = m_spacingSettings.hudScale * 100.0f;
+	if (ImGui::SliderFloat(UiUtf8(u8"HP・資源UIの大きさ"), &hudPercent, 50.0f, 125.0f, "%.0f%%"))
+		m_spacingSettings.hudScale = std::clamp(hudPercent / 100.0f, 0.5f, 1.25f);
+	ImGui::TextUnformatted(UiUtf8(u8"初期位置からの移動量（画面に対する%）：横＋で右、縦＋で下"));
+	const auto positionSlider = [](const char* label, float& value)
+	{
+		if (ImGui::SliderFloat(label, &value, -100.0f, 100.0f, "%.1f%%"))
+			value = std::clamp(value, -100.0f, 100.0f);
+	};
+	positionSlider(UiUtf8(u8"自分UIの横位置"), m_spacingSettings.hudPlayerOffsetX);
+	positionSlider(UiUtf8(u8"自分UIの縦位置"), m_spacingSettings.hudPlayerOffsetY);
+	positionSlider(UiUtf8(u8"敵UIの横位置"), m_spacingSettings.hudEnemyOffsetX);
+	positionSlider(UiUtf8(u8"敵UIの縦位置"), m_spacingSettings.hudEnemyOffsetY);
+	if (ImGui::Button(UiUtf8(u8"UIの位置を初期位置に戻す")))
+	{
+		m_spacingSettings.hudPlayerOffsetX = m_spacingSettings.hudPlayerOffsetY = 0.0f;
+		m_spacingSettings.hudEnemyOffsetX = m_spacingSettings.hudEnemyOffsetY = 0.0f;
+	}
+	ImGui::TextUnformatted(UiUtf8(u8"即時反映 / 下の「対戦設定を保存」で次回起動にも反映"));
+	ImGui::Separator();
 	ImGui::Text(UiUtf8(u8"1対1 / 初期HP %d"), m_spacingSettings.hp);
 	ImGui::Text(UiUtf8(u8"自分のHP: %d / %d"), m_player ? m_player->GetHP() : 0, m_spacingSettings.hp);
 	for (const auto& candidate : m_enemies)

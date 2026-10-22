@@ -24,6 +24,7 @@ public:
 	bool Load(const std::u8string& filename);		// 20250711
 
 	void SetGPU();
+	ID3D11ShaderResourceView* GetShaderResourceView() const { return m_srv.Get(); }
 
 	int GetWidth() { return m_width; }				// 20260414
 	int GetHeight() { return m_height; }			// 20260414

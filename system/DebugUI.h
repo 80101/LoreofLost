@@ -12,6 +12,7 @@
 class DebugUI {
 
     static std::vector<std::function<void(void)>> m_debugfunction;
+    static std::vector<std::function<void(void)>> m_hudFunctions;
 public:
 
     static void Init(ID3D11Device* device, ID3D11DeviceContext* context);
@@ -21,6 +22,8 @@ public:
 
     // シーン固有のデバッグ表示を全て解除
     static void ClearDebugFunctions();
+
+    static void RegisterHUD(std::function<void(void)> draw);
 
     static void Render();
 
