@@ -62,20 +62,51 @@ void player::update(uint64_t dt) {
 	{
 		m_attackCooldownTimer = (std::max)(0.0f, m_attackCooldownTimer - delta);
 	}
-	if (m_attackPhaseTimer > 0.0f && m_attackPhase != AttackPhase::Windup)
+	const auto advanceAttackPhase = [this](float step)
 	{
-		m_attackPhaseTimer = (std::max)(0.0f, m_attackPhaseTimer - delta);
-	}
-	if (m_attackPhase == AttackPhase::Recovery &&
-		m_attackPhaseTimer <= 0.0f && m_attackCooldownTimer <= 0.0f)
-	{
-		m_attackPhase = AttackPhase::Ready;
-	}
-
-	// 攻撃速度アップの維持タイマー
-
-
-	// 対象の寿命と攻撃の進行は分ける。発射済みなら後隙まで進める。
+		float remaining = (std::max)(0.0f, step);
+		for (int transition = 0; transition < 3; ++transition)
+		{
+			if (m_attackPhase == AttackPhase::Ready) break;
+			if (m_attackPhase == AttackPhase::Windup && !IsTargetInAttackRange(m_attackTarget))
+			{
+				m_attackPhase = AttackPhase::Ready;
+				m_attackPhaseTimer = 0.0f;
+				m_attackCooldownTimer = 0.0f;
+				m_committedAttackTarget = nullptr;
+				return;
+			}
+			const float consumed = (std::min)(remaining, (std::max)(0.0f, m_attackPhaseTimer));
+			m_attackPhaseTimer = (std::max)(0.0f, m_attackPhaseTimer - consumed);
+			remaining -= consumed;
+			if (m_attackPhaseTimer > 0.000001f) break;
+			if (m_attackPhase == AttackPhase::Windup)
+			{
+				m_attackPhase = AttackPhase::Committed;
+				m_committedAttackTarget = m_attackTarget;
+				m_attackPhaseTimer = m_activeCommitDuration;
+			}
+			else if (m_attackPhase == AttackPhase::Committed)
+			{
+				if (m_committedAttackTarget && !m_committedAttackTarget->IsDead())
+				{
+					m_attackRequestTarget = m_committedAttackTarget;
+					m_requestAttack = true;
+				}
+				m_attackPhase = AttackPhase::Recovery;
+				m_attackPhaseTimer = m_activeRecoveryDuration;
+			}
+			else
+			{
+				m_attackPhase = AttackPhase::Ready;
+				m_attackPhaseTimer = 0.0f;
+				if (m_spacingMatchMode) m_attackCooldownTimer = 0.0f;
+				break;
+			}
+			if (remaining <= 0.0f && m_attackPhaseTimer > 0.0f) break;
+		}
+	};
+	advanceAttackPhase(delta);
 	if (m_attackChasingTarget)
 	{
 		if (m_attackTarget == nullptr || m_attackTarget->IsDead())
@@ -96,17 +127,29 @@ void player::update(uint64_t dt) {
 				}
 
 				m_attackPhase = AttackPhase::Windup;
-				m_attackPhaseTimer = 0.0f;
-				m_attackIssuedDuringWindup = false;
-				++m_attackSequence;
-
 				m_currentAttackCooldown = m_initialAttackCooldown;
+				if (m_spacingMatchMode)
+				{
+					m_activePrepareDuration = m_currentAttackCooldown * m_attackPrepareRatio;
+					m_activeCommitDuration = m_currentAttackCooldown * m_attackCommitRatio;
+					m_activeRecoveryDuration = m_currentAttackCooldown - m_activePrepareDuration - m_activeCommitDuration;
+				}
+				else
+				{
+					m_activePrepareDuration = m_attackPrepareDuration;
+					m_activeCommitDuration = m_attackCommitDuration;
+					m_activeRecoveryDuration = m_attackRecoveryDuration;
+				}
+				m_attackPhaseTimer = m_activePrepareDuration;
+				m_attackCooldownTimer = m_currentAttackCooldown;
+				++m_attackSequence;
 			}
 		}
 	}
 
 	// 着弾や対象の死亡では攻撃モーション・後隙を中断しない。
-	if (IsAttackWindup() || m_spacingActionLocked)
+	advanceAttackPhase(0.0f);
+	if (IsAttackWindup() || m_attackPhase == AttackPhase::Committed || m_spacingActionLocked)
 	{
 		StopDestination(m_srt.pos);
 	}
@@ -158,7 +201,7 @@ void player::update(uint64_t dt) {
 		}
 	}
 
-	if (CInputManager::GetInstance().IsKeyPressed(DIK_RIGHT))
+	if (!m_gameplayInputBlocked && CInputManager::GetInstance().IsKeyPressed(DIK_RIGHT))
 	{// 左回転
 		m_destrot.y = m_srt.rot.y - VALUE_ROTATE_MODEL;
 		if (m_destrot.y < -PI)
@@ -167,7 +210,7 @@ void player::update(uint64_t dt) {
 		}
 	}
 
-	if (CInputManager::GetInstance().IsKeyPressed(DIK_LEFT))
+	if (!m_gameplayInputBlocked && CInputManager::GetInstance().IsKeyPressed(DIK_LEFT))
 	{// 右回転
 		m_destrot.y = m_srt.rot.y + VALUE_ROTATE_MODEL;
 		if (m_destrot.y > PI)
@@ -282,11 +325,11 @@ void player::ClearAttackTarget()
 {
 	m_attackTarget = nullptr;
 	m_attackChasingTarget = false;
-	m_requestAttack = false;
-	if (m_attackPhase == AttackPhase::Windup && !m_attackIssuedDuringWindup)
+	if (m_attackPhase == AttackPhase::Windup)
 	{
 		m_attackPhase = AttackPhase::Ready;
 		m_attackPhaseTimer = 0.0f;
+		m_attackCooldownTimer = 0.0f;
 	}
 }
 
@@ -319,33 +362,24 @@ bool player::IsAttackRequest() const
 }
 
 // 攻撃終了後呼び出し 攻撃可能状態をfalse
-void player::TriggerAttack(float remainingWindupSeconds, float elapsedWindupSeconds)
-{
-	if (m_attackPhase != AttackPhase::Windup || m_attackIssuedDuringWindup ||
-		!CanControl() || m_attackTarget == nullptr || m_attackTarget->IsDead())
-	{
-		return;
-	}
-	m_requestAttack = true;
-	m_attackIssuedDuringWindup = true;
-	// The configured cycle starts with the attack animation, including its windup.
-	m_attackCooldownTimer = (std::max)((std::max)(0.0f, remainingWindupSeconds), m_currentAttackCooldown - (std::max)(0.0f, elapsedWindupSeconds));
-}
-void player::CompleteAttackWindup()
-{
-	if (m_attackPhase != AttackPhase::Windup) return;
-	if (!m_attackIssuedDuringWindup)
-	{
-		TriggerAttack();
-	}
-	m_attackPhase = AttackPhase::Recovery;
-	// 発射時に確定した待ち時間の残りを後隙として使う。
-	m_attackPhaseTimer = m_attackCooldownTimer;
-}
-
 bool player::IsAttackWindup() const
 {
-	return m_attackPhase == AttackPhase::Windup;
+	return m_attackPhase == AttackPhase::Windup || m_attackPhase == AttackPhase::Committed;
+}
+
+bool player::IsAttackCommitted() const { return m_attackPhase == AttackPhase::Committed; }
+
+float player::GetAttackDrawProgress() const
+{
+	const float total = m_activePrepareDuration + m_activeCommitDuration;
+	if (total <= 0.0f) return 1.0f;
+	const float remaining = m_attackPhase == AttackPhase::Windup ? m_attackPhaseTimer + m_activeCommitDuration : m_attackPhaseTimer;
+	return std::clamp(1.0f - remaining / total, 0.0f, 1.0f);
+}
+
+float player::GetAttackRecoilProgress() const
+{
+	return m_activeRecoveryDuration <= 0.0f ? 1.0f : std::clamp(1.0f - m_attackPhaseTimer / m_activeRecoveryDuration, 0.0f, 1.0f);
 }
 
 bool player::IsAttackRecovery() const
@@ -358,11 +392,6 @@ bool player::IsMoving() const
 	return m_isMove;
 }
 
-float player::GetAttackAnimationSpeed(float clipDurationSeconds, float cycleFraction) const
-{
-	return clipDurationSeconds > 0.0f ? clipDurationSeconds / (std::max)(0.05f, m_currentAttackCooldown * cycleFraction) : 1.0f;
-}
-
 float player::GetAttackRecoveryTimeRemaining() const
 {
 	return (std::max)(m_attackPhaseTimer, m_attackCooldownTimer);
@@ -371,6 +400,7 @@ float player::GetAttackRecoveryTimeRemaining() const
 void player::ClearAttackRequest()
 {
 	m_requestAttack = false;
+	m_attackRequestTarget = nullptr;
 }
 
 // 射程範囲取得
@@ -384,12 +414,12 @@ void player::StopAttack()
 {
 	m_attackTarget = nullptr;     // クリックしたターゲット
 	m_attackChasingTarget = false; // 攻撃のための移動中か
-	m_requestAttack = false;       // 攻撃可能状態
-	if (m_attackPhase == AttackPhase::Windup ||
-		m_attackPhase == AttackPhase::Recovery)
+	if (m_attackPhase != AttackPhase::Committed) m_requestAttack = false;       // 攻撃可能状態
+	if (m_attackPhase == AttackPhase::Windup)
 	{
 		m_attackPhase = AttackPhase::Ready;
 		m_attackPhaseTimer = 0.0f;
+		m_attackCooldownTimer = 0.0f;
 	}
 }
 
@@ -434,6 +464,54 @@ void player::ConfigureSpacingMatch(int hp, float attackRange, float attackCycle)
 	m_spacingActionLocked = false;
 }
 
+void player::ResetSpacingMatch(const SRT& start, int hp, float attackRange, float attackCycle)
+{
+	m_srt = start;
+	m_destination = start.pos;
+	m_destrot = start.rot;
+	m_move = Vector3::Zero;
+	m_isMove = false;
+	m_path.clear();
+	m_pathIndex = 0;
+	m_dead = false;
+	m_stun = false;
+	m_stunTimer = 0.0f;
+	m_attackTarget = nullptr;
+	m_attackRequestTarget = nullptr;
+	m_committedAttackTarget = nullptr;
+	m_attackChasingTarget = false;
+	m_requestAttack = false;
+	m_attackSequence = 0;
+	m_attackPhase = AttackPhase::Ready;
+	m_attackPhaseTimer = 0.0f;
+	m_attackCooldownTimer = 0.0f;
+	m_spacingActionLocked = false;
+	m_gameplayInputBlocked = false;
+	ConfigureSpacingMatch(hp, attackRange, attackCycle);
+	m_currentAttackCooldown = m_initialAttackCooldown;
+	m_activePrepareDuration = m_initialAttackCooldown * m_attackPrepareRatio;
+	m_activeCommitDuration = m_initialAttackCooldown * m_attackCommitRatio;
+	m_activeRecoveryDuration = m_initialAttackCooldown - m_activePrepareDuration - m_activeCommitDuration;
+}
+void player::SetSpacingAttackPhaseRatios(float prepare, float commit, float recovery)
+{
+	m_attackPrepareRatio = std::isfinite(prepare) ? (std::max)(0.0f, prepare) : 0.0f;
+	m_attackCommitRatio = std::isfinite(commit) ? (std::max)(0.0f, commit) : 0.0f;
+	m_attackRecoveryRatio = std::isfinite(recovery) ? (std::max)(0.0f, recovery) : 0.0f;
+	const float total = m_attackPrepareRatio + m_attackCommitRatio + m_attackRecoveryRatio;
+	if (total <= 0.00001f)
+	{
+		m_attackPrepareRatio = 0.30f;
+		m_attackCommitRatio = 0.20f;
+		m_attackRecoveryRatio = 0.50f;
+	}
+	else
+	{
+		m_attackPrepareRatio /= total;
+		m_attackCommitRatio /= total;
+		m_attackRecoveryRatio = 1.0f - m_attackPrepareRatio - m_attackCommitRatio;
+	}
+}
 void player::SetSpacingMovementSpeed(float speed)
 {
 	m_spacingMovementSpeed = (std::max)(0.0f, speed);
@@ -455,6 +533,13 @@ void player::SetSpacingMaxHP(int hp)
 {
 	m_maxHP = (std::max)(1, hp);
 	m_hp = (std::min)(m_hp, m_maxHP);
+}
+void player::SetFacingDirection(const Vector3& direction)
+{
+	if (direction.x * direction.x + direction.z * direction.z <= 0.000001f) return;
+	const float yaw = std::atan2(-direction.x, -direction.z);
+	m_srt.rot.y = yaw;
+	m_destrot.y = yaw;
 }
 void player::SetSpacingActionLock(bool locked)
 {

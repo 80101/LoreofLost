@@ -24,6 +24,8 @@ public:
     // attackMove = true  → アタックムーブ
     void Show(const Vector3& pos, bool attackMove);
 
+    void Reset() { m_active = false; m_lifeTime = 0.0f; m_currentTexture = nullptr; }
+
     bool IsActive() const;
 
 private:

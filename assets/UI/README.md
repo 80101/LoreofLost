@@ -22,3 +22,10 @@
 - `barRed_horizontalMid.png`: 敵のHPバー。
 
 資源のひし形・背景・文字配置はゲーム側で描画しています。HUDの描画は対戦設定ウィンドウの開閉に依存せず、操作入力を遮りません。最大HPは現在のキャラクターの値に追従し、再戦時は新しい対戦の値を表示します。
+
+開始・勝敗画面の金色の枠には Kenney の「Fantasy UI Borders」の `PNG/Default/Panel/panel-000.png` を `arena_frame.png` として使用しています。ゲーム上では9分割して拡縮し、金色に着色します。
+
+- 公式配布元: https://kenney.nl/assets/fantasy-ui-borders
+- ライセンス: CC0 1.0 Universal（就職作品・商用作品に使用可能）
+- 取得日: 2026-10-23
+- 同梱ライセンス原文: `Kenney-Fantasy-UI-LICENSE.txt`

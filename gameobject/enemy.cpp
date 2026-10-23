@@ -23,6 +23,28 @@ void enemy::init() {
 	m_hpBar.init();
 }
 
+void enemy::ResetMatchState(const SRT& start)
+{
+	m_srt = start;
+	m_move = Vector3::Zero;
+	m_destrot = start.rot;
+	m_path.clear();
+	m_pathIndex = 0;
+	m_repathTimer = 0.0f;
+	m_state = EnemyState::Idle;
+	m_attackReactionTimer = 0.0f;
+	m_returnReactionTimer = 0.0f;
+	m_lostTargetTimer = 0.0f;
+	m_hitFlashActive = false;
+	m_hitFlashTimer = 0.0f;
+	m_hitReactionActive = false;
+	m_hitReactionTimer = 0.0f;
+	m_hitReactionStartPos = start.pos;
+	m_hitReactionDirection = Vector3::Zero;
+	m_mouseHover = false;
+	m_selected = false;
+	m_selectedTimer = 0.0f;
+}
 void enemy::update(uint64_t dt) {
 
 	// 経路探索タイマー更新

@@ -100,3 +100,39 @@ void CAnimationMeshBlender::UpdateBlended(BoneCombMatrix& bonecombarray, double 
     ApplyBoneAttachments();
     WriteBoneCombMatrices(bonecombarray);
 }
+
+void CAnimationMeshBlender::CaptureLocalPose(std::unordered_map<std::string, SRTQ>& pose) const
+{
+    pose.clear();
+    for (const auto& [name, bone] : m_BoneDictionary)
+    {
+        SRTQ local;
+        Matrix4x4 matrix = bone.AnimationMatrix;
+        matrix.Decompose(local.scale, local.quat, local.pos);
+        pose.emplace(name, local);
+    }
+}
+
+void CAnimationMeshBlender::UpdateFromPose(BoneCombMatrix& output,
+    const std::unordered_map<std::string, SRTQ>& fromPose,
+    const aiAnimation* target, double targetTime, bool loop,
+    bool removeRootMotion, float weight)
+{
+    SetCurrentAnimation(target);
+    CAnimationMesh::Update(output, targetTime, loop, removeRootMotion);
+    for (auto& [name, bone] : m_BoneDictionary)
+    {
+        auto it = fromPose.find(name);
+        if (it == fromPose.end()) continue;
+        SRTQ to;
+        bone.AnimationMatrix.Decompose(to.scale, to.quat, to.pos);
+        const SRTQ& from = it->second;
+        bone.AnimationMatrix =
+            Matrix4x4::CreateScale(Vector3::Lerp(from.scale, to.scale, weight)) *
+            Matrix4x4::CreateFromQuaternion(Quaternion::Slerp(from.quat, to.quat, weight)) *
+            Matrix4x4::CreateTranslation(Vector3::Lerp(from.pos, to.pos, weight));
+    }
+    UpdateBoneMatrix(&m_AssimpNodeNameTree, Matrix4x4::Identity);
+    ApplyBoneAttachments();
+    WriteBoneCombMatrices(output);
+}

@@ -198,6 +198,14 @@ public:
     // シェイク中か
     //==================================================
 
+    void Reset()
+    {
+        m_active = false;
+        m_elapsed = 0.0f;
+        m_noiseTime = 0.0f;
+        m_offset = Vector3::Zero;
+        m_rotationOffset = Vector3::Zero;
+    }
     bool IsActive() const;
 
 

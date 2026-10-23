@@ -66,12 +66,6 @@ void gameupdate(uint64_t deltatime)
 
 	SceneManager::ApplySceneChange();
 
-	if (DebugUI::IsInputCaptured())
-	{
-		return;
-	}
-
-
 	// シーンマネージャの更新
 	SceneManager::Update(deltatime);
 

@@ -31,6 +31,7 @@ public:
 	virtual void update(uint64_t delta) override;
 	virtual void draw(uint64_t delta) override;
 	virtual void init() override;
+	void ResetMatchState(const SRT& start);
 	virtual void dispose() override;
 
 	const GM31::GE::Collision::BoundingSphere& GetWorldBoundingSphere() const override; // –{—ˆ‚ÌBS‚ðŽæ“¾

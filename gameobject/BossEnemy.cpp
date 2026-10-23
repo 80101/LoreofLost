@@ -33,6 +33,62 @@ void BossEnemy::init()
 	GetHPBar()->SetHP(m_hp);
 }
 
+void BossEnemy::ResetSpacingMatch(const SRT& start, int hp, float range, float interval)
+{
+	ResetMatchState(start);
+	m_dead = false;
+	m_spacingSkillLocked = false;
+	m_attackRequest = false;
+	m_resourceAttackRequest = false;
+	m_prototypeAttackPlayer = false;
+	m_prototypeAttackResource = false;
+	m_prototypeFiringResource = false;
+	m_prototypeResourceGeneration = 0;
+	m_resourceAttackGeneration = 0;
+	m_prototypeResourcePosition = Vector3::Zero;
+	m_prototypeGoal = start.pos;
+	m_attackTargetPosition = start.pos;
+	m_attackPhase = AttackPhase::Ready;
+	m_attackPhaseTimer = 0.0f;
+	m_spacingAttackSequence = 0;
+	m_respawnTimer = 0.0f;
+	m_healAccumulator = 0.0f;
+	m_enragedChaseTimer = 0.0f;
+	m_executeChaseTimer = 0.0f;
+	m_executeChaseStarted = false;
+	m_forcedReturn = false;
+	m_spawnMinionRequest = false;
+	m_spawnMinionTimer = 0.0f;
+	m_firstSpawnTimer = 5.0f;
+	m_firstSpawn = true;
+	m_spawnPosition = start.pos;
+	SetHomePosition(start.pos);
+	ConfigureSpacingMatch(hp, range, interval);
+	m_activePrepareDuration = m_attackInterval * m_attackPrepareRatio;
+	m_activeCommitDuration = m_attackInterval * m_attackCommitRatio;
+	m_activeRecoveryDuration = m_attackInterval - m_activePrepareDuration - m_activeCommitDuration;
+	ResetSpacing();
+	GetHPBar()->SetPosition(start.pos + Vector3(0.0f, 60.0f, 0.0f));
+}
+void BossEnemy::SetSpacingAttackPhaseRatios(float prepare, float commit, float recovery)
+{
+    m_attackPrepareRatio = std::isfinite(prepare) ? (std::max)(0.0f, prepare) : 0.0f;
+    m_attackCommitRatio = std::isfinite(commit) ? (std::max)(0.0f, commit) : 0.0f;
+    m_attackRecoveryRatio = std::isfinite(recovery) ? (std::max)(0.0f, recovery) : 0.0f;
+    const float total = m_attackPrepareRatio + m_attackCommitRatio + m_attackRecoveryRatio;
+    if (total <= 0.00001f)
+    {
+        m_attackPrepareRatio = 0.30f;
+        m_attackCommitRatio = 0.20f;
+        m_attackRecoveryRatio = 0.50f;
+    }
+    else
+    {
+        m_attackPrepareRatio /= total;
+        m_attackCommitRatio /= total;
+        m_attackRecoveryRatio = 1.0f - m_attackPrepareRatio - m_attackCommitRatio;
+    }
+}
 void BossEnemy::update(uint64_t delta)
 {
 	float dt = delta / 1000000.0f;
@@ -530,35 +586,79 @@ void BossEnemy::UpdatePrototypeMatch(float dt)
         m_hitReactionTimer += dt;
         if (m_hitReactionTimer >= m_hitReactionDuration) m_hitReactionActive = false;
     }
-    if (m_attackPhase == AttackPhase::Windup)
+    const auto advanceAttackPhase = [this](float step)
     {
-        m_attackPhaseTimer = (std::max)(0.0f, m_attackPhaseTimer - dt);
-        if (m_attackPhaseTimer <= 0.0f)
+        float remaining = (std::max)(0.0f, step);
+        for (int transition = 0; transition < 3; ++transition)
         {
-            if (m_prototypeFiringResource) m_resourceAttackRequest = true;
-            else m_attackRequest = true;
-            m_attackPhase = AttackPhase::Ready;
-            m_attackTimer = (std::max)(0.0f, m_attackInterval - m_attackWindupDuration);
+            if (m_attackPhase == AttackPhase::Ready) break;
+            if (m_attackPhase == AttackPhase::Windup)
+            {
+                const Vector3 target = m_prototypeFiringResource ? m_prototypeResourcePosition : m_player->getPos();
+                Vector3 offset = target - getPos();
+                offset.y = 0.0f;
+                if (offset.LengthSquared() > m_attackRange * m_attackRange ||
+                    (m_prototypeFiringResource && m_resourceAttackGeneration != m_prototypeResourceGeneration))
+                {
+                    m_attackPhase = AttackPhase::Ready;
+                    m_attackPhaseTimer = 0.0f;
+                    m_attackTimer = 0.0f;
+                    return;
+                }
+            }
+            const float consumed = (std::min)(remaining, (std::max)(0.0f, m_attackPhaseTimer));
+            m_attackPhaseTimer = (std::max)(0.0f, m_attackPhaseTimer - consumed);
+            remaining -= consumed;
+            if (m_attackPhaseTimer > 0.000001f) break;
+            if (m_attackPhase == AttackPhase::Windup)
+            {
+                m_attackTargetPosition = m_prototypeFiringResource ? m_prototypeResourcePosition : m_player->getPos();
+                m_attackPhase = AttackPhase::Committed;
+                m_attackPhaseTimer = m_activeCommitDuration;
+            }
+            else if (m_attackPhase == AttackPhase::Committed)
+            {
+                if (m_prototypeFiringResource) m_resourceAttackRequest = true;
+                else m_attackRequest = true;
+                m_attackPhase = AttackPhase::Recovery;
+                m_attackPhaseTimer = m_activeRecoveryDuration;
+            }
+            else
+            {
+                m_attackPhase = AttackPhase::Ready;
+                m_attackPhaseTimer = 0.0f;
+                m_attackTimer = 0.0f;
+                break;
+            }
+            if (remaining <= 0.0f && m_attackPhaseTimer > 0.0f) break;
         }
-    }
-    else if (!m_spacingSkillLocked &&
-             (m_prototypeAttackPlayer || m_prototypeAttackResource) &&
-             m_attackTimer <= 0.0f && m_player != nullptr && !m_player->IsDead())
+    };
+    advanceAttackPhase(dt);
+    if (m_attackPhase == AttackPhase::Ready && !m_spacingSkillLocked &&
+        (m_prototypeAttackPlayer || m_prototypeAttackResource) && m_attackTimer <= 0.0f &&
+        m_player != nullptr && !m_player->IsDead())
     {
         const bool resourceAttack = m_prototypeAttackResource && !m_prototypeAttackPlayer;
         const Vector3 target = resourceAttack ? m_prototypeResourcePosition : m_player->getPos();
-        Vector3 towardPlayer = target - getPos();
-        towardPlayer.y = 0.0f;
-        if (towardPlayer.Length() <= m_attackRange)
+        Vector3 towardTarget = target - getPos();
+        towardTarget.y = 0.0f;
+        if (towardTarget.LengthSquared() <= m_attackRange * m_attackRange)
         {
+            const float cycle = (std::max)(0.05f, m_attackInterval);
+            m_activePrepareDuration = cycle * m_attackPrepareRatio;
+            m_activeCommitDuration = cycle * m_attackCommitRatio;
+            m_activeRecoveryDuration = cycle - m_activePrepareDuration - m_activeCommitDuration;
             m_attackPhase = AttackPhase::Windup;
-            m_attackPhaseTimer = m_attackWindupDuration;
+            m_attackPhaseTimer = m_activePrepareDuration;
+            m_attackTimer = cycle;
+            ++m_spacingAttackSequence;
             m_attackTargetPosition = target;
             m_prototypeFiringResource = resourceAttack;
             m_resourceAttackGeneration = m_prototypeResourceGeneration;
+            advanceAttackPhase(0.0f);
         }
     }
-    if (!m_spacingSkillLocked && m_attackPhase != AttackPhase::Windup &&
+    if (!m_spacingSkillLocked && m_attackPhase != AttackPhase::Windup && m_attackPhase != AttackPhase::Committed &&
         !m_path.empty() && m_pathIndex < static_cast<int>(m_path.size()))
     {
         Vector3 direction = m_path[m_pathIndex] - getPos();
@@ -578,7 +678,7 @@ void BossEnemy::UpdatePrototypeMatch(float dt)
             setSRT(transform);
         }
     }
-    if (m_attackPhase == AttackPhase::Windup)
+    if (m_attackPhase == AttackPhase::Windup || m_attackPhase == AttackPhase::Committed)
     {
         Vector3 aim = m_attackTargetPosition - getPos();
         aim.y = 0.0f;
@@ -589,5 +689,5 @@ void BossEnemy::UpdatePrototypeMatch(float dt)
             setSRT(transform);
         }
     }
-    GetHPBar()->SetPosition(getPos() + Vector3(0.0f, 30.0f, 0.0f));
+    GetHPBar()->SetPosition(getPos() + Vector3(0.0f, 60.0f, 0.0f));
 }

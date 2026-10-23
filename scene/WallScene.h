@@ -99,8 +99,40 @@ public:
 	Vector3 ResolveMoveGoal(const Vector3& clickPos); // ゴールノードが壁の中にある時
 
 
+	enum OverlayLineId
+	{
+		WelcomeTitle, WelcomeHint, WelcomeRule, WelcomeControls, StartButton,
+		ResultTitle, VictoryText, DefeatText, ScoreValue, ScoreCaption,
+		HpValue, ResourceValue, RematchButton, OverlayLineCount
+	};
+	struct OverlayLine
+	{
+		std::string text;
+		std::array<float, 4> color;
+	};
+	struct AttackPhaseRatio
+	{
+		float prepare = 0.30f;
+		float commit = 0.20f;
+		float recovery = 0.50f;
+	};
 	struct SpacingMatchSettings
 	{
+		std::array<OverlayLine, OverlayLineCount> overlay = {{
+			{reinterpret_cast<const char*>(u8"アリーナへようこそ"), {235/255.f,207/255.f,143/255.f,1}},
+			{reinterpret_cast<const char*>(u8"間合いを制し、攻撃を誘って反撃しよう"), {228/255.f,227/255.f,208/255.f,1}},
+			{reinterpret_cast<const char*>(u8"相手のHPを0にするか、資源5個で勝利"), {198/255.f,207/255.f,196/255.f,1}},
+			{reinterpret_cast<const char*>(u8"右クリック: 移動・通常攻撃    Q: 牽制攻撃"), {208/255.f,199/255.f,172/255.f,1}},
+			{reinterpret_cast<const char*>(u8"対戦開始 (Enter)"), {1,1,1,1}},
+			{reinterpret_cast<const char*>(u8"対戦結果"), {235/255.f,207/255.f,143/255.f,1}},
+			{reinterpret_cast<const char*>(u8"勝利"), {151/255.f,221/255.f,174/255.f,1}},
+			{reinterpret_cast<const char*>(u8"敗北"), {231/255.f,134/255.f,119/255.f,1}},
+			{"{you}  -  {ai}", {247/255.f,235/255.f,202/255.f,1}},
+			{reinterpret_cast<const char*>(u8"与ダメージ  自分  -  AI"), {197/255.f,206/255.f,195/255.f,1}},
+			{"HP  {playerHP} / {maxHP}    |    {enemyHP} / {maxHP}", {225/255.f,220/255.f,195/255.f,1}},
+			{reinterpret_cast<const char*>(u8"資源  {you}  -  {ai}"), {225/255.f,220/255.f,195/255.f,1}},
+			{reinterpret_cast<const char*>(u8"再戦する (R)"), {1,1,1,1}}
+		}};
 		float hudScale = 0.75f;
 		float hudPlayerOffsetX = 0.0f;
 		float hudPlayerOffsetY = 0.0f;
@@ -114,15 +146,23 @@ public:
 		float attackCycle = 0.60f;
 		float enemyAttackCycle = 1.05f;
 		float enemyTerritoryAttackCycle = 1.45f;
-		float enemyAttackWindup = 0.22f;
-		float enemyAttackRecovery = 0.0f;
+		AttackPhaseRatio playerAttackPhases;
+		AttackPhaseRatio enemyAttackPhases;
 		float aiReaction = 0.2f;
 		float aiCommitment = 0.45f;
 		float aiRetreatDistance = 120.0f;
 		float aiDodgeDistance = 95.0f;
 		float resourceInterval = 3.5f;
 		float qWindup = 0.5f;
+		float qAnimationSpeed = 1.0f;
+		float qReleaseTiming = 1.0f;
 		float qRecovery = 0.9f;
+		float qRecoilAnimationSpeed = 1.0f;
+		float qTransitionSeconds = 0.16f;
+		float attackTransitionSeconds = 0.16f;
+		float attackEntryTransitionSeconds = 0.12f;
+		float qEntryTransitionSeconds = 0.12f;
+		float locomotionTransitionSeconds = 0.16f;
 		float qCooldown = 4.0f;
 		float qRange = 300.0f;
 		float qProjectileSpeed = 700.0f;
@@ -140,7 +180,10 @@ public:
 	{
 		bool windingUp = false;
 		float windupTimer = 0.0f;
+		float windupDuration = 0.0f;
+		float releaseTiming = 1.0f;
 		float recoveryTimer = 0.0f;
+		float recoveryDuration = 0.0f;
 		float cooldownTimer = 0.0f;
 		Vector3 start;
 		Vector3 direction;
@@ -179,6 +222,8 @@ public:
 	float m_playerTerritoryTimer = 0.0f;
 	float m_enemyTerritoryTimer = 0.0f;
 	bool m_spacingMatchEnded = false;
+	bool m_matchStarted = false;
+	float m_matchOverlayTime = 0.0f;
 	MatchIntent m_aiIntent = MatchIntent::Defend;
 	std::deque<AIObservation> m_aiObservations;
 	Vector3 m_aiDestination;
@@ -191,7 +236,9 @@ public:
 	void UpdatePrototypeAI(BossEnemy* boss, float dt);
 	void DrawSpacingMatch();
 	void DrawMatchHUD();
+	void DrawMatchOverlay();
 	CTexture m_hudPanel;
+	CTexture m_arenaFrame;
 	CTexture m_hudPlayerHP;
 	CTexture m_hudEnemyHP;
 	void DebugSpacingMatch();
@@ -227,7 +274,12 @@ private:
 	const aiAnimation* m_archerRunAnimation = nullptr;
 	const aiAnimation* m_archerAttackAnimation = nullptr;
 	const aiAnimation* m_archerRecoilAnimation = nullptr;
-	enum class ArcherAnimationState { None, Idle, Run, Attack, Recoil };
+	const aiAnimation* m_archerQChargeAnimation = nullptr;
+	enum class ArcherAnimationState { None, Idle, Run, Attack, Recoil, QWindup, QRecovery };
+	bool UpdateQAnimation(const PokeState& poke, CAnimationObject& animation,
+		ArcherAnimationState& state, SRT& transform, float dt);
+	float GetQWindupDuration() const;
+	float GetQRecoveryDuration() const;
 	ArcherAnimationState m_archerAnimationState = ArcherAnimationState::None;
 	ArcherAnimationState m_enemyArcherAnimationState = ArcherAnimationState::None;
 	uint64_t m_archerAttackSequence = 0;
@@ -236,13 +288,16 @@ private:
 	float m_archerModelMinY = 0.0f;
 	float m_archerScaleMultiplier = 1.0f;
 	Vector3 m_playerProjectileSpawnOffset = Vector3::Zero;
-	float m_attackSpawnTiming = 0.65f;
+	unsigned long long m_enemyArcherAttackSequence = 0;
 	std::string m_playerModelSettingsStatus;
 	void UpdateArcherAnimation(float dt);
 	void UpdateEnemyArcherAnimation(float dt);
 	void OrderPlayerAttack(DamageTarget* target);
 	void UpdateAttackMove();
 	void RequestRematch();
+	void ResetMatch();
+	SRT m_playerStartSrt{};
+	SRT m_enemyStartSrt{};
 
 	std::unique_ptr<player>	m_player;						//	プレイヤ
 	std::unique_ptr<Rangeindicator> m_rangeIndicator;       // 射程範囲オブジェクト
@@ -275,7 +330,6 @@ private:
 	CRenderTarget m_sceneRenderTarget; // シーン全体を保存するレンダーターゲット
 
 
-	bool m_FirstUpdate = true; // ゲームの最初のアップデート
 
 	bool m_showEnemyAttackRange = true;
 	bool m_attackMoveArmed = false;

@@ -59,28 +59,35 @@ public:
         return m_attackPhase == AttackPhase::Ready && m_attackTimer <= 0.0f && !m_spacingSkillLocked;
     }
     void SetSpacingTuning(const SpacingTuning& tuning) { m_spacingTuning = tuning; }
-    void ConfigureSpacingMatch(int hp, float range, float interval, float windup, float recovery)
+    void ConfigureSpacingMatch(int hp, float range, float interval)
     {
         m_spacingMatchMode = true;
         m_maxHP = (std::max)(1, hp);
         m_hp = m_maxHP;
         m_attackRange = (std::max)(0.0f, range);
         m_attackInterval = (std::max)(0.05f, interval);
-        m_attackWindupDuration = (std::max)(0.0f, windup);
-        m_attackRecoveryDuration = (std::max)(0.0f, recovery);
         m_attackTimer = 0.5f;
         GetHPBar()->SetMaxHP(m_maxHP);
         GetHPBar()->SetHP(m_hp);
     }
+    void ResetSpacingMatch(const SRT& start, int hp, float range, float interval);
     void SetSpacingAttackInterval(float interval) { m_attackInterval = (std::max)(0.05f, interval); }
     void SetSpacingAttackRange(float range) { m_attackRange = (std::max)(0.0f, range); }
     void SetSpacingMovementSpeed(float speed) { m_moveSpeed = (std::max)(0.0f, speed); }
     void SetSpacingProjectileSpeed(float speed) { m_projectileSpeed = (std::max)(0.0f, speed); }
     void SetSpacingMaxHP(int hp) { const int newMaxHP = (std::max)(1, hp); if (newMaxHP > m_maxHP) m_hp += newMaxHP - m_maxHP; m_maxHP = newMaxHP; m_hp = (std::min)(m_hp, m_maxHP); GetHPBar()->SetMaxHP(m_maxHP); GetHPBar()->SetHP(m_hp); }
-    void SetSpacingAttackPhaseDurations(float windup, float recovery) { m_attackWindupDuration = (std::max)(0.0f, windup); m_attackRecoveryDuration = (std::max)(0.0f, recovery); }
+    void SetSpacingAttackPhaseRatios(float prepare, float commit, float recovery);
+    float GetSpacingAttackDrawDuration() const { return m_activePrepareDuration + m_activeCommitDuration; }
+    float GetSpacingAttackRecoilDuration() const { return m_activeRecoveryDuration; }
+    float GetSpacingAttackRecoveryRemaining() const { return m_attackPhase == AttackPhase::Recovery ? m_attackPhaseTimer : 0.0f; }
+    bool IsSpacingAttackDraw() const { return m_attackPhase == AttackPhase::Windup || m_attackPhase == AttackPhase::Committed; }
+    bool IsSpacingAttackRecovery() const { return m_attackPhase == AttackPhase::Recovery; }
+    unsigned long long GetSpacingAttackSequence() const { return m_spacingAttackSequence; }
+    float GetSpacingAttackDrawProgress() const { const float total = m_activePrepareDuration + m_activeCommitDuration; return total <= 0.0f ? 1.0f : std::clamp(1.0f - ((m_attackPhase == AttackPhase::Windup ? m_attackPhaseTimer + m_activeCommitDuration : m_attackPhaseTimer) / total), 0.0f, 1.0f); }
+    float GetSpacingAttackRecoilProgress() const { return m_activeRecoveryDuration <= 0.0f ? 1.0f : std::clamp(1.0f - m_attackPhaseTimer / m_activeRecoveryDuration, 0.0f, 1.0f); }
     void SetSpacingSkillLock(bool locked) { m_spacingSkillLocked = locked; }
-    bool IsSpacingMatchReady() const { return m_attackPhase != AttackPhase::Windup; }
-    bool IsSpacingMatchWindup() const { return m_attackPhase == AttackPhase::Windup; }
+    bool IsSpacingMatchReady() const { return m_attackPhase != AttackPhase::Windup && m_attackPhase != AttackPhase::Committed; }
+    bool IsSpacingMatchWindup() const { return m_attackPhase == AttackPhase::Windup || m_attackPhase == AttackPhase::Committed; }
     const SpacingTuning& GetSpacingTuning() const { return m_spacingTuning; }
 
     // UŒ‚—v‹
@@ -139,7 +146,7 @@ public:
 
     bool IsMovementLocked() const override
     {
-        if (m_spacingMatchMode) return m_spacingSkillLocked || m_attackPhase == AttackPhase::Windup;
+        if (m_spacingMatchMode) return m_spacingSkillLocked || m_attackPhase == AttackPhase::Windup || m_attackPhase == AttackPhase::Committed;
         if (m_state == EnemyState::Return)
         {
             return false;
@@ -215,7 +222,7 @@ public:
     }
 
 private:
-    enum class AttackPhase { Ready, Windup, Recovery };
+    enum class AttackPhase { Ready, Windup, Committed, Recovery };
     enum class SpacingAction { None, RetreatTell, Retreat, RetreatHold, ReverseTell, Pursue };
     enum class PlayerMovementIntent { Neutral, Approaching, Retreating };
 
@@ -228,6 +235,14 @@ private:
     float m_attackPhaseTimer = 0.0f;
     float m_attackWindupDuration = 0.6f;
     float m_attackRecoveryDuration = 0.8f;
+    float m_attackCommitDuration = 0.08f;
+    float m_attackPrepareRatio = 0.30f;
+    float m_attackCommitRatio = 0.20f;
+    float m_attackRecoveryRatio = 0.50f;
+    float m_activePrepareDuration = 0.12f;
+    float m_activeCommitDuration = 0.08f;
+    float m_activeRecoveryDuration = 0.20f;
+    unsigned long long m_spacingAttackSequence = 0;
     Vector3 m_attackTargetPosition;
     Vector3 m_prototypeGoal;
     bool m_prototypeAttackPlayer = false;

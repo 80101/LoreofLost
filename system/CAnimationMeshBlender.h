@@ -46,6 +46,11 @@ public:
         m_blendrate = rate;
     }
 
+    void CaptureLocalPose(std::unordered_map<std::string, SRTQ>& pose) const;
+    void UpdateFromPose(BoneCombMatrix& output,
+        const std::unordered_map<std::string, SRTQ>& fromPose,
+        const aiAnimation* target, double targetTime, bool loop,
+        bool removeRootMotion, float weight);
 private:
 
     // ローカルポーズのブレンド

@@ -6,27 +6,42 @@ void CAnimationObject::Init()
     m_CurrentTimeSeconds = 0.0;
     m_Finished = false;
     m_BoneCombMatrix.Create();
+    m_TransitionPose.clear();
+    m_TransitionDuration = m_TransitionElapsed = 0.0f;
 }
 
 void CAnimationObject::PlayAnimation(
     const aiAnimation* animation,
     bool loop,
     float playbackSpeed,
-    bool removeHorizontalRootMotion)
+    bool removeHorizontalRootMotion,
+    float transitionSeconds)
 {
     if (animation == nullptr || m_AnimMesh == nullptr)
     {
         return;
     }
 
+    if (transitionSeconds > 0.0f && m_CurrentAnimation != nullptr)
+    {
+        // Restore this character's pose before reading the shared mesh.
+        RefreshPose();
+        m_AnimMesh->CaptureLocalPose(m_TransitionPose);
+        m_TransitionDuration = transitionSeconds;
+    }
+    else
+    {
+        m_TransitionPose.clear();
+        m_TransitionDuration = 0.0f;
+    }
+    m_TransitionElapsed = 0.0f;
     m_CurrentAnimation = animation;
     m_CurrentTimeSeconds = 0.0;
     m_PlaybackSpeed = (std::max)(0.0f, playbackSpeed);
     m_Loop = loop;
     m_RemoveHorizontalRootMotion = removeHorizontalRootMotion;
     m_Finished = false;
-    m_AnimMesh->SetCurrentAnimation(animation);
-    m_AnimMesh->Update(m_BoneCombMatrix, 0.0, m_Loop, m_RemoveHorizontalRootMotion);
+    RefreshPose();
 }
 
 float CAnimationObject::GetDurationSeconds() const
@@ -49,23 +64,22 @@ void CAnimationObject::Update(float dt)
         return;
     }
 
-    if (m_CurrentAnimation == nullptr || m_Finished)
+    if (m_CurrentAnimation == nullptr)
     {
         return;
     }
 
-    m_CurrentTimeSeconds += static_cast<double>((std::max)(0.0f, dt) * m_PlaybackSpeed);
+    m_TransitionElapsed = (std::min)(m_TransitionDuration,
+        m_TransitionElapsed + (std::max)(0.0f, dt));
+    if (!m_Finished)
+        m_CurrentTimeSeconds += static_cast<double>((std::max)(0.0f, dt) * m_PlaybackSpeed);
     const float duration = GetDurationSeconds();
     if (!m_Loop && duration > 0.0f && m_CurrentTimeSeconds >= duration)
     {
         m_CurrentTimeSeconds = duration;
         m_Finished = true;
     }
-    m_AnimMesh->Update(
-        m_BoneCombMatrix,
-        m_CurrentTimeSeconds,
-        m_Loop,
-        m_RemoveHorizontalRootMotion);
+    RefreshPose();
 }
 
 void CAnimationObject::RefreshPose()
@@ -75,12 +89,30 @@ void CAnimationObject::RefreshPose()
         return;
     }
 
+    if (IsTransitioning())
+    {
+        const float t = m_TransitionElapsed / m_TransitionDuration;
+        const float weight = t * t * (3.0f - 2.0f * t);
+        m_AnimMesh->UpdateFromPose(m_BoneCombMatrix, m_TransitionPose,
+            m_CurrentAnimation, m_CurrentTimeSeconds, m_Loop, m_RemoveHorizontalRootMotion, weight);
+        return;
+    }
     m_AnimMesh->SetCurrentAnimation(m_CurrentAnimation);
     m_AnimMesh->Update(
         m_BoneCombMatrix,
         m_CurrentTimeSeconds,
         m_Loop,
         m_RemoveHorizontalRootMotion);
+}
+
+void CAnimationObject::SetNormalizedTime(float progress, float transitionDeltaSeconds)
+{
+    m_TransitionElapsed = (std::min)(m_TransitionDuration,
+        m_TransitionElapsed + (std::max)(0.0f, transitionDeltaSeconds));
+    const float fraction = std::clamp(progress, 0.0f, 1.0f);
+    m_CurrentTimeSeconds = GetDurationSeconds() * fraction;
+    m_Finished = !m_Loop && fraction >= 1.0f;
+    RefreshPose();
 }
 
 void CAnimationObject::BlendUpdate(float dt)

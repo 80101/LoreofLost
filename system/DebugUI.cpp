@@ -90,6 +90,11 @@ void DebugUI::Render() {
 
     // ウィンドウとデバッグ情報の描画
     ImGui::Begin(UiUtf8(u8"対戦調整###Prototype Match Controls"));
+    if (ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows) &&
+        !ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
+    {
+        ImGui::SetWindowFocus();
+    }
     ImGuiIO& io = ImGui::GetIO();
     ImGui::Text(UiUtf8(u8"平均 %.3f ms/フレーム (%.1f FPS)"), 1000.0f / io.Framerate, io.Framerate);
 

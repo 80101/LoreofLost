@@ -52,12 +52,9 @@ public:
 	DamageTarget* GetAttackTarget() const;  // ターゲット取得
 	bool IsAttackRequest() const; // 攻撃可能状態判定取得
 	void ClearAttackRequest();
-	void TriggerAttack(float remainingWindupSeconds = 0.0f, float elapsedWindupSeconds = 0.0f);
-	void CompleteAttackWindup();
 	bool IsAttackWindup() const;
 	bool IsAttackRecovery() const;
 	bool IsMoving() const;
-	float GetAttackAnimationSpeed(float clipDurationSeconds, float cycleFraction) const;
 	float GetAttackRecoveryTimeRemaining() const;    // 攻撃終了後呼び出し 攻撃可能状態をfalse
 	float GetAttackRange() const; // 射程範囲取得
 	void StopAttack();            // 攻撃中止
@@ -68,12 +65,21 @@ public:
 
 	void Damage(const int& damage);
 	void ConfigureSpacingMatch(int hp, float attackRange, float attackCycle);
+	void ResetSpacingMatch(const SRT& start, int hp, float attackRange, float attackCycle);
 	void SetSpacingMovementSpeed(float speed);
 	void SetSpacingAttackCycle(float attackCycle);
+	void SetSpacingAttackPhaseRatios(float prepare, float commit, float recovery);
+	float GetAttackDrawDuration() const { return m_activePrepareDuration + m_activeCommitDuration; }
+	float GetAttackRecoilDuration() const { return m_activeRecoveryDuration; }
+	bool IsAttackCommitted() const;
+	float GetAttackDrawProgress() const;
+	float GetAttackRecoilProgress() const;
+	DamageTarget* GetAttackRequestTarget() const { return m_attackRequestTarget; }
 	void SetSpacingAttackRange(float attackRange);
 	void SetSpacingMaxHP(int hp);
 	void SetSpacingActionLock(bool locked);
-	bool HasReleasedAttack() const { return m_attackIssuedDuringWindup; } // ダメージ受ける
+	void SetGameplayInputBlocked(bool blocked) { m_gameplayInputBlocked = blocked; }
+	void SetFacingDirection(const Vector3& direction);
 
 	// 死亡
 	bool IsDead() const;
@@ -109,7 +115,7 @@ public:
 	// スタック数取得
 
 private:
-	enum class AttackPhase { Ready, Windup, Recovery };
+	enum class AttackPhase { Ready, Windup, Committed, Recovery };
 
 	Vector3 m_move{0,0,0};				// 移動量
 	Vector3 m_destrot{0,0,0};			// 目標姿勢
@@ -126,8 +132,18 @@ private:
 	float m_attackCooldownTimer = 0.0f;    // 次の攻撃までの時間
 	AttackPhase m_attackPhase = AttackPhase::Ready;
 	float m_attackPhaseTimer = 0.0f;
+	float m_attackPrepareDuration = 0.12f;
+	float m_attackCommitDuration = 0.08f;
+	float m_attackRecoveryDuration = 0.20f;
+	float m_attackPrepareRatio = 0.30f;
+	float m_attackCommitRatio = 0.20f;
+	float m_attackRecoveryRatio = 0.50f;
+	float m_activePrepareDuration = 0.12f;
+	float m_activeCommitDuration = 0.08f;
+	float m_activeRecoveryDuration = 0.20f;
+	DamageTarget* m_attackRequestTarget = nullptr;
+	DamageTarget* m_committedAttackTarget = nullptr;
 	uint64_t m_attackSequence = 0;
-	bool m_attackIssuedDuringWindup = false;
 
 	// 攻撃速度スタック
 
@@ -139,6 +155,7 @@ private:
 	bool  m_attackChasingTarget = false; // 攻撃のための移動中か
 	bool  m_requestAttack = false;
 	bool m_spacingActionLocked = false;
+	bool m_gameplayInputBlocked = false;
 	bool m_spacingMatchMode = false;
 	float m_spacingMovementSpeed = 245.0f;
 
