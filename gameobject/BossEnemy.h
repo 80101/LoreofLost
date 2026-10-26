@@ -50,6 +50,25 @@ public:
         m_prototypeResourceGeneration = generation;
         m_prototypeAttackResource = attack;
     }
+    bool IsSpacingResourceWindup() const { return IsSpacingMatchWindup() && m_prototypeFiringResource; }
+    enum class SpacingAttackTarget { None, Player, Resource };
+    SpacingAttackTarget GetSpacingAttackTargetForDisplay(int resourceGeneration) const
+    {
+        if (!m_spacingMatchMode || m_dead) return SpacingAttackTarget::None;
+        // An attack already in progress keeps its target until release, even if the AI replans.
+        if (IsSpacingAttackDraw())
+        {
+            if (!m_prototypeFiringResource) return SpacingAttackTarget::Player;
+            return m_resourceAttackGeneration == resourceGeneration
+                ? SpacingAttackTarget::Resource : SpacingAttackTarget::None;
+        }
+        if (m_spacingSkillLocked) return SpacingAttackTarget::None;
+        // Match the same player-first priority used by UpdatePrototypeMatch.
+        if (m_prototypeAttackPlayer) return SpacingAttackTarget::Player;
+        if (m_prototypeAttackResource && m_prototypeResourceGeneration == resourceGeneration)
+            return SpacingAttackTarget::Resource;
+        return SpacingAttackTarget::None;
+    }
     bool IsResourceAttackRequest() const { return m_resourceAttackRequest; }
     int GetResourceAttackGeneration() const { return m_resourceAttackGeneration; }
     void ClearResourceAttackRequest() { m_resourceAttackRequest = false; }

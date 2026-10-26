@@ -16,7 +16,7 @@ void projectile::update(uint64_t dt)
     {
         if (!m_target->IsDead())
         {
-            m_targetPos = m_target->getSRT().pos;
+            m_targetPos = m_target->getSRT().pos + Vector3(0.0f, m_aimHeight, 0.0f);
         }
         else
         {
@@ -79,7 +79,7 @@ void projectile::SetTarget(DamageTarget* target)
 
     if (target)
     {
-        m_targetPos = target->getSRT().pos;
+        m_targetPos = target->getSRT().pos + Vector3(0.0f, m_aimHeight, 0.0f);
     }
 }
 

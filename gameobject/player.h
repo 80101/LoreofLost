@@ -75,6 +75,11 @@ public:
 	float GetAttackDrawProgress() const;
 	float GetAttackRecoilProgress() const;
 	DamageTarget* GetAttackRequestTarget() const { return m_attackRequestTarget; }
+	// A committed shot keeps its target even if the next attack/move order changes.
+	DamageTarget* GetActiveAttackTargetForDisplay() const
+	{
+		return IsAttackCommitted() ? m_committedAttackTarget : m_attackTarget;
+	}
 	void SetSpacingAttackRange(float attackRange);
 	void SetSpacingMaxHP(int hp);
 	void SetSpacingActionLock(bool locked);

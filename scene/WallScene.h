@@ -36,6 +36,9 @@
 #include "../system/CAnimationMeshBlender.h"
 #include "../system/CAnimationObject.h"
 #include "../system/CTexture.h"
+#include "../system/CVertexBuffer.h"
+#include "../system/CIndexBuffer.h"
+#include "../system/CMaterial.h"
 #include "../system/CStaticMesh.h"
 #include "../system/CStaticMeshRenderer.h"
 #include "../system/transform.h"
@@ -122,7 +125,7 @@ public:
 			{reinterpret_cast<const char*>(u8"アリーナへようこそ"), {235/255.f,207/255.f,143/255.f,1}},
 			{reinterpret_cast<const char*>(u8"間合いを制し、攻撃を誘って反撃しよう"), {228/255.f,227/255.f,208/255.f,1}},
 			{reinterpret_cast<const char*>(u8"相手のHPを0にするか、資源5個で勝利"), {198/255.f,207/255.f,196/255.f,1}},
-			{reinterpret_cast<const char*>(u8"右クリック: 移動・通常攻撃    Q: 牽制攻撃"), {208/255.f,199/255.f,172/255.f,1}},
+			{reinterpret_cast<const char*>(u8"右クリック: 移動・通常攻撃    Q長押し: 移動・狙い / 離す: 発射動作"), {208/255.f,199/255.f,172/255.f,1}},
 			{reinterpret_cast<const char*>(u8"対戦開始 (Enter)"), {1,1,1,1}},
 			{reinterpret_cast<const char*>(u8"対戦結果"), {235/255.f,207/255.f,143/255.f,1}},
 			{reinterpret_cast<const char*>(u8"勝利"), {151/255.f,221/255.f,174/255.f,1}},
@@ -142,7 +145,15 @@ public:
 		float playerMoveSpeed = 245.0f;
 		float enemyMoveSpeed = 245.0f;
 		float autoProjectileSpeed = 850.0f;
+		float playerAutoAimHeight = 35.0f;
+		float enemyAutoAimHeight = 35.0f;
 		float attackRange = 185.0f;
+		float playerHitRadiusScale = 1.0f;
+		float enemyHitRadiusScale = 1.0f;
+		float playerHitAxisLength = 20.0f;
+		float enemyHitAxisLength = 20.0f;
+		float playerHitOffsetY = 0.0f;
+		float enemyHitOffsetY = 0.0f;
 		float attackCycle = 0.60f;
 		float enemyAttackCycle = 1.05f;
 		float enemyTerritoryAttackCycle = 1.45f;
@@ -150,9 +161,16 @@ public:
 		AttackPhaseRatio enemyAttackPhases;
 		float aiReaction = 0.2f;
 		float aiCommitment = 0.45f;
+		int aiStyle = 0; // 0: 標準、1: キル優先、2: 資源優先。移動・攻撃の実行処理は共通。
 		float aiRetreatDistance = 120.0f;
 		float aiDodgeDistance = 95.0f;
 		float resourceInterval = 3.5f;
+		float resourceModelScale = 0.55f;
+		float resourceModelOffsetY = 0.0f;
+		float resourceRiseDistance = 50.0f;
+		float resourcePreviewSeconds = 1.0f;
+		float resourcePreviewScale = 0.3f;
+		float resourceAppearSeconds = 0.6f;
 		float qWindup = 0.5f;
 		float qAnimationSpeed = 1.0f;
 		float qReleaseTiming = 1.0f;
@@ -170,6 +188,10 @@ public:
 		int qDamage = 1;
 		bool showQTelegraph = true;
 		bool showQProjectile = true;
+		bool showAutoAttackTelegraph = true;
+		bool showResourceAttackTelegraph = true;
+		bool showAttackTargetMarker = true;
+		bool showEnemyAttackTargetMarker = true;
 		bool territoryPenaltyEnabled = true;
 		float territoryGraceSeconds = 3.0f;
 		float territoryDamageInterval = 1.0f;
@@ -178,7 +200,9 @@ public:
 	};
 	struct PokeState
 	{
+		bool aiming = false; // プレイヤーのQ長押し中。移動でき、モーションと攻撃硬直は始めない。
 		bool windingUp = false;
+		bool windupFresh = false;
 		float windupTimer = 0.0f;
 		float windupDuration = 0.0f;
 		float releaseTiming = 1.0f;
@@ -197,11 +221,13 @@ public:
 		bool fromPlayer = false;
 	};
 	enum class MatchIntent { Attack, Retreat, Resource, Defend, Poke, Dodge };
+	// AIが「見た」情報。履歴を残し、aiReactionで指定した遅延を反映して行動を決める。
 	struct AIObservation
 	{
 		float time = 0.0f;
 		Vector3 playerPosition;
 		float playerAttackCooldown = 0.0f;
+		bool playerAttackWindup = false;
 		Vector3 pokeDirection;
 		float pokeWindup = 0.0f;
 		float pokeRecovery = 0.0f;
@@ -215,19 +241,31 @@ public:
 	PokeState m_playerPoke;
 	PokeState m_enemyPoke;
 	std::vector<PokeShot> m_pokeShots;
+	CVertexBuffer<VERTEX_3D> m_qAimVertices;
+	CIndexBuffer m_qAimIndices;
+	CMaterial m_qAimMaterial;
+	CTexture m_qAimTexture;
+	bool m_qAimReady = false;
 	MatchResource m_resource;
 	float m_resourceTimer = 2.5f;
+	float m_resourceVisualAge = 0.0f;
+	bool m_hoverResource = false;
+	float m_resourceSelectedTimer = 0.0f;
 	int m_playerResources = 0;
 	int m_enemyResources = 0;
 	float m_playerTerritoryTimer = 0.0f;
 	float m_enemyTerritoryTimer = 0.0f;
 	bool m_spacingMatchEnded = false;
+	bool m_matchResultReady = false; // 勝敗確定後、死亡モーションが終わってから結果を表示する。
+	Vector3 m_playerLethalHitDirection = Vector3::Zero;
+	Vector3 m_enemyLethalHitDirection = Vector3::Zero;
 	bool m_matchStarted = false;
 	float m_matchOverlayTime = 0.0f;
 	MatchIntent m_aiIntent = MatchIntent::Defend;
 	std::deque<AIObservation> m_aiObservations;
 	Vector3 m_aiDestination;
 	float m_aiTime = 0.0f;
+	// 短時間は同じ意図を保ち、毎フレーム目的地が揺れるのを防ぐ。
 	float m_aiIntentRemaining = 0.0f;
 	int m_aiLastDodgedPoke = 0;
 	std::string m_aiReason;
@@ -235,13 +273,19 @@ public:
 	void UpdateSpacingMatch(float dt);
 	void UpdatePrototypeAI(BossEnemy* boss, float dt);
 	void DrawSpacingMatch();
+	void DrawPlayerQAimTelegraph();
+	void DrawAttackTargetMarkers();
+	void DrawAttackTargetMarker(const Vector3& center, const Vector3& extent, uint32_t color, float extraPadding = 0.0f);
 	void DrawMatchHUD();
 	void DrawMatchOverlay();
 	CTexture m_hudPanel;
 	CTexture m_arenaFrame;
 	CTexture m_hudPlayerHP;
 	CTexture m_hudEnemyHP;
+	CTexture m_attackTargetMarker;
 	void DebugSpacingMatch();
+	GM31::GE::Collision::BoundingCapsule PlayerHitCapsule() const;
+	GM31::GE::Collision::BoundingCapsule EnemyHitCapsule(const enemy& target) const;
 	bool LoadSpacingSettings();
 	bool SaveSpacingSettings() const;
 
@@ -275,7 +319,10 @@ private:
 	const aiAnimation* m_archerAttackAnimation = nullptr;
 	const aiAnimation* m_archerRecoilAnimation = nullptr;
 	const aiAnimation* m_archerQChargeAnimation = nullptr;
-	enum class ArcherAnimationState { None, Idle, Run, Attack, Recoil, QWindup, QRecovery };
+	const aiAnimation* m_archerDeathAnimation = nullptr;
+	float m_deathFallLocalYaw = 0.0f; // 死亡モーションの腰の移動方向（モデルのローカルXZ）。
+	enum class ArcherAnimationState { None, Idle, Run, Attack, Recoil, QWindup, QRecovery, Death };
+	void UpdateDeathAnimation(CAnimationObject& animation, ArcherAnimationState& state, float dt);
 	bool UpdateQAnimation(const PokeState& poke, CAnimationObject& animation,
 		ArcherAnimationState& state, SRT& transform, float dt);
 	float GetQWindupDuration() const;
@@ -295,6 +342,8 @@ private:
 	void OrderPlayerAttack(DamageTarget* target);
 	void UpdateAttackMove();
 	void RequestRematch();
+	bool TryEndMatch();
+	void UpdateMatchEnding(uint64_t deltatime);
 	void ResetMatch();
 	SRT m_playerStartSrt{};
 	SRT m_enemyStartSrt{};

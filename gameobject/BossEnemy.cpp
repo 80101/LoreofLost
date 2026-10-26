@@ -574,6 +574,7 @@ void BossEnemy::Damage(int damage)
 void BossEnemy::UpdatePrototypeMatch(float dt)
 {
     if (m_dead) return;
+    UpdateSelectedOutline(dt);
     m_repathTimer -= dt;
     m_attackTimer = (std::max)(0.0f, m_attackTimer - dt);
     if (m_hitFlashActive)

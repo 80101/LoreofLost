@@ -20,6 +20,7 @@ public:
     void dispose() override;
 
     void SetTarget(DamageTarget* target);
+    void SetAimHeight(float height) { m_aimHeight = height; }
     void SetSpeed(float unitsPerSecond) { m_speed = unitsPerSecond < 0.0f ? 0.0f : unitsPerSecond; }
 
     const GM31::GE::Collision::BoundingCapsule& GetBoundingCapsule() const;
@@ -50,6 +51,7 @@ private:
 
     bool m_dead = false; // 削除フラグ
 
+    float m_aimHeight = 0.0f;
     Vector3 m_targetPos;   // 目標座標
 
     Vector3 m_direction = Vector3(0, 0, 0); // 攻撃方向（ダメージポップアップ用）

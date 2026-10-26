@@ -15,6 +15,7 @@ void EnemyProjectile::init()
 
     m_worldBS = m_localBS;
     m_worldBS.center = srt.pos;
+    m_previousPosition = srt.pos;
 }
 
 void EnemyProjectile::update(uint64_t deltatime)
@@ -28,6 +29,7 @@ void EnemyProjectile::update(uint64_t deltatime)
 
     SRT srt = getSRT();
 
+    m_previousPosition = srt.pos;
     srt.pos += m_direction * m_speed * dt;
 
     setSRT(srt);

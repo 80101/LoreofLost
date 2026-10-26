@@ -229,6 +229,12 @@ public:
 		m_selectedTimer = 0.0f;
 	}
 	// クリックされてるか
+	void UpdateSelectedOutline(float dt)
+	{
+		if (!m_selected) return;
+		m_selectedTimer += dt;
+		if (m_selectedTimer >= m_selectedDuration) m_selected = false;
+	}
 	bool IsSelected() const
 	{
 		return m_selected;
@@ -315,7 +321,7 @@ protected:
 	// 直にクリックされた時の太い赤いアウトライン用
 	bool m_selected = false;
 	float m_selectedTimer = 0.0f; // 経過時間
-	float m_selectedDuration = 0.3f; // 時間
+	float m_selectedDuration = 0.45f; // 時間
 	float m_selectedOutlineWidth = 3.5f; // クリック直後の太さ
 
 	// 攻撃へ移るまでの反応時間を取得

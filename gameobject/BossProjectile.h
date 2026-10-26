@@ -14,15 +14,17 @@ public:
     // モデルの名前取得
     const char* GetModelName() const override
     {
-        return "enemy_ball.obj";
+        return "Arrrow.obj";
     }
 
     void SetTarget(player* target);
+    void SetAimHeight(float height) { m_aimHeight = height; }
     void SetHomingPower(float strength) { m_homingPower = strength; }
 
 private:
     player* m_target = nullptr;
 
+    float m_aimHeight = 0.0f;
     Vector3 m_targetPos;
 
     // ホーミングの強さ（あとで使用）

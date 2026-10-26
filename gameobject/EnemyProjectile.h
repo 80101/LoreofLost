@@ -44,6 +44,8 @@ public:
         return m_worldBS;
     }
 
+    Vector3 GetPreviousPosition() const { return m_previousPosition; }
+
     Vector3 getPos() const {
         return m_srt.pos;
     }
@@ -51,6 +53,7 @@ public:
     void setPosition(const Vector3& pos) override
     {
         gameobject::setPosition(pos);
+        m_previousPosition = pos;
 
         m_worldBS.center = pos;
         m_worldBS.radius = m_localBS.radius * m_srt.scale.x;
@@ -72,6 +75,7 @@ private:
 
     GM31::GE::Collision::BoundingSphere m_localBS;
     GM31::GE::Collision::BoundingSphere m_worldBS;
+    Vector3 m_previousPosition = Vector3::Zero;
 
 protected:
     Vector3 m_direction = Vector3(0, 0, 0);

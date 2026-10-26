@@ -95,16 +95,7 @@ void enemy::update(uint64_t dt) {
 		return;
 	}
 	// クリックされた時のアウトライン
-	if (m_selected)
-	{
-		m_selectedTimer += dtSec;
-
-		if (m_selectedTimer >= m_selectedDuration)
-		{
-			m_selected = false;
-			//m_selectedTimer = 0.0f;
-		}
-	}
+	UpdateSelectedOutline(dtSec);
 
 
 	WallScene* nowscene = (WallScene*)m_ownerscene;

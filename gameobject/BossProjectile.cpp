@@ -24,7 +24,7 @@ void BossProjectile::update(uint64_t deltatime)
     {
         if (!m_target->IsDead())
         {
-            m_targetPos = m_target->getSRT().pos;
+            m_targetPos = m_target->getSRT().pos + Vector3(0.0f, m_aimHeight, 0.0f);
         }
         else
         {
@@ -36,16 +36,19 @@ void BossProjectile::update(uint64_t deltatime)
     if (m_target)
     {
         Vector3 targetDir = m_targetPos - getPos();
-        targetDir.Normalize();
-
-        m_direction =
-            m_direction * (1.0f - m_homingPower) +
-            targetDir * m_homingPower;
-
-        m_direction.Normalize();
+        if (targetDir.LengthSquared() > 0.000001f)
+        {
+            targetDir.Normalize();
+            m_direction =
+                m_direction * (1.0f - m_homingPower) +
+                targetDir * m_homingPower;
+            m_direction.Normalize();
+        }
     }
 
     // ¡‚Í’Êí’e‚Æ“¯‚¶
+    m_srt.rot.y = atan2f(-m_direction.x, -m_direction.z) + PI * 0.5f;
+
     EnemyProjectile::update(deltatime);
 
 }
@@ -56,6 +59,6 @@ void BossProjectile::SetTarget(player* target)
 
     if (target)
     {
-        m_targetPos = target->getSRT().pos;
+        m_targetPos = target->getSRT().pos + Vector3(0.0f, m_aimHeight, 0.0f);
     }
 }
