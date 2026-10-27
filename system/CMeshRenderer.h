@@ -67,12 +67,13 @@ public:
 	}
 
 	// 描画
+	/** @brief （概要）指定した描画形式で、登録済みのインデックスを描画する。 */
 	virtual void Draw(D3D_PRIMITIVE_TOPOLOGY primtype)
 	{
 		BeforeDraw(primtype);						// 描画前処理
 
 		Renderer::GetDeviceContext()->DrawIndexed(
-			m_IndexNum*2,							// 描画するインデックス数（面数×３）
+			m_IndexNum,							// 描画するインデックス数（面数×３）
 			0,										// 最初のインデックスバッファの位置
 			0);										// 頂点バッファの最初から使う
 	}

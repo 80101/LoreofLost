@@ -6,6 +6,7 @@
 #include "../system/CIndexBuffer.h"
 #include "../system/CVertexBuffer.h"
 #include "../system/CMaterial.h"
+#include "../system/HealthBarAnimation.h"
 
 class HPBar : public gameobject
 {
@@ -21,6 +22,12 @@ public:
 	// HP設定
 	void SetHP(const int& hp);
 	void SetMaxHP(const int& maxHP);
+	/** @brief （概要）再戦時にHPの描画状態を現在値へ即座に戻す。 */
+	void ResetVisual();
+	/** @brief （概要）被弾後に残る部分を赤にするか指定する。 */
+	void SetDamageTrailRed(bool red);
+	/** @brief （概要）HP0後の破砕演出を描画中かどうかを返す。 */
+	bool IsVisualActive() const;
 
 	// 表示位置設定
 	void SetPosition(const Vector3& position);
@@ -45,6 +52,10 @@ private:
 	// HP情報
 	int m_hp = 100;
 	int m_maxHP = 100;
+	/** @brief （概要）黄色の残量と破砕演出の進行状態。 */
+	HealthBarAnimation m_visual;
+	/** @brief （概要）自分のHPバーなら赤、敵などは黄色で減少分を表示する。 */
+	bool m_redDamageTrail = false;
 
 	// ワールド座標
 	Vector3 m_position{};

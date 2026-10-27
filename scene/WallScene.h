@@ -32,6 +32,10 @@
 #include "../system/NavigationGrid.h"
 #include "../system/AStar.h"
 #include "../system/Sound.h"
+#include "../system/AiStateMachine.h"
+#include "../system/AiUtility.h"
+#include "../system/HealthBarAnimation.h"
+#include "../system/ProjectileTrailRenderer.h"
 #include "../system/CAnimationData.h"
 #include "../system/CAnimationMeshBlender.h"
 #include "../system/CAnimationObject.h"
@@ -62,7 +66,7 @@ public:
 	const GM31::GE::Collision::BoundingSphere& GetWorldBoundingSphere() const override { return m_sphere; }
 	Vector3 getPos() const override { return m_position; }
 	SRT getSRT() const override { SRT value{}; value.pos = m_position; return value; }
-	int GetGeneration() const { return m_generation; }
+	int GetGeneration() const override { return m_generation; }
 private:
 	Vector3 m_position;
 	GM31::GE::Collision::BoundingSphere m_sphere{};
@@ -145,6 +149,24 @@ public:
 		float playerMoveSpeed = 245.0f;
 		float enemyMoveSpeed = 245.0f;
 		float autoProjectileSpeed = 850.0f;
+		/** @brief （概要）両者の通常攻撃の矢モデルに掛ける大きさの倍率。 */
+		float autoArrowModelScale = 1.0f;
+		/** @brief （概要）両者の通常攻撃の矢が持つ当たり判定の半径。 */
+		float autoProjectileHitRadius = 5.0f;
+		/** @brief （概要）通常攻撃の矢を囲む光の広がり倍率。 */
+		float autoArrowGlowScale = 1.0f;
+		/** @brief （概要）通常攻撃の矢を囲む光の強さ倍率。 */
+		float autoArrowGlowIntensity = 1.0f;
+		/** @brief （概要）静止した通常攻撃の矢プレビューを表示するかどうか。 */
+		bool showAutoArrowPreview = false;
+		/** @brief （概要）自分の通常攻撃の生成位置。キャラクターの向きに対する左右・高さ・前後。 */
+		Vector3 playerAutoSpawnOffset = Vector3::Zero;
+		/** @brief （概要）敵の通常攻撃と資源攻撃の生成位置。 */
+		Vector3 enemyAutoSpawnOffset = Vector3(0.0f, 35.0f, 0.0f);
+		/** @brief （概要）自分のQの生成位置。狙い方向を基準に回転する。 */
+		Vector3 playerQSpawnOffset = Vector3(0.0f, 35.0f, 0.0f);
+		/** @brief （概要）敵のQの生成位置。狙い方向を基準に回転する。 */
+		Vector3 enemyQSpawnOffset = Vector3(0.0f, 35.0f, 0.0f);
 		float playerAutoAimHeight = 35.0f;
 		float enemyAutoAimHeight = 35.0f;
 		float attackRange = 185.0f;
@@ -161,7 +183,14 @@ public:
 		AttackPhaseRatio enemyAttackPhases;
 		float aiReaction = 0.2f;
 		float aiCommitment = 0.45f;
-		int aiStyle = 0; // 0: 標準、1: キル優先、2: 資源優先。移動・攻撃の実行処理は共通。
+		int aiStyle = 0; // 0: 標準、1: キル優先、2: 資源優先、3: 改良型。
+		/** @brief （概要）AIタイプごとに保存するUtility AIの行動倍率。 */
+		std::array<AiUtility::Weights, 4> aiUtilityWeights = {{
+			{ 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
+			{ 1.30f, 0.85f, 0.90f, 0.90f, 1.10f, 1.00f },
+			{ 0.85f, 1.40f, 1.05f, 1.15f, 0.65f, 1.00f },
+			{ 1.20f, 1.10f, 0.80f, 0.95f, 1.05f, 1.15f }
+		}};
 		float aiRetreatDistance = 120.0f;
 		float aiDodgeDistance = 95.0f;
 		float resourceInterval = 3.5f;
@@ -184,16 +213,35 @@ public:
 		float qCooldown = 4.0f;
 		float qRange = 300.0f;
 		float qProjectileSpeed = 700.0f;
+		/** @brief （概要）プレイヤーと敵のQに使う矢モデルの大きさ倍率。 */
+		float qArrowModelScale = 1.0f;
+		/** @brief （概要）静止したQの矢プレビューを表示するかどうか。 */
+		bool showQArrowPreview = false;
 		float qWidth = 12.0f;
+		/** @brief （概要）Q判定カプセル表示の半径に掛ける倍率。 */
+		float qHitboxDisplayRadiusScale = 1.0f;
+		/** @brief （概要）Q判定カプセル表示の軸長に掛ける倍率。 */
+		float qHitboxDisplayLengthScale = 1.0f;
+		/** @brief （概要）Q判定カプセル表示へ加える左右方向の角度。 */
+		float qHitboxDisplayYawDegrees = 0.0f;
+		/** @brief （概要）Q判定カプセル表示へ加える上下方向の角度。 */
+		float qHitboxDisplayPitchDegrees = 0.0f;
 		int qDamage = 1;
 		bool showQTelegraph = true;
 		bool showQProjectile = true;
+		/** @brief （概要）飛行中Qの移動区間当たり判定を表示するかどうか。 */
+		bool showQHitbox = false;
+		/** @brief （概要）通常攻撃の矢の当たり判定を表示するかどうか。 */
+		bool showAutoProjectileHitbox = false;
 		bool showAutoAttackTelegraph = true;
 		bool showResourceAttackTelegraph = true;
 		bool showAttackTargetMarker = true;
 		bool showEnemyAttackTargetMarker = true;
 		bool territoryPenaltyEnabled = true;
 		float territoryGraceSeconds = 3.0f;
+		float aiTerritorySafetySeconds = 0.3f;
+        float aiDodgeTerritoryPenalty = 200.0f;
+        float aiDodgeAttackPenalty = 100.0f;
 		float territoryDamageInterval = 1.0f;
 		int territoryDamage = 1;
 		float territoryBoundaryX = 0.0f;
@@ -209,6 +257,8 @@ public:
 		float recoveryTimer = 0.0f;
 		float recoveryDuration = 0.0f;
 		float cooldownTimer = 0.0f;
+		float releaseOffset = 0.0f;
+		float activeRecovery = 0.0f;
 		Vector3 start;
 		Vector3 direction;
 		int castId = 0;
@@ -216,11 +266,19 @@ public:
 	struct PokeShot
 	{
 		Vector3 position;
+		/** @brief （概要）このフレームでQが移動した区間の始点。 */
+		Vector3 previousPosition;
 		Vector3 direction;
 		float remaining = 0.0f;
 		bool fromPlayer = false;
-	};
-	enum class MatchIntent { Attack, Retreat, Resource, Defend, Poke, Dodge };
+        float speed = 0.0f;
+        float radius = 0.0f;
+        int damage = 1;
+        float frameBegin = 0.0f;
+        double launchedAt = 0.0;
+        uint64_t order = 0;
+    };
+	using MatchIntent = AiStateMachine::State;
 	// AIが「見た」情報。履歴を残し、aiReactionで指定した遅延を反映して行動を決める。
 	struct AIObservation
 	{
@@ -236,8 +294,39 @@ public:
 		bool resourceActive = false;
 		float resourceTimer = 0.0f;
 		int resourceGeneration = 0;
+		bool playerTargetsResource = false; ///< @brief （概要）AIが観測した時点でプレイヤーが資源を攻撃対象にしている。
 	};
-	SpacingMatchSettings m_spacingSettings;
+	// All impacts share one timeline, independent of their container/update order.
+    struct CombatEvent
+    {
+        double time = 0.0;
+        double launchedAt = 0.0;
+        uint64_t order = 0;
+        bool fromPlayer = false;
+        bool resource = false;
+        int generation = 0;
+        int damage = 1;
+        Vector3 direction = Vector3::Zero;
+        bool territory = false;
+    };
+    struct TerritoryClock
+    {
+        double nextDamage = -1.0;
+        double interval = 1.0;
+        int damage = 1;
+    };
+    std::vector<CombatEvent> m_combatEvents;
+    TerritoryClock m_playerTerritoryClock, m_enemyTerritoryClock;
+    double m_combatTime = 0.0;
+    uint64_t m_combatOrder = 0;
+    int m_matchWinner = 0; // 0: playing, 1: player, 2: AI
+    int m_playerDamageDealt = 0, m_enemyDamageDealt = 0;
+    float m_combatStep = 0.0f;
+    Vector3 m_playerFrameStart, m_enemyFrameStart;
+    void ResolveCombatFrame(float dt);
+    void QueueTerritoryEvents(float dt, BossEnemy* boss);
+    void SpawnAutoShot(bool fromPlayer, DamageTarget* target, const Vector3& start, float releaseOffset);
+    SpacingMatchSettings m_spacingSettings;
 	PokeState m_playerPoke;
 	PokeState m_enemyPoke;
 	std::vector<PokeShot> m_pokeShots;
@@ -253,15 +342,17 @@ public:
 	float m_resourceSelectedTimer = 0.0f;
 	int m_playerResources = 0;
 	int m_enemyResources = 0;
-	float m_playerTerritoryTimer = 0.0f;
-	float m_enemyTerritoryTimer = 0.0f;
+	double m_playerTerritoryTimer = 0.0;
+	double m_enemyTerritoryTimer = 0.0;
 	bool m_spacingMatchEnded = false;
 	bool m_matchResultReady = false; // 勝敗確定後、死亡モーションが終わってから結果を表示する。
 	Vector3 m_playerLethalHitDirection = Vector3::Zero;
 	Vector3 m_enemyLethalHitDirection = Vector3::Zero;
 	bool m_matchStarted = false;
 	float m_matchOverlayTime = 0.0f;
-	MatchIntent m_aiIntent = MatchIntent::Defend;
+	AiStateMachine m_aiStateMachine;
+	AiUtility::Result m_aiUtilityResult; ///< @brief （概要）最後の判断で計算した通常行動の点数。
+	bool m_aiUtilityHasResult = false; ///< @brief （概要）点数を一度以上計算したらtrue。
 	std::deque<AIObservation> m_aiObservations;
 	Vector3 m_aiDestination;
 	float m_aiTime = 0.0f;
@@ -282,6 +373,10 @@ public:
 	CTexture m_arenaFrame;
 	CTexture m_hudPlayerHP;
 	CTexture m_hudEnemyHP;
+	/** @brief （概要）自分の対戦UIに表示するHP減少演出。 */
+	HealthBarAnimation m_playerHudHealth;
+	/** @brief （概要）敵の対戦UIに表示するHP減少演出。 */
+	HealthBarAnimation m_enemyHudHealth;
 	CTexture m_attackTargetMarker;
 	void DebugSpacingMatch();
 	GM31::GE::Collision::BoundingCapsule PlayerHitCapsule() const;
@@ -319,6 +414,8 @@ private:
 	const aiAnimation* m_archerAttackAnimation = nullptr;
 	const aiAnimation* m_archerRecoilAnimation = nullptr;
 	const aiAnimation* m_archerQChargeAnimation = nullptr;
+	/** @brief （概要）Qのためモーションを止める位置。1.0は素材の最後まで再生する。 */
+	float m_archerQChargeEndFraction = 1.0f;
 	const aiAnimation* m_archerDeathAnimation = nullptr;
 	float m_deathFallLocalYaw = 0.0f; // 死亡モーションの腰の移動方向（モデルのローカルXZ）。
 	enum class ArcherAnimationState { None, Idle, Run, Attack, Recoil, QWindup, QRecovery, Death };
@@ -334,7 +431,6 @@ private:
 	float m_archerModelBaseScale = 1.0f;
 	float m_archerModelMinY = 0.0f;
 	float m_archerScaleMultiplier = 1.0f;
-	Vector3 m_playerProjectileSpawnOffset = Vector3::Zero;
 	unsigned long long m_enemyArcherAttackSequence = 0;
 	std::string m_playerModelSettingsStatus;
 	void UpdateArcherAnimation(float dt);
@@ -355,6 +451,8 @@ private:
 	std::vector<std::unique_ptr<enemy>> m_enemies; // 敵
 
 	std::vector<std::unique_ptr<projectile>> m_projectiles; // プレイヤーが飛ばす攻撃
+	/** @brief （概要）通常攻撃の陣営色と飛行軌道を描画する担当。 */
+	ProjectileTrailRenderer m_projectileTrailRenderer;
 	std::vector<std::unique_ptr<EnemyProjectile>> m_enemyProjectiles; // 敵が飛ばす攻撃
 
 	std::vector < std::unique_ptr<Structure>> m_structures; // 建造物
@@ -420,7 +518,6 @@ private:
 	bool m_drawPlayerNavigationGrid = false; // プレイヤーA*全般
 	bool m_drawEnemyNavigationGrid = false;  // 敵A*
 	bool m_drawPlayerBS = false;       // プレイヤーの当たり判定
-	bool m_drawPlayerAttackBC = false;  // プレイヤーの攻撃の当たり判定
 	bool m_drawEnemyBS = false;         // 敵の当たり判定
 	bool m_drawStructureBS = false;     // 建造物の当たり判定
 	bool m_drawMouseHit = false;        // マウスと地面の当たる場所

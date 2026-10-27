@@ -150,6 +150,9 @@
     <ClCompile Include="system\LineDrawer.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
+    <ClCompile Include="system\ProjectileTrailRenderer.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
     <ClCompile Include="system\meshmanager.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
@@ -194,6 +197,15 @@
     </ClCompile>
     <ClCompile Include="system\AStar.cpp">
       <Filter>ソース ファイル\system\A%2a</Filter>
+    </ClCompile>
+    <ClCompile Include="system\AiStateMachine.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
+    <ClCompile Include="system\AiUtility.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
+    <ClCompile Include="system\AiTacticalEvaluator.cpp">
+      <Filter>ソース ファイル\system</Filter>
     </ClCompile>
     <ClCompile Include="gameobject\enemy.cpp">
       <Filter>ソース ファイル\gameobject\enemy</Filter>
@@ -315,6 +327,21 @@
       <Filter>ソース ファイル</Filter>
     </ClInclude>
     <ClInclude Include="system\AimOrientation.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\AiStateMachine.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\AiUtility.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\HealthBarAnimation.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\ProjectileTrailRenderer.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\AiTacticalEvaluator.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\AssimpPerse.h">
@@ -633,6 +660,9 @@
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="shader\common.hlsl">
+      <Filter>ソース ファイル\shader</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\projectileTintPS.hlsl">
       <Filter>ソース ファイル\shader</Filter>
     </FxCompile>
     <FxCompile Include="shader\GeometryShader.hlsl">

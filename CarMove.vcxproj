@@ -176,6 +176,15 @@
     <ClCompile Include="scene\WallScene.cpp" />
     <ClCompile Include="system\AssimpPerse.cpp" />
     <ClCompile Include="system\AStar.cpp" />
+    <ClCompile Include="system\AiStateMachine.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClCompile Include="system\AiUtility.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClCompile Include="system\AiTacticalEvaluator.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
     <ClCompile Include="system\BoneCombMatrix.cpp" />
     <ClCompile Include="system\BoxDrawer.cpp" />
     <ClCompile Include="system\C3DShape.cpp" />
@@ -211,6 +220,7 @@
     <ClCompile Include="system\imgui\imgui_tables.cpp" />
     <ClCompile Include="system\imgui\imgui_widgets.cpp" />
     <ClCompile Include="system\LineDrawer.cpp" />
+    <ClCompile Include="system\ProjectileTrailRenderer.cpp" />
     <ClCompile Include="system\MapCollision.cpp" />
     <ClCompile Include="system\meshmanager.cpp" />
     <ClCompile Include="system\NavigationGrid.cpp" />
@@ -260,6 +270,11 @@
     <ClInclude Include="scene\TitleScene.h" />
     <ClInclude Include="scene\WallScene.h" />
     <ClInclude Include="system\AimOrientation.h" />
+    <ClInclude Include="system\AiStateMachine.h" />
+    <ClInclude Include="system\AiUtility.h" />
+    <ClInclude Include="system\HealthBarAnimation.h" />
+    <ClInclude Include="system\ProjectileTrailRenderer.h" />
+    <ClInclude Include="system\AiTacticalEvaluator.h" />
     <ClInclude Include="system\AssimpPerse.h" />
     <ClInclude Include="system\AStar.h" />
     <ClInclude Include="system\BoneCombMatrix.h" />
@@ -339,6 +354,12 @@
     <Text Include="vertices.txt" />
   </ItemGroup>
   <ItemGroup>
+    <FxCompile Include="shader\projectileTintPS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+    </FxCompile>
     <FxCompile Include="shader\blurPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>

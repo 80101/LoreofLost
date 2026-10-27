@@ -1,6 +1,7 @@
 newmtl initialShadingGroup
 illum 2
-Kd 0.28 0.42 0.27
-Ka 0.12 0.18 0.12
+Kd 0.88 0.88 0.88
+Ka 0.42 0.42 0.42
 Tf 1.00 1.00 1.00
 Ni 0.00
+map_Kd arena_ground_blended.png

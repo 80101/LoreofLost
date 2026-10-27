@@ -587,7 +587,7 @@ void BossEnemy::UpdatePrototypeMatch(float dt)
         m_hitReactionTimer += dt;
         if (m_hitReactionTimer >= m_hitReactionDuration) m_hitReactionActive = false;
     }
-    const auto advanceAttackPhase = [this](float step)
+    const auto advanceAttackPhase = [this, dt](float step)
     {
         float remaining = (std::max)(0.0f, step);
         for (int transition = 0; transition < 3; ++transition)
@@ -619,6 +619,7 @@ void BossEnemy::UpdatePrototypeMatch(float dt)
             }
             else if (m_attackPhase == AttackPhase::Committed)
             {
+                m_attackReleaseOffset = dt - remaining;
                 if (m_prototypeFiringResource) m_resourceAttackRequest = true;
                 else m_attackRequest = true;
                 m_attackPhase = AttackPhase::Recovery;

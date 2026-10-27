@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 
 
 void HPBar::init()
@@ -159,140 +160,116 @@ void HPBar::update(uint64_t delta)
 
 void HPBar::draw(uint64_t delta)
 {
-	// HPが0以下なら描画しない
-	if (m_hp <= 0)
-	{
-		return;
-	}
+	m_visual.Advance(static_cast<float>(delta) / 1000000.0f);
+	if (m_maxHP <= 0 || !IsVisualActive()) return;
 
-	// 最大HPが0以下の場合も描画しない
-	if (m_maxHP <= 0)
-	{
-		return;
-	}
-
-
-	// -----------------------------
-	// HP割合
-	// -----------------------------
-
-	float ratio = static_cast<float>(m_hp) / static_cast<float>(m_maxHP);
-
-	// 0～1に制限
-	ratio = std::clamp(ratio, 0.0f, 1.0f);
-
-
-	// -----------------------------
-	// ビルボード行列
-	// -----------------------------
-
-	Matrix4x4 billboard =
-		utility::CaliculateBillBoardMtx(m_viewMatrix);
-
-
-	// ============================================================
-	// 背景
-	// ============================================================
-
-	Matrix4x4 backWorld = billboard;
-
-	backWorld._41 = m_position.x;
-	backWorld._42 = m_position.y;
-	backWorld._43 = m_position.z;
-
-	Renderer::SetWorldMatrix(&backWorld);
-
-	// 半透明
+	const Matrix4x4 billboard = utility::CaliculateBillBoardMtx(m_viewMatrix);
 	Renderer::SetBlendState(BS_ALPHABLEND);
-
-	// 深度テスト有効
 	Renderer::SetDepthEnable(true);
-
-	// GPUへセット
-	Renderer::GetDeviceContext()->IASetPrimitiveTopology(
-		D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP
-	);
-
+	Renderer::GetDeviceContext()->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
 	ShaderManager::Get<CShader>("HPBarShader")->SetGPU();
-
 	m_VertexBuffer.SetGPU();
 	m_IndexBuffer.SetGPU();
+	m_Material.SetDiffuse(DirectX::XMFLOAT4(1, 1, 1, 1));
+	m_Material.Update();
 
-	m_Material.SetGPU();
-	TextureManager::Get<CTexture>(m_backTexturePath)->SetGPU();
-
-	// 背景描画
-	Renderer::GetDeviceContext()->DrawIndexed(
-		4,
-		0,
-		0
-	);
-
-
-	// ============================================================
-	// HPゲージ
-	// ============================================================
-
-	Matrix4x4 hpWorld = billboard;
-
-	// 横・縦を別々に調整
-	const float hpScaleX = 0.9f;
-	const float hpScaleY = 0.38f;
-
-	// -----------------------------
-	// HPゲージのサイズ
-	// -----------------------------
-
-	// 横方向
-	hpWorld._11 *= ratio * hpScaleX;
-	hpWorld._12 *= ratio * hpScaleX;
-	hpWorld._13 *= ratio * hpScaleX;
-
-	// 縦方向
-	hpWorld._21 *= hpScaleY;
-	hpWorld._22 *= hpScaleY;
-	hpWorld._23 *= hpScaleY;
-
-
-	// -----------------------------
-	// 左端を固定
-	// -----------------------------
-
-	const float hpWidth = m_width * hpScaleX;
-
-	// 背景の左端から少し内側
-	const float margin =
-		m_width * (1.0f - hpScaleX) * 0.5f;
-
-	// HPゲージの中心位置
-	float offset =
-		m_width * 0.5f
-		- margin
-		- (hpWidth * ratio * 0.5f);
-
-
-	hpWorld._41 =
-		m_position.x - billboard._11 * offset + m_hpXOffset;
-
-	hpWorld._42 =
-		m_position.y - billboard._12 * offset + m_hpYOffset;
-
-	hpWorld._43 =
-		m_position.z - billboard._13 * offset;
-
-
-	Renderer::SetWorldMatrix(&hpWorld);
+	if (m_hp > 0)
+	{
+		Matrix4x4 backWorld = billboard;
+		backWorld._41 = m_position.x;
+		backWorld._42 = m_position.y;
+		backWorld._43 = m_position.z;
+		Renderer::SetWorldMatrix(&backWorld);
+		TextureManager::Get<CTexture>(m_backTexturePath)->SetGPU();
+		Renderer::GetDeviceContext()->DrawIndexed(4, 0, 0);
+	}
 
 	TextureManager::Get<CTexture>(m_hpTexturePath)->SetGPU();
+	/** @brief （概要）頭上ゲージの一部分を、左端を固定した位置へ描く。
+	 *  @param left （引数）左端のHP割合。
+	 *  @param right （引数）右端のHP割合。
+	 *  @param shiftX （引数）破片を横へ動かす距離。
+	 *  @param shiftY （引数）破片を縦へ動かす距離。
+	 *  @param heightScale （引数）破片の縦幅の倍率。
+	 *  @param tint （引数）黄色や破片の色と透明度。
+	 *  @param solid （引数）テクスチャを使わず指定色で描くかどうか。
+	 */
+	const auto drawPiece = [&](float left, float right, float shiftX, float shiftY,
+		float heightScale, const DirectX::XMFLOAT4& tint, bool solid)
+	{
+		if (right <= left) return;
+		Matrix4x4 world = billboard;
+		const float width = m_width * 0.9f;
+		const float center = width * ((left + right) * 0.5f - 0.5f) + shiftX;
+		const float portion = right - left;
+		world._11 *= portion * 0.9f;
+		world._12 *= portion * 0.9f;
+		world._13 *= portion * 0.9f;
+		world._21 *= 0.38f * heightScale;
+		world._22 *= 0.38f * heightScale;
+		world._23 *= 0.38f * heightScale;
+		world._41 = m_position.x + billboard._11 * center + m_hpXOffset + billboard._21 * shiftY;
+		world._42 = m_position.y + billboard._12 * center + m_hpYOffset + billboard._22 * shiftY;
+		world._43 = m_position.z + billboard._13 * center + billboard._23 * shiftY;
+		if (solid)
+		{
+			MATERIAL colorMaterial{};
+			colorMaterial.Diffuse = tint;
+			colorMaterial.TextureEnable = FALSE;
+			m_Material.SetMaterial(colorMaterial);
+		}
+		else
+		{
+			m_Material.SetDiffuse(tint);
+			m_Material.Update();
+		}
+		Renderer::SetWorldMatrix(&world);
+		Renderer::GetDeviceContext()->DrawIndexed(4, 0, 0);
+	};
 
-	Renderer::GetDeviceContext()->DrawIndexed(
-		4,
-		0,
-		0
-	);
+	if (m_visual.IsShattering())
+	{
+		// HP0の瞬間に見えていた長さを分割し、外へ散らして消す。
+		const float t = m_visual.ShatterProgress();
+		const float alpha = (1.0f - t) * (1.0f - t);
+		const float length = m_visual.ShatterRatio();
+		for (int i = 0; i < 10; ++i)
+		{
+			const float angle = i * 2.39996f;
+			const float x = std::cos(angle) * 24.0f * t;
+			const float y = std::sin(angle) * 15.0f * t + 18.0f * t * t;
+			drawPiece(length * i / 10.0f, length * (i + 1) / 10.0f,
+				x, y, 1.0f - 0.6f * t,
+				m_redDamageTrail ? DirectX::XMFLOAT4(0.96f, 0.20f, 0.24f, alpha)
+				: DirectX::XMFLOAT4(1.0f, 0.76f, 0.34f, alpha), true);
+		}
+	}
+	else
+	{
+		// 被弾後の残量を先に描く。自分は赤、敵は黄色にする。
+		drawPiece(m_visual.CurrentRatio(), m_visual.TrailingRatio(),
+			0.0f, 0.0f, 1.0f,
+			m_redDamageTrail ? DirectX::XMFLOAT4(0.96f, 0.20f, 0.24f, 1.0f)
+			: DirectX::XMFLOAT4(1.0f, 0.79f, 0.25f, 1.0f), true);
+		drawPiece(0.0f, m_visual.CurrentRatio(),
+			0.0f, 0.0f, 1.0f, DirectX::XMFLOAT4(1, 1, 1, 1), false);
+	}
+	/** @brief （概要）HP1点ごとに黒い区切り線をゲージの上から重ねる。
+	 *  @details （詳細）最大HPが大きい場合は線が密集するので20点まで表示する。
+	 */
+	if (m_hp > 0 && m_maxHP <= 20)
+	{
+		const float halfWidth = 0.8f / (m_width * 0.9f);
+		for (int i = 1; i < m_maxHP; ++i)
+		{
+			const float boundary = static_cast<float>(i) / m_maxHP;
+			drawPiece(boundary - halfWidth, boundary + halfWidth,
+				0.0f, 0.0f, 1.14f, DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.95f), true);
+		}
+	}
+	m_Material.SetDiffuse(DirectX::XMFLOAT4(1, 1, 1, 1));
+	m_Material.Update();
 }
-
-
 void HPBar::dispose()
 {
 }
@@ -315,6 +292,7 @@ void HPBar::SetHP(const int& hp)
 	{
 		m_hp = m_maxHP;
 	}
+	m_visual.SetHealth(m_hp, m_maxHP);
 }
 
 
@@ -337,12 +315,31 @@ void HPBar::SetMaxHP(const int& maxHP)
 	{
 		m_hp = m_maxHP;
 	}
+	m_visual.SetHealth(m_hp, m_maxHP);
 }
 
 
 //------------------------------------------------------------
 // 表示位置
 //------------------------------------------------------------
+
+
+/** @brief （概要）再戦時に前の試合の黄色や破片を消す。 */
+void HPBar::ResetVisual()
+{
+	m_visual.Reset(m_hp, m_maxHP);
+}
+
+/** @brief （概要）プレイヤー側のHP減少部分を赤く表示する。 */
+void HPBar::SetDamageTrailRed(bool red)
+{
+	m_redDamageTrail = red;
+}
+/** @brief （概要）HPが残っているか、死亡時の破片がまだ動いているかを返す。 */
+bool HPBar::IsVisualActive() const
+{
+	return m_hp > 0 || m_visual.IsShattering();
+}
 
 void HPBar::SetPosition(const Vector3& position)
 {

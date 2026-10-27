@@ -1,5 +1,7 @@
 
 #include "projectile.h"
+#include "player.h"
+#include "../system/MatchCombatRules.h"
 
 void projectile::init()
 {
@@ -10,22 +12,20 @@ void projectile::init()
 
 void projectile::update(uint64_t dt)
 {
-    float seconds = dt / 1000000.0f;
-    // 生きているなら目標座標を更新
-    if (m_target != nullptr)
+    if (m_dead) return;
+    const float seconds = dt / 1000000.0f;
+    m_previousPosition = m_srt.pos;
+    if (m_target)
     {
-        if (!m_target->IsDead())
-        {
-            m_targetPos = m_target->getSRT().pos + Vector3(0.0f, m_aimHeight, 0.0f);
-        }
-        else
-        {
-            // 死んだらターゲットだけ外す
-            m_target = nullptr;
-        }
+        if (m_target->IsDead() || m_target->GetGeneration() != m_targetGeneration) { Kill(); return; }
+        m_targetPos = m_target->getPos() + Vector3(0, m_aimHeight, 0);
     }
-
-    // 最後の目標地点方向
+    else if (m_playerTarget)
+    {
+        if (m_playerTarget->IsDead()) { Kill(); return; }
+        m_targetPos = m_playerTarget->getPos() + Vector3(0, m_aimHeight, 0);
+    }
+    m_targetPos = MatchCombat::AimInside(m_aimCapsule, m_targetPos);
     Vector3 dir = m_targetPos - m_srt.pos;
 
     // 残り距離
@@ -34,7 +34,7 @@ void projectile::update(uint64_t dt)
     // 目的地に到着したら消える
     if (dist <= 0.001f)
     {
-        Kill();
+        m_arrived = true;
         return;
     }
     const float moveDistance = dist < m_speed * seconds ? dist : m_speed * seconds;
@@ -53,16 +53,8 @@ void projectile::update(uint64_t dt)
     m_srt.pos += dir * moveDistance;
 
     // バウンディングスフィア更新
-    const float halfLength = 18.0f;   // カプセル全長の1/2
-    const float radius = 5.0f;
-
-    Vector3 start = m_srt.pos - dir * halfLength; // 矢の根元
-    Vector3 end = m_srt.pos + dir * halfLength;   // 矢の先端
-
-    m_bc = GM31::GE::Collision::SetBoundingCapsule(
-        start,
-        end,
-        radius);
+    // Debug geometry matches the shared swept-sphere collision test.
+    m_bc = GM31::GE::Collision::SetBoundingCapsule(m_previousPosition, m_srt.pos, m_collisionRadius);
 }
 
 void projectile::draw(uint64_t dt)
@@ -76,6 +68,7 @@ void projectile::dispose()
 void projectile::SetTarget(DamageTarget* target)
 {
     m_target = target;
+    m_targetGeneration = target ? target->GetGeneration() : 0;
 
     if (target)
     {

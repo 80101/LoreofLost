@@ -6,6 +6,7 @@ class DamageTarget
 {
 public:
     virtual ~DamageTarget() = default;
+    virtual int GetGeneration() const { return 0; }
 
     // ƒ_ƒ[ƒW‚ğó‚¯‚é
     virtual void Damage(int damage) = 0;

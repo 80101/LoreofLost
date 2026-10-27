@@ -50,6 +50,8 @@ public:
 	bool IsTargetInAttackRange(const DamageTarget* target) const;
 	uint64_t GetAttackSequence() const; // 攻撃開始ごとに増加する識別番号
 	DamageTarget* GetAttackTarget() const;  // ターゲット取得
+	int GetAttackResourceGeneration() const { return m_attackResourceGeneration; }
+	float GetAttackReleaseOffset() const { return m_attackReleaseOffset; }
 	bool IsAttackRequest() const; // 攻撃可能状態判定取得
 	void ClearAttackRequest();
 	bool IsAttackWindup() const;
@@ -120,6 +122,8 @@ public:
 	// スタック数取得
 
 private:
+	int m_attackResourceGeneration = 0;
+	float m_attackReleaseOffset = 0.0f;
 	enum class AttackPhase { Ready, Windup, Committed, Recovery };
 
 	Vector3 m_move{0,0,0};				// 移動量

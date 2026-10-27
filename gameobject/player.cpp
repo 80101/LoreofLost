@@ -62,13 +62,14 @@ void player::update(uint64_t dt) {
 	{
 		m_attackCooldownTimer = (std::max)(0.0f, m_attackCooldownTimer - delta);
 	}
-	const auto advanceAttackPhase = [this](float step)
+	const auto advanceAttackPhase = [this, delta](float step)
 	{
 		float remaining = (std::max)(0.0f, step);
 		for (int transition = 0; transition < 3; ++transition)
 		{
 			if (m_attackPhase == AttackPhase::Ready) break;
-			if (m_attackPhase == AttackPhase::Windup && !IsTargetInAttackRange(m_attackTarget))
+			if (m_attackPhase == AttackPhase::Windup && (!IsTargetInAttackRange(m_attackTarget) ||
+                m_attackTarget->GetGeneration() != m_attackResourceGeneration))
 			{
 				m_attackPhase = AttackPhase::Ready;
 				m_attackPhaseTimer = 0.0f;
@@ -88,8 +89,10 @@ void player::update(uint64_t dt) {
 			}
 			else if (m_attackPhase == AttackPhase::Committed)
 			{
-				if (m_committedAttackTarget && !m_committedAttackTarget->IsDead())
+				if (m_committedAttackTarget && !m_committedAttackTarget->IsDead() &&
+                    m_committedAttackTarget->GetGeneration() == m_attackResourceGeneration)
 				{
+					m_attackReleaseOffset = delta - remaining;
 					m_attackRequestTarget = m_committedAttackTarget;
 					m_requestAttack = true;
 				}
@@ -127,6 +130,7 @@ void player::update(uint64_t dt) {
 				}
 
 				m_attackPhase = AttackPhase::Windup;
+				m_attackResourceGeneration = m_attackTarget->GetGeneration();
 				m_currentAttackCooldown = m_initialAttackCooldown;
 				if (m_spacingMatchMode)
 				{
@@ -488,6 +492,8 @@ void player::ResetSpacingMatch(const SRT& start, int hp, float attackRange, floa
 	m_spacingActionLocked = false;
 	m_gameplayInputBlocked = false;
 	ConfigureSpacingMatch(hp, attackRange, attackCycle);
+	m_attackResourceGeneration = 0;
+	m_attackReleaseOffset = 0.0f;
 	m_currentAttackCooldown = m_initialAttackCooldown;
 	m_activePrepareDuration = m_initialAttackCooldown * m_attackPrepareRatio;
 	m_activeCommitDuration = m_initialAttackCooldown * m_attackCommitRatio;

@@ -72,6 +72,7 @@ public:
     bool IsResourceAttackRequest() const { return m_resourceAttackRequest; }
     int GetResourceAttackGeneration() const { return m_resourceAttackGeneration; }
     void ClearResourceAttackRequest() { m_resourceAttackRequest = false; }
+    float GetAttackReleaseOffset() const { return m_attackReleaseOffset; }
     float GetSpacingAttackCooldown() const { return m_attackTimer; }
     bool CanStartSpacingAttack() const
     {
@@ -241,6 +242,7 @@ public:
     }
 
 private:
+    float m_attackReleaseOffset = 0.0f;
     enum class AttackPhase { Ready, Windup, Committed, Recovery };
     enum class SpacingAction { None, RetreatTell, Retreat, RetreatHold, ReverseTell, Pursue };
     enum class PlayerMovementIntent { Neutral, Approaching, Retreating };
