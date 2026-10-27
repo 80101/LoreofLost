@@ -1396,6 +1396,54 @@ void WallScene::draw(uint64_t deltatime)
 {
 	m_camera.Draw();
 	if (m_playerHPBar) m_playerHPBar->SetViewMatrix(m_camera.GetViewMatrix());
+	/** @details （詳細）同じ光の向きを照明と影の両方に設定し、見た目の方向をそろえる。 */
+	const float lightAzimuth = DirectX::XMConvertToRadians(m_spacingSettings.shadowLightAzimuth);
+	const float lightElevation = DirectX::XMConvertToRadians(m_spacingSettings.shadowLightElevation);
+	const float horizontal = std::cos(lightElevation);
+	LIGHT sceneLight = Renderer::GetLight();
+	sceneLight.Direction = Vector4(std::sin(lightAzimuth) * horizontal, -std::sin(lightElevation),
+		std::cos(lightAzimuth) * horizontal, 0.0f);
+	Renderer::SetLight(sceneLight);
+
+	/** @details （詳細）両者の現在の姿勢を光から描き、地面に落ちる影の深度を作る。 */
+	bool shadowReady = false;
+	if (m_spacingSettings.showDepthShadow && m_archerReady)
+	{
+		const Vector3 center((m_mapMinX + m_mapMaxX) * 0.5f, 0.0f, (m_mapMinZ + m_mapMaxZ) * 0.5f);
+		const float extent = (std::max)(m_mapMaxX - m_mapMinX, m_mapMaxZ - m_mapMinZ) * 1.5f + 240.0f;
+		if (m_shadowMap.Begin(center, extent))
+		{
+			/** @brief （概要）足元を中心に影用のモデルだけを拡大・縮小する。
+			 *  @param pose （引数）実際のキャラクターの位置と姿勢。
+			 *  @return （戻り値）影の大きさを反映した変換行列。
+			 */
+			const auto shadowWorld = [this](const SRT& pose)
+			{
+				return pose.GetMatrix() * Matrix4x4::CreateTranslation(-pose.pos) *
+					Matrix4x4::CreateScale(m_spacingSettings.depthShadowScale) * Matrix4x4::CreateTranslation(pose.pos);
+			};
+			Matrix4x4 world = shadowWorld(m_archerSrt);
+			Renderer::SetWorldMatrix(&world);
+			m_archerMesh.SetArrowVisible(m_archerAnimationState == ArcherAnimationState::Attack ||
+				m_archerAnimationState == ArcherAnimationState::QWindup);
+			m_archerAnimation.RefreshPose();
+			m_archerAnimation.Draw();
+			for (auto& e : m_enemies)
+			{
+				auto* boss = dynamic_cast<BossEnemy*>(e.get());
+				if (!boss || (e->IsDead() && m_enemyArcherAnimationState != ArcherAnimationState::Death)) continue;
+				world = shadowWorld(m_enemyArcherSrt);
+				Renderer::SetWorldMatrix(&world);
+				m_archerMesh.SetArrowVisible(m_enemyArcherAnimationState == ArcherAnimationState::Attack ||
+					m_enemyArcherAnimationState == ArcherAnimationState::QWindup);
+				m_enemyArcherAnimation.RefreshPose();
+				m_enemyArcherAnimation.Draw();
+			}
+			m_shadowMap.End();
+			m_camera.Draw();
+			shadowReady = true;
+		}
+	}
 
 	// 3軸カラー
 	Color axiscol[3] = {
@@ -1437,9 +1485,29 @@ void WallScene::draw(uint64_t deltatime)
 
 		Renderer::SetWorldMatrix(&world);
 
-		ShaderManager::Get<CShader>("Shader3D")->SetGPU();
+		if (shadowReady) m_shadowMap.BindGround(m_spacingSettings.depthShadowOpacity);
+		else ShaderManager::Get<CShader>("Shader3D")->SetGPU();
 
 		MeshManager::getRenderer<CStaticMeshRenderer>("PrototypeMap.obj")->Draw();
+		if (shadowReady) m_shadowMap.UnbindGround();
+	}
+	/** @details （詳細）足元の薄い丸影で、キャラクターが地面に接している位置を示す。 */
+	if (m_spacingSettings.showFootShadow)
+	{
+		Renderer::SetBlendState(BS_ALPHABLEND);
+		const auto drawFootShadow = [this](const Vector3& position)
+		{
+			const float groundY = m_floorCollision.GetGroundHeight(position.x, position.z);
+			SphereDrawerDrawShadow(m_spacingSettings.footShadowRadius, groundY + 0.2f, position.x, position.z,
+				Color(0.0f, 0.0f, 0.0f, m_spacingSettings.footShadowOpacity));
+		};
+		if (m_player) drawFootShadow(m_player->getPos());
+		for (const auto& e : m_enemies)
+		{
+			const auto* boss = dynamic_cast<BossEnemy*>(e.get());
+			if (!e->IsDead() || (boss && m_enemyArcherAnimationState == ArcherAnimationState::Death))
+				drawFootShadow(e->getPos());
+		}
 	}
 	DrawArenaDecoration(m_mapMinZ, m_mapMaxZ, m_spacingSettings.territoryBoundaryX);
 	DrawSpacingMatch();
@@ -2034,6 +2102,8 @@ void WallScene::init()
 {
 	LoadPlayerModelSettings();
 	LoadSpacingSettings();
+	m_previousSceneLight = Renderer::GetLight();
+	m_previousSceneLightSaved = true;
 
 	// サウンド初期化
 	m_sound.Init();
@@ -2680,12 +2750,18 @@ void WallScene::init()
 		}
 		m_qAimReady = m_qAimTexture.Load("assets/UI/q_aim_beams.png");
 	}
+	m_shadowMap.Init();
 	ResetMatch();
 
 }
 
 void WallScene::dispose()
 {
+	if (m_previousSceneLightSaved)
+	{
+		Renderer::SetLight(m_previousSceneLight);
+		m_previousSceneLightSaved = false;
+	}
 	// サウンド
 	m_sound.Uninit();
 
@@ -3917,6 +3993,21 @@ bool WallScene::LoadSpacingSettings()
 		}
 	}
 	float value = 0.0f;
+	/** @details （詳細）古い保存データに影の項目がなければ既定値を使う。 */
+	if (ReadJsonFloat(json, "showDepthShadow", value)) m_spacingSettings.showDepthShadow = value >= 0.5f;
+	if (ReadJsonFloat(json, "showFootShadow", value)) m_spacingSettings.showFootShadow = value >= 0.5f;
+	const auto readShadowFloat = [&](const char* key, float& setting, float minimum, float maximum)
+	{
+		float loaded = setting;
+		if (ReadJsonFloat(json, key, loaded) && std::isfinite(loaded))
+			setting = std::clamp(loaded, minimum, maximum);
+	};
+	readShadowFloat("depthShadowOpacity", m_spacingSettings.depthShadowOpacity, 0.0f, 1.0f);
+	readShadowFloat("depthShadowScale", m_spacingSettings.depthShadowScale, 0.5f, 2.0f);
+	readShadowFloat("footShadowOpacity", m_spacingSettings.footShadowOpacity, 0.0f, 1.0f);
+	readShadowFloat("footShadowRadius", m_spacingSettings.footShadowRadius, 1.0f, 60.0f);
+	readShadowFloat("shadowLightAzimuth", m_spacingSettings.shadowLightAzimuth, -180.0f, 180.0f);
+	readShadowFloat("shadowLightElevation", m_spacingSettings.shadowLightElevation, 20.0f, 90.0f);
 	ReadJsonFloat(json, "hudScale", m_spacingSettings.hudScale);
 	m_spacingSettings.hudScale = std::clamp(m_spacingSettings.hudScale, 0.5f, 1.25f);
 	const auto readHudOffset = [&](const char* key, float& offset)
@@ -4129,6 +4220,14 @@ bool WallScene::SaveSpacingSettings() const
 			output << "  \"" << base << "_" << "rgba"[channel] << "\": " << line.color[channel] << ",\n";
 	}
 	output
+		<< "  \"showDepthShadow\": " << (m_spacingSettings.showDepthShadow ? 1 : 0) << ",\n"
+		<< "  \"depthShadowOpacity\": " << m_spacingSettings.depthShadowOpacity << ",\n"
+		<< "  \"depthShadowScale\": " << m_spacingSettings.depthShadowScale << ",\n"
+		<< "  \"showFootShadow\": " << (m_spacingSettings.showFootShadow ? 1 : 0) << ",\n"
+		<< "  \"footShadowOpacity\": " << m_spacingSettings.footShadowOpacity << ",\n"
+		<< "  \"footShadowRadius\": " << m_spacingSettings.footShadowRadius << ",\n"
+		<< "  \"shadowLightAzimuth\": " << m_spacingSettings.shadowLightAzimuth << ",\n"
+		<< "  \"shadowLightElevation\": " << m_spacingSettings.shadowLightElevation << ",\n"
 		<< "  \"hudScale\": " << m_spacingSettings.hudScale << ",\n"
 		<< "  \"hudPlayerOffsetX\": " << m_spacingSettings.hudPlayerOffsetX << ",\n"
 		<< "  \"hudPlayerOffsetY\": " << m_spacingSettings.hudPlayerOffsetY << ",\n"
@@ -4598,6 +4697,21 @@ void WallScene::DrawMatchOverlay()
 
 void WallScene::DebugSpacingMatch()
 {
+	if (ImGui::CollapsingHeader(UiUtf8(u8"キャラクターの影・光")))
+	{
+		ImGui::TextWrapped(UiUtf8(u8"自分と敵に共通。変更はすぐに反映され、下の「対戦設定を保存」で次回起動時にも使えます。"));
+		ImGui::Checkbox(UiUtf8(u8"デプスシャドウを表示"), &m_spacingSettings.showDepthShadow);
+		ImGui::SliderFloat(UiUtf8(u8"デプスシャドウの濃さ"), &m_spacingSettings.depthShadowOpacity, 0.0f, 1.0f, "%.2f");
+		ImGui::SliderFloat(UiUtf8(u8"デプスシャドウの大きさ"), &m_spacingSettings.depthShadowScale, 0.5f, 2.0f, UiUtf8(u8"%.2f倍"));
+		ImGui::TextWrapped(UiUtf8(u8"大きさは足元を基準に影の形だけを拡大・縮小します。"));
+		ImGui::Checkbox(UiUtf8(u8"足元の簡易影を表示"), &m_spacingSettings.showFootShadow);
+		ImGui::SliderFloat(UiUtf8(u8"足元の簡易影の濃さ"), &m_spacingSettings.footShadowOpacity, 0.0f, 1.0f, "%.2f");
+		ImGui::SliderFloat(UiUtf8(u8"足元の簡易影の半径"), &m_spacingSettings.footShadowRadius, 1.0f, 60.0f, "%.1f");
+		ImGui::SliderFloat(UiUtf8(u8"光が進む水平方向"), &m_spacingSettings.shadowLightAzimuth, -180.0f, 180.0f, UiUtf8(u8"%.1f度"));
+		ImGui::SliderFloat(UiUtf8(u8"地面から見た光の高さ"), &m_spacingSettings.shadowLightElevation, 20.0f, 90.0f, UiUtf8(u8"%.1f度"));
+		ImGui::TextWrapped(UiUtf8(u8"光の向きはフィールドやキャラクターの明るさにも反映します。90度は真上からの光です。"));
+	}
+	ImGui::Separator();
 	ImGui::TextUnformatted(UiUtf8(u8"対戦UI"));
 	float hudPercent = m_spacingSettings.hudScale * 100.0f;
 	if (ImGui::SliderFloat(UiUtf8(u8"HP・資源UIの大きさ"), &hudPercent, 50.0f, 125.0f, "%.0f%%"))

@@ -221,6 +221,7 @@
     <ClCompile Include="system\imgui\imgui_widgets.cpp" />
     <ClCompile Include="system\LineDrawer.cpp" />
     <ClCompile Include="system\ProjectileTrailRenderer.cpp" />
+    <ClCompile Include="system\ShadowMap.cpp" />
     <ClCompile Include="system\MapCollision.cpp" />
     <ClCompile Include="system\meshmanager.cpp" />
     <ClCompile Include="system\NavigationGrid.cpp" />
@@ -274,6 +275,7 @@
     <ClInclude Include="system\AiUtility.h" />
     <ClInclude Include="system\HealthBarAnimation.h" />
     <ClInclude Include="system\ProjectileTrailRenderer.h" />
+    <ClInclude Include="system\ShadowMap.h" />
     <ClInclude Include="system\AiTacticalEvaluator.h" />
     <ClInclude Include="system\AssimpPerse.h" />
     <ClInclude Include="system\AStar.h" />
@@ -354,6 +356,22 @@
     <Text Include="vertices.txt" />
   </ItemGroup>
   <ItemGroup>
+    <FxCompile Include="shader\shadowSkinVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="shader\shadowDepthPS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="shader\shadowGroundVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="shader\shadowGroundPS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+    </FxCompile>
     <FxCompile Include="shader\projectileTintPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>

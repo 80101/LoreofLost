@@ -36,6 +36,7 @@
 #include "../system/AiUtility.h"
 #include "../system/HealthBarAnimation.h"
 #include "../system/ProjectileTrailRenderer.h"
+#include "../system/ShadowMap.h"
 #include "../system/CAnimationData.h"
 #include "../system/CAnimationMeshBlender.h"
 #include "../system/CAnimationObject.h"
@@ -145,6 +146,22 @@ public:
 		float hudPlayerOffsetY = 0.0f;
 		float hudEnemyOffsetX = 0.0f;
 		float hudEnemyOffsetY = 0.0f;
+		/** @brief （概要）キャラクターの姿勢から作る地面の影を表示するか。 */
+		bool showDepthShadow = true;
+		/** @brief （概要）地面に落ちるデプスシャドウの濃さ。0は透明、1は最も濃い。 */
+		float depthShadowOpacity = 0.48f;
+		/** @brief （概要）デプスシャドウ用モデルの足元を基準にした大きさの倍率。 */
+		float depthShadowScale = 1.0f;
+		/** @brief （概要）足元の簡易影を表示するか。 */
+		bool showFootShadow = true;
+		/** @brief （概要）足元の簡易影の濃さ。0は透明、1は最も濃い。 */
+		float footShadowOpacity = 0.22f;
+		/** @brief （概要）足元の簡易影の半径。 */
+		float footShadowRadius = 15.0f;
+		/** @brief （概要）光が進む水平方向。0度はZ軸の正方向。 */
+		float shadowLightAzimuth = 32.005f;
+		/** @brief （概要）地面から見た光の高さの角度。90度に近いほど真上から照らす。 */
+		float shadowLightElevation = 46.67f;
 		int hp = 5;
 		float playerMoveSpeed = 245.0f;
 		float enemyMoveSpeed = 245.0f;
@@ -398,6 +415,9 @@ public:
 
 private:
 	Camera m_camera;										// 固定カメラ
+	ShadowMap m_shadowMap; ///< （変数）両キャラクターの影を地面に落とすための深度画像。
+	LIGHT m_previousSceneLight{}; ///< （変数）シーン終了時に戻す、変更前の照明。
+	bool m_previousSceneLightSaved = false; ///< （変数）変更前の照明を保存したか。
 	std::array<std::unique_ptr<Segment>,3> m_segments;		// ローカル軸表示用線分
 
 	std::unique_ptr<field>m_background; // 背景
