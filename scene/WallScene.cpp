@@ -3608,14 +3608,102 @@ void WallScene::DrawSpacingMatch()
 	}
 	if (m_spacingSettings.showQTelegraph)
 	{
-		if (m_playerPoke.aiming)
+		if (m_playerPoke.aiming || m_playerPoke.windingUp)
 			DrawPlayerQAimTelegraph();
+	}
+	/** @brief （概要）敵のQため中に、発射方向を薄い炎色で予告する。 */
+	if (m_enemyPoke.windingUp)
+	{
+		const float progress = m_enemyPoke.windupDuration > 0.0f
+			? std::clamp(1.0f - m_enemyPoke.windupTimer / m_enemyPoke.windupDuration, 0.0f, 1.0f)
+			: 1.0f;
+		Vector3 warningStart = m_enemyPoke.start;
+		warningStart.y = m_floorCollision.GetGroundHeight(warningStart.x, warningStart.z) + 8.0f;
+		Renderer::SetBlendState(BS_ALPHABLEND);
+		SetLineWidth(1.5f + progress * 1.5f);
+		LineDrawerDraw(m_spacingSettings.qRange, warningStart, m_enemyPoke.direction,
+			Color(1.0f, 0.34f, 0.08f, 0.14f + progress * 0.22f));
+		SetLineWidth(3.0f);
 	}
 	if (m_spacingSettings.showQProjectile)
 	{
 		auto* qArrowRenderer = MeshManager::getRenderer<CStaticMeshRenderer>("Arrrow.obj");
+		/** @brief （概要）周囲を回りながらQの矢へ集まる小さな魔力を描く。 */
+		const auto drawConvergingEnergy = [this](const PokeState& charge, bool fromPlayer)
+		{
+			if (!charge.windingUp) return;
+			const float progress = charge.windupDuration > 0.0f
+				? std::clamp(1.0f - charge.windupTimer / charge.windupDuration, 0.0f, 1.0f)
+				: 1.0f;
+			const float time = static_cast<float>(m_combatTime);
+			const Color energyColor = fromPlayer
+				? Color(0.38f, 0.82f, 1.0f, 1.0f)
+				: Color(1.0f, 0.28f, 0.06f, 1.0f);
+			Renderer::SetBlendState(BS_ADDITIVE);
+			Renderer::SetDepthEnable(true);
+			for (int i = 0; i < 10; ++i)
+			{
+				const float seed = static_cast<float>(i) * 2.39996f;
+				const float travel = std::fmod(time * (1.1f + progress * 0.7f) +
+					static_cast<float>(i) * 0.137f, 1.0f);
+				const float angle = seed + travel * 2.8f + time * 0.18f;
+				const float remaining = 1.0f - travel;
+				const float radius = 48.0f * remaining + 2.0f;
+				const float lift = std::sin(seed + travel * 5.0f + time * 0.7f) * 17.0f * remaining;
+
+				SRT mote{};
+				mote.pos = charge.start + Vector3(std::cos(angle) * radius, lift, std::sin(angle) * radius);
+				const float size = 1.0f + 1.5f * travel + 0.35f * progress;
+				mote.scale = Vector3(size, size, size);
+				const float alpha = (0.18f + 0.42f * progress) * remaining;
+				SphereDrawerDraw(mote, Color(energyColor.x, energyColor.y, energyColor.z, alpha));
+			}
+			Renderer::SetBlendState(BS_ALPHABLEND);
+		};
+		/** @brief （概要）集まった魔力の量に合わせて、矢と周囲の光を少しずつ大きくする。 */
+		const auto drawChargingArrow = [this, qArrowRenderer](const PokeState& charge, bool fromPlayer)
+		{
+			if (!charge.windingUp) return;
+			const float progress = charge.windupDuration > 0.0f
+				? std::clamp(1.0f - charge.windupTimer / charge.windupDuration, 0.0f, 1.0f)
+				: 1.0f;
+			// ため始めはほぼ見えない大きさにし、魔力が集まるほど通常サイズへ近づける。
+			const float gatheredPower = progress * progress;
+			const float chargeScale = 0.025f + 0.775f * gatheredPower;
+			SRT arrowSrt{};
+			arrowSrt.pos = charge.start;
+			arrowSrt.rot = Vector3(0.0f,
+				std::atan2(-charge.direction.x, -charge.direction.z) - PI * 0.5f, 0.0f);
+			const float scale = 3.0f * m_spacingSettings.qArrowModelScale * chargeScale;
+			arrowSrt.scale = Vector3(scale, scale, scale);
+			Renderer::SetBlendState(BS_ALPHABLEND);
+			Matrix4x4 arrowWorld = arrowSrt.GetMatrix();
+			Renderer::SetWorldMatrix(&arrowWorld);
+			m_projectileTrailRenderer.SetQArrowTint(fromPlayer);
+			qArrowRenderer->Draw();
+
+			Renderer::SetBlendState(BS_ADDITIVE);
+			const float glowScales[] = { 1.2f + 0.45f * gatheredPower, 1.6f + 0.65f * gatheredPower };
+			const float glowOpacities[] = { 0.02f + 0.14f * gatheredPower, 0.01f + 0.07f * gatheredPower };
+			for (int layer = 0; layer < 2; ++layer)
+			{
+				SRT glowSrt = arrowSrt;
+				glowSrt.scale.x *= glowScales[layer];
+				glowSrt.scale.y *= glowScales[layer];
+				glowSrt.scale.z *= glowScales[layer];
+				Matrix4x4 glowWorld = glowSrt.GetMatrix();
+				Renderer::SetWorldMatrix(&glowWorld);
+				m_projectileTrailRenderer.SetQArrowGlow(fromPlayer, glowOpacities[layer]);
+				qArrowRenderer->Draw();
+			}
+		};
+		drawConvergingEnergy(m_playerPoke, true);
+		drawConvergingEnergy(m_enemyPoke, false);
+		drawChargingArrow(m_playerPoke, true);
+		drawChargingArrow(m_enemyPoke, false);
 		for (const PokeShot& shot : m_pokeShots)
 		{
+			const float shotAge = static_cast<float>((std::max)(0.0, m_combatTime - shot.launchedAt));
 			SRT arrowSrt{};
 			arrowSrt.pos = shot.position;
 			arrowSrt.rot = Vector3(0.0f,
@@ -3627,11 +3715,36 @@ void WallScene::DrawSpacingMatch()
 			Renderer::SetBlendState(BS_ALPHABLEND);
 			m_projectileTrailRenderer.SetQArrowTint(shot.fromPlayer);
 			qArrowRenderer->Draw();
+			/** @brief （概要）矢の発射直後に、圧縮した魔力がほどける短い光の輪を描く。 */
+			const float burstProgress = std::clamp(shotAge / 0.14f, 0.0f, 1.0f);
+			const float burstFade = 1.0f - burstProgress;
+			if (burstFade > 0.0f)
+			{
+				const Color burstColor = shot.fromPlayer
+					? Color(0.38f, 0.82f, 1.0f, 1.0f)
+					: Color(1.0f, 0.28f, 0.06f, 1.0f);
+				const Vector3 launchPoint = shot.position - shot.direction * (shot.speed * shotAge);
+				const float ringRadius = 2.0f + 14.0f * burstProgress;
+				Renderer::SetBlendState(BS_ADDITIVE);
+				for (int spark = 0; spark < 8; ++spark)
+				{
+					const float angle = static_cast<float>(spark) * (PI * 0.25f);
+					SRT mote{};
+					mote.pos = launchPoint + Vector3(std::cos(angle) * ringRadius,
+						std::sin(angle * 2.0f) * ringRadius * 0.25f,
+						std::sin(angle) * ringRadius);
+					const float size = 1.4f * burstFade;
+					mote.scale = Vector3(size, size, size);
+					SphereDrawerDraw(mote, Color(burstColor.x, burstColor.y, burstColor.z,
+						0.55f * burstFade));
+				}
+			}
 
 			/** @brief （概要）Qの矢に氷色または炎色の二層の光を重ねて特別な攻撃と分かるようにする。 */
 			Renderer::SetBlendState(BS_ADDITIVE);
 			const float glowScales[] = { 1.65f, 2.25f };
-			const float glowOpacities[] = { 0.32f, 0.14f };
+			const float launchGlow = 1.0f + 0.8f * burstFade;
+			const float glowOpacities[] = { 0.32f * launchGlow, 0.14f * launchGlow };
 			for (int layer = 0; layer < 2; ++layer)
 			{
 				SRT glowSrt = arrowSrt;
