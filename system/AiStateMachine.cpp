@@ -44,10 +44,12 @@ namespace
  */
 AiStateMachine::Decision AiStateMachine::Evaluate(const Context& context, State utilityChoice) const
 {
+	// 緊急条件を優先順位順に確認する。成立した時点で通常行動の評価結果より優先して返す。
 	for (const TransitionRule& transition : kEmergencyTransitions)
 	{
 		if (transition.condition(context))
 			return { transition.next, transition.reason, false };
 	}
+	// 緊急条件が一つも成立しなかった場合は、Utility AIが選んだ最高得点の行動へ遷移する。
 	return { utilityChoice, RuleId::UtilityChoice, utilityChoice == State::Poke };
 }

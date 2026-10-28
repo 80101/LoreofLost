@@ -255,6 +255,13 @@ public:
 		bool showAttackTargetMarker = true;
 		bool showEnemyAttackTargetMarker = true;
 		bool territoryPenaltyEnabled = true;
+	bool showTerritoryRing = true;
+	bool showTerritoryEdgeWarning = true;
+	std::array<float, 4> territoryWarningColor{1.0f, 0.58f, 0.12f, 1.0f};
+	/** @brief （概要）画面端に表示する敵陣警告の色。 */
+	std::array<float, 4> territoryEdgeColor{1.0f, 0.08f, 0.05f, 1.0f};
+	float territoryRingOpacity = 0.8f;
+	float territoryEdgeOpacity = 0.18f;
 		float territoryGraceSeconds = 3.0f;
 		float aiTerritorySafetySeconds = 0.3f;
         float aiDodgeTerritoryPenalty = 200.0f;

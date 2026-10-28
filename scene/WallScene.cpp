@@ -3619,6 +3619,45 @@ void WallScene::DrawPlayerQAimTelegraph()
 
 void WallScene::DrawSpacingMatch()
 {
+	/** @brief （概要）敵陣の残り猶予を、プレイヤーの足元の地面に沿う円弧で描く。 */
+	if (m_player && !m_player->IsDead() && m_matchStarted && !m_spacingMatchEnded &&
+		m_spacingSettings.territoryPenaltyEnabled && m_spacingSettings.showTerritoryRing &&
+		m_playerTerritoryTimer > 0.0)
+	{
+		const float remaining = std::clamp(1.0f - static_cast<float>(m_playerTerritoryTimer) /
+			(std::max)(0.01f, m_spacingSettings.territoryGraceSeconds), 0.0f, 1.0f);
+		const Vector3 center = m_player->getPos();
+		const auto& rgb = m_spacingSettings.territoryEdgeColor;
+		constexpr int segments = 64;
+		constexpr float radius = 27.0f;
+		float opacity = std::clamp(m_spacingSettings.territoryRingOpacity, 0.0f, 1.0f);
+		/** @details （詳細）猶予の残り25%に入ったら点滅を始め、期限直前ほど速くする。 */
+		if (remaining <= 0.25f)
+		{
+			const float urgency = 1.0f - remaining / 0.25f;
+			const float blinkHz = 2.0f + 6.0f * urgency;
+			const float blink = 0.35f + 0.65f * (0.5f + 0.5f * std::sinf(
+				static_cast<float>(m_combatTime) * 2.0f * PI * blinkHz));
+			opacity *= blink;
+		}
+		Renderer::SetBlendState(BS_ALPHABLEND);
+		SetLineWidth(2.4f);
+		for (int i = 0; i < segments; ++i)
+		{
+			const float a0 = -PI * 0.5f + 2.0f * PI * i / segments;
+			const float a1 = -PI * 0.5f + 2.0f * PI * (i + 1) / segments;
+			Vector3 p0(center.x + cosf(a0) * radius, 0.0f, center.z + sinf(a0) * radius);
+			Vector3 p1(center.x + cosf(a1) * radius, 0.0f, center.z + sinf(a1) * radius);
+			p0.y = m_floorCollision.GetGroundHeight(p0.x, p0.z) + 8.0f;
+			p1.y = m_floorCollision.GetGroundHeight(p1.x, p1.z) + 8.0f;
+			const Vector3 edge = p1 - p0;
+			const bool timeLeft = static_cast<float>(i) / segments < remaining;
+			LineDrawerDraw(edge.Length(), p0, edge, timeLeft
+				? Color(rgb[0], rgb[1], rgb[2], opacity)
+				: Color(0.12f, 0.11f, 0.09f, opacity * 0.55f));
+		}
+		SetLineWidth(3.0f);
+	}
 	if (m_showEnemyAttackRange)
 	{
 		constexpr int segments = 64;
@@ -3993,6 +4032,23 @@ bool WallScene::LoadSpacingSettings()
 		}
 	}
 	float value = 0.0f;
+	if (ReadJsonFloat(json, "showTerritoryRing", value)) m_spacingSettings.showTerritoryRing = value >= 0.5f;
+	if (ReadJsonFloat(json, "showTerritoryEdgeWarning", value)) m_spacingSettings.showTerritoryEdgeWarning = value >= 0.5f;
+	ReadJsonFloat(json, "territoryWarningR", m_spacingSettings.territoryWarningColor[0]);
+	ReadJsonFloat(json, "territoryWarningG", m_spacingSettings.territoryWarningColor[1]);
+	ReadJsonFloat(json, "territoryWarningB", m_spacingSettings.territoryWarningColor[2]);
+	ReadJsonFloat(json, "territoryEdgeR", m_spacingSettings.territoryEdgeColor[0]);
+	ReadJsonFloat(json, "territoryEdgeG", m_spacingSettings.territoryEdgeColor[1]);
+	ReadJsonFloat(json, "territoryEdgeB", m_spacingSettings.territoryEdgeColor[2]);
+	ReadJsonFloat(json, "territoryRingOpacity", m_spacingSettings.territoryRingOpacity);
+	ReadJsonFloat(json, "territoryEdgeOpacity", m_spacingSettings.territoryEdgeOpacity);
+	for (int channel = 0; channel < 3; ++channel)
+	{
+		m_spacingSettings.territoryWarningColor[channel] = std::clamp(m_spacingSettings.territoryWarningColor[channel], 0.0f, 1.0f);
+		m_spacingSettings.territoryEdgeColor[channel] = std::clamp(m_spacingSettings.territoryEdgeColor[channel], 0.0f, 1.0f);
+	}
+	m_spacingSettings.territoryRingOpacity = std::clamp(m_spacingSettings.territoryRingOpacity, 0.0f, 1.0f);
+	m_spacingSettings.territoryEdgeOpacity = std::clamp(m_spacingSettings.territoryEdgeOpacity, 0.0f, 1.0f);
 	/** @details （詳細）古い保存データに影の項目がなければ既定値を使う。 */
 	if (ReadJsonFloat(json, "showDepthShadow", value)) m_spacingSettings.showDepthShadow = value >= 0.5f;
 	if (ReadJsonFloat(json, "showFootShadow", value)) m_spacingSettings.showFootShadow = value >= 0.5f;
@@ -4220,6 +4276,16 @@ bool WallScene::SaveSpacingSettings() const
 			output << "  \"" << base << "_" << "rgba"[channel] << "\": " << line.color[channel] << ",\n";
 	}
 	output
+		<< "  \"showTerritoryRing\": " << (m_spacingSettings.showTerritoryRing ? 1 : 0) << ",\n"
+		<< "  \"showTerritoryEdgeWarning\": " << (m_spacingSettings.showTerritoryEdgeWarning ? 1 : 0) << ",\n"
+		<< "  \"territoryWarningR\": " << m_spacingSettings.territoryWarningColor[0] << ",\n"
+		<< "  \"territoryWarningG\": " << m_spacingSettings.territoryWarningColor[1] << ",\n"
+		<< "  \"territoryWarningB\": " << m_spacingSettings.territoryWarningColor[2] << ",\n"
+		<< "  \"territoryEdgeR\": " << m_spacingSettings.territoryEdgeColor[0] << ",\n"
+		<< "  \"territoryEdgeG\": " << m_spacingSettings.territoryEdgeColor[1] << ",\n"
+		<< "  \"territoryEdgeB\": " << m_spacingSettings.territoryEdgeColor[2] << ",\n"
+		<< "  \"territoryRingOpacity\": " << m_spacingSettings.territoryRingOpacity << ",\n"
+		<< "  \"territoryEdgeOpacity\": " << m_spacingSettings.territoryEdgeOpacity << ",\n"
 		<< "  \"showDepthShadow\": " << (m_spacingSettings.showDepthShadow ? 1 : 0) << ",\n"
 		<< "  \"depthShadowOpacity\": " << m_spacingSettings.depthShadowOpacity << ",\n"
 		<< "  \"depthShadowScale\": " << m_spacingSettings.depthShadowScale << ",\n"
@@ -4463,6 +4529,33 @@ void WallScene::DrawMatchHUD()
 	const float originX = viewport->Pos.x + (viewport->Size.x - 664.0f * scale) * 0.5f;
 	const float originY = viewport->Pos.y + 18.0f * scale;
 	ImDrawList* draw = ImGui::GetBackgroundDrawList(ImGui::GetMainViewport());
+	/** @brief （概要）敵陣の危険を、画面の四辺から内側へ薄くなる色で伝える。 */
+	if (m_spacingSettings.territoryPenaltyEnabled && m_playerTerritoryTimer > 0.0f)
+	{
+		const float remaining = std::clamp(1.0f - static_cast<float>(m_playerTerritoryTimer) /
+			(std::max)(0.01f, m_spacingSettings.territoryGraceSeconds), 0.0f, 1.0f);
+		const auto& c = m_spacingSettings.territoryEdgeColor;
+		if (m_spacingSettings.showTerritoryEdgeWarning)
+		{
+			/** @details （詳細）侵入直後は薄くし、猶予が尽きる瞬間に設定濃度へ到達させる。 */
+			const float dangerProgress = 1.0f - remaining;
+			const int alpha = static_cast<int>(255.0f *
+				std::clamp(m_spacingSettings.territoryEdgeOpacity, 0.0f, 1.0f) * dangerProgress);
+			const ImU32 outer = IM_COL32(static_cast<int>(c[0] * 255), static_cast<int>(c[1] * 255),
+				static_cast<int>(c[2] * 255), alpha);
+			const ImU32 inner = IM_COL32(static_cast<int>(c[0] * 255), static_cast<int>(c[1] * 255),
+				static_cast<int>(c[2] * 255), 0);
+			const float left = viewport->Pos.x;
+			const float top = viewport->Pos.y;
+			const float right = left + viewport->Size.x;
+			const float bottom = top + viewport->Size.y;
+			const float width = (std::min)(140.0f * scale, (std::min)(viewport->Size.x, viewport->Size.y) * 0.22f);
+			draw->AddRectFilledMultiColor(ImVec2(left, top), ImVec2(right, top + width), outer, outer, inner, inner);
+			draw->AddRectFilledMultiColor(ImVec2(left, bottom - width), ImVec2(right, bottom), inner, inner, outer, outer);
+			draw->AddRectFilledMultiColor(ImVec2(left, top), ImVec2(left + width, bottom), outer, inner, inner, outer);
+			draw->AddRectFilledMultiColor(ImVec2(right - width, top), ImVec2(right, bottom), inner, outer, outer, inner);
+		}
+	}
 	ImFont* font = ImGui::GetFont();
 	const ImU32 textColor = IM_COL32(248, 240, 218, 255);
 	const ImU32 mutedColor = IM_COL32(206, 193, 160, 255);
@@ -5001,6 +5094,12 @@ void WallScene::DebugSpacingMatch()
 	ImGui::SliderInt(UiUtf8(u8"Qのダメージ"), &m_spacingSettings.qDamage, 1, 5);
 	ImGui::Separator();
 	ImGui::Text(UiUtf8(u8"陣地"));
+	ImGui::Checkbox(UiUtf8(u8"敵陣の残り時間リングを表示"), &m_spacingSettings.showTerritoryRing);
+	ImGui::Checkbox(UiUtf8(u8"画面端の敵陣警告を表示"), &m_spacingSettings.showTerritoryEdgeWarning);
+	ImGui::ColorEdit3(UiUtf8(u8"残り時間リングの色"), m_spacingSettings.territoryWarningColor.data());
+	ImGui::ColorEdit3(UiUtf8(u8"画面端警告の色"), m_spacingSettings.territoryEdgeColor.data());
+	ImGui::SliderFloat(UiUtf8(u8"残り時間リングの濃さ"), &m_spacingSettings.territoryRingOpacity, 0.0f, 1.0f, "%.2f");
+	ImGui::SliderFloat(UiUtf8(u8"画面端警告の濃さ"), &m_spacingSettings.territoryEdgeOpacity, 0.0f, 1.0f, "%.2f");
 	ImGui::Checkbox(UiUtf8(u8"敵陣の滞在ペナルティ"), &m_spacingSettings.territoryPenaltyEnabled);
 	ImGui::SliderFloat(UiUtf8(u8"ダメージまでの猶予"), &m_spacingSettings.territoryGraceSeconds, 0.0f, 20.0f, UiUtf8(u8"%.1f秒"));
     ImGui::SliderFloat(UiUtf8(u8"AIの帰還安全余裕"), &m_spacingSettings.aiTerritorySafetySeconds, 0.0f, 3.0f, UiUtf8(u8"%.2f秒"));

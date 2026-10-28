@@ -175,6 +175,8 @@ AiUtility::Result AiUtility::Evaluate(const Context& context, State current, con
 		State::ContestResource
 	};
 	float bestScore = -1.0f;
+
+
 	for (std::size_t i = 0; i < ActionCount; ++i)
 	{
 		Score& score = result.scores[i];
@@ -182,18 +184,24 @@ AiUtility::Result AiUtility::Evaluate(const Context& context, State current, con
 		score.available = CanChoose(score.state, context);
 		if (!score.available) continue;
 
-		// 現在の行動に小さな加点を付け、僅差なら移動目標を維持する。
+		// 状況から行動の基本点を求め、AIタイプごとの重みを掛ける。
 		score.value = (std::max)(0.0f, BaseScore(score.state, context, factors)) *
-			StyleWeight(score.state, weights) + (score.state == current ? 0.05f : 0.0f);
+			StyleWeight(score.state, weights);
+		// 現在の行動に小さな加点を付ける。僅差で行動が頻繁に切り替わるのを抑える。
+		if (score.state == current)
+			score.value += 0.05f;
 		// あと一発で勝てて射程が近い時は、どのAIタイプも勝ち切る判断をしやすくする。
 		if (score.state == State::Attack && context.playerHP <= 1)
 			score.value += 0.16f * Unit(1.0f -
 				(std::max)(0.0f, context.distance - context.attackRange) / 80.0f);
+		// これまでの最高点を上回った行動を、新しい選択候補として記録する。
 		if (score.value > bestScore)
 		{
 			bestScore = score.value;
 			result.choice = score.state;
 		}
 	}
+
+
 	return result;
 }
