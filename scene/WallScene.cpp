@@ -1509,7 +1509,8 @@ void WallScene::draw(uint64_t deltatime)
 				drawFootShadow(e->getPos());
 		}
 	}
-	DrawArenaDecoration(m_mapMinZ, m_mapMaxZ, m_spacingSettings.territoryBoundaryX);
+	DrawArenaDecoration(m_mapMinZ, m_mapMaxZ, m_activeArenaMap.Left());
+	if (m_activeArenaMap.map == 1) DrawArenaDecoration(m_mapMinZ, m_mapMaxZ, m_activeArenaMap.Right());
 	DrawSpacingMatch();
 
 	// 床用コリジョンマップ描画
@@ -3228,23 +3229,28 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 		m_aiObservations.pop_front();
 	const AIObservation& observed = m_aiObservations.front();
 	const float distance = DistanceXZ(enemyPosition, observed.playerPosition);
-	const bool inEnemyTerritory = enemyPosition.x < m_spacingSettings.territoryBoundaryX;
+	const bool inEnemyTerritory = enemyPosition.x < m_activeArenaMap.Left();
 	const bool canAttack = boss->CanStartSpacingAttack() &&
 		!m_enemyPoke.windingUp && m_enemyPoke.recoveryTimer <= 0.0f;
 	const bool canPoke = boss->IsSpacingMatchReady() &&
 		m_enemyPoke.cooldownTimer <= 0.0f && !m_enemyPoke.windingUp &&
 		m_enemyPoke.recoveryTimer <= 0.0f;
 	const float timeToHome = inEnemyTerritory
-		? (m_spacingSettings.territoryBoundaryX - enemyPosition.x) /
+		? (m_activeArenaMap.Left() - enemyPosition.x) /
 			(std::max)(1.0f, m_spacingSettings.enemyMoveSpeed) : 0.0f;
 	const bool territoryDanger = m_spacingSettings.territoryPenaltyEnabled && inEnemyTerritory &&
 		(m_enemyTerritoryClock.nextDamage >= 0.0 ? m_enemyTerritoryClock.nextDamage :
             m_spacingSettings.territoryGraceSeconds) - m_enemyTerritoryTimer <=
             timeToHome + m_spacingSettings.aiTerritorySafetySeconds;
 	const bool playerInEnemyTerritory = observed.playerPosition.x >
-		m_spacingSettings.territoryBoundaryX + 25.0f;
+		m_activeArenaMap.Right() + 25.0f;
+	/** @details （詳細）中立地帯マップでは境界を越えた時点で自陣へ戻ったとみなす。 */
+	const bool neutralMap = m_activeArenaMap.map == 1;
 	const bool playerRetreatedHome = observed.playerPosition.x <
-		m_spacingSettings.territoryBoundaryX - 60.0f;
+		m_activeArenaMap.Left() - (neutralMap ? 0.0f : 60.0f);
+	const bool playerNearNeutralResource = neutralMap &&
+		(observed.resourceActive || observed.resourceTimer < 1.1f) &&
+		DistanceXZ(observed.playerPosition, observed.resourcePosition) <= m_spacingSettings.attackRange * 1.5f;
 	const bool resourceBlocksPoke = observed.resourceActive &&
 		DistanceXZ(enemyPosition, observed.resourcePosition) <= m_spacingSettings.attackRange &&
 		distance > m_spacingSettings.attackRange + 55.0f;
@@ -3284,6 +3290,11 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 	utilityContext.playerAttackWindup = observed.playerAttackWindup;
 	utilityContext.resourceBlocksPoke = resourceBlocksPoke;
 	utilityContext.playerTargetsResource = observed.playerTargetsResource;
+	utilityContext.neutralMap = neutralMap;
+	utilityContext.playerNearNeutralResource = playerNearNeutralResource;
+	/** @details （詳細）資源を争う相手には、資源優先AIもQで進路を牽制できる。 */
+	if (neutralMap && m_spacingSettings.aiStyle == 2 && playerNearNeutralResource)
+		utilityContext.resourceBlocksPoke = false;
 
 	// UIへは「何を選んだか」と「緊急判断か点数比較か」を表示する。
 	const auto reasonFor = [&observed](AiStateMachine::RuleId rule, MatchIntent state) -> const char*
@@ -3338,9 +3349,9 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
                         (std::max)(1.0f, m_spacingSettings.qProjectileSpeed)) / (std::max)(0.001f, seconds));
                 const float clearance = SegmentDistanceXZ(reachable, observed.playerPosition, end);
                 float cost = (std::max)(0.0f, hitRadius - clearance) * 1000.0f + travel * 0.1f;
-                if (candidate.x < m_spacingSettings.territoryBoundaryX)
+                if (candidate.x < m_activeArenaMap.Left())
                 {
-                    const float depth = m_spacingSettings.territoryBoundaryX - candidate.x;
+                    const float depth = m_activeArenaMap.Left() - candidate.x;
                     cost += m_spacingSettings.aiDodgeTerritoryPenalty * (1.0f + depth / 100.0f);
                     if (territoryDanger) cost += 10000.0f;
                 }
@@ -3424,14 +3435,16 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 				std::sin(m_aiTime * 2.37f + static_cast<float>(m_spacingSettings.aiStyle)));
 		m_aiIntentRemaining = (std::max)(0.0f, m_spacingSettings.aiCommitment * timingVariation);
 		const Vector3 away = UnitXZ(enemyPosition - observed.playerPosition);
+		/** @details （詳細）相手の攻撃が使える間は射程の外へ、待ち時間中は資源に近い位置へ動く。 */
+		const bool playerThreatReady = observed.playerAttackCooldown <= 0.12f;
 		if (m_aiStateMachine.GetState() == MatchIntent::Retreat)
 		{
 			m_aiDestination = enemyPosition + away * m_spacingSettings.aiRetreatDistance;
-			m_aiDestination.x = (std::max)(m_spacingSettings.territoryBoundaryX + 55.0f,
+			m_aiDestination.x = (std::max)(m_activeArenaMap.Left() + 55.0f,
 				m_aiDestination.x);
 			if (territoryDanger)
 			{
-				m_aiDestination.x = m_spacingSettings.territoryBoundaryX + 55.0f;
+				m_aiDestination.x = m_activeArenaMap.Left() + 55.0f;
 				m_aiDestination.z = enemyPosition.z;
 			}
 			if (boss->GetSpacingAttackCooldown() > 0.0f)
@@ -3443,7 +3456,7 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 			m_aiDestination = observed.resourcePosition +
 				UnitXZ(enemyPosition - observed.resourcePosition) *
 				(m_spacingSettings.attackRange * 0.68f);
-			m_aiDestination.x = (std::max)(m_spacingSettings.territoryBoundaryX + 25.0f,
+			m_aiDestination.x = (std::max)(m_activeArenaMap.Left() + 25.0f,
 				m_aiDestination.x);
 		}
 		else if (m_aiStateMachine.GetState() == MatchIntent::ContestResource)
@@ -3452,7 +3465,7 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 			m_aiDestination = observed.resourcePosition +
 				UnitXZ(observed.playerPosition - observed.resourcePosition) * (m_spacingSettings.attackRange * 0.40f);
 			if (m_spacingSettings.territoryPenaltyEnabled)
-				m_aiDestination.x = (std::max)(m_spacingSettings.territoryBoundaryX + 25.0f,
+				m_aiDestination.x = (std::max)(m_activeArenaMap.Left() + 25.0f,
 					m_aiDestination.x);
 		}
 		else
@@ -3464,8 +3477,25 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 				: m_spacingSettings.attackRange - 16.0f;
 			m_aiDestination = observed.playerPosition + away * spacing;
 			if (m_aiStateMachine.GetState() == MatchIntent::Defend)
-				m_aiDestination.x = (std::max)(m_spacingSettings.territoryBoundaryX + 25.0f,
+				m_aiDestination.x = (std::max)(m_activeArenaMap.Left() + 25.0f,
 					m_aiDestination.x);
+		}
+		if (neutralMap && !territoryDanger &&
+			(m_aiStateMachine.GetState() == MatchIntent::Defend ||
+			 m_aiStateMachine.GetState() == MatchIntent::ContestResource ||
+			 m_aiStateMachine.GetState() == MatchIntent::Resource))
+		{
+			/** @details （詳細）資源と相手を両方見ながら中立地帯内の目的地を決める。 */
+			if ((observed.resourceActive || observed.resourceTimer < 1.1f) && !inEnemyTerritory)
+			{
+				const float standOff = m_spacingSettings.attackRange * 0.75f;
+				m_aiDestination = observed.resourcePosition + UnitXZ(enemyPosition - observed.resourcePosition) * standOff;
+				if (playerThreatReady && DistanceXZ(m_aiDestination, observed.playerPosition) < m_spacingSettings.attackRange + 15.0f)
+					m_aiDestination = observed.playerPosition + UnitXZ(m_aiDestination - observed.playerPosition) *
+						(m_spacingSettings.attackRange + 15.0f);
+				m_aiDestination.x = std::clamp(m_aiDestination.x, m_activeArenaMap.Left() + 5.0f, m_mapMaxX - 10.0f);
+				m_aiDestination.z = std::clamp(m_aiDestination.z, m_mapMinZ + 10.0f, m_mapMaxZ - 10.0f);
+			}
 		}
 	}
 	const bool attackPlayer = m_aiStateMachine.GetState() == MatchIntent::Attack ||
@@ -3489,7 +3519,7 @@ void WallScene::UpdateSpacingMatch(float dt)
 		}
 	}
 	if (!m_resource.IsDead()) m_resourceVisualAge += step;
-	const float cycle = m_player->getPos().x > m_spacingSettings.territoryBoundaryX
+	const float cycle = m_player->getPos().x > m_activeArenaMap.Right()
 		? m_spacingSettings.enemyTerritoryAttackCycle
 		: m_spacingSettings.attackCycle;
 	m_player->SetSpacingMovementSpeed(m_spacingSettings.playerMoveSpeed);
@@ -3513,7 +3543,7 @@ void WallScene::UpdateSpacingMatch(float dt)
 		boss->SetSpacingMaxHP(m_spacingSettings.hp);
 		boss->SetSpacingAttackPhaseRatios(m_spacingSettings.enemyAttackPhases.prepare,
 			m_spacingSettings.enemyAttackPhases.commit, m_spacingSettings.enemyAttackPhases.recovery);
-		boss->SetSpacingAttackInterval(boss->getPos().x < m_spacingSettings.territoryBoundaryX
+		boss->SetSpacingAttackInterval(boss->getPos().x < m_activeArenaMap.Left()
 			? m_spacingSettings.enemyTerritoryAttackCycle
 			: m_spacingSettings.enemyAttackCycle);
 	}
@@ -4191,6 +4221,11 @@ bool WallScene::LoadSpacingSettings()
 	ReadJsonFloat(json, "territoryDamageInterval", m_spacingSettings.territoryDamageInterval);
 	if (ReadJsonFloat(json, "territoryDamage", value)) m_spacingSettings.territoryDamage = static_cast<int>(value);
 	ReadJsonFloat(json, "territoryBoundaryX", m_spacingSettings.territoryBoundaryX);
+	if (ReadJsonFloat(json, "arenaMap", value)) m_spacingSettings.arenaMap.map = value >= 0.5f ? 1 : 0;
+	ReadJsonFloat(json, "arenaLeftFraction", m_spacingSettings.arenaMap.leftFraction);
+	ReadJsonFloat(json, "arenaRightFraction", m_spacingSettings.arenaMap.rightFraction);
+	m_spacingSettings.arenaMap.leftFraction = std::clamp(m_spacingSettings.arenaMap.leftFraction, 0.0f, 0.5f);
+	m_spacingSettings.arenaMap.rightFraction = std::clamp(m_spacingSettings.arenaMap.rightFraction, 0.5f, 1.0f);
 	m_spacingSettings.hp = std::clamp(m_spacingSettings.hp, 1, 20);
 	m_spacingSettings.playerMoveSpeed = std::clamp(m_spacingSettings.playerMoveSpeed, 50.0f, 500.0f);
 	m_spacingSettings.enemyMoveSpeed = std::clamp(m_spacingSettings.enemyMoveSpeed, 50.0f, 500.0f);
@@ -4397,6 +4432,9 @@ bool WallScene::SaveSpacingSettings() const
 		<< "  \"aiTerritorySafetySeconds\": " << m_spacingSettings.aiTerritorySafetySeconds << ",\n"
 		<< "  \"territoryDamageInterval\": " << m_spacingSettings.territoryDamageInterval << ",\n"
 		<< "  \"territoryDamage\": " << m_spacingSettings.territoryDamage << ",\n"
+		<< "  \"arenaMap\": " << m_spacingSettings.arenaMap.map << ",\n"
+		<< "  \"arenaLeftFraction\": " << m_spacingSettings.arenaMap.leftFraction << ",\n"
+		<< "  \"arenaRightFraction\": " << m_spacingSettings.arenaMap.rightFraction << ",\n"
 		<< "  \"territoryBoundaryX\": " << m_spacingSettings.territoryBoundaryX << "\n"
 		<< "}\n";
 	return output.good();
@@ -5108,7 +5146,17 @@ void WallScene::DebugSpacingMatch()
     ImGui::TextWrapped(UiUtf8(u8"初回ダメージは猶予時間ちょうど。帰還安全余裕はダメージ時刻を変えません。陣地の時間・ダメージ設定は次の侵入から反映します。"));
 	ImGui::SliderFloat(UiUtf8(u8"ダメージ間隔"), &m_spacingSettings.territoryDamageInterval, 0.1f, 10.0f, UiUtf8(u8"%.1f秒"));
 	ImGui::SliderInt(UiUtf8(u8"滞在ダメージ"), &m_spacingSettings.territoryDamage, 1, 5);
-	ImGui::SliderFloat(UiUtf8(u8"陣地の境界X"), &m_spacingSettings.territoryBoundaryX, -300.0f, 300.0f, "%.0f");
+	/** @brief （概要）選択したマップと境界は次の再戦から適用する。 */
+	const char* mapNames[] = { UiUtf8(u8"従来マップ"), UiUtf8(u8"中立地帯マップ") };
+	ImGui::Combo(UiUtf8(u8"マップ"), &m_spacingSettings.arenaMap.map, mapNames, 2);
+	if (m_spacingSettings.arenaMap.map == 0)
+		ImGui::SliderFloat(UiUtf8(u8"陣地の境界X"), &m_spacingSettings.territoryBoundaryX, m_mapMinX, m_mapMaxX, "%.0f");
+	else
+	{
+		ImGui::SliderFloat(UiUtf8(u8"左の境界（左端からの割合）"), &m_spacingSettings.arenaMap.leftFraction, 0.0f, 0.5f, "%.2f");
+		ImGui::SliderFloat(UiUtf8(u8"右の境界（左端からの割合）"), &m_spacingSettings.arenaMap.rightFraction, 0.5f, 1.0f, "%.2f");
+	}
+	ImGui::TextUnformatted(UiUtf8(u8"マップと境界は再戦時に適用されます。"));
 	ImGui::Checkbox(UiUtf8(u8"敵の射程を表示"), &m_showEnemyAttackRange);
 	if (ImGui::Button(UiUtf8(u8"対戦設定を保存")))
 	{
@@ -5310,8 +5358,9 @@ void WallScene::QueueTerritoryEvents(float dt, BossEnemy* boss)
             elapsed = 0; clock = TerritoryClock{}; return;
         }
         const float sign = playerVictim ? 1.0f : -1.0f;
-        const float a = (start.x - m_spacingSettings.territoryBoundaryX) * sign;
-        const float b = (end.x - m_spacingSettings.territoryBoundaryX) * sign;
+        const float boundary = playerVictim ? m_activeArenaMap.Right() : m_activeArenaMap.Left();
+        const float a = (start.x - boundary) * sign;
+        const float b = (end.x - boundary) * sign;
         if (a <= 0 && b <= 0) { elapsed = 0; clock = TerritoryClock{}; return; }
         float begin = 0, finish = dt;
         if (a <= 0) begin = dt * (-a / (b - a));
@@ -5528,6 +5577,11 @@ void WallScene::UpdateMatchEnding(uint64_t deltatime)
 
 void WallScene::ResetMatch()
 {
+	/** @details （詳細）描画・AI・ペナルティで同じ境界を使うため試合開始時に確定する。 */
+	m_activeArenaMap = m_spacingSettings.arenaMap;
+	m_activeArenaMap.oldBoundary = m_spacingSettings.territoryBoundaryX;
+	m_activeArenaMap.minX = m_mapMinX;
+	m_activeArenaMap.maxX = m_mapMaxX;
     m_combatEvents.clear();
     m_combatTime = 0.0;
     m_combatOrder = 0;
@@ -5619,7 +5673,7 @@ void WallScene::ResetMatch()
 		break;
 	}
 
-	Vector3 resourcePosition(m_spacingSettings.territoryBoundaryX, 0.0f, 0.0f);
+	Vector3 resourcePosition(m_activeArenaMap.map == 0 ? m_activeArenaMap.oldBoundary : (m_mapMinX + m_mapMaxX) * 0.5f, 0.0f, 0.0f);
 	if (Node* node = m_navigationGrid.FindAdjacentWalkableNode(
 		m_navigationGrid.GetNodeFromWorld(resourcePosition)))
 		resourcePosition = node->worldPos;

@@ -86,7 +86,8 @@ namespace
 		case State::Poke:
 			return c.canPoke &&
 				(c.style == 3 ? (!c.resourceBlocksPoke || c.playerTargetsResource || c.playerAttackWindup) : !c.resourceBlocksPoke) &&
-				(c.style != 2 || c.playerInEnemyTerritory) &&
+				(c.style != 2 || c.playerInEnemyTerritory ||
+					(c.neutralMap && c.playerNearNeutralResource)) &&
 				c.distance > (std::min)(c.attackRange + 20.0f, c.qRange - 40.0f) &&
 				c.distance < c.qRange - 12.0f;
 		case State::ContestResource:
@@ -108,6 +109,7 @@ namespace
 	 */
 	float BaseScore(State state, const Context& c, const Factors& f)
 	{
+		/** @details （詳細）中立地帯では相手の待ち時間と資源争奪を加味する。従来マップの点数は変えない。 */
 		const float invader = c.playerInEnemyTerritory ? 1.0f : 0.0f;
 		const float enemyTerritory = c.enemyInEnemyTerritory ? 1.0f : 0.0f;
 		switch (state)
@@ -116,26 +118,31 @@ namespace
 			return 0.10f + 0.34f * f.attackReach + 0.24f * f.punishWindow +
 				0.30f * (c.playerHP <= 1 ? 1.0f : 0.0f) + 0.22f * invader +
 				0.12f * f.playerCooldown - 0.17f * enemyTerritory +
-				(c.style == 2 ? 0.30f * invader : 0.0f);
+				(c.style == 2 ? 0.30f * invader : 0.0f) +
+				(c.neutralMap && c.canAttack ? 0.16f * f.playerCooldown : 0.0f);
 		case State::Resource:
 			return 0.12f + 0.36f * f.resourcePresence + 0.12f * f.resourceReach +
 				0.17f * f.resourceSafety +
 				0.12f * (c.playerRetreatedHome ? 1.0f : 0.0f) +
 				0.20f * (c.enemyResources >= 4 ? 1.0f : 0.0f) -
-				0.18f * f.resourceContest - 0.20f * enemyTerritory;
+				0.18f * f.resourceContest - 0.20f * enemyTerritory +
+				(c.neutralMap ? 0.10f * f.playerCooldown : 0.0f);
 		case State::Defend:
 			return 0.20f + 0.15f * invader + 0.12f * f.closeThreat +
 				0.15f * (c.playerResources >= 4 ? 1.0f : 0.0f) +
-				0.08f * (c.canAttack ? 1.0f : 0.0f);
+				0.08f * (c.canAttack ? 1.0f : 0.0f) +
+				(c.neutralMap && c.playerNearNeutralResource && c.canAttack ? 0.12f : 0.0f);
 		case State::Retreat:
 			return 0.10f + 0.40f * enemyTerritory + 0.35f * f.enemyCooldown +
 				0.22f * (c.playerAttackWindup ? f.closeThreat : 0.0f) +
 				0.16f * (c.enemyHP <= 1 && c.playerHP > 1 ? 1.0f : 0.0f) +
-				(c.style == 2 && c.playerAttackWindup && c.distance <= c.attackRange * 0.72f ? 0.32f : 0.0f);
+				(c.style == 2 && c.playerAttackWindup && c.distance <= c.attackRange * 0.72f ? 0.32f : 0.0f) -
+				(c.neutralMap ? 0.20f * f.playerCooldown : 0.0f);
 		case State::Poke:
 			return 0.18f + 0.46f * f.pokeDistance +
 				0.12f * (c.playerAttackWindup ? 1.0f : 0.0f) +
-				0.10f * f.resourceContest;
+				0.10f * f.resourceContest +
+				(c.neutralMap && c.playerNearNeutralResource ? 0.20f : 0.0f);
 		case State::ContestResource:
 			return 0.10f + 0.45f * f.resourcePresence + 0.20f * f.resourceContest +
 				0.15f * (c.playerResources >= 4 ? 1.0f : 0.0f);

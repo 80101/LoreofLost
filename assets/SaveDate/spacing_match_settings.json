@@ -130,7 +130,7 @@
   "enemyAttackRecoveryRatio": 0.500,
   "aiReaction": 0.200,
   "aiCommitment": 0.450,
-  "aiStyle": 1,
+  "aiStyle": 3,
   "aiUtilityStandardAttackWeight": 1.000,
   "aiUtilityStandardResourceWeight": 1.000,
   "aiUtilityStandardDefendWeight": 1.000,
@@ -200,5 +200,8 @@
   "aiTerritorySafetySeconds": 0.300,
   "territoryDamageInterval": 0.500,
   "territoryDamage": 1,
+  "arenaMap": 1,
+  "arenaLeftFraction": 0.300,
+  "arenaRightFraction": 0.700,
   "territoryBoundaryX": 0.000
 }

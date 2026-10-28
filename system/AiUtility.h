@@ -60,6 +60,8 @@ public:
 		bool playerAttackWindup = false; ///< @brief （概要）プレイヤーが通常攻撃の発射準備中。
 		bool resourceBlocksPoke = false; ///< @brief （概要）近くの資源を取るためQを温存すべき。
 		bool playerTargetsResource = false; ///< @brief （概要）プレイヤーが資源への攻撃を指示している。
+		bool neutralMap = false; ///< @brief （概要）中立地帯があるマップで判断している。
+		bool playerNearNeutralResource = false; ///< @brief （概要）相手が中立地帯の資源を争える距離にいる。
 	};
 
 	/** @brief （概要）一つの行動の点数と、選択できるかどうか。 */

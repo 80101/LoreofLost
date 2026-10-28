@@ -272,6 +272,7 @@
     <ClInclude Include="scene\WallScene.h" />
     <ClInclude Include="system\AimOrientation.h" />
     <ClInclude Include="system\AiStateMachine.h" />
+    <ClInclude Include="system\ArenaMapSettings.h" />
     <ClInclude Include="system\AiUtility.h" />
     <ClInclude Include="system\HealthBarAnimation.h" />
     <ClInclude Include="system\ProjectileTrailRenderer.h" />

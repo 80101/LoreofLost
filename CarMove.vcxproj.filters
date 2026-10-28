@@ -335,6 +335,9 @@
     <ClInclude Include="system\AiStateMachine.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
+    <ClInclude Include="system\ArenaMapSettings.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
     <ClInclude Include="system\AiUtility.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>

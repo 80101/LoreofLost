@@ -33,6 +33,7 @@
 #include "../system/AStar.h"
 #include "../system/Sound.h"
 #include "../system/AiStateMachine.h"
+#include "../system/ArenaMapSettings.h"
 #include "../system/AiUtility.h"
 #include "../system/HealthBarAnimation.h"
 #include "../system/ProjectileTrailRenderer.h"
@@ -269,6 +270,8 @@ public:
 		float territoryDamageInterval = 1.0f;
 		int territoryDamage = 1;
 		float territoryBoundaryX = 0.0f;
+		/** @brief （概要）次の試合で使用するマップの種類と境界。 */
+		ArenaMapSettings arenaMap;
 	};
 	struct PokeState
 	{
@@ -469,6 +472,8 @@ private:
 	void UpdateMatchEnding(uint64_t deltatime);
 	void ResetMatch();
 	SRT m_playerStartSrt{};
+	/** @brief （概要）再戦時に確定し、試合中に変わらないマップ設定。 */
+	ArenaMapSettings m_activeArenaMap;
 	SRT m_enemyStartSrt{};
 
 	std::unique_ptr<player>	m_player;						//	プレイヤ
