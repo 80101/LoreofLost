@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "commontypes.h"
 #include "BoneCombMatrix.h"

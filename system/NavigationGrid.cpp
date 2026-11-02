@@ -61,7 +61,7 @@ void NavigationGrid::Build(
         }
     }
 
-    // Š®‘S‚ÉŒÇ—§‚µ‚½•às•s‰Âƒm[ƒh‚ğ•â³
+    // å®Œå…¨ã«å­¤ç«‹ã—ãŸæ­©è¡Œä¸å¯ãƒãƒ¼ãƒ‰ã‚’è£œæ­£
     std::vector<bool> restoreWalkable(m_nodes.size(), false);
 
     for (int z = 0; z < m_height; z++)
@@ -70,7 +70,7 @@ void NavigationGrid::Build(
         {
             Node& node = m_nodes[z * m_width + x];
 
-            // ‚·‚Å‚É•à‚¯‚é‚È‚ç‰½‚à‚µ‚È‚¢
+            // ã™ã§ã«æ­©ã‘ã‚‹ãªã‚‰ä½•ã‚‚ã—ãªã„
             if (node.walkable)
             {
                 continue;
@@ -78,12 +78,12 @@ void NavigationGrid::Build(
 
             bool allNeighborsWalkable = true;
 
-            // üˆÍ8‹ß–T‚ğ’²‚×‚é
+            // å‘¨å›²8è¿‘å‚ã‚’èª¿ã¹ã‚‹
             for (int dz = -1; dz <= 1; dz++)
             {
                 for (int dx = -1; dx <= 1; dx++)
                 {
-                    // ©•ª©g‚ÍœŠO
+                    // è‡ªåˆ†è‡ªèº«ã¯é™¤å¤–
                     if (dx == 0 && dz == 0)
                     {
                         continue;
@@ -94,16 +94,16 @@ void NavigationGrid::Build(
                             x + dx,
                             z + dz);
 
-                    // ƒOƒŠƒbƒhŠO‚È‚ç
-                    // Š®‘S‚È8‹ß–T‚Å‚Í‚È‚¢‚Ì‚Å•â³‚µ‚È‚¢
+                    // ã‚°ãƒªãƒƒãƒ‰å¤–ãªã‚‰
+                    // å®Œå…¨ãª8è¿‘å‚ã§ã¯ãªã„ã®ã§è£œæ­£ã—ãªã„
                     if (neighbor == nullptr)
                     {
                         allNeighborsWalkable = false;
                         break;
                     }
 
-                    // 1‚Â‚Å‚à•à‚¯‚È‚¢ƒm[ƒh‚ª‚ ‚ê‚Î
-                    // ŒÇ—§ƒm[ƒh‚Å‚Í‚È‚¢
+                    // 1ã¤ã§ã‚‚æ­©ã‘ãªã„ãƒãƒ¼ãƒ‰ãŒã‚ã‚Œã°
+                    // å­¤ç«‹ãƒãƒ¼ãƒ‰ã§ã¯ãªã„
                     if (!neighbor->walkable)
                     {
                         allNeighborsWalkable = false;
@@ -117,7 +117,7 @@ void NavigationGrid::Build(
                 }
             }
 
-            // üˆÍ8‹ß–T‚ª‚·‚×‚Ä•à‚¯‚é
+            // å‘¨å›²8è¿‘å‚ãŒã™ã¹ã¦æ­©ã‘ã‚‹
             if (allNeighborsWalkable)
             {
                 restoreWalkable[
@@ -127,7 +127,7 @@ void NavigationGrid::Build(
         }
     }
 
-    // •â³‘ÎÛ‚ğ‚Ü‚Æ‚ß‚Ä•às‰Â”\‚É‚·‚é
+    // è£œæ­£å¯¾è±¡ã‚’ã¾ã¨ã‚ã¦æ­©è¡Œå¯èƒ½ã«ã™ã‚‹
     for (size_t i = 0; i < m_nodes.size(); i++)
     {
         if (restoreWalkable[i])
@@ -169,7 +169,7 @@ void NavigationGrid::GetNeighbors(Node* node, std::vector<Node*>& out)
         return;
     }
 
-    // 8•ûŒü
+    // 8æ–¹å‘
     static const int dx[8] =
     {
         -1,0,1,
@@ -197,27 +197,27 @@ void NavigationGrid::GetNeighbors(Node* node, std::vector<Node*>& out)
         }
 
         // --------------------------------
-        // Î‚ßˆÚ“®‚©
+        // æ–œã‚ç§»å‹•ã‹
         // --------------------------------
         bool diagonal =
             (dx[i] != 0 && dz[i] != 0);
 
         if (diagonal)
         {
-            // ‰¡•ûŒü
+            // æ¨ªæ–¹å‘
             Node* horizontal =
                 GetNode(
                     node->x + dx[i],
                     node->z);
 
-            // c•ûŒü
+            // ç¸¦æ–¹å‘
             Node* vertical =
                 GetNode(
                     node->x,
                     node->z + dz[i]);
 
-            // ‰¡Ec‚Ì‚Ç‚¿‚ç‚©‚ª•Ç‚È‚ç
-            // Î‚ßˆÚ“®‚Í‹Ö~
+            // æ¨ªãƒ»ç¸¦ã®ã©ã¡ã‚‰ã‹ãŒå£ãªã‚‰
+            // æ–œã‚ç§»å‹•ã¯ç¦æ­¢
             if (horizontal == nullptr ||
                 vertical == nullptr)
             {
@@ -231,7 +231,7 @@ void NavigationGrid::GetNeighbors(Node* node, std::vector<Node*>& out)
             }
         }
 
-        // ÅI“I‚ÈˆÚ“®æ‚à•à‚¯‚é•K—v‚ª‚ ‚é
+        // æœ€çµ‚çš„ãªç§»å‹•å…ˆã‚‚æ­©ã‘ã‚‹å¿…è¦ãŒã‚ã‚‹
         if (!n->walkable)
         {
             continue;
@@ -334,33 +334,33 @@ Vector3 NavigationGrid::FindReachablePoint(const Vector3& start, const Vector3& 
 
     dir.Normalize();
 
-    // ˆê’èŠÔŠu‚Å•às‰Â”\‚©Šm”F‚·‚é
+    // ä¸€å®šé–“éš”ã§æ­©è¡Œå¯èƒ½ã‹ç¢ºèªã™ã‚‹
     const float step = m_cellSize * 0.5f;
 
-    // Œ»İ‚Ü‚Å‚ÉŠm”F‚Å‚«‚½•às‰Â”\’n“_‚ğ•Û‘¶
+    // ç¾åœ¨ã¾ã§ã«ç¢ºèªã§ããŸæ­©è¡Œå¯èƒ½åœ°ç‚¹ã‚’ä¿å­˜
     Vector3 lastWalkable = start;
 
-    // ƒXƒ^[ƒg‚©‚çƒS[ƒ‹•ûŒü‚Ö­‚µ‚¸‚Âi‚İ‚È‚ª‚çŠm”F
+    // ã‚¹ã‚¿ãƒ¼ãƒˆã‹ã‚‰ã‚´ãƒ¼ãƒ«æ–¹å‘ã¸å°‘ã—ãšã¤é€²ã¿ãªãŒã‚‰ç¢ºèª
     for (float d = 0; d <= length; d += step)
     {
         Vector3 pos = start + dir * d;
 
-        // •às‚Å‚«‚È‚¢’n“_‚É“’B‚µ‚½‚çA‚»‚±‚Å’Tõ‚ğI—¹
+        // æ­©è¡Œã§ããªã„åœ°ç‚¹ã«åˆ°é”ã—ãŸã‚‰ã€ãã“ã§æ¢ç´¢ã‚’çµ‚äº†
         if (!IsWalkable(pos))
         {
             break;
         }
 
-        // •às‰Â”\‚È’n“_‚ğXV
+        // æ­©è¡Œå¯èƒ½ãªåœ°ç‚¹ã‚’æ›´æ–°
         lastWalkable = pos;
     }
 
-    // ÅŒã‚ÉŠm”F‚µ‚½•às‰Â”\’n“_‚É‘Î‰‚·‚éƒm[ƒh‚ğæ“¾
+    // æœ€å¾Œã«ç¢ºèªã—ãŸæ­©è¡Œå¯èƒ½åœ°ç‚¹ã«å¯¾å¿œã™ã‚‹ãƒãƒ¼ãƒ‰ã‚’å–å¾—
     Node* node = GetNodeFromWorld(lastWalkable);
 
     if (node)
     {
-        // “’B‰Â”\‚È’n“_‚ğƒS[ƒ‹‚Æ‚µ‚Ä•Ô‚·
+        // åˆ°é”å¯èƒ½ãªåœ°ç‚¹ã‚’ã‚´ãƒ¼ãƒ«ã¨ã—ã¦è¿”ã™
         return node->worldPos;
     }
 
@@ -374,20 +374,20 @@ Node* NavigationGrid::FindAdjacentWalkableNode(Node* node)
         return nullptr;
     }
 
-    // ‚·‚Å‚É•à‚¯‚é‚È‚ç‚»‚Ì‚Ü‚Ü
+    // ã™ã§ã«æ­©ã‘ã‚‹ãªã‚‰ãã®ã¾ã¾
     if (node->walkable)
     {
         return node;
     }
 
-    // w’è’n“_‚ÌüˆÍ8•ûŒü‚Ìƒm[ƒh‚ğæ“¾
+    // æŒ‡å®šåœ°ç‚¹ã®å‘¨å›²8æ–¹å‘ã®ãƒãƒ¼ãƒ‰ã‚’å–å¾—
     std::vector<Node*> neighbors;
     GetNeighbors(node, neighbors);
 
     Node* best = nullptr;
     float bestDist = FLT_MAX;
 
-    // üˆÍ‚Ìƒm[ƒh‚©‚ç•às‰Â”\‚Èƒm[ƒh‚ğ’T‚·
+    // å‘¨å›²ã®ãƒãƒ¼ãƒ‰ã‹ã‚‰æ­©è¡Œå¯èƒ½ãªãƒãƒ¼ãƒ‰ã‚’æ¢ã™
     for (auto n : neighbors)
     {
         if (!n->walkable)
@@ -395,10 +395,10 @@ Node* NavigationGrid::FindAdjacentWalkableNode(Node* node)
             continue;
         }
 
-        // w’è’n“_‚©‚ç‚Ì‹——£‚ğŒvZ
+        // æŒ‡å®šåœ°ç‚¹ã‹ã‚‰ã®è·é›¢ã‚’è¨ˆç®—
         float dist = (n->worldPos - node->worldPos).Length();
 
-        // Å‚à‹ß‚¢•às‰Â”\ƒm[ƒh‚ğ‘I‘ğ
+        // æœ€ã‚‚è¿‘ã„æ­©è¡Œå¯èƒ½ãƒãƒ¼ãƒ‰ã‚’é¸æŠ
         if (dist < bestDist)
         {
             bestDist = dist;
@@ -406,7 +406,7 @@ Node* NavigationGrid::FindAdjacentWalkableNode(Node* node)
         }
     }
 
-    // Å‚à‹ß‚¢•às‰Â”\ƒm[ƒh‚ğ•Ô‚·
+    // æœ€ã‚‚è¿‘ã„æ­©è¡Œå¯èƒ½ãƒãƒ¼ãƒ‰ã‚’è¿”ã™
     return best;
 }
 
@@ -441,7 +441,7 @@ void NavigationGrid::RemoveObstacle(const Vector3& center, float radius)
 void NavigationGrid::Draw()
 {
     //--------------------------------
-      // ƒOƒŠƒbƒhü
+      // ã‚°ãƒªãƒƒãƒ‰ç·š
       //--------------------------------
 
     Color gridColor(0.4f, 0.4f, 0.4f, 1);
@@ -459,7 +459,7 @@ void NavigationGrid::Draw()
         m_originZ;
 
     //-----------------------------
-    // ‰¡ü
+    // æ¨ªç·š
     //-----------------------------
 
     for (int z = 0; z <= m_height; z++)
@@ -480,7 +480,7 @@ void NavigationGrid::Draw()
     }
 
     //-----------------------------
-    // cü
+    // ç¸¦ç·š
     //-----------------------------
 
     for (int x = 0; x <= m_width; x++)
@@ -501,7 +501,7 @@ void NavigationGrid::Draw()
     }
 
     //--------------------------------
-    // •à‚¯‚È‚¢ƒZƒ‹‚¾‚¯
+    // æ­©ã‘ãªã„ã‚»ãƒ«ã ã‘
     //--------------------------------
 
     Color red(1, 0, 0, 1);
@@ -554,13 +554,13 @@ void NavigationGrid::Draw(const Vector3& center, float drawRadius)
     float radiusSq = drawRadius * drawRadius;
 
     //--------------------------------
-    // ‰¡ü
+    // æ¨ªç·š
     //--------------------------------
     for (int z = 0; z <= m_height; z++)
     {
         float worldZ = m_originZ + z * m_cellSize;
 
-        // ƒvƒŒƒCƒ„[‚©‚ç‰“‚¢ü‚Í•`‰æ‚µ‚È‚¢
+        // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‹ã‚‰é ã„ç·šã¯æç”»ã—ãªã„
         if (fabs(worldZ - center.z) > drawRadius)
             continue;
 
@@ -575,7 +575,7 @@ void NavigationGrid::Draw(const Vector3& center, float drawRadius)
     }
 
     //--------------------------------
-    // cü
+    // ç¸¦ç·š
     //--------------------------------
     for (int x = 0; x <= m_width; x++)
     {
@@ -595,7 +595,7 @@ void NavigationGrid::Draw(const Vector3& center, float drawRadius)
     }
 
     //--------------------------------
-    // •às•s‰ÂƒZƒ‹
+    // æ­©è¡Œä¸å¯ã‚»ãƒ«
     //--------------------------------
     for (auto& node : m_nodes)
     {
@@ -604,7 +604,7 @@ void NavigationGrid::Draw(const Vector3& center, float drawRadius)
 
         Vector3 diff = node.worldPos - center;
 
-        // ”¼ŒaŠO‚Í•`‰æ‚µ‚È‚¢
+        // åŠå¾„å¤–ã¯æç”»ã—ãªã„
         if (diff.x * diff.x + diff.z * diff.z > radiusSq)
             continue;
 
@@ -627,7 +627,7 @@ bool NavigationGrid::IsLineWalkable(const Vector3& start, const Vector3& end, fl
         return IsWalkable(start, radius);
     }
 
-    // ƒTƒ“ƒvƒŠƒ“ƒOŠÔŠu
+    // ã‚µãƒ³ãƒ—ãƒªãƒ³ã‚°é–“éš”
     const float step = m_cellSize * 0.25f;
 
     int count =
@@ -659,13 +659,13 @@ bool NavigationGrid::IsWalkable(const Vector3& pos, float radius)
         return false;
     }
 
-    // ƒm[ƒh©‘Ì‚ª•às•s”\
+    // ãƒãƒ¼ãƒ‰è‡ªä½“ãŒæ­©è¡Œä¸èƒ½
     if (!node->walkable)
     {
         return false;
     }
 
-    // ƒvƒŒƒCƒ„[‚Ì”¼Œa‚ğl—¶‚µ‚½•Ç”»’è
+    // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®åŠå¾„ã‚’è€ƒæ…®ã—ãŸå£åˆ¤å®š
     if (m_wall != nullptr)
     {
         if (m_wall->IsBlocked(pos, radius))

@@ -7,24 +7,24 @@ bool AStar::FindPath(
     Node* start,
     Node* goal)
 {
-    // ‘O‰ñ‚Ì’TõŒ‹‰Ê‚ðÁ‚·
+    // å‰å›žã®æŽ¢ç´¢çµæžœã‚’æ¶ˆã™
     m_openList.clear();
     m_closedList.clear();
     m_path.clear();
 
-    // ƒXƒ^[ƒgEƒS[ƒ‹‚ª–³‚¢
+    // ã‚¹ã‚¿ãƒ¼ãƒˆãƒ»ã‚´ãƒ¼ãƒ«ãŒç„¡ã„
     if (start == nullptr || goal == nullptr)
     {
         return false;
     }
 
-    // •à‚¯‚È‚¢êŠ
+    // æ­©ã‘ãªã„å ´æ‰€
     if (!start->walkable || !goal->walkable)
     {
         return false;
     }
 
-    // ‘Sƒm[ƒh‚Ì‰Šú‰»
+    // å…¨ãƒŽãƒ¼ãƒ‰ã®åˆæœŸåŒ–
     grid.ResetNodes();
 
     start->gCost = 0.0f;
@@ -60,7 +60,7 @@ bool AStar::FindPath(
         m_closedList.push_back(current);
 
 
-        // ƒS[ƒ‹‚É“ž’B‚µ‚½‚çI—¹
+        // ã‚´ãƒ¼ãƒ«ã«åˆ°é”ã—ãŸã‚‰çµ‚äº†
         if (current == goal)
         {
             Node* node = goal;
@@ -80,13 +80,13 @@ bool AStar::FindPath(
 
         for (auto n : neighbors)
         {
-            // •à‚¯‚È‚¢êŠ‚Í–³Ž‹
+            // æ­©ã‘ãªã„å ´æ‰€ã¯ç„¡è¦–
             if (!n->walkable)
             {
                 continue;
             }
 
-            // ‚·‚Å‚ÉClosed‚È‚ç–³Ž‹
+            // ã™ã§ã«Closedãªã‚‰ç„¡è¦–
             if (n->closed)
             {
                 continue;
@@ -108,7 +108,7 @@ bool AStar::FindPath(
             }
             else if (newG < n->gCost)
             {
-                // ‚æ‚è’Z‚¢Œo˜H‚ªŒ©‚Â‚©‚Á‚½
+                // ã‚ˆã‚ŠçŸ­ã„çµŒè·¯ãŒè¦‹ã¤ã‹ã£ãŸ
                 n->parent = current;
 
                 n->gCost = newG;
@@ -130,24 +130,24 @@ float AStar::GetDistance(Node* a, Node* b)
 
 bool AStar::FindPathEnemy(NavigationGrid& grid, Node* start, Node* goal, float searchRange)
 {
-    // ‘O‰ñ‚Ì’TõŒ‹‰Ê‚ðÁ‚·
+    // å‰å›žã®æŽ¢ç´¢çµæžœã‚’æ¶ˆã™
     m_openList.clear();
     m_closedList.clear();
     m_path.clear();
 
-    // ƒXƒ^[ƒgEƒS[ƒ‹‚ª–³‚¢
+    // ã‚¹ã‚¿ãƒ¼ãƒˆãƒ»ã‚´ãƒ¼ãƒ«ãŒç„¡ã„
     if (start == nullptr || goal == nullptr)
     {
         return false;
     }
 
-    // •à‚¯‚È‚¢êŠ
+    // æ­©ã‘ãªã„å ´æ‰€
     if (!start->walkable || !goal->walkable)
     {
         return false;
     }
 
-    // ‘Sƒm[ƒh‚Ì‰Šú‰»
+    // å…¨ãƒŽãƒ¼ãƒ‰ã®åˆæœŸåŒ–
     grid.ResetNodes();
 
     start->gCost = 0.0f;
@@ -183,7 +183,7 @@ bool AStar::FindPathEnemy(NavigationGrid& grid, Node* start, Node* goal, float s
         m_closedList.push_back(current);
 
 
-        // ƒS[ƒ‹‚É“ž’B‚µ‚½‚çI—¹
+        // ã‚´ãƒ¼ãƒ«ã«åˆ°é”ã—ãŸã‚‰çµ‚äº†
         if (current == goal)
         {
             Node* node = goal;
@@ -203,7 +203,7 @@ bool AStar::FindPathEnemy(NavigationGrid& grid, Node* start, Node* goal, float s
 
         for (auto n : neighbors)
         {
-            // ƒXƒ^[ƒg’n“_‚©‚ç’Tõ”ÍˆÍŠO‚È‚ç’²‚×‚È‚¢
+            // ã‚¹ã‚¿ãƒ¼ãƒˆåœ°ç‚¹ã‹ã‚‰æŽ¢ç´¢ç¯„å›²å¤–ãªã‚‰èª¿ã¹ãªã„
             float dist = (n->worldPos - start->worldPos).Length();
 
             if (dist > searchRange)
@@ -211,13 +211,13 @@ bool AStar::FindPathEnemy(NavigationGrid& grid, Node* start, Node* goal, float s
                 continue;
             }
 
-            // •à‚¯‚È‚¢êŠ‚Í–³Ž‹
+            // æ­©ã‘ãªã„å ´æ‰€ã¯ç„¡è¦–
             if (!n->walkable)
             {
                 continue;
             }
 
-            // ‚·‚Å‚ÉClosed‚È‚ç–³Ž‹
+            // ã™ã§ã«Closedãªã‚‰ç„¡è¦–
             if (n->closed)
             {
                 continue;
@@ -239,7 +239,7 @@ bool AStar::FindPathEnemy(NavigationGrid& grid, Node* start, Node* goal, float s
             }
             else if (newG < n->gCost)
             {
-                // ‚æ‚è’Z‚¢Œo˜H‚ªŒ©‚Â‚©‚Á‚½
+                // ã‚ˆã‚ŠçŸ­ã„çµŒè·¯ãŒè¦‹ã¤ã‹ã£ãŸ
                 n->parent = current;
 
                 n->gCost = newG;

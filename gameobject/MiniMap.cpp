@@ -3,7 +3,7 @@
 
 void MiniMap::Init()
 {
-    // ”wŒi
+    // èƒŒæ™¯
     constexpr int MINIMAP_SIZE = 300;
     m_background =
         std::make_unique<CSprite>(
@@ -12,7 +12,7 @@ void MiniMap::Init()
             "assets/texture/MiniMap.png"
         );
 
-    // ƒ~ƒjƒ}ƒbƒv˜g
+    // ãƒŸãƒ‹ãƒãƒƒãƒ—æ 
     constexpr int MINIMAP_FRAME_SIZE = 300;
 
     m_frame =
@@ -22,7 +22,7 @@ void MiniMap::Init()
             "assets/texture/MiniMap_Frame.png"
         );
 
-    // ƒvƒŒƒCƒ„[ƒAƒCƒRƒ“
+    // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚¢ã‚¤ã‚³ãƒ³
     constexpr int PLAYER_ICON_SIZE = 20;
     m_playerIcon =
         std::make_unique<CSprite>(
@@ -31,7 +31,7 @@ void MiniMap::Init()
             "assets/texture/MiniMap_Player.png"
         );
 
-    // “GƒAƒCƒRƒ“
+    // æ•µã‚¢ã‚¤ã‚³ãƒ³
     constexpr int ENEMY_ICON_SIZE = 10;
     m_enemyIcon =
         std::make_unique<CSprite>(
@@ -40,14 +40,14 @@ void MiniMap::Init()
             "assets/texture/MiniMap_Enemy.png"
         );
 
-    // ƒ{ƒXƒAƒCƒRƒ“
+    // ãƒœã‚¹ã‚¢ã‚¤ã‚³ãƒ³
     constexpr int BOSS_ICON_SIZE = 18;
     m_bossIcon = std::make_unique<CSprite>(
         BOSS_ICON_SIZE,
         BOSS_ICON_SIZE,
         "assets/texture/MiniMap_Boss.png");
 
-    // ƒ^ƒ[ƒAƒCƒRƒ“
+    // ã‚¿ãƒ¯ãƒ¼ã‚¢ã‚¤ã‚³ãƒ³
     constexpr int TOWER_ICON_SIZE = 18;
     m_towerIcon =
         std::make_unique<CSprite>(
@@ -56,7 +56,7 @@ void MiniMap::Init()
             "assets/texture/MiniMap_Tower.png"
         );
 
-    // ƒlƒNƒTƒXƒAƒCƒRƒ“
+    // ãƒã‚¯ã‚µã‚¹ã‚¢ã‚¤ã‚³ãƒ³
     constexpr int NEXUS_ICON_SIZE = 22;
     m_nexusIcon =
         std::make_unique<CSprite>(
@@ -65,19 +65,19 @@ void MiniMap::Init()
             "assets/texture/MiniMap_Nexus.png"
         );
 
-    // ƒJƒƒ‰”ÍˆÍ
+    // ã‚«ãƒ¡ãƒ©ç¯„å›²
     m_cameraIcon = std::make_unique<CSprite>(
         120,
         73,
         "assets/texture/MiniMap_Camera.png");
 
-    // Œo˜Hü
+    // çµŒè·¯ç·š
     m_pathLine = std::make_unique<CSprite>(
         1,
         1,
         "assets/texture/White.png");
     // ------------------------------
-    // ‰æ–Êã‚ÌˆÊ’u
+    // ç”»é¢ä¸Šã®ä½ç½®
     // ------------------------------
     m_screenX = 1280.0f - MINIMAP_SIZE * 0.5f;
     m_screenY = 720.0f  - MINIMAP_SIZE * 0.5f;
@@ -86,10 +86,10 @@ void MiniMap::Init()
     m_height = MINIMAP_SIZE;
 
     // ------------------------------
-    // Œ´“_
+    // åŸç‚¹
     // ------------------------------
 
-    // ƒ~ƒjƒ}ƒbƒv’†‰›‚ğƒ[ƒ‹ƒhŒ´“_‚Æ‚·‚é
+    // ãƒŸãƒ‹ãƒãƒƒãƒ—ä¸­å¤®ã‚’ãƒ¯ãƒ¼ãƒ«ãƒ‰åŸç‚¹ã¨ã™ã‚‹
     //m_originPixelX = MINIMAP_SIZE * 0.5f;
     //m_originPixelY = MINIMAP_SIZE * 0.5f;
 
@@ -100,7 +100,7 @@ void MiniMap::Init()
 void MiniMap::Draw()
 {
     // ------------------------------
-    // ”wŒi
+    // èƒŒæ™¯
     // ------------------------------
     if (m_background)
     {
@@ -113,7 +113,7 @@ void MiniMap::Draw()
     }
 
     // ------------------------------
-    // ƒ~ƒjƒ}ƒbƒv˜g
+    // ãƒŸãƒ‹ãƒãƒƒãƒ—æ 
     // ------------------------------
     if (m_frame)
     {
@@ -127,12 +127,12 @@ void MiniMap::Draw()
         m_frame->Draw(world);
     }
 
-    // Œo˜H•`‰æ
+    // çµŒè·¯æç”»
     DrawPath();
 
 
     // ------------------------------
-    // ƒvƒŒƒCƒ„[
+    // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼
     // ------------------------------
     Vector2 playerMiniPos = WorldToMiniMap(m_playerPos);
 
@@ -146,7 +146,7 @@ void MiniMap::Draw()
     }
 
     // ------------------------------
-    // “G
+    // æ•µ
     // ------------------------------
     if (m_enemyIcon)
     {
@@ -160,7 +160,7 @@ void MiniMap::Draw()
             m_enemyIcon->Draw(srt.GetMatrix());
         }
     }
-    // ƒ{ƒX
+    // ãƒœã‚¹
     if (m_bossIcon)
     {
         for (const Vector3& bossPos : m_bossPositions)
@@ -175,7 +175,7 @@ void MiniMap::Draw()
     }
 
     // ------------------------------
-    // ƒ^ƒ[
+    // ã‚¿ãƒ¯ãƒ¼
     // ------------------------------
     if (m_towerIcon)
     {
@@ -191,7 +191,7 @@ void MiniMap::Draw()
     }
 
     // ------------------------------
-    // ƒlƒNƒTƒX
+    // ãƒã‚¯ã‚µã‚¹
     // ------------------------------
     if (m_nexusIcon)
     {
@@ -205,7 +205,7 @@ void MiniMap::Draw()
     }
 
     //========================================
-    // ƒ~ƒjƒ}ƒbƒv”ÍˆÍ‚ÅƒNƒŠƒbƒsƒ“ƒO
+    // ãƒŸãƒ‹ãƒãƒƒãƒ—ç¯„å›²ã§ã‚¯ãƒªãƒƒãƒ”ãƒ³ã‚°
     //========================================
 
     long left = static_cast<long>(m_screenX - m_width * 0.5f);
@@ -216,7 +216,7 @@ void MiniMap::Draw()
     Renderer::SetScissorRect(left, top, right, bottom);
 
     // ------------------------------
-    // ƒJƒƒ‰
+    // ã‚«ãƒ¡ãƒ©
     // ------------------------------
     Vector2 cameraMiniPos = WorldToMiniMap(m_cameraPosition);
 
@@ -230,7 +230,7 @@ void MiniMap::Draw()
     }
 
     //========================================
-    // Scissor‰ğœ
+    // Scissorè§£é™¤
     //========================================
     Renderer::DisableScissorRect();
 
@@ -355,7 +355,7 @@ void MiniMap::DrawPath()
         return;
 
     // --------------------------------------------------
-    // ƒvƒŒƒCƒ„[‚ªŒ»İ‚Ç‚Ìü•ªã‚É‚¢‚é‚©’T‚·
+    // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ãŒç¾åœ¨ã©ã®ç·šåˆ†ä¸Šã«ã„ã‚‹ã‹æ¢ã™
     // --------------------------------------------------
 
     size_t currentSegment = 0;
@@ -367,7 +367,7 @@ void MiniMap::DrawPath()
         const Vector3& A = m_path[i];
         const Vector3& B = m_path[i + 1];
 
-        // XZ•½–Êã‚Ìü•ª
+        // XZå¹³é¢ä¸Šã®ç·šåˆ†
         float abX = B.x - A.x;
         float abZ = B.z - A.z;
 
@@ -383,14 +383,14 @@ void MiniMap::DrawPath()
             continue;
         }
 
-        // A¨Bã‚Ì‚Ç‚±‚ÉƒvƒŒƒCƒ„[‚ªˆê”Ô‹ß‚¢‚©
+        // Aâ†’Bä¸Šã®ã©ã“ã«ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ãŒä¸€ç•ªè¿‘ã„ã‹
         float t = (apX * abX + apZ * abZ)
                   / abLengthSq;
 
-        // ü•ª‚ÌŠO‚É‚Ío‚³‚È‚¢
+        // ç·šåˆ†ã®å¤–ã«ã¯å‡ºã•ãªã„
         t = std::clamp(t, 0.0f, 1.0f);
 
-        // ü•ªã‚ÌÅ‹ßÚ“_
+        // ç·šåˆ†ä¸Šã®æœ€è¿‘æ¥ç‚¹
         float closestX = A.x + abX * t;
 
         float closestZ = A.z + abZ * t;
@@ -411,7 +411,7 @@ void MiniMap::DrawPath()
     }
 
     // --------------------------------------------------
-    // Œ»İ‚Ìü•ª‚©‚çæ‚¾‚¯•`‰æ
+    // ç¾åœ¨ã®ç·šåˆ†ã‹ã‚‰å…ˆã ã‘æç”»
     // --------------------------------------------------
 
     for (size_t i = currentSegment; i + 1 < m_path.size(); ++i)
@@ -421,14 +421,14 @@ void MiniMap::DrawPath()
 
         if (i == currentSegment)
         {
-            // Œ»İ‚Ìü•ª‚¾‚¯
-            // ƒvƒŒƒCƒ„[ ¨ Ÿ‚ÌŒo˜H“_
+            // ç¾åœ¨ã®ç·šåˆ†ã ã‘
+            // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ â†’ æ¬¡ã®çµŒè·¯ç‚¹
             p1 = WorldToMiniMap(m_playerPos);
             p2 = WorldToMiniMap(m_path[i + 1]);
         }
         else
         {
-            // ‚»‚êˆÈ~‚Í•’Ê‚É•`‰æ
+            // ãã‚Œä»¥é™ã¯æ™®é€šã«æç”»
             p1 = WorldToMiniMap(m_path[i]);
             p2 = WorldToMiniMap(m_path[i + 1]);
         }

@@ -3,17 +3,17 @@
 
 std::unique_ptr<MouseCursor> SceneManager::m_mouseCursor;
 
-// “o˜^‚³‚ê‚Ä‚¢‚éƒV[ƒ“‚ğ‘S‚Ä”jŠü‚·‚é
+// ç™»éŒ²ã•ã‚Œã¦ã„ã‚‹ã‚·ãƒ¼ãƒ³ã‚’å…¨ã¦ç ´æ£„ã™ã‚‹
 void SceneManager::Dispose() 
 {
-	// Œ»İ‚ÌƒV[ƒ“‚ğI—¹
+	// ç¾åœ¨ã®ã‚·ãƒ¼ãƒ³ã‚’çµ‚äº†
 	if (m_currentScene)
 	{
 		m_currentScene->dispose();
 		m_currentScene.reset();
 	}
 
-    // ƒ}ƒEƒXƒJ[ƒ\ƒ‹I—¹
+    // ãƒã‚¦ã‚¹ã‚«ãƒ¼ã‚½ãƒ«çµ‚äº†
     if (m_mouseCursor)
     {
         m_mouseCursor->dispose();
@@ -25,7 +25,7 @@ void SceneManager::Dispose()
 
 void SceneManager::SetCurrentScene(std::string sceneName)
 {
-    // ‚·‚®‚ÉØ‚è‘Ö‚¦‚¸AŸ‚ÌƒV[ƒ“–¼‚¾‚¯‹L˜^
+    // ã™ãã«åˆ‡ã‚Šæ›¿ãˆãšã€æ¬¡ã®ã‚·ãƒ¼ãƒ³åã ã‘è¨˜éŒ²
     m_nextSceneName = sceneName;
     m_sceneChangeRequested = true;
 }
@@ -37,40 +37,40 @@ void SceneManager::ApplySceneChange()
         return;
     }
 
-    // Œ»İ‚ÌƒV[ƒ“‚ğI—¹
+    // ç¾åœ¨ã®ã‚·ãƒ¼ãƒ³ã‚’çµ‚äº†
     if (m_currentScene)
     {
         m_currentScene->dispose();
         m_currentScene.reset();
     }
 
-    // ƒV[ƒ“–¼•ÏX
+    // ã‚·ãƒ¼ãƒ³åå¤‰æ›´
     m_currentSceneName = m_nextSceneName;
     m_nextSceneName.clear();
     m_sceneChangeRequested = false;
 
-    // V‚µ‚¢ƒV[ƒ“¶¬
+    // æ–°ã—ã„ã‚·ãƒ¼ãƒ³ç”Ÿæˆ
     m_currentScene =
         SceneClassFactory::getInstance().create(m_currentSceneName);
 
     if (m_currentScene)
     {
         m_currentScene->init();
-        // ƒQ[ƒ€‘S‘Ì‚Å‹¤—L‚·‚éƒ}ƒEƒXƒJ[ƒ\ƒ‹‚ğ“n‚·
+        // ã‚²ãƒ¼ãƒ å…¨ä½“ã§å…±æœ‰ã™ã‚‹ãƒã‚¦ã‚¹ã‚«ãƒ¼ã‚½ãƒ«ã‚’æ¸¡ã™
         m_currentScene->SetMouseCursor(m_mouseCursor.get());
     }
 }
 
 void SceneManager::Init()
 {
-    // ƒQ[ƒ€‘S‘Ì‚Åg—p‚·‚éƒ}ƒEƒXƒJ[ƒ\ƒ‹¶¬
+    // ã‚²ãƒ¼ãƒ å…¨ä½“ã§ä½¿ç”¨ã™ã‚‹ãƒã‚¦ã‚¹ã‚«ãƒ¼ã‚½ãƒ«ç”Ÿæˆ
     m_mouseCursor = std::make_unique<MouseCursor>();
     m_mouseCursor->init();
 }
 
 void SceneManager::Draw(uint64_t deltatime)
 {
-	// Œ»İ‚ÌƒV[ƒ“‚ğ•`‰æ
+	// ç¾åœ¨ã®ã‚·ãƒ¼ãƒ³ã‚’æç”»
     if (m_currentScene)
     {
         m_currentScene->draw(deltatime);
@@ -79,7 +79,7 @@ void SceneManager::Draw(uint64_t deltatime)
 
 void SceneManager::Update(uint64_t deltatime)
 {
-	// Œ»İ‚ÌƒV[ƒ“‚ğXV
+	// ç¾åœ¨ã®ã‚·ãƒ¼ãƒ³ã‚’æ›´æ–°
     if (m_currentScene)
     {
         m_currentScene->update(deltatime);

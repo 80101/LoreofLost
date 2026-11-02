@@ -21,10 +21,10 @@ public:
     void init() override;
     void dispose() override;
 
-    // ƒ_ƒ[ƒWˆ—
+    // ãƒ€ãƒ¡ãƒ¼ã‚¸å‡¦ç†
     void Damage(int damage) override;
 
-    // HPæ“¾
+    // HPå–å¾—
     int GetHP() const
     {
         return m_hp;
@@ -34,19 +34,19 @@ public:
         return m_maxHP;
     }
 
-    // HPƒo[æ“¾
+    // HPãƒãƒ¼å–å¾—
     HPBar* GetHPBar()
     {
         return &m_hpBar;
     }
 
-    // ”j‰óó‘Ô
+    // ç ´å£ŠçŠ¶æ…‹
     bool IsDead() const override
     {
         return isDestroyed();
     }
 
-    // À•W
+    // åº§æ¨™
     Vector3 getPos() const override
     {
         return m_srt.pos;
@@ -54,79 +54,79 @@ public:
 
     SRT getSRT() const override;
 
-    // “–‚½‚è”»’è
+    // å½“ãŸã‚Šåˆ¤å®š
     const GM31::GE::Collision::BoundingSphere& GetWorldBoundingSphere() const override;
     const GM31::GE::Collision::BoundingSphere& GetLocalBoundingSphere() const;
-    // ƒ[ƒJƒ‹BSİ’è
+    // ãƒ­ãƒ¼ã‚«ãƒ«BSè¨­å®š
     void SetLocalBoundingSphere(const GM31::GE::Collision::BoundingSphere& bs);
-    // ƒ[ƒ‹ƒhBSXV
+    // ãƒ¯ãƒ¼ãƒ«ãƒ‰BSæ›´æ–°
     void SetWorldBoundingSphere(const GM31::GE::Collision::BoundingSphere& bs);
 
-    // ƒ[ƒ‹ƒhCapsuleæ“¾
+    // ãƒ¯ãƒ¼ãƒ«ãƒ‰Capsuleå–å¾—
     const GM31::GE::Collision::BoundingCapsule& GetWorldBoundingCapsule() const;
-    // ƒ[ƒJƒ‹Capsuleæ“¾
+    // ãƒ­ãƒ¼ã‚«ãƒ«Capsuleå–å¾—
     const GM31::GE::Collision::BoundingCapsule& GetLocalBoundingCapsule() const;
-    // ƒ[ƒJƒ‹Capsuleİ’è
+    // ãƒ­ãƒ¼ã‚«ãƒ«Capsuleè¨­å®š
     void SetLocalBoundingCapsule(const GM31::GE::Collision::BoundingCapsule& capsule);
-    // ƒ[ƒ‹ƒhCapsuleXV
+    // ãƒ¯ãƒ¼ãƒ«ãƒ‰Capsuleæ›´æ–°
     void SetWorldBoundingCapsule(const GM31::GE::Collision::BoundingCapsule& capsule);
 
 
-    // UŒ‚‰Â”\‚©
+    // æ”»æ’ƒå¯èƒ½ã‹
     bool CanAttack() const;
  
-    // HPƒo[—p
+    // HPãƒãƒ¼ç”¨
     float GetHPRate() const;
 
-    // ‰ó‚ê‚½‚Éˆê“x‚¾‚¯ˆ—‚ğ‘–‚ç‚¹‚é
+    // å£Šã‚ŒãŸæ™‚ã«ä¸€åº¦ã ã‘å‡¦ç†ã‚’èµ°ã‚‰ã›ã‚‹
     bool IsObstacleRemoved() const;
     void SetObstacleRemoved(const bool& obstacleRemoved);
 
-    // ƒ‚ƒfƒ‹‚Ì–¼‘Oæ“¾
+    // ãƒ¢ãƒ‡ãƒ«ã®åå‰å–å¾—
     virtual const char* GetModelName() const = 0;
 
-    // ƒ}ƒEƒXƒJ[ƒ\ƒ‹‚Ìd‚È‚è‚ğİ’è
+    // ãƒã‚¦ã‚¹ã‚«ãƒ¼ã‚½ãƒ«ã®é‡ãªã‚Šã‚’è¨­å®š
     void SetMouseHover(bool value)
     {
         m_mouseHover = value;
     }
-    // ƒ}ƒEƒXƒJ[ƒ\ƒ‹‚ªd‚È‚Á‚Ä‚é‚©
+    // ãƒã‚¦ã‚¹ã‚«ãƒ¼ã‚½ãƒ«ãŒé‡ãªã£ã¦ã‚‹ã‹
     bool IsMouseHover() const
     {
         return m_mouseHover;
     }
-    // ƒ}ƒEƒXƒJ[ƒ\ƒ‹‚ªd‚È‚Á‚½‚ÌƒAƒEƒgƒ‰ƒCƒ“‚Ì•æ“¾
+    // ãƒã‚¦ã‚¹ã‚«ãƒ¼ã‚½ãƒ«ãŒé‡ãªã£ãŸæ™‚ã®ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³ã®å¹…å–å¾—
     float GetMouseHoverOutlineWidth() const
     {
         return m_mouseHoverOutlineWidth;
     }
-    // ƒNƒŠƒbƒN‚³‚ê‚½‚çŠJn
+    // ã‚¯ãƒªãƒƒã‚¯ã•ã‚ŒãŸã‚‰é–‹å§‹
     void StartSelected()
     {
         m_selected = true;
         m_selectedTimer = 0.0f;
     }
-    // ƒNƒŠƒbƒN‚³‚ê‚Ä‚é‚©
+    // ã‚¯ãƒªãƒƒã‚¯ã•ã‚Œã¦ã‚‹ã‹
     bool IsSelected() const
     {
         return m_selected;
     }
-    // ƒNƒŠƒbƒN‚³‚ê‚½‚ÌƒAƒEƒgƒ‰ƒCƒ“‚Ì•æ“¾
+    // ã‚¯ãƒªãƒƒã‚¯ã•ã‚ŒãŸæ™‚ã®ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³ã®å¹…å–å¾—
     float GetSelectedOutlineWidth() const
     {
         return m_selectedOutlineWidth;
     }
-    // Œ»İ‚ÌƒAƒEƒgƒ‰ƒCƒ“‚Ì‘¾‚³‚ğæ“¾ ™X‚É×‚­‚·‚é
+    // ç¾åœ¨ã®ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³ã®å¤ªã•ã‚’å–å¾— å¾ã€…ã«ç´°ãã™ã‚‹
     float GetCurrentSelectedOutlineWidth() const;
 
-    // UŒ‚•ûŒü‚ğŠî€‚É—h‚ê‚ğŠJn
+    // æ”»æ’ƒæ–¹å‘ã‚’åŸºæº–ã«æºã‚Œã‚’é–‹å§‹
     void StartHitShake(
         const Vector3& attackDirection,
-        const float& duration,  // ŠÔ
-        const float& amplitude, // Å‘åŠp“x
-        const float& frequency);// ‰ñ”
+        const float& duration,  // æ™‚é–“
+        const float& amplitude, // æœ€å¤§è§’åº¦
+        const float& frequency);// å›æ•°
 
-    // –ˆƒtƒŒ[ƒ€—h‚ê‚ğXV
+    // æ¯ãƒ•ãƒ¬ãƒ¼ãƒ æºã‚Œã‚’æ›´æ–°
     void UpdateHitShake(const float& dtSec);
 
 protected:
@@ -136,44 +136,44 @@ protected:
     int m_maxHP = 0;
 
     // Collision
-    GM31::GE::Collision::BoundingSphere m_localBS; // ƒ[ƒJƒ‹‚ÌBS
-    GM31::GE::Collision::BoundingSphere m_worldBS; // ƒ[ƒ‹ƒh‚ÌBS
+    GM31::GE::Collision::BoundingSphere m_localBS; // ãƒ­ãƒ¼ã‚«ãƒ«ã®BS
+    GM31::GE::Collision::BoundingSphere m_worldBS; // ãƒ¯ãƒ¼ãƒ«ãƒ‰ã®BS
 
     // BoundingCapsule
     GM31::GE::Collision::BoundingCapsule m_localCapsule;
     GM31::GE::Collision::BoundingCapsule m_worldCapsule;
 
-    bool m_obstacleRemoved = false; // ‰ó‚ê‚½‚Éˆê“x‚¾‚¯ˆ—‚ğ‘–‚ç‚¹‚é
+    bool m_obstacleRemoved = false; // å£Šã‚ŒãŸæ™‚ã«ä¸€åº¦ã ã‘å‡¦ç†ã‚’èµ°ã‚‰ã›ã‚‹
 
 protected:
 
-    // ”j‰óˆ—
+    // ç ´å£Šæ™‚å‡¦ç†
     virtual void OnDestroy();
 
-    // HPƒo[
+    // HPãƒãƒ¼
     HPBar m_hpBar;
 
-    // ƒ}ƒEƒXƒzƒo[
+    // ãƒã‚¦ã‚¹ãƒ›ãƒãƒ¼
     bool m_mouseHover = false;
-    float m_mouseHoverOutlineWidth = 1.0f; // ƒ‰ƒCƒ“‚Ì‘¾‚³
+    float m_mouseHoverOutlineWidth = 1.0f; // ãƒ©ã‚¤ãƒ³ã®å¤ªã•
 
-    // ƒNƒŠƒbƒN‘I‘ğ
+    // ã‚¯ãƒªãƒƒã‚¯é¸æŠ
     bool m_selected = false;
-    float m_selectedTimer = 0.0f; // Œo‰ßŠÔ
-    float m_selectedDuration = 0.5f; // ŠÔ
-    float m_selectedOutlineWidth = 4.5f; // ƒNƒŠƒbƒN’¼Œã‚Ì‘¾‚³
+    float m_selectedTimer = 0.0f; // çµŒéæ™‚é–“
+    float m_selectedDuration = 0.5f; // æ™‚é–“
+    float m_selectedOutlineWidth = 4.5f; // ã‚¯ãƒªãƒƒã‚¯ç›´å¾Œã®å¤ªã•
 
-    // ”í’e‚Ì¶‰E—h‚ê
+    // è¢«å¼¾æ™‚ã®å·¦å³æºã‚Œ
     float m_hitShakeTimer = 0.0f;
-    float m_hitShakeDuration = 0.18f;  // —h‚êŠÔ
-    float m_hitShakeAmplitude = 0.10f; // Å‘åŠp“x
-    float m_hitShakeFrequency = 2.0f;  // —h‚ê‚é‰ñ”
+    float m_hitShakeDuration = 0.18f;  // æºã‚Œæ™‚é–“
+    float m_hitShakeAmplitude = 0.10f; // æœ€å¤§è§’åº¦
+    float m_hitShakeFrequency = 2.0f;  // æºã‚Œã‚‹å›æ•°
     float m_hitShakeDirection = 1.0f; 
 
-    // —h‚êŠJn‘O‚ÌŠp“x
+    // æºã‚Œé–‹å§‹å‰ã®è§’åº¦
     float m_hitShakeOriginalAngle = 0.0f;
 
-    // —h‚ê’†‚©‚Ç‚¤‚©
+    // æºã‚Œä¸­ã‹ã©ã†ã‹
     bool m_isHitShaking = false;
 
 };

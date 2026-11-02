@@ -25,7 +25,7 @@ void DamageNumber::Start(
     m_dead = false;
 
     // --------------------------------
-    // 3DÀ•W ¨ 2D‰æ–ÊÀ•W
+    // 3Dåº§æ¨™ â†’ 2Dç”»é¢åº§æ¨™
     // --------------------------------
 
     float screenWidth =
@@ -72,7 +72,7 @@ void DamageNumber::Start(
     m_startPosition = m_screenPosition;
 
     // --------------------------------
-    // UŒ‚•ûŒü‚ğ‰æ–Ê•ûŒü‚É•ÏŠ·
+    // æ”»æ’ƒæ–¹å‘ã‚’ç”»é¢æ–¹å‘ã«å¤‰æ›
     // --------------------------------
 
     Vector3 directionPoint =
@@ -119,7 +119,7 @@ void DamageNumber::Start(
 
     m_screenDirection = screenDirection;
 
-    // Å‰‚Í­‚µ‘å‚«‚­
+    // æœ€åˆã¯å°‘ã—å¤§ãã
     m_scale = 1.0f;
 }
 
@@ -140,7 +140,7 @@ void DamageNumber::Update(uint64_t delta)
         m_elapsed / m_lifetime;
 
     //========================================
-    // ˆÚ“®
+    // ç§»å‹•
     //========================================
 
     float moveT =
@@ -152,7 +152,7 @@ void DamageNumber::Update(uint64_t delta)
         (m_moveDistance * moveT);
 
     //========================================
-    // Šg‘å ¨ k¬
+    // æ‹¡å¤§ â†’ ç¸®å°
     //========================================
 
     if (t < m_scaleUpRatio)

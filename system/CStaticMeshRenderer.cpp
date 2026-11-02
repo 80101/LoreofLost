@@ -2,29 +2,29 @@
 
 void CStaticMeshRenderer::Init(CStaticMesh& mesh)
 {
-	// ’¸“_ƒoƒbƒtƒ@‚ÆƒCƒ“ƒfƒbƒNƒXƒoƒbƒtƒ@‚ğ¶¬
+	// é ‚ç‚¹ãƒãƒƒãƒ•ã‚¡ã¨ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹ãƒãƒƒãƒ•ã‚¡ã‚’ç”Ÿæˆ
 	CMeshRenderer::Init(mesh);
 
-	// ƒTƒuƒZƒbƒgî•ñæ“¾
+	// ã‚µãƒ–ã‚»ãƒƒãƒˆæƒ…å ±å–å¾—
 	m_Subsets = mesh.GetSubsets();
 
-	// diffuseƒeƒNƒXƒ`ƒƒî•ñæ“¾
+	// diffuseãƒ†ã‚¯ã‚¹ãƒãƒ£æƒ…å ±å–å¾—
 	m_DiffuseTextures = mesh.GetDiffuseTextures();
 
-	// ƒ}ƒeƒŠƒAƒ‹î•ñæ“¾	
+	// ãƒãƒ†ãƒªã‚¢ãƒ«æƒ…å ±å–å¾—	
 	std::vector<MATERIAL> materials;
 	materials = mesh.GetMaterials();
 
-	// ƒ}ƒeƒŠƒAƒ‹”•ªƒ‹[ƒv‚µ‚Äƒ}ƒeƒŠƒAƒ‹ƒf[ƒ^‚ğ¶¬
+	// ãƒãƒ†ãƒªã‚¢ãƒ«æ•°åˆ†ãƒ«ãƒ¼ãƒ—ã—ã¦ãƒãƒ†ãƒªã‚¢ãƒ«ãƒ‡ãƒ¼ã‚¿ã‚’ç”Ÿæˆ
 	for (int i = 0; i < materials.size(); i++)
 	{
-		// ƒ}ƒeƒŠƒAƒ‹ƒIƒuƒWƒFƒNƒg¶¬
+		// ãƒãƒ†ãƒªã‚¢ãƒ«ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆç”Ÿæˆ
 		std::unique_ptr<CMaterial> m = std::make_unique<CMaterial>();
 
-		// ƒ}ƒeƒŠƒAƒ‹î•ñ‚ğƒZƒbƒg
+		// ãƒãƒ†ãƒªã‚¢ãƒ«æƒ…å ±ã‚’ã‚»ãƒƒãƒˆ
 		m->Create(materials[i]);
 
-		// ƒ}ƒeƒŠƒAƒ‹ƒIƒuƒWƒFƒNƒg‚ğ”z—ñ‚É’Ç‰Á
+		// ãƒãƒ†ãƒªã‚¢ãƒ«ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã‚’é…åˆ—ã«è¿½åŠ 
 		m_Materiales.push_back(std::move(m));
 	}
 }

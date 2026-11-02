@@ -12,27 +12,27 @@
 
 namespace
 {
-	/** @brief iŠT—vjHLSL‘¤‚Ì’è”ƒoƒbƒtƒ@‚Æ“¯‚¶•À‚Ñ‚Å–î‚ÌF‚ğ“n‚·B */
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰HLSLå´ã®å®šæ•°ãƒãƒƒãƒ•ã‚¡ã¨åŒã˜ä¸¦ã³ã§çŸ¢ã®è‰²ã‚’æ¸¡ã™ã€‚ */
 	struct ProjectileTintConstants
 	{
 		DirectX::XMFLOAT4 tint;
 		DirectX::XMFLOAT4 glow;
 	};
-	/** @brief iŠT—vj’ÊíUŒ‚–îê—pƒsƒNƒZƒ‹ƒVƒF[ƒ_[‚Ì“o˜^–¼B */
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰é€šå¸¸æ”»æ’ƒçŸ¢å°‚ç”¨ãƒ”ã‚¯ã‚»ãƒ«ã‚·ã‚§ãƒ¼ãƒ€ãƒ¼ã®ç™»éŒ²åã€‚ */
 	constexpr const char* kProjectileTintShader = "ProjectileTintShader";
-	/** @brief iŠT—vj–î‚ÌF‚ğ“n‚·HLSL’è”ƒoƒbƒtƒ@‚Ì”Ô†B */
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰çŸ¢ã®è‰²ã‚’æ¸¡ã™HLSLå®šæ•°ãƒãƒƒãƒ•ã‚¡ã®ç•ªå·ã€‚ */
 	constexpr UINT kProjectileTintSlot = 8;
-	/** @brief iŠT—vj‹O“¹‘Ñ‚Ì‰æ–Êã‚Ì‘¾‚³B */
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰è»Œé“å¸¯ã®ç”»é¢ä¸Šã®å¤ªã•ã€‚ */
 	constexpr float kProjectileTrailWidth = 3.0f;
-	/** @brief iŠT—vj‹O“¹•`‰æŒã‚É–ß‚·Šù’è‚Ìü•B */
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰è»Œé“æç”»å¾Œã«æˆ»ã™æ—¢å®šã®ç·šå¹…ã€‚ */
 	constexpr float kDefaultLineWidth = 3.0f;
-	/** @brief iŠT—vjƒvƒŒƒCƒ„[‘¤‚Ì–î‚Ég‚¤ÂFB */
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼å´ã®çŸ¢ã«ä½¿ã†é’è‰²ã€‚ */
 	const DirectX::XMFLOAT4 kPlayerBlue(0.10f, 0.52f, 1.0f, 1.0f);
-	/** @brief iŠT—vj“G‘¤‚Ì–î‚Ég‚¤ÔFB */
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰æ•µå´ã®çŸ¢ã«ä½¿ã†èµ¤è‰²ã€‚ */
 	const DirectX::XMFLOAT4 kEnemyRed(1.0f, 0.12f, 0.12f, 1.0f);
-	/** @brief iŠT—vjƒvƒŒƒCƒ„[‘¤‚ÌQ‚ğ•X‚ç‚µ‚­Œ©‚¹‚é…FB */
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼å´ã®Qã‚’æ°·ã‚‰ã—ãè¦‹ã›ã‚‹æ°´è‰²ã€‚ */
 	const DirectX::XMFLOAT4 kPlayerIce(0.40f, 0.88f, 1.0f, 1.0f);
-	/** @brief iŠT—vj“G‘¤‚ÌQ‚ğ‰Š‚ç‚µ‚­Œ©‚¹‚éòFB */
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰æ•µå´ã®Qã‚’ç‚ã‚‰ã—ãè¦‹ã›ã‚‹æ©™è‰²ã€‚ */
 	const DirectX::XMFLOAT4 kEnemyFire(1.0f, 0.34f, 0.06f, 1.0f);
 }
 

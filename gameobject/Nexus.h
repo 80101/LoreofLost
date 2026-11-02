@@ -14,7 +14,7 @@ public:
     void draw(uint64_t delta) override;
     void dispose() override;
 
-    // ƒ‚ƒfƒ‹‚Ì–¼‘Oæ“¾
+    // ãƒ¢ãƒ‡ãƒ«ã®åå‰å–å¾—
     const char* GetModelName() const override
     {
         return "nexus.obj";

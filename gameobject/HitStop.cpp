@@ -13,7 +13,7 @@ void HitStop::Update(uint64_t delta)
 
     m_frameTimer += delta;
 
-    // 65FPS‚ð1ƒtƒŒ[ƒ€‚Æ‚µ‚Äˆµ‚¤
+    // 65FPSã‚’1ãƒ•ãƒ¬ãƒ¼ãƒ ã¨ã—ã¦æ‰±ã†
     const uint64_t frameTime = 1000000 / 65;
 
     while (m_frameTimer >= frameTime && m_remainingFrames > 0)

@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -42,10 +42,10 @@ namespace FontList
     inline const std::vector<std::wstring>& GetDefaultFontPaths()
     {
         static const std::vector<std::wstring> kPaths = {
-            L"Assets\\font\\MelodyLine-free.otf",
+            L"Assets\\font\\NotoSansJP-Regular.otf",
             L"Assets\\font\\NotoSansJP-Black.otf",
-            L"Assets\\font\\beaufortforlolja-bold.ttf",
-            L"Assets\\font\\beaufortforlol-bold.otf",
+            L"Assets\\font\\NotoSansJP-Bold.otf",
+            L"Assets\\font\\NotoSansJP-Medium.otf",
         };
         return kPaths;
     }

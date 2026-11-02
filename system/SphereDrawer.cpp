@@ -1,4 +1,4 @@
-﻿#include	<iostream>
+#include	<iostream>
 #include   "CommonTypes.h"
 
 #include	"CMeshRenderer.h"

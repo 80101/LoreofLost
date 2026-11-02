@@ -9,12 +9,12 @@ class MouseCursor : public gameobject
 {
 public:
 
-	// ƒJ[ƒ\ƒ‹‚Ìó‘Ô
+	// ã‚«ãƒ¼ã‚½ãƒ«ã®çŠ¶æ…‹
 	enum class CursorType
 	{
-		Normal,			// ’Êí
-		EnemyHover,		// “Gƒzƒo[
-		AttackMove		// ƒAƒ^ƒbƒNƒ€[ƒu
+		Normal,			// é€šå¸¸
+		EnemyHover,		// æ•µãƒ›ãƒãƒ¼
+		AttackMove		// ã‚¢ã‚¿ãƒƒã‚¯ãƒ ãƒ¼ãƒ–
 	};
 
 	MouseCursor()
@@ -29,10 +29,10 @@ public:
 	void draw(uint64_t delta) override;
 	void dispose() override;
 
-	// ƒJ[ƒ\ƒ‹ó‘Ô•ÏX
+	// ã‚«ãƒ¼ã‚½ãƒ«çŠ¶æ…‹å¤‰æ›´
 	void SetCursorType(CursorType type);
 
-	// Œ»İ‚ÌƒJ[ƒ\ƒ‹ó‘Ôæ“¾
+	// ç¾åœ¨ã®ã‚«ãƒ¼ã‚½ãƒ«çŠ¶æ…‹å–å¾—
 	CursorType GetCursorType() const
 	{
 		return m_cursorType;
@@ -40,15 +40,15 @@ public:
 
 private:
 
-	// 3í—Ş‚ÌƒJ[ƒ\ƒ‹‰æ‘œ
+	// 3ç¨®é¡ã®ã‚«ãƒ¼ã‚½ãƒ«ç”»åƒ
 	std::unique_ptr<CSprite> m_normalCursor;
 	std::unique_ptr<CSprite> m_enemyHoverCursor;
 	std::unique_ptr<CSprite> m_attackMoveCursor;
 
-	// Œ»İ‚Ìó‘Ô
+	// ç¾åœ¨ã®çŠ¶æ…‹
 	CursorType m_cursorType = CursorType::Normal;
 
-	// ƒJ[ƒ\ƒ‹‰æ‘œƒTƒCƒY
+	// ã‚«ãƒ¼ã‚½ãƒ«ç”»åƒã‚µã‚¤ã‚º
 	static constexpr int CURSOR_WIDTH = 34;
 	static constexpr int CURSOR_HEIGHT = 34;
 };

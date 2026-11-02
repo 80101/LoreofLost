@@ -19,13 +19,13 @@ enum class EnemyState
 };
 
 class enemy : public gameobject, public DamageTarget {
-	static constexpr float VALUE_MOVE_MODEL = 2.0f;				// ˆÚ“®—Ê
-	static constexpr float VALUE_ROTATE_MODEL = PI * 0.02f;		// ‰ñ“]—Ê
-	static constexpr float RATE_ROTATE_MODEL = 0.4f;			// ‰ñ“]Š„‡	
-	static constexpr float RATE_MOVE_MODEL = 0.2f;					// ˆÚ“®Œ¸ŠŠ„‡
+	static constexpr float VALUE_MOVE_MODEL = 2.0f;				// ç§»å‹•é‡
+	static constexpr float VALUE_ROTATE_MODEL = PI * 0.02f;		// å›è»¢é‡
+	static constexpr float RATE_ROTATE_MODEL = 0.4f;			// å›è»¢å‰²åˆ	
+	static constexpr float RATE_MOVE_MODEL = 0.2f;					// ç§»å‹•æ¸›è¡°å‰²åˆ
 public:
 	
-	// IScene‚Ìƒ|ƒCƒ“ƒ^‚ğó‚¯æ‚éƒRƒ“ƒXƒgƒ‰ƒNƒ^‚ğ’Ç‰Á
+	// ISceneã®ãƒã‚¤ãƒ³ã‚¿ã‚’å—ã‘å–ã‚‹ã‚³ãƒ³ã‚¹ãƒˆãƒ©ã‚¯ã‚¿ã‚’è¿½åŠ 
 	enemy(IScene* scene) :gameobject(scene), m_hpBar(scene) {}
 
 	virtual void update(uint64_t delta) override;
@@ -34,16 +34,16 @@ public:
 	void ResetMatchState(const SRT& start);
 	virtual void dispose() override;
 
-	const GM31::GE::Collision::BoundingSphere& GetWorldBoundingSphere() const override; // –{—ˆ‚ÌBS‚ğæ“¾
-	GM31::GE::Collision::BoundingSphere GetPickBoundingSphere() const; // @ƒ}ƒEƒX‚Æ‚Ìd‚È‚è”»’è—pBS‚ğæ“¾
+	const GM31::GE::Collision::BoundingSphere& GetWorldBoundingSphere() const override; // æœ¬æ¥ã®BSã‚’å–å¾—
+	GM31::GE::Collision::BoundingSphere GetPickBoundingSphere() const; // ã€€ãƒã‚¦ã‚¹ã¨ã®é‡ãªã‚Šåˆ¤å®šç”¨BSã‚’å–å¾—
 
 	void Damage(int damage) override;
-	void Kill(); // íœƒtƒ‰ƒO‚ğtrue
-	bool IsDead() const override; // íœƒtƒ‰ƒOæ“¾
+	void Kill(); // å‰Šé™¤ãƒ•ãƒ©ã‚°ã‚’true
+	bool IsDead() const override; // å‰Šé™¤ãƒ•ãƒ©ã‚°å–å¾—
 
-	void SetLocalBoundingSphere(const GM31::GE::Collision::BoundingSphere& bs); // ƒ[ƒJƒ‹BS‚ğİ’è
-	const GM31::GE::Collision::BoundingSphere& GetLocalBoundingSphere() const;  // ƒ[ƒJƒ‹BS‚ğæ“¾
-	void SetWorldBoundingSphere(const GM31::GE::Collision::BoundingSphere& bs); // ƒ[ƒ‹ƒhBS‚ğæ“¾
+	void SetLocalBoundingSphere(const GM31::GE::Collision::BoundingSphere& bs); // ãƒ­ãƒ¼ã‚«ãƒ«BSã‚’è¨­å®š
+	const GM31::GE::Collision::BoundingSphere& GetLocalBoundingSphere() const;  // ãƒ­ãƒ¼ã‚«ãƒ«BSã‚’å–å¾—
+	void SetWorldBoundingSphere(const GM31::GE::Collision::BoundingSphere& bs); // ãƒ¯ãƒ¼ãƒ«ãƒ‰BSã‚’å–å¾—
 
 	Vector3 getPos() const override {
 		return m_srt.pos;
@@ -51,7 +51,7 @@ public:
 
 	SRT getSRT() const override;
 
-	// HPæ“¾
+	// HPå–å¾—
 	int GetHP() const
 	{
 		return m_hp;
@@ -62,88 +62,88 @@ public:
 		return m_maxHP; 
 	}
 
-	// HPƒo[‚Ö‚ÌQÆæ“¾
+	// HPãƒãƒ¼ã¸ã®å‚ç…§å–å¾—
 	HPBar* GetHPBar()
 	{
 		return &m_hpBar;
 	}
 
-	// ƒ‚ƒfƒ‹‚Ì–¼‘Oæ“¾
+	// ãƒ¢ãƒ‡ãƒ«ã®åå‰å–å¾—
 	virtual const char* GetModelName() const
 	{
 		return "car001.x";
 	}
 
-	// ƒvƒŒƒCƒ„[‚ğİ’è
+	// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’è¨­å®š
 	void SetPlayer(player* player)
 	{
 		m_player = player;
 	}
 
-	// ˆÚ“®Œo˜H‚ğİ’è
+	// ç§»å‹•çµŒè·¯ã‚’è¨­å®š
 	void SetPath(const std::vector<Vector3>& path);
 
-	// Œo˜H‚ÌÄİ’è‚©
+	// çµŒè·¯ã®å†è¨­å®šã‹
 	bool NeedRepath() const
 	{
 		return m_repathTimer <= 0.0f;
 	}
 
-	// Äİ’è‚Ü‚Å‚ÌŠÔİ’è
+	// å†è¨­å®šã¾ã§ã®æ™‚é–“è¨­å®š
 	void ResetRepathTimer()
 	{
 		m_repathTimer = m_repathInterval;
 	}
 
-	// ‹ŠE”ÍˆÍ‚ğæ“¾
+	// è¦–ç•Œç¯„å›²ã‚’å–å¾—
 	float GetViewRange() const
 	{
 		return m_viewRange;
 	}
 
-	// Œo˜H‚ğæ“¾iŒo˜H•`‰æj
+	// çµŒè·¯ã‚’å–å¾—ï¼ˆçµŒè·¯æç”»ï¼‰
 	const std::vector<Vector3>& GetPath() const
 	{
 		return m_path;
 	}
 
-	// ‚¿êİ’è
+	// æŒã¡å ´è¨­å®š
 	void SetHomePosition(const Vector3& pos)
 	{
 		m_homePosition = pos;
 	}
 
-	// ‚¿êæ“¾
+	// æŒã¡å ´å–å¾—
 	const Vector3& GetHomePosition() const
 	{
 		return m_homePosition;
 	}
 
-	// ó‘Ôæ“¾
+	// çŠ¶æ…‹å–å¾—
 	EnemyState GetState() const
 	{
 		return m_state;
 	}
 
-	// Ë’öæ“¾
+	// å°„ç¨‹å–å¾—
 	float GetAttackRange() const
 	{
 		return m_attackRange;
 	}
 
-	// Ä”z’u’†‚©
+	// å†é…ç½®ä¸­ã‹
 	virtual bool IsRepositioning() const
 	{
 		return false;
 	}
 
-	// Ä”z’uŒo˜H‚ğÅŒã‚Ü‚Å’H‚Á‚½‚©
+	// å†é…ç½®çµŒè·¯ã‚’æœ€å¾Œã¾ã§è¾¿ã£ãŸã‹
 	bool HasPath() const
 	{
 		return !m_path.empty();
 	}
 
-	// Attack’†‚Å‚àˆÚ“®‰Â”\‚©
+	// Attackä¸­ã§ã‚‚ç§»å‹•å¯èƒ½ã‹
 	virtual bool CanMoveWhileAttacking() const
 	{
 		return false;
@@ -159,76 +159,76 @@ public:
 		return false;
 	}
 
-	// ‹ŠEŠO‚Å‚à’ÇÕ‚ğ‘±‚¯‚éó‘Ô‚© 
+	// è¦–ç•Œå¤–ã§ã‚‚è¿½è·¡ã‚’ç¶šã‘ã‚‹çŠ¶æ…‹ã‹ 
 	virtual bool IsEnragedChasing() const 
 	{ 
 		return false; 
 	}
 
-	// ƒvƒŒƒCƒ„[‚ÌHP‚ª’á‚¢‚Æ‚«’ÇŒ‚‚ğ‘±‚¯‚é‚©
+	// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®HPãŒä½ã„ã¨ãè¿½æ’ƒã‚’ç¶šã‘ã‚‹ã‹
 	virtual bool IsExecuteChasing() const
 	{
 		return false;
 	}
 
-	// ‹AŠÒŠJn‚ÉŒÄ‚Î‚ê‚é
+	// å¸°é‚„é–‹å§‹æ™‚ã«å‘¼ã°ã‚Œã‚‹
 	virtual void OnStartReturn()
 	{
 
 	}
 
-	// ‹AŠÒŠ®—¹‚ÉŒÄ‚Î‚ê‚é
+	// å¸°é‚„å®Œäº†æ™‚ã«å‘¼ã°ã‚Œã‚‹
 	virtual void OnEndReturn()
 	{
 
 	}
 
-	// ‹­§‹AŠÒ’†‚©
+	// å¼·åˆ¶å¸°é‚„ä¸­ã‹
 	virtual bool IsForcedReturn() const
 	{
 		return false;
 	}
 
-	// ”’‚¢ƒAƒEƒgƒ‰ƒCƒ“ŠJn
+	// ç™½ã„ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³é–‹å§‹
 	void StartHitFlash()
 	{
 		m_hitFlashActive = true;
 		m_hitFlashTimer = 0.0f;
 	}
-	// ”’‚¢ƒAƒEƒgƒ‰ƒCƒ“‚ªo‚Ä‚é‚©
+	// ç™½ã„ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³ãŒå‡ºã¦ã‚‹ã‹
 	bool IsHitFlashActive() const
 	{
 		return m_hitFlashActive;
 	}
-	// ”’‚¢ƒAƒEƒgƒ‰ƒCƒ“‚Ì•æ“¾
+	// ç™½ã„ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³ã®å¹…å–å¾—
 	float GetHitFlashOutlineWidth() const
 	{
 		return m_hitFlashOutlineWidth;
 	}
 
-	// ƒ}ƒEƒXƒJ[ƒ\ƒ‹‚Ìd‚È‚è‚ğİ’è
+	// ãƒã‚¦ã‚¹ã‚«ãƒ¼ã‚½ãƒ«ã®é‡ãªã‚Šã‚’è¨­å®š
 	void SetMouseHover(bool value)
 	{
 		m_mouseHover = value;
 	}
-	// ƒ}ƒEƒXƒJ[ƒ\ƒ‹‚ªd‚È‚Á‚Ä‚é‚©
+	// ãƒã‚¦ã‚¹ã‚«ãƒ¼ã‚½ãƒ«ãŒé‡ãªã£ã¦ã‚‹ã‹
 	bool IsMouseHover() const
 	{
 		return m_mouseHover;
 	}
-	// ƒ}ƒEƒXƒJ[ƒ\ƒ‹‚ªd‚È‚Á‚½‚ÌƒAƒEƒgƒ‰ƒCƒ“‚Ì•æ“¾
+	// ãƒã‚¦ã‚¹ã‚«ãƒ¼ã‚½ãƒ«ãŒé‡ãªã£ãŸæ™‚ã®ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³ã®å¹…å–å¾—
 	float GetMouseHoverOutlineWidth() const
 	{
 		return m_mouseHoverOutlineWidth;
 	}
 
-	// ƒNƒŠƒbƒN‚³‚ê‚½‚çŠJn
+	// ã‚¯ãƒªãƒƒã‚¯ã•ã‚ŒãŸã‚‰é–‹å§‹
 	void StartSelected()
 	{
 		m_selected = true;
 		m_selectedTimer = 0.0f;
 	}
-	// ƒNƒŠƒbƒN‚³‚ê‚Ä‚é‚©
+	// ã‚¯ãƒªãƒƒã‚¯ã•ã‚Œã¦ã‚‹ã‹
 	void UpdateSelectedOutline(float dt)
 	{
 		if (!m_selected) return;
@@ -239,25 +239,25 @@ public:
 	{
 		return m_selected;
 	}
-	// ƒNƒŠƒbƒN‚³‚ê‚½‚ÌƒAƒEƒgƒ‰ƒCƒ“‚Ì•æ“¾
+	// ã‚¯ãƒªãƒƒã‚¯ã•ã‚ŒãŸæ™‚ã®ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³ã®å¹…å–å¾—
 	float GetSelectedOutlineWidth() const
 	{
 		return m_selectedOutlineWidth;
 	}
-	// Œ»İ‚ÌƒAƒEƒgƒ‰ƒCƒ“‚Ì‘¾‚³‚ğæ“¾ ™X‚É×‚­‚·‚é
+	// ç¾åœ¨ã®ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³ã®å¤ªã•ã‚’å–å¾— å¾ã€…ã«ç´°ãã™ã‚‹
 	float GetCurrentSelectedOutlineWidth() const;
 
-	// UŒ‚‚ğó‚¯‚½‚ÌƒmƒbƒNƒoƒbƒN‰‰o
+	// æ”»æ’ƒã‚’å—ã‘ãŸæ™‚ã®ãƒãƒƒã‚¯ãƒãƒƒã‚¯æ¼”å‡º
 	void StartHitReaction(const Vector3& attackDirection, const float& ReactionDistance);
 
 private:
-	Vector3 m_move{0,0,0};				// ˆÚ“®—Ê
-	Vector3 m_destrot{0,0,0};			// –Ú•Wp¨
+	Vector3 m_move{0,0,0};				// ç§»å‹•é‡
+	Vector3 m_destrot{0,0,0};			// ç›®æ¨™å§¿å‹¢
 
-	GM31::GE::Collision::BoundingSphere m_localBS; // ƒ[ƒJƒ‹‚ÌBS
-	GM31::GE::Collision::BoundingSphere m_worldBS; // ƒ[ƒ‹ƒh‚ÌBS
+	GM31::GE::Collision::BoundingSphere m_localBS; // ãƒ­ãƒ¼ã‚«ãƒ«ã®BS
+	GM31::GE::Collision::BoundingSphere m_worldBS; // ãƒ¯ãƒ¼ãƒ«ãƒ‰ã®BS
 
-	// HPƒo[
+	// HPãƒãƒ¼
 	HPBar m_hpBar;
 
 protected:
@@ -273,39 +273,39 @@ protected:
 
 	EnemyState m_state = EnemyState::Idle; 
 
-	// Chase‚©‚çAttack‚ÖØ‚è‘Ö‚¦‚é‚Ü‚Å‚Ì”½‰ŠÔ
-	// 0.3•bŠÔAUŒ‚Ë’ö“à‚É‚¢‚é‚ÆAttack‚Ö‘JˆÚ‚·‚é
+	// Chaseã‹ã‚‰Attackã¸åˆ‡ã‚Šæ›¿ãˆã‚‹ã¾ã§ã®åå¿œæ™‚é–“
+	// 0.3ç§’é–“ã€æ”»æ’ƒå°„ç¨‹å†…ã«ã„ã‚‹ã¨Attackã¸é·ç§»ã™ã‚‹
 	float m_attackReactionTimer = 0.0f;
 
-	// Return‚©‚çChase‚ÖØ‚è‘Ö‚¦‚é‚Ü‚Å‚Ì”½‰ŠÔ
+	// Returnã‹ã‚‰Chaseã¸åˆ‡ã‚Šæ›¿ãˆã‚‹ã¾ã§ã®åå¿œæ™‚é–“
 	float m_returnReactionTimer = 0.0f;
 
-	// Œ©¸‚Á‚Ä‚©‚ç‘Ò‚ÂŠÔ
+	// è¦‹å¤±ã£ã¦ã‹ã‚‰å¾…ã¤æ™‚é–“
 	float m_lostTargetTime = 3.0f;
-	// ƒ^ƒCƒ}[
+	// ã‚¿ã‚¤ãƒãƒ¼
 	float m_lostTargetTimer = 0.0f;
 
-	// Œo˜H’Tõ
+	// çµŒè·¯æ¢ç´¢
 	std::vector<Vector3> m_path;
 	int m_pathIndex = 0;
 
-	// ÄŒo˜H’Tõ‚Ü‚Å‚ÌŠÔ
+	// å†çµŒè·¯æ¢ç´¢ã¾ã§ã®æ™‚é–“
 	float m_repathTimer = 0.0f;
 	float m_repathInterval = 1.0f;
 
-	// ‚¿ê
+	// æŒã¡å ´
 	Vector3 m_homePosition;
 
-	// ‚¿ê‚©‚ç—£‚ê‚½‚ç‹AŠÒ
+	// æŒã¡å ´ã‹ã‚‰é›¢ã‚ŒãŸã‚‰å¸°é‚„
 	float m_returnDistance = 200.0f;
 
-	// UŒ‚ƒqƒbƒg‚Ì”’‚¢ƒAƒEƒgƒ‰ƒCƒ“—p
+	// æ”»æ’ƒãƒ’ãƒƒãƒˆæ™‚ã®ç™½ã„ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³ç”¨
 	bool m_hitFlashActive = false;
-	float m_hitFlashTimer = 0.0f; // Œo‰ßŠÔ
-	float m_hitFlashDuration = 0.19f; // ŠÔ
-	float m_hitFlashOutlineWidth = 0.8f; // ƒ‰ƒCƒ“‚Ì‘¾‚³
+	float m_hitFlashTimer = 0.0f; // çµŒéæ™‚é–“
+	float m_hitFlashDuration = 0.19f; // æ™‚é–“
+	float m_hitFlashOutlineWidth = 0.8f; // ãƒ©ã‚¤ãƒ³ã®å¤ªã•
 
-	// UŒ‚‚ğó‚¯‚½‚ÌƒmƒbƒNƒoƒbƒN‰‰o
+	// æ”»æ’ƒã‚’å—ã‘ãŸæ™‚ã®ãƒãƒƒã‚¯ãƒãƒƒã‚¯æ¼”å‡º
 	bool m_hitReactionActive = false;
 	float m_hitReactionTimer = 0.0f;
 	float m_hitReactionDuration = 0.12f;
@@ -314,25 +314,25 @@ protected:
 	Vector3 m_hitReactionStartPos{ 0, 0, 0 };
 	Vector3 m_hitReactionDirection{ 0, 0, 0 };
 
-	// ƒ}ƒEƒXƒJ[ƒ\ƒ‹‚ªd‚È‚Á‚Ä‚é‚ÌÔ‚¢ƒAƒEƒgƒ‰ƒCƒ“—p
+	// ãƒã‚¦ã‚¹ã‚«ãƒ¼ã‚½ãƒ«ãŒé‡ãªã£ã¦ã‚‹æ™‚ã®èµ¤ã„ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³ç”¨
 	bool m_mouseHover = false;
-	float m_mouseHoverOutlineWidth = 0.8f; // ƒ‰ƒCƒ“‚Ì‘¾‚³
+	float m_mouseHoverOutlineWidth = 0.8f; // ãƒ©ã‚¤ãƒ³ã®å¤ªã•
 
-	// ’¼‚ÉƒNƒŠƒbƒN‚³‚ê‚½‚Ì‘¾‚¢Ô‚¢ƒAƒEƒgƒ‰ƒCƒ“—p
+	// ç›´ã«ã‚¯ãƒªãƒƒã‚¯ã•ã‚ŒãŸæ™‚ã®å¤ªã„èµ¤ã„ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³ç”¨
 	bool m_selected = false;
-	float m_selectedTimer = 0.0f; // Œo‰ßŠÔ
-	float m_selectedDuration = 0.45f; // ŠÔ
-	float m_selectedOutlineWidth = 3.5f; // ƒNƒŠƒbƒN’¼Œã‚Ì‘¾‚³
+	float m_selectedTimer = 0.0f; // çµŒéæ™‚é–“
+	float m_selectedDuration = 0.45f; // æ™‚é–“
+	float m_selectedOutlineWidth = 3.5f; // ã‚¯ãƒªãƒƒã‚¯ç›´å¾Œã®å¤ªã•
 
-	// UŒ‚‚ÖˆÚ‚é‚Ü‚Å‚Ì”½‰ŠÔ‚ğæ“¾
-	// ’Êí‚Ì“G‚Í0•bAƒ{ƒX‚Í”h¶ƒNƒ‰ƒX‚Åã‘‚«‚·‚é
+	// æ”»æ’ƒã¸ç§»ã‚‹ã¾ã§ã®åå¿œæ™‚é–“ã‚’å–å¾—
+	// é€šå¸¸ã®æ•µã¯0ç§’ã€ãƒœã‚¹ã¯æ´¾ç”Ÿã‚¯ãƒ©ã‚¹ã§ä¸Šæ›¸ãã™ã‚‹
 	virtual float GetAttackReactionDelay() const
 	{
 		return 0.0f;
 	}
 
-	// ‹AŠÒ’†‚ÉƒvƒŒƒCƒ„[‚ğ”­Œ©‚µ‚Ä‚©‚çAÄ’ÇÕ‚·‚é‚Ü‚Å‚Ì”½‰ŠÔ
-	// ’Êí‚Ì“G‚Í0•bAƒ{ƒX‚Í”h¶ƒNƒ‰ƒX‚Åã‘‚«‚·‚é
+	// å¸°é‚„ä¸­ã«ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’ç™ºè¦‹ã—ã¦ã‹ã‚‰ã€å†è¿½è·¡ã™ã‚‹ã¾ã§ã®åå¿œæ™‚é–“
+	// é€šå¸¸ã®æ•µã¯0ç§’ã€ãƒœã‚¹ã¯æ´¾ç”Ÿã‚¯ãƒ©ã‚¹ã§ä¸Šæ›¸ãã™ã‚‹
 	virtual float GetReturnReactionDelay() const
 	{
 		return 0.0f;

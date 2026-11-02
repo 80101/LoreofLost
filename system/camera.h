@@ -7,20 +7,20 @@
 
 class Camera {
 protected:
-	Vector3	m_position = Vector3(0.0f, 50.0f, -100.0f);	// ƒJƒƒ‰ˆÊ’u
+	Vector3	m_position = Vector3(0.0f, 50.0f, -100.0f);	// ã‚«ãƒ¡ãƒ©ä½ç½®
 
-	Vector3		m_lookat{0,0,0};				// ’‹“_
-	Vector3		m_up = { 0,1,0 };		// ƒAƒbƒvƒxƒNƒgƒ‹			
-	Matrix4x4	m_viewmtx{};			// ƒrƒ…[•ÏŠ·s—ñ
-	Matrix4x4   m_projmtx{};			// ƒvƒƒWƒFƒNƒVƒ‡ƒ“s—ñ
+	Vector3		m_lookat{0,0,0};				// æ³¨è¦–ç‚¹
+	Vector3		m_up = { 0,1,0 };		// ã‚¢ãƒƒãƒ—ãƒ™ã‚¯ãƒˆãƒ«			
+	Matrix4x4	m_viewmtx{};			// ãƒ“ãƒ¥ãƒ¼å¤‰æ›è¡Œåˆ—
+	Matrix4x4   m_projmtx{};			// ãƒ—ãƒ­ã‚¸ã‚§ã‚¯ã‚·ãƒ§ãƒ³è¡Œåˆ—
 
-    // ƒVƒFƒCƒN‘O‚ÌŠî€ƒJƒƒ‰
+    // ã‚·ã‚§ã‚¤ã‚¯å‰ã®åŸºæº–ã‚«ãƒ¡ãƒ©
 	Vector3 m_basePosition = Vector3(0.0f, 50.0f, -100.0f);
 	Vector3 m_baseLookat = { 0,0,0 };
 	Vector3 m_baseUp = { 0,1,0 };
 
 private:
-	float m_zoomRate = 1.0f;    // ƒJƒƒ‰‚ÌƒY[ƒ€—¦ 0.0`1.0
+	float m_zoomRate = 1.0f;    // ã‚«ãƒ¡ãƒ©ã®ã‚ºãƒ¼ãƒ ç‡ 0.0ï½1.0
 
 public:
 	virtual ~Camera(){}
@@ -34,7 +34,7 @@ public:
 	void Dispose();
 	void Update();
 	void Draw();
-	// ’ÊíƒJƒƒ‰‘€ì
+	// é€šå¸¸ã‚«ãƒ¡ãƒ©æ“ä½œ
 	void SetPosition(const Vector3& position) { m_basePosition = position; m_position = position; }
 	void SetLookat(const Vector3& position) { m_baseLookat = position; m_lookat = position; }
 	void SetUP(const Vector3& up) { m_baseUp = up; m_up = up; }
@@ -57,11 +57,11 @@ public:
 		return m_up;
 	}
 
-	float GetZoomRate() const // ƒJƒƒ‰ƒY[ƒ€—¦æ“¾
+	float GetZoomRate() const // ã‚«ãƒ¡ãƒ©ã‚ºãƒ¼ãƒ ç‡å–å¾—
 	{
 		return m_zoomRate;
 	}
-	void SetZoomRate(const float& rate) // ƒY[ƒ€—¦İ’è
+	void SetZoomRate(const float& rate) // ã‚ºãƒ¼ãƒ ç‡è¨­å®š
 	{
 		m_zoomRate += rate;
 
@@ -83,9 +83,9 @@ public:
 
 	void AddRotationShake(float angle);
 
-	// ƒVƒFƒCƒNê—pˆ—
+	// ã‚·ã‚§ã‚¤ã‚¯å°‚ç”¨å‡¦ç†
 
-	// ‘OƒtƒŒ[ƒ€‚ÌƒVƒFƒCƒN‚ğŠ®‘S‚É‰ğœ
+	// å‰ãƒ•ãƒ¬ãƒ¼ãƒ ã®ã‚·ã‚§ã‚¤ã‚¯ã‚’å®Œå…¨ã«è§£é™¤
 	void ClearShake();
 
 	void ApplyShake(

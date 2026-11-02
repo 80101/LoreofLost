@@ -8,7 +8,7 @@
 
 class wall : public gameobject {
 public:
-	// IScene‚Ìƒ|ƒCƒ“ƒ^‚ğó‚¯æ‚éƒRƒ“ƒXƒgƒ‰ƒNƒ^‚ğ’Ç‰Á
+	// ISceneã®ãƒã‚¤ãƒ³ã‚¿ã‚’å—ã‘å–ã‚‹ã‚³ãƒ³ã‚¹ãƒˆãƒ©ã‚¯ã‚¿ã‚’è¿½åŠ 
 	wall(IScene* scene) :gameobject(scene) {}
 
 	void update(uint64_t delta) override;
@@ -45,9 +45,9 @@ public:
 	void drawred(uint64_t dt);
 
 private:
-	float	m_height{100};				// ‚‚³
-	float	m_width{500};				// •
-	float   m_rotangley{ 0 };			// YŠp“x
+	float	m_height{100};				// é«˜ã•
+	float	m_width{500};				// å¹…
+	float   m_rotangley{ 0 };			// Yè§’åº¦
 
-	CPlane  m_planeEquation{};			// •½–Ê‚Ì•û’ö®
+	CPlane  m_planeEquation{};			// å¹³é¢ã®æ–¹ç¨‹å¼
 };

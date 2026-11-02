@@ -10,34 +10,34 @@
 
 void gameinit() 
 {
-	// ƒŒƒ“ƒ_ƒ‰‚Ì‰Šú‰»    
+	// ãƒ¬ãƒ³ãƒ€ãƒ©ã®åˆæœŸåŒ–    
 	Renderer::Init();
 
-	// DirectInput‚Ì‰Šú‰»
+	// DirectInputã®åˆæœŸåŒ–
 	CDirectInput::GetInstance().Init(Application::GetHInstance(), 
 		Application::GetWindow(),
 		Application::GetWidth(),
 		Application::GetHeight());
 
-	// Plane•`‰æ—pƒŠƒ\[ƒX‚Ì‰Šú‰»
+	// Planeæç”»ç”¨ãƒªã‚½ãƒ¼ã‚¹ã®åˆæœŸåŒ–
 	PlaneDrawerInit();
 
-	// Sphere•`‰æ—pƒŠƒ\[ƒX‚Ì‰Šú‰»
+	// Sphereæç”»ç”¨ãƒªã‚½ãƒ¼ã‚¹ã®åˆæœŸåŒ–
 	SphereDrawerInit();
 
-	// ƒfƒoƒbƒOUI‚Ì‰Šú‰»
+	// ãƒ‡ãƒãƒƒã‚°UIã®åˆæœŸåŒ–
 	DebugUI::Init(Renderer::GetDevice(), Renderer::GetDeviceContext());
 
-	// ƒV[ƒ“ƒ}ƒl[ƒWƒƒ‚Ì‰Šú‰»
+	// ã‚·ãƒ¼ãƒ³ãƒãƒãƒ¼ã‚¸ãƒ£ã®åˆæœŸåŒ–
 	SceneManager::Init();
 
-	//@ƒV[ƒ“‘I‘ğ
+	//ã€€ã‚·ãƒ¼ãƒ³é¸æŠ
 	SceneManager::SetCurrentScene("TitleScene");
 
-	// ƒJ[ƒ\ƒ‹‚ğƒEƒBƒ“ƒhƒE‚Ì’†‚É•Â‚¶‚ß‚é
+	// ã‚«ãƒ¼ã‚½ãƒ«ã‚’ã‚¦ã‚£ãƒ³ãƒ‰ã‚¦ã®ä¸­ã«é–‰ã˜è¾¼ã‚ã‚‹
 	CDirectInput::GetInstance().ClipCursorToWindow();
 
-	// WindowsƒJ[ƒ\ƒ‹‚ğ”ñ•\¦
+	// Windowsã‚«ãƒ¼ã‚½ãƒ«ã‚’éè¡¨ç¤º
 	ShowCursor(FALSE);
 
 }
@@ -53,38 +53,38 @@ void gameupdate(uint64_t deltatime)
 		if (input.IsCursorLocked())
 		{
 			input.ReleaseCursor();
-			// WindowsƒJ[ƒ\ƒ‹‚ğ•\¦
+			// Windowsã‚«ãƒ¼ã‚½ãƒ«ã‚’è¡¨ç¤º
 			ShowCursor(TRUE);
 		}
 		else
 		{
 			input.ClipCursorToWindow();
-			// WindowsƒJ[ƒ\ƒ‹‚ğ•\¦
+			// Windowsã‚«ãƒ¼ã‚½ãƒ«ã‚’è¡¨ç¤º
 			ShowCursor(FALSE);
 		}
 	}
 
 	SceneManager::ApplySceneChange();
 
-	// ƒV[ƒ“ƒ}ƒl[ƒWƒƒ‚ÌXV
+	// ã‚·ãƒ¼ãƒ³ãƒãƒãƒ¼ã‚¸ãƒ£ã®æ›´æ–°
 	SceneManager::Update(deltatime);
 
-	// Scene‚ÌUpdate‚ªŠ®‘S‚ÉI‚í‚Á‚Ä‚©‚çØ‚è‘Ö‚¦‚é
+	// Sceneã®UpdateãŒå®Œå…¨ã«çµ‚ã‚ã£ã¦ã‹ã‚‰åˆ‡ã‚Šæ›¿ãˆã‚‹
 	SceneManager::ApplySceneChange();
 }
 
 void gamedraw(uint64_t deltatime) 
 {
-	// ƒŒƒ“ƒ_ƒŠƒ“ƒO‘Oˆ—
+	// ãƒ¬ãƒ³ãƒ€ãƒªãƒ³ã‚°å‰å‡¦ç†
 	Renderer::Begin();
 
-	// ƒV[ƒ“ƒ}ƒl[ƒWƒƒ‚Ì•`‰æ
+	// ã‚·ãƒ¼ãƒ³ãƒãƒãƒ¼ã‚¸ãƒ£ã®æç”»
 	SceneManager::Draw(deltatime);
 
-	// ƒfƒoƒbƒOUI‚Ì•`‰æ
+	// ãƒ‡ãƒãƒƒã‚°UIã®æç”»
 	DebugUI::Render();
 
-	// ƒ}ƒEƒXƒJ[ƒ\ƒ‹•`‰æ
+	// ãƒã‚¦ã‚¹ã‚«ãƒ¼ã‚½ãƒ«æç”»
 	MouseCursor* mouseCursor = SceneManager::GetMouseCursor();
 
 	if (mouseCursor)
@@ -92,25 +92,25 @@ void gamedraw(uint64_t deltatime)
 		mouseCursor->draw(deltatime);
 	}
 
-	// ƒŒƒ“ƒ_ƒŠƒ“ƒOŒãˆ—
+	// ãƒ¬ãƒ³ãƒ€ãƒªãƒ³ã‚°å¾Œå‡¦ç†
 	Renderer::End();
 }
 
 void gamedispose() 
 {
-	// ƒEƒBƒ“ƒhƒE‚É•Â‚¶‚ß‚½ƒJ[ƒ\ƒ‹‚Ì‰ğ•ú
+	// ã‚¦ã‚£ãƒ³ãƒ‰ã‚¦ã«é–‰ã˜è¾¼ã‚ãŸã‚«ãƒ¼ã‚½ãƒ«ã®è§£æ”¾
 	CDirectInput::GetInstance().ReleaseCursor();
 
-	// WindowsƒJ[ƒ\ƒ‹‚ğ•\¦
+	// Windowsã‚«ãƒ¼ã‚½ãƒ«ã‚’è¡¨ç¤º
 	ShowCursor(TRUE);
 
-	// ƒfƒoƒbƒOUI‚ÌI—¹ˆ—
+	// ãƒ‡ãƒãƒƒã‚°UIã®çµ‚äº†å‡¦ç†
 	DebugUI::DisposeUI();
 
-	// ƒV[ƒ“ƒ}ƒl[ƒWƒƒ‚ÌI—¹ˆ—
+	// ã‚·ãƒ¼ãƒ³ãƒãƒãƒ¼ã‚¸ãƒ£ã®çµ‚äº†å‡¦ç†
 	SceneManager::Dispose();
 
-	// ƒŒƒ“ƒ_ƒ‰‚ÌI—¹ˆ—
+	// ãƒ¬ãƒ³ãƒ€ãƒ©ã®çµ‚äº†å‡¦ç†
 	Renderer::Dispose();
 
 }
@@ -119,17 +119,17 @@ void gameloop()
 {
 	uint64_t delta_time = 0;
 
-	// ƒtƒŒ[ƒ€‚Ì‘Ò‚¿ŠÔ‚ğŒvZ‚·‚é
+	// ãƒ•ãƒ¬ãƒ¼ãƒ ã®å¾…ã¡æ™‚é–“ã‚’è¨ˆç®—ã™ã‚‹
 	static FPS fpsrate(65);
 
-	// ‘O‰ñÀs‚³‚ê‚Ä‚©‚ç‚ÌŒo‰ßŠÔ‚ğŒvZ‚·‚é
+	// å‰å›å®Ÿè¡Œã•ã‚Œã¦ã‹ã‚‰ã®çµŒéæ™‚é–“ã‚’è¨ˆç®—ã™ã‚‹
 	delta_time = fpsrate.BeginFrame();
 
-	// XVˆ—A•`‰æˆ—‚ğŒÄ‚Ño‚·
+	// æ›´æ–°å‡¦ç†ã€æç”»å‡¦ç†ã‚’å‘¼ã³å‡ºã™
 	gameupdate(delta_time);
 	gamedraw(delta_time);
 
-	// ‹K’èŠÔ‚Ü‚ÅWAIT
+	// è¦å®šæ™‚é–“ã¾ã§WAIT
 	fpsrate.EndFrame();
 
 }

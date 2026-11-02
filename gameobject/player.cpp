@@ -15,7 +15,7 @@ void player::init() {
 	m_maxHP = 100;
 	m_hp = m_maxHP;
 
-	// UŒ‚‘¬“x
+	// æ”»æ’ƒé€Ÿåº¦
 	m_attackCooldownTimer = 0.0f;
 }
 void player::update(uint64_t dt) {
@@ -24,7 +24,7 @@ void player::update(uint64_t dt) {
 	float frameScale = delta * 65.0f;
 
 	//---------------------------------
-	// €–S’†
+	// æ­»äº¡ä¸­
 	//---------------------------------
 	if (m_dead)
 	{
@@ -32,7 +32,7 @@ void player::update(uint64_t dt) {
 	}
 
 	//---------------------------------
-	// ƒXƒ^ƒ“
+	// ã‚¹ã‚¿ãƒ³
 	//---------------------------------
 	if (m_stun)
 	{
@@ -45,11 +45,11 @@ void player::update(uint64_t dt) {
 		}
 		else
 		{
-			// ˆÚ“®’â~
+			// ç§»å‹•åœæ­¢
 			m_move = Vector3::Zero;
 			m_isMove = false;
 
-			// UŒ‚’â~
+			// æ”»æ’ƒåœæ­¢
 			m_requestAttack = false;
 
 			return;
@@ -57,7 +57,7 @@ void player::update(uint64_t dt) {
 	}
 
 
-	// ’ÊíUŒ‚ƒN[ƒ‹ƒ_ƒEƒ“
+	// é€šå¸¸æ”»æ’ƒã‚¯ãƒ¼ãƒ«ãƒ€ã‚¦ãƒ³
 	if (m_attackCooldownTimer > 0.0f)
 	{
 		m_attackCooldownTimer = (std::max)(0.0f, m_attackCooldownTimer - delta);
@@ -118,7 +118,7 @@ void player::update(uint64_t dt) {
 		}
 		else if (IsTargetInAttackRange(m_attackTarget))
 		{
-			// UŒ‚‘Ò‚¿‚ÌŠÔ‚àŒo˜HˆÚ“®‚Æc‚Á‚Ä‚¢‚éˆÚ“®—Ê‚ğ~‚ß‚éB
+			// æ”»æ’ƒå¾…ã¡ã®é–“ã‚‚çµŒè·¯ç§»å‹•ã¨æ®‹ã£ã¦ã„ã‚‹ç§»å‹•é‡ã‚’æ­¢ã‚ã‚‹ã€‚
 			StopDestination(m_srt.pos);
 			if (m_attackPhase == AttackPhase::Ready && m_attackCooldownTimer <= 0.0f && !m_spacingActionLocked)
 			{
@@ -151,20 +151,20 @@ void player::update(uint64_t dt) {
 		}
 	}
 
-	// ’…’e‚â‘ÎÛ‚Ì€–S‚Å‚ÍUŒ‚ƒ‚[ƒVƒ‡ƒ“EŒãŒ„‚ğ’†’f‚µ‚È‚¢B
+	// ç€å¼¾ã‚„å¯¾è±¡ã®æ­»äº¡ã§ã¯æ”»æ’ƒãƒ¢ãƒ¼ã‚·ãƒ§ãƒ³ãƒ»å¾Œéš™ã‚’ä¸­æ–­ã—ãªã„ã€‚
 	advanceAttackPhase(0.0f);
 	if (IsAttackWindup() || m_attackPhase == AttackPhase::Committed || m_spacingActionLocked)
 	{
 		StopDestination(m_srt.pos);
 	}
 
-	// ƒ[ƒ‹ƒhÀ•W@ƒrƒ…[•ÏŠ·s—ñ@ƒvƒƒWƒFƒNƒVƒ‡ƒ“s—ñ@ƒrƒ…[ƒ|[ƒg•ÏŠ·s—ñ@@ƒXƒNƒŠ[ƒ“À•W
-	// ƒ[ƒ‹ƒhÀ•W‚ª—~‚µ‚¢‚È‚ç‹ts—ñ‚ğŠ|‚¯‚é
+	// ãƒ¯ãƒ¼ãƒ«ãƒ‰åº§æ¨™ã€€ãƒ“ãƒ¥ãƒ¼å¤‰æ›è¡Œåˆ—ã€€ãƒ—ãƒ­ã‚¸ã‚§ã‚¯ã‚·ãƒ§ãƒ³è¡Œåˆ—ã€€ãƒ“ãƒ¥ãƒ¼ãƒãƒ¼ãƒˆå¤‰æ›è¡Œåˆ—ã€€ï¼ã€€ã‚¹ã‚¯ãƒªãƒ¼ãƒ³åº§æ¨™
+	// ãƒ¯ãƒ¼ãƒ«ãƒ‰åº§æ¨™ãŒæ¬²ã—ã„ãªã‚‰é€†è¡Œåˆ—ã‚’æ›ã‘ã‚‹
 	if (m_isMove)
 	{
 		Vector3 dir = m_destination - m_srt.pos;
 
-		// ‚‚³•ûŒü‚É‚ÍˆÚ“®‚µ‚È‚¢
+		// é«˜ã•æ–¹å‘ã«ã¯ç§»å‹•ã—ãªã„
 		dir.y = 0.0f;
 
 		float length = dir.Length();
@@ -206,7 +206,7 @@ void player::update(uint64_t dt) {
 	}
 
 	if (!m_gameplayInputBlocked && CInputManager::GetInstance().IsKeyPressed(DIK_RIGHT))
-	{// ¶‰ñ“]
+	{// å·¦å›è»¢
 		m_destrot.y = m_srt.rot.y - VALUE_ROTATE_MODEL;
 		if (m_destrot.y < -PI)
 		{
@@ -215,7 +215,7 @@ void player::update(uint64_t dt) {
 	}
 
 	if (!m_gameplayInputBlocked && CInputManager::GetInstance().IsKeyPressed(DIK_LEFT))
-	{// ‰E‰ñ“]
+	{// å³å›è»¢
 		m_destrot.y = m_srt.rot.y + VALUE_ROTATE_MODEL;
 		if (m_destrot.y > PI)
 		{
@@ -223,7 +223,7 @@ void player::update(uint64_t dt) {
 		}
 	}
 
-	// –Ú•WŠp“x‚ÆŒ»İŠp“x‚Æ‚Ì·•ª‚ğ‹‚ß‚é
+	// ç›®æ¨™è§’åº¦ã¨ç¾åœ¨è§’åº¦ã¨ã®å·®åˆ†ã‚’æ±‚ã‚ã‚‹
 	float diffrot = m_destrot.y - m_srt.rot.y;
 	if (diffrot > PI)
 	{
@@ -234,7 +234,7 @@ void player::update(uint64_t dt) {
 		diffrot += PI * 2.0f;
 	}
 
-	// ”ä—¦ŒvZ
+	// æ¯”ç‡è¨ˆç®—
 	m_srt.rot.y += diffrot * RATE_ROTATE_MODEL;
 	if (m_srt.rot.y > PI)
 	{
@@ -245,35 +245,35 @@ void player::update(uint64_t dt) {
 		m_srt.rot.y += PI * 2.0f;
 	}
 
-	/// ˆÊ’uˆÚ“®
+	/// ä½ç½®ç§»å‹•
 	m_srt.pos += m_move * frameScale;
 
-	// ˆÚ“®—Ê‚ÉŠµ«‚ğ‚©‚¯‚é(Œ¸‘¬—¦)
+	// ç§»å‹•é‡ã«æ…£æ€§ã‚’ã‹ã‘ã‚‹(æ¸›é€Ÿç‡)
 	m_move = m_move * std::pow(1.0f - RATE_MOVE_MODEL, frameScale);
 
 }
 
 void player::draw(uint64_t dt) {
 
-	// •½sˆÚ“®
+	// å¹³è¡Œç§»å‹•
 	Matrix4x4 tmtx;
 	tmtx = Matrix4x4::CreateTranslation(m_srt.pos.x, m_srt.pos.y, 0);
 
-	// Z²‰ñ“]
+	// Zè»¸å›è»¢
 	Matrix4x4 rmtx;
 	rmtx = Matrix4x4::CreateRotationZ(m_srt.rot.z);
 
-	// ƒsƒ{ƒbƒgˆ—
+	// ãƒ”ãƒœãƒƒãƒˆå‡¦ç†
 	Matrix4x4 pivotmtx1;
 	Matrix4x4 pivotmtx2;
 	pivotmtx1 = Matrix4x4::CreateTranslation(-m_srt.pivot.x, -m_srt.pivot.y, 0);
 	pivotmtx2 = Matrix4x4::CreateTranslation(m_srt.pivot.x, m_srt.pivot.y, 0);
 
-	// Šg‘åk¬
+	// æ‹¡å¤§ç¸®å°
 	Matrix4x4 smtx;
 	smtx = Matrix4x4::CreateScale(m_srt.scale.x, m_srt.scale.y, m_srt.scale.z);
 
-	// s—ñ
+	// è¡Œåˆ—
 	Matrix4x4 mtx = smtx * pivotmtx1 * rmtx * pivotmtx2 * tmtx;
 
 
@@ -284,7 +284,7 @@ void player::dispose() {
 
 }
 
-// ƒvƒŒƒCƒ„[‚Ì‰EƒNƒŠƒbƒN‚É‚æ‚éˆÚ“®
+// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®å³ã‚¯ãƒªãƒƒã‚¯ã«ã‚ˆã‚‹ç§»å‹•
 void player::SetDestination(const Vector3& pos)
 {
 	if (!CanControl())
@@ -292,11 +292,11 @@ void player::SetDestination(const Vector3& pos)
 		return;
 	}
 
-	// X,Z‚¾‚¯–Ú“I’n‚Æ‚µ‚Äg‚¤
+	// X,Zã ã‘ç›®çš„åœ°ã¨ã—ã¦ä½¿ã†
 	m_destination.x = pos.x;
 	m_destination.z = pos.z;
 
-	// Y‚ÍŒ»İ‚Ì‚‚³‚ğˆÛ
+	// Yã¯ç¾åœ¨ã®é«˜ã•ã‚’ç¶­æŒ
 	m_destination.y = m_srt.pos.y;
 
 	m_isMove = true;
@@ -304,12 +304,12 @@ void player::SetDestination(const Vector3& pos)
 
 void player::StopDestination(const Vector3& pos)
 {
-	m_destination = pos; // –Ú•W’n“_
-	m_isMove = false; // ˆÚ“®’â~
+	m_destination = pos; // ç›®æ¨™åœ°ç‚¹
+	m_isMove = false; // ç§»å‹•åœæ­¢
 	m_move = Vector3::Zero;
 }
 
-// UŒ‚ŠJn
+// æ”»æ’ƒé–‹å§‹
 void player::StartAttack(DamageTarget* target)
 {
 	if (!CanControl() || target == nullptr || target->IsDead())
@@ -317,14 +317,14 @@ void player::StartAttack(DamageTarget* target)
 		return;
 	}
 
-	m_attackTarget = target; // ƒNƒŠƒbƒN‚µ‚½“G
-	m_attackChasingTarget = true;     // // UŒ‚‚Ì‚½‚ß‚ÌˆÚ“®ŠJn
+	m_attackTarget = target; // ã‚¯ãƒªãƒƒã‚¯ã—ãŸæ•µ
+	m_attackChasingTarget = true;     // // æ”»æ’ƒã®ãŸã‚ã®ç§»å‹•é–‹å§‹
 
-	// •’Ê‚ÌˆÚ“®‚Í~‚ß‚é
+	// æ™®é€šã®ç§»å‹•ã¯æ­¢ã‚ã‚‹
 	//m_isMove = false;
 }
 
-// ‘ÎÛ‚¾‚¯‚ğ‰ğœ‚µA”­ËÏ‚İ‚ÌUŒ‚EŒãŒ„‚ÆˆÚ“®w¦‚ÍˆÛ‚·‚éB
+// å¯¾è±¡ã ã‘ã‚’è§£é™¤ã—ã€ç™ºå°„æ¸ˆã¿ã®æ”»æ’ƒãƒ»å¾Œéš™ã¨ç§»å‹•æŒ‡ç¤ºã¯ç¶­æŒã™ã‚‹ã€‚
 void player::ClearAttackTarget()
 {
 	m_attackTarget = nullptr;
@@ -353,19 +353,19 @@ uint64_t player::GetAttackSequence() const
 	return m_attackSequence;
 }
 
-// ƒ^[ƒQƒbƒgæ“¾
+// ã‚¿ãƒ¼ã‚²ãƒƒãƒˆå–å¾—
 DamageTarget* player::GetAttackTarget() const
 {
 	return m_attackTarget;
 }
 
-// UŒ‚‰Â”\ó‘Ô”»’èæ“¾
+// æ”»æ’ƒå¯èƒ½çŠ¶æ…‹åˆ¤å®šå–å¾—
 bool player::IsAttackRequest() const
 {
 	return m_requestAttack;
 }
 
-// UŒ‚I—¹ŒãŒÄ‚Ño‚µ UŒ‚‰Â”\ó‘Ô‚ğfalse
+// æ”»æ’ƒçµ‚äº†å¾Œå‘¼ã³å‡ºã— æ”»æ’ƒå¯èƒ½çŠ¶æ…‹ã‚’false
 bool player::IsAttackWindup() const
 {
 	return m_attackPhase == AttackPhase::Windup || m_attackPhase == AttackPhase::Committed;
@@ -407,18 +407,18 @@ void player::ClearAttackRequest()
 	m_attackRequestTarget = nullptr;
 }
 
-// Ë’ö”ÍˆÍæ“¾
+// å°„ç¨‹ç¯„å›²å–å¾—
 float player::GetAttackRange() const
 {
 	return m_attackRange;
 }
 
-// UŒ‚’†~
+// æ”»æ’ƒä¸­æ­¢
 void player::StopAttack()
 {
-	m_attackTarget = nullptr;     // ƒNƒŠƒbƒN‚µ‚½ƒ^[ƒQƒbƒg
-	m_attackChasingTarget = false; // UŒ‚‚Ì‚½‚ß‚ÌˆÚ“®’†‚©
-	if (m_attackPhase != AttackPhase::Committed) m_requestAttack = false;       // UŒ‚‰Â”\ó‘Ô
+	m_attackTarget = nullptr;     // ã‚¯ãƒªãƒƒã‚¯ã—ãŸã‚¿ãƒ¼ã‚²ãƒƒãƒˆ
+	m_attackChasingTarget = false; // æ”»æ’ƒã®ãŸã‚ã®ç§»å‹•ä¸­ã‹
+	if (m_attackPhase != AttackPhase::Committed) m_requestAttack = false;       // æ”»æ’ƒå¯èƒ½çŠ¶æ…‹
 	if (m_attackPhase == AttackPhase::Windup)
 	{
 		m_attackPhase = AttackPhase::Ready;
@@ -427,7 +427,7 @@ void player::StopAttack()
 	}
 }
 
-// ƒAƒ^ƒbƒNƒ€[ƒuŠJn
+// ã‚¢ã‚¿ãƒƒã‚¯ãƒ ãƒ¼ãƒ–é–‹å§‹
 void player::SetPath(const std::vector<Vector3>& path)
 {
 	if (!CanControl())
@@ -441,7 +441,7 @@ void player::SetPath(const std::vector<Vector3>& path)
 	m_path = path;
 	m_pathIndex = 0;
 
-	// Œo˜H‚ÌÅ‰‚Ìƒm[ƒhiŒ»İˆÊ’u‚ÌƒZƒ‹j‚ğƒXƒLƒbƒv‚µ‚ÄAŸ‚Ìƒm[ƒh‚©‚çˆÚ“®‚ğŠJn‚·‚é
+	// çµŒè·¯ã®æœ€åˆã®ãƒãƒ¼ãƒ‰ï¼ˆç¾åœ¨ä½ç½®ã®ã‚»ãƒ«ï¼‰ã‚’ã‚¹ã‚­ãƒƒãƒ—ã—ã¦ã€æ¬¡ã®ãƒãƒ¼ãƒ‰ã‹ã‚‰ç§»å‹•ã‚’é–‹å§‹ã™ã‚‹
 	if (m_path.size() >= 2)
 	{
 		m_pathIndex = 1;
@@ -569,7 +569,7 @@ void player::Damage(const int& damage)
 		m_hp = 0;
 		m_dead = true;
 
-		// ”O‚Ì‚½‚ß‘Ss“®’â~
+		// å¿µã®ãŸã‚å…¨è¡Œå‹•åœæ­¢
 		StopAttack();
 		m_isMove = false;
 		m_move = Vector3::Zero;
@@ -591,7 +591,7 @@ void player::Stun(float time)
 	m_stun = true;
 	m_stunTimer = time;
 
-	// s“®’â~
+	// è¡Œå‹•åœæ­¢
 	m_move = Vector3::Zero;
 	m_isMove = false;
 

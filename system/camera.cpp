@@ -19,38 +19,38 @@ void Camera::Update()
 
 void Camera::Draw()
 {
-	// ƒrƒ…[•ÏŠ·Œã—ñì¬
+	// ãƒ“ãƒ¥ãƒ¼å¤‰æ›å¾Œåˆ—ä½œæˆ
 	m_viewmtx = 
 		DirectX::XMMatrixLookAtLH(
 			m_position, 
 			m_lookat, 
-			m_up);				// ¶èŒn‚É‚µ‚½@20230511 by suzuki.tomoki
+			m_up);				// å·¦æ‰‹ç³»ã«ã—ãŸã€€20230511 by suzuki.tomoki
 
-	// DIRECTXTK‚Ìƒƒ\ƒbƒh‚Í‰EèŒn@20230511 by suzuki.tomoki
-	// ‰EèŒn‚É‚·‚é‚Æ‚RŠpŒ`’¸“_‚ª”½Œv‰ñ‚è‚É‚È‚é‚Ì‚Å•`‰æ‚³‚ê‚È‚­‚È‚é‚Ì‚Å’ˆÓ
-	// ‚±‚ÌƒR[ƒh‚ÍŠm”FƒeƒXƒg‚Ì‚½‚ß‚Éc‚·
+	// DIRECTXTKã®ãƒ¡ã‚½ãƒƒãƒ‰ã¯å³æ‰‹ç³»ã€€20230511 by suzuki.tomoki
+	// å³æ‰‹ç³»ã«ã™ã‚‹ã¨ï¼“è§’å½¢é ‚ç‚¹ãŒåæ™‚è¨ˆå›ã‚Šã«ãªã‚‹ã®ã§æç”»ã•ã‚Œãªããªã‚‹ã®ã§æ³¨æ„
+	// ã“ã®ã‚³ãƒ¼ãƒ‰ã¯ç¢ºèªãƒ†ã‚¹ãƒˆã®ãŸã‚ã«æ®‹ã™
 	//	m_ViewMatrix = m_ViewMatrix.CreateLookAt(m_Position, m_Target, up);					
 
 	Renderer::SetViewMatrix(&m_viewmtx);
 
-	//ƒvƒƒWƒFƒNƒVƒ‡ƒ“s—ñ‚Ì¶¬
-	constexpr float fieldOfView = DirectX::XMConvertToRadians(45.0f);    // ‹–ìŠp
+	//ãƒ—ãƒ­ã‚¸ã‚§ã‚¯ã‚·ãƒ§ãƒ³è¡Œåˆ—ã®ç”Ÿæˆ
+	constexpr float fieldOfView = DirectX::XMConvertToRadians(45.0f);    // è¦–é‡è§’
 	
-	float aspectRatio = static_cast<float>(Application::GetWidth()) / static_cast<float>(Application::GetHeight());	// ƒAƒXƒyƒNƒg”ä	
-	float nearPlane = 1.0f;       // ƒjƒAƒNƒŠƒbƒv
-	float farPlane = 10000.0f;      // ƒtƒ@[ƒNƒŠƒbƒv
+	float aspectRatio = static_cast<float>(Application::GetWidth()) / static_cast<float>(Application::GetHeight());	// ã‚¢ã‚¹ãƒšã‚¯ãƒˆæ¯”	
+	float nearPlane = 1.0f;       // ãƒ‹ã‚¢ã‚¯ãƒªãƒƒãƒ—
+	float farPlane = 10000.0f;      // ãƒ•ã‚¡ãƒ¼ã‚¯ãƒªãƒƒãƒ—
 
-	//ƒvƒƒWƒFƒNƒVƒ‡ƒ“s—ñ‚Ì¶¬
+	//ãƒ—ãƒ­ã‚¸ã‚§ã‚¯ã‚·ãƒ§ãƒ³è¡Œåˆ—ã®ç”Ÿæˆ
 	m_projmtx =
 		DirectX::XMMatrixPerspectiveFovLH(
 			fieldOfView, 
 			aspectRatio, 
 			nearPlane, 
-			farPlane);	// ¶èŒn‚É‚µ‚½@20230511 by suzuki.tomoki
+			farPlane);	// å·¦æ‰‹ç³»ã«ã—ãŸã€€20230511 by suzuki.tomoki
 
-	// DIRECTXTK‚Ìƒƒ\ƒbƒh‚Í‰EèŒn@20230511 by suzuki.tomoki
-	// ‰EèŒn‚É‚·‚é‚Æ‚RŠpŒ`’¸“_‚ª”½Œv‰ñ‚è‚É‚È‚é‚Ì‚Å•`‰æ‚³‚ê‚È‚­‚È‚é‚Ì‚Å’ˆÓ
-	// ‚±‚ÌƒR[ƒh‚ÍŠm”FƒeƒXƒg‚Ì‚½‚ß‚Éc‚·
+	// DIRECTXTKã®ãƒ¡ã‚½ãƒƒãƒ‰ã¯å³æ‰‹ç³»ã€€20230511 by suzuki.tomoki
+	// å³æ‰‹ç³»ã«ã™ã‚‹ã¨ï¼“è§’å½¢é ‚ç‚¹ãŒåæ™‚è¨ˆå›ã‚Šã«ãªã‚‹ã®ã§æç”»ã•ã‚Œãªããªã‚‹ã®ã§æ³¨æ„
+	// ã“ã®ã‚³ãƒ¼ãƒ‰ã¯ç¢ºèªãƒ†ã‚¹ãƒˆã®ãŸã‚ã«æ®‹ã™
 //	projectionMatrix = DirectX::SimpleMath::Matrix::CreatePerspectiveFieldOfView(fieldOfView, aspectRatio, nearPlane, farPlane);
 
 	Renderer::SetProjectionMatrix(&m_projmtx);
@@ -76,8 +76,8 @@ void Camera::AddRotationShake(float angle)
     forward.y /= length;
     forward.z /= length;
 
-    // Œ»İ‚ÌUpƒxƒNƒgƒ‹‚ğ
-    // ‹ü•ûŒü‚ğ²‚É‰ñ“]‚³‚¹‚é
+    // ç¾åœ¨ã®Upãƒ™ã‚¯ãƒˆãƒ«ã‚’
+    // è¦–ç·šæ–¹å‘ã‚’è»¸ã«å›è»¢ã•ã›ã‚‹
     float c = std::cos(angle);
     float s = std::sin(angle);
 
@@ -85,7 +85,7 @@ void Camera::AddRotationShake(float angle)
 
     Vector3 rotatedUp;
 
-    // Rodrigues‚Ì‰ñ“]Œö®
+    // Rodriguesã®å›è»¢å…¬å¼
     rotatedUp.x =
         up.x * c
         + (forward.y * up.z - forward.z * up.y) * s
@@ -118,8 +118,8 @@ void Camera::AddRotationShake(float angle)
 
 void Camera::ClearShake()
 {
-    // ‘OƒtƒŒ[ƒ€‚ÌƒVƒFƒCƒN‚ğŠ®‘S‚É‰ğœ
-    // ’Êí‚ÌƒJƒƒ‰‚É–ß‚·
+    // å‰ãƒ•ãƒ¬ãƒ¼ãƒ ã®ã‚·ã‚§ã‚¤ã‚¯ã‚’å®Œå…¨ã«è§£é™¤
+    // é€šå¸¸æ™‚ã®ã‚«ãƒ¡ãƒ©ã«æˆ»ã™
     m_position = m_basePosition;
     m_lookat = m_baseLookat;
     m_up = m_baseUp;
@@ -128,7 +128,7 @@ void Camera::ClearShake()
 void Camera::ApplyShake(const Vector3& positionOffset, const Vector3& rotationOffset)
 {
     //==================================================
-    // 1. ˆÊ’uƒVƒFƒCƒN
+    // 1. ä½ç½®ã‚·ã‚§ã‚¤ã‚¯
     //==================================================
 
     m_position = m_basePosition + positionOffset;
@@ -136,20 +136,20 @@ void Camera::ApplyShake(const Vector3& positionOffset, const Vector3& rotationOf
 
 
     //==================================================
-    // 2. ‰ñ“]ƒVƒFƒCƒN
+    // 2. å›è»¢ã‚·ã‚§ã‚¤ã‚¯
     //==================================================
 
-    // ¡‰ñ‚Í rotationOffset.z ‚ğ
-    // ƒJƒƒ‰‚Ìƒ[ƒ‹‰ñ“]‚Æ‚µ‚Äg—p‚·‚é
+    // ä»Šå›ã¯ rotationOffset.z ã‚’
+    // ã‚«ãƒ¡ãƒ©ã®ãƒ­ãƒ¼ãƒ«å›è»¢ã¨ã—ã¦ä½¿ç”¨ã™ã‚‹
     float angle = rotationOffset.z;
 
 
-    // ƒJƒƒ‰‚Ì‹ü•ûŒü
+    // ã‚«ãƒ¡ãƒ©ã®è¦–ç·šæ–¹å‘
     Vector3 forward =
         m_baseLookat - m_basePosition;
 
 
-    // ³‹K‰»
+    // æ­£è¦åŒ–
     float length =
         std::sqrt(
             forward.x * forward.x +
@@ -168,9 +168,9 @@ void Camera::ApplyShake(const Vector3& positionOffset, const Vector3& rotationOf
 
 
     //==================================================
-    // Rodrigues‚Ì‰ñ“]Œö®
-    // uŠî€UpƒxƒNƒgƒ‹v‚ğ
-    // u‹ü•ûŒüv‚ğ²‚É‰ñ“]‚³‚¹‚é
+    // Rodriguesã®å›è»¢å…¬å¼
+    // ã€ŒåŸºæº–Upãƒ™ã‚¯ãƒˆãƒ«ã€ã‚’
+    // ã€Œè¦–ç·šæ–¹å‘ã€ã‚’è»¸ã«å›è»¢ã•ã›ã‚‹
     //==================================================
 
     float c = std::cos(angle);
@@ -179,14 +179,14 @@ void Camera::ApplyShake(const Vector3& positionOffset, const Vector3& rotationOf
     const Vector3& up = m_baseUp;
 
 
-    // “àÏ
+    // å†…ç©
     float dot =
         forward.x * up.x +
         forward.y * up.y +
         forward.z * up.z;
 
 
-    // ŠOÏ
+    // å¤–ç©
     Vector3 cross(
         forward.y * up.z - forward.z * up.y,
         forward.z * up.x - forward.x * up.z,
@@ -194,7 +194,7 @@ void Camera::ApplyShake(const Vector3& positionOffset, const Vector3& rotationOf
     );
 
 
-    // Rodrigues‚Ì‰ñ“]Œö®
+    // Rodriguesã®å›è»¢å…¬å¼
     Vector3 rotatedUp;
 
     rotatedUp.x =
@@ -213,6 +213,6 @@ void Camera::ApplyShake(const Vector3& positionOffset, const Vector3& rotationOf
         forward.z * dot * (1.0f - c);
 
 
-    // ƒVƒFƒCƒNŒã‚ÌUp
+    // ã‚·ã‚§ã‚¤ã‚¯å¾Œã®Up
     m_up = rotatedUp;
 }

@@ -399,7 +399,7 @@ HRESULT DirectWrite::DrawString(
 
     const std::wstring normalized = NormalizeText(text);
 
-    // Œ»İ‘I‘ğ‚³‚ê‚Ä‚¢‚éƒtƒHƒ“ƒg–¼‚ğæ“¾
+    // ç¾åœ¨é¸æŠã•ã‚Œã¦ã„ã‚‹ãƒ•ã‚©ãƒ³ãƒˆåã‚’å–å¾—
     std::wstring familyName = ResolveFontFamilyName(m_setting.font);
 
     IDWriteFontCollection* collection = fontCollection.Get();
@@ -410,7 +410,7 @@ HRESULT DirectWrite::DrawString(
         collection = nullptr;
     }
 
-    // w’è‚³‚ê‚½•¶šƒTƒCƒY‚Åˆê“I‚ÈTextFormat‚ğì¬
+    // æŒ‡å®šã•ã‚ŒãŸæ–‡å­—ã‚µã‚¤ã‚ºã§ä¸€æ™‚çš„ãªTextFormatã‚’ä½œæˆ
     ComPtr<IDWriteTextFormat> textFormat;
 
     HRESULT hr = m_dwriteFactory->CreateTextFormat(
@@ -425,7 +425,7 @@ HRESULT DirectWrite::DrawString(
 
     if (FAILED(hr))
     {
-        // ƒtƒH[ƒ‹ƒoƒbƒN
+        // ãƒ•ã‚©ãƒ¼ãƒ«ãƒãƒƒã‚¯
         hr = m_dwriteFactory->CreateTextFormat(
             L"Yu Gothic UI",
             nullptr,
@@ -442,14 +442,14 @@ HRESULT DirectWrite::DrawString(
         }
     }
 
-    // •¶š‘µ‚¦
+    // æ–‡å­—æƒãˆ
     hr = textFormat->SetTextAlignment(m_setting.textAlignment);
     if (FAILED(hr))
     {
         return hr;
     }
 
-    // ˆê“I‚ÈTextLayout‚ğì¬
+    // ä¸€æ™‚çš„ãªTextLayoutã‚’ä½œæˆ
     ComPtr<IDWriteTextLayout> textLayout;
 
     const D2D1_SIZE_F targetSize = m_renderTarget->GetSize();
@@ -467,7 +467,7 @@ HRESULT DirectWrite::DrawString(
         return hr;
     }
 
-    // •`‰æ
+    // æç”»
     m_renderTarget->BeginDraw();
 
     if (shadow && m_shadowBrush)
@@ -506,7 +506,7 @@ HRESULT DirectWrite::DrawString(const std::wstring& text, Vector2 pos, float fon
         NormalizeText(text);
 
     //========================================
-    // ƒtƒHƒ“ƒgæ“¾
+    // ãƒ•ã‚©ãƒ³ãƒˆå–å¾—
     //========================================
 
     std::wstring familyName =
@@ -558,7 +558,7 @@ HRESULT DirectWrite::DrawString(const std::wstring& text, Vector2 pos, float fon
     }
 
     //========================================
-    // •¶š‘µ‚¦
+    // æ–‡å­—æƒãˆ
     //========================================
 
     hr =
@@ -594,7 +594,7 @@ HRESULT DirectWrite::DrawString(const std::wstring& text, Vector2 pos, float fon
     }
 
     //========================================
-    // F•t‚«ƒuƒ‰ƒV‚ğì¬
+    // è‰²ä»˜ããƒ–ãƒ©ã‚·ã‚’ä½œæˆ
     //========================================
 
     ComPtr<ID2D1SolidColorBrush> colorBrush;
@@ -610,12 +610,12 @@ HRESULT DirectWrite::DrawString(const std::wstring& text, Vector2 pos, float fon
     }
 
     //========================================
-    // •`‰æ
+    // æç”»
     //========================================
 
     m_renderTarget->BeginDraw();
 
-    // ‰e
+    // å½±
     if (shadow && m_shadowBrush)
     {
         m_renderTarget->DrawTextLayout(
@@ -627,7 +627,7 @@ HRESULT DirectWrite::DrawString(const std::wstring& text, Vector2 pos, float fon
             options);
     }
 
-    // –{‘Ì
+    // æœ¬ä½“
     m_renderTarget->DrawTextLayout(
         D2D1::Point2F(
             pos.x,

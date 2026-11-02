@@ -11,7 +11,7 @@ public:
     void init() override;
     void update(uint64_t deltatime) override;
 
-    // ƒ‚ƒfƒ‹‚Ì–¼‘Oæ“¾
+    // ãƒ¢ãƒ‡ãƒ«ã®åå‰å–å¾—
     const char* GetModelName() const override
     {
         return "Arrrow.obj";
@@ -27,6 +27,6 @@ private:
     float m_aimHeight = 0.0f;
     Vector3 m_targetPos;
 
-    // ƒz[ƒ~ƒ“ƒO‚Ì‹­‚³i‚ ‚Æ‚Åg—pj
+    // ãƒ›ãƒ¼ãƒŸãƒ³ã‚°ã®å¼·ã•ï¼ˆã‚ã¨ã§ä½¿ç”¨ï¼‰
     float m_homingPower = 0.05f;
 };

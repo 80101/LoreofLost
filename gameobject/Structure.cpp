@@ -11,7 +11,7 @@ void Structure::init()
     m_srt.rot =
         Vector3(0, 0, 0);
 
-    // HPƒo[İ’è
+    // HPãƒãƒ¼è¨­å®š
     m_hpBar.SetSize(80.0f, 15.0f);
     m_hpBar.SetOffset(2.5f, -0.3f);
 
@@ -28,10 +28,10 @@ void Structure::update(uint64_t delta)
 
     float dtSec = static_cast<float>(delta) / 1000000.0f;
 
-    // —h‚ê‚ğXV
+    // æºã‚Œã‚’æ›´æ–°
     UpdateHitShake(dtSec);
 
-    // ƒNƒŠƒbƒN‚Ì‘¾‚¢ƒAƒEƒgƒ‰ƒCƒ“‚ğˆê’èŠÔ‚¾‚¯•\¦
+    // ã‚¯ãƒªãƒƒã‚¯æ™‚ã®å¤ªã„ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³ã‚’ä¸€å®šæ™‚é–“ã ã‘è¡¨ç¤º
     if (m_selected)
     {
         m_selectedTimer += dtSec;
@@ -47,7 +47,7 @@ void Structure::update(uint64_t delta)
 void Structure::draw(uint64_t delta)
 {
 
-    // HPƒo[•`‰æ
+    // HPãƒãƒ¼æç”»
     m_hpBar.draw(delta);
 
 }
@@ -75,7 +75,7 @@ void Structure::Damage(int damage)
         OnDestroy();
     }
 
-    // HPƒo[‚É”½‰f
+    // HPãƒãƒ¼ã«åæ˜ 
     m_hpBar.SetHP(m_hp);
 }
 
@@ -176,23 +176,23 @@ float Structure::GetCurrentSelectedOutlineWidth() const
 
 void Structure::OnDestroy()
 {
-    // ƒI[ƒo[ƒ‰ƒCƒh‚µ‚Äg‚¤
+    // ã‚ªãƒ¼ãƒãƒ¼ãƒ©ã‚¤ãƒ‰ã—ã¦ä½¿ã†
 }
 
 void Structure::StartHitShake(const Vector3& attackDirection, const float& duration, const float& amplitude,  const float& frequency)
 {
-    // —h‚ên‚ß‚é‘O‚ÌŠp“x‚ğ•Û‘¶
+    // æºã‚Œå§‹ã‚ã‚‹å‰ã®è§’åº¦ã‚’ä¿å­˜
     if (!m_isHitShaking)
     {
         m_hitShakeOriginalAngle = m_srt.rot.y;
     }
 
-    // ƒpƒ‰ƒ[ƒ^‚ğİ’è
+    // ãƒ‘ãƒ©ãƒ¡ãƒ¼ã‚¿ã‚’è¨­å®š
     m_hitShakeDuration = duration;
     m_hitShakeAmplitude = amplitude;
     m_hitShakeFrequency = frequency;
 
-    // 0ˆÈ‰º‚Ì’l‚É‚æ‚é•s³‚È“®ì‚ğ–h~
+    // 0ä»¥ä¸‹ã®å€¤ã«ã‚ˆã‚‹ä¸æ­£ãªå‹•ä½œã‚’é˜²æ­¢
     if (m_hitShakeDuration <= 0.0f ||
         m_hitShakeAmplitude <= 0.0f ||
         m_hitShakeFrequency <= 0.0f)
@@ -206,22 +206,22 @@ void Structure::StartHitShake(const Vector3& attackDirection, const float& durat
     m_hitShakeTimer = m_hitShakeDuration;
     m_isHitShaking = true;
 
-    // ”í’e‚·‚é‚½‚Ñ‚É¶‰E‚ğ”½“]
+    // è¢«å¼¾ã™ã‚‹ãŸã³ã«å·¦å³ã‚’åè»¢
     m_hitShakeDirection *= -1.0f;
 }
 
 void Structure::UpdateHitShake(const float& dtSec)
 {
-    // —h‚ê‚Ä‚¢‚È‚¢ê‡‚Í‰½‚à‚µ‚È‚¢
+    // æºã‚Œã¦ã„ãªã„å ´åˆã¯ä½•ã‚‚ã—ãªã„
     if (!m_isHitShaking)
     {
         return;
     }
 
-    // —h‚êŠÔ‚ğŒ¸‚ç‚·
+    // æºã‚Œæ™‚é–“ã‚’æ¸›ã‚‰ã™
     m_hitShakeTimer -= dtSec;
 
-    // —h‚ê‚ªI—¹‚µ‚½‚çŒ³‚ÌŠp“x‚É–ß‚·
+    // æºã‚ŒãŒçµ‚äº†ã—ãŸã‚‰å…ƒã®è§’åº¦ã«æˆ»ã™
     if (m_hitShakeTimer <= 0.0f)
     {
         m_hitShakeTimer = 0.0f;
@@ -231,19 +231,19 @@ void Structure::UpdateHitShake(const float& dtSec)
         return;
     }
 
-    // 0`1‚ÌŒo‰ßŠ„‡
+    // 0ï½1ã®çµŒéå‰²åˆ
     float t = 1.0f - m_hitShakeTimer / m_hitShakeDuration;
 
-    // ™X‚É—h‚ê‚ğ¬‚³‚­‚·‚é
+    // å¾ã€…ã«æºã‚Œã‚’å°ã•ãã™ã‚‹
     float envelope = 1.0f - t;
 
-    // ¶‰E‚Ì—h‚êŠp“x‚ğŒvZ
+    // å·¦å³ã®æºã‚Œè§’åº¦ã‚’è¨ˆç®—
     float shakeAngle =
         sinf(t * 4.0f * 3.14159265f) *
         m_hitShakeAmplitude *
         envelope *
         m_hitShakeDirection;
 
-    // •Û‘¶‚µ‚½Œ³‚ÌŠp“x‚ğŠî€‚É—h‚ç‚·
+    // ä¿å­˜ã—ãŸå…ƒã®è§’åº¦ã‚’åŸºæº–ã«æºã‚‰ã™
     m_srt.rot.y = m_hitShakeOriginalAngle + shakeAngle;
 }

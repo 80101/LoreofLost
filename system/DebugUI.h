@@ -17,10 +17,10 @@ public:
 
     static void Init(ID3D11Device* device, ID3D11DeviceContext* context);
 
-    // �f�o�b�O�\���֐��̓o�^
+    // デバッグ表示関数の登録
     static void RedistDebugFunction(std::function<void(void)> f);
 
-    // �V�[���ŗL�̃f�o�b�O�\����S�ĉ���
+    // シーン固有のデバッグ表示を全て解除
     static void ClearDebugFunctions();
 
     static void RegisterHUD(std::function<void(void)> draw);

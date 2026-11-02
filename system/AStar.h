@@ -9,7 +9,7 @@ class AStar
 {
 public:
 
-    // Œo˜H’Tõ
+    // çµŒè·¯æ¢ç´¢
     bool FindPath(
         NavigationGrid& grid,
         Node* start,
@@ -30,10 +30,10 @@ public:
         return m_closedList;
     }
 
-    // ƒS[ƒ‹‚Ü‚Å‚Ì‹——£ŒvZ
+    // ã‚´ãƒ¼ãƒ«ã¾ã§ã®è·é›¢è¨ˆç®—
     float GetDistance(Node* a, Node* b);
 
-    // “G‚©‚çƒvƒŒƒCƒ„[‚Ö‚ÌŒo˜H’Tõ
+    // æ•µã‹ã‚‰ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã¸ã®çµŒè·¯æ¢ç´¢
     bool FindPathEnemy(
         NavigationGrid& grid,
         Node* start,

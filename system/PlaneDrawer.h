@@ -1,10 +1,10 @@
 #pragma once
 #include <simplemath.h>
 
-// •½–Ê•`‰æ‚Ì‰Šú‰»
+// å¹³é¢æç”»ã®åˆæœŸåŒ–
 void PlaneDrawerInit();
 
-// •½–Ê•`‰æ
+// å¹³é¢æç”»
 void PlaneDrawerDraw(DirectX::SimpleMath::Vector3 rot,
 	float width, float height,
 	DirectX::SimpleMath::Color col,

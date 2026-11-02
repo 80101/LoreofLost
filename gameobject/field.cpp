@@ -10,7 +10,7 @@ void field::init() {
 	m_srt.scale = Vector3(1.0f, 1.0f, 1.0f);
 	m_srt.rot = Vector3(0, 0, 0);
 
-	// ’¸“_ƒf[ƒ^
+	// é ‚ç‚¹ãƒ‡ãƒ¼ã‚¿
 	std::vector<VERTEX_3D>	vertices;
 
 	vertices.resize(4);
@@ -30,10 +30,10 @@ void field::init() {
 	vertices[2].TexCoord = Vector2(0, 1);
 	vertices[3].TexCoord = Vector2(1, 1);
 
-	// ’¸“_ƒoƒbƒtƒ@¶¬
+	// é ‚ç‚¹ãƒãƒƒãƒ•ã‚¡ç”Ÿæˆ
 	m_VertexBuffer.Create(vertices);
 
-	// ƒCƒ“ƒfƒbƒNƒXƒoƒbƒtƒ@¶¬
+	// ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹ãƒãƒƒãƒ•ã‚¡ç”Ÿæˆ
 	std::vector<unsigned int> indices;
 	indices.resize(4);
 
@@ -42,13 +42,13 @@ void field::init() {
 	indices[2] = 2;
 	indices[3] = 3;
 
-	// ƒCƒ“ƒfƒbƒNƒXƒoƒbƒtƒ@¶¬
+	// ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹ãƒãƒƒãƒ•ã‚¡ç”Ÿæˆ
 	m_IndexBuffer.Create(indices);
 
-	// ƒVƒF[ƒ_ƒIƒuƒWƒFƒNƒg¶¬
+	// ã‚·ã‚§ãƒ¼ãƒ€ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆç”Ÿæˆ
 	m_Shader.Create("shader/unlitTextureVS.hlsl", "shader/unlitTexturePS.hlsl");
 
-	// ƒ}ƒeƒŠƒAƒ‹¶¬
+	// ãƒãƒ†ãƒªã‚¢ãƒ«ç”Ÿæˆ
 	MATERIAL	mtrl;
 	mtrl.Ambient = Color(0, 0, 0, 0);
 	mtrl.Diffuse = Color(1, 1, 1, 1);
@@ -59,7 +59,7 @@ void field::init() {
 
 	m_Material.Create(mtrl);
 
-	// ƒeƒNƒXƒ`ƒƒƒ[ƒh
+	// ãƒ†ã‚¯ã‚¹ãƒãƒ£ãƒ­ãƒ¼ãƒ‰
 	bool sts = m_Texture.Load("assets/texture/Bk.png");
 	assert(sts == true);
 }
@@ -73,7 +73,7 @@ void field::draw(uint64_t dt) {
 	Matrix4x4 mtx = m_srt.GetMatrix();
 	Renderer::SetWorldMatrix(&mtx);
 
-	// ƒgƒ|ƒƒW[‚ğƒZƒbƒgi‹ŒƒvƒŠƒ~ƒeƒBƒuƒ^ƒCƒvj
+	// ãƒˆãƒãƒ­ã‚¸ãƒ¼ã‚’ã‚»ãƒƒãƒˆï¼ˆæ—§ãƒ—ãƒªãƒŸãƒ†ã‚£ãƒ–ã‚¿ã‚¤ãƒ—ï¼‰
 	Renderer::GetDeviceContext()->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
 
 	m_Shader.SetGPU();
@@ -84,8 +84,8 @@ void field::draw(uint64_t dt) {
 	m_Texture.SetGPU();
 
 	Renderer::GetDeviceContext()->DrawIndexed(
-		4,							// •`‰æ‚·‚éƒCƒ“ƒfƒbƒNƒX”ilŠpŒ`‚È‚ñ‚Å‚Sj
-		0,							// Å‰‚ÌƒCƒ“ƒfƒbƒNƒXƒoƒbƒtƒ@‚ÌˆÊ’u
+		4,							// æç”»ã™ã‚‹ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹æ•°ï¼ˆå››è§’å½¢ãªã‚“ã§ï¼”ï¼‰
+		0,							// æœ€åˆã®ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹ãƒãƒƒãƒ•ã‚¡ã®ä½ç½®
 		0);
 }
 

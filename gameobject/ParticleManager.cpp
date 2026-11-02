@@ -24,7 +24,7 @@ void ParticleManager::Emit(
 {
     auto& rng = RandomEngine::tls();
 
-    // ÕŒ‚•ûŒü‚ğ³‹K‰»
+    // è¡æ’ƒæ–¹å‘ã‚’æ­£è¦åŒ–
     Vector3 forward = impactDirection;
 
     float forwardLength = forward.Length();
@@ -40,7 +40,7 @@ void ParticleManager::Emit(
 
     for (int i = 0; i < count; ++i)
     {
-        // ÕŒ‚•ûŒü‚ğ’†S‚É‚µ‚½ƒ‰ƒ“ƒ_ƒ€‚ÈL‚ª‚è
+        // è¡æ’ƒæ–¹å‘ã‚’ä¸­å¿ƒã«ã—ãŸãƒ©ãƒ³ãƒ€ãƒ ãªåºƒãŒã‚Š
         Vector3 randomDirection;
 
         randomDirection.x = static_cast<float>(
@@ -57,7 +57,7 @@ void ParticleManager::Emit(
 
         Vector3 velocity = forward + randomDirection;
 
-        // ³‹K‰»
+        // æ­£è¦åŒ–
         float length = velocity.Length();
 
         if (length > 0.0f)
@@ -65,14 +65,14 @@ void ParticleManager::Emit(
             velocity /= length;
         }
 
-        // ‘¬“x
+        // é€Ÿåº¦
         float speed = static_cast<float>(
             rng.uniformReal(120.0, 160.0)
             );
 
         velocity *= speed;
 
-        // õ–½
+        // å¯¿å‘½
         float lifeTime = static_cast<float>(
             rng.uniformReal(0.3, 0.5)
             );
@@ -95,14 +95,14 @@ void ParticleManager::Update(
     float deltaTime
 )
 {
-    // ‘SParticle‚ğXV
+    // å…¨Particleã‚’æ›´æ–°
     for (auto& particle : m_particles)
     {
         particle.Update(deltaTime);
     }
 
 
-    // õ–½‚ªØ‚ê‚½Particle‚ğíœ
+    // å¯¿å‘½ãŒåˆ‡ã‚ŒãŸParticleã‚’å‰Šé™¤
     m_particles.erase(
         std::remove_if(
             m_particles.begin(),

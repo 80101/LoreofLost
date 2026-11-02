@@ -17,7 +17,7 @@ private:
         Vector3 normal;
     };
 
-    // •Ç‚ÌTriangle‚ğ“ü‚ê‚éSpatial Grid‚Ì1ƒZƒ‹
+    // å£ã®Triangleã‚’å…¥ã‚Œã‚‹Spatial Gridã®1ã‚»ãƒ«
     struct WallGridCell
     {
         std::vector<int> triangleIndices;
@@ -27,7 +27,7 @@ private:
     std::vector<Triangle> m_wallTriangles;
 
     // =========================
-    // •ÇSpatial Grid
+    // å£Spatial Grid
     // =========================
 
     std::vector<WallGridCell> m_wallGrid;
@@ -41,16 +41,16 @@ private:
     float m_wallGridOriginZ = 0.0f;
 
 
-    // ƒ[ƒ‹ƒhÀ•W ¨ Spatial Grid‚ÌXÀ•W
+    // ãƒ¯ãƒ¼ãƒ«ãƒ‰åº§æ¨™ â†’ Spatial Gridã®Xåº§æ¨™
     int GetWallGridX(float x) const;
 
-    // ƒ[ƒ‹ƒhÀ•W ¨ Spatial Grid‚ÌZÀ•W
+    // ãƒ¯ãƒ¼ãƒ«ãƒ‰åº§æ¨™ â†’ Spatial Gridã®Zåº§æ¨™
     int GetWallGridZ(float z) const;
 
-    // GridÀ•W ¨ ”z—ñ”Ô†
+    // Gridåº§æ¨™ â†’ é…åˆ—ç•ªå·
     int GetWallGridIndex(int x, int z) const;
 
-    // Triangle‚ğSpatial Grid‚Ö“o˜^
+    // Triangleã‚’Spatial Gridã¸ç™»éŒ²
     void AddWallTriangleToGrid(
         int triangleIndex,
         const Triangle& tri);
@@ -79,13 +79,13 @@ public:
         const Vector3& c,
         Vector3& closest) const;
 
-    // °ƒRƒŠƒWƒ‡ƒ“ƒ}ƒbƒv‚Æ‚ÌƒŒƒC“–‚½‚è”»’è
+    // åºŠã‚³ãƒªã‚¸ãƒ§ãƒ³ãƒãƒƒãƒ—ã¨ã®ãƒ¬ã‚¤å½“ãŸã‚Šåˆ¤å®š
     bool RayCastGround(
         const Vector3& rayOrigin,
         const Vector3& rayDir,
         Vector3& hitPos) const;
 
-    // ‹…‚ğ•Ç‚©‚ç‰Ÿ‚µ–ß‚·
+    // çƒã‚’å£ã‹ã‚‰æŠ¼ã—æˆ»ã™
     Vector3 ResolveSphere(
         const Vector3& center,
         float radius) const;
@@ -99,7 +99,7 @@ public:
         const Vector3& pos,
         float radius = 8.0f) const;
 
-    // Œo˜H’Tõ—p •Ç‚É‚Ô‚Â‚©‚é‚©
+    // çµŒè·¯æ¢ç´¢ç”¨ å£ã«ã¶ã¤ã‹ã‚‹ã‹
     bool IsLineWalkable(
         const Vector3& start,
         const Vector3& end,

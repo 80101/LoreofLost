@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <algorithm>
 
 /** @brief （概要）試合で使うマップの種類と陣地境界を保持する。 */

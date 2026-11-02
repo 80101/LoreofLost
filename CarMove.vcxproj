@@ -71,13 +71,22 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)'=='Release'">
+    <LibraryPath>$(ProjectDir)external\assimp\5.2.5-release\lib;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <IncludePath>$(ProjectDir)external\Directxtk\include;$(ProjectDir)external\assimp\5.2.5\include;$(IncludePath)</IncludePath>
-    <LibraryPath>$(ProjectDir)external\directxtk\lib\x64\Debug;$(ProjectDir)external\assimp\5.2.5\lib;$(LibraryPath)</LibraryPath>
+    <LibraryPath>$(ProjectDir)external\directxtk\lib\x64\$(Configuration);$(ProjectDir)external\assimp\5.2.5-release\lib;$(ProjectDir)external\assimp\5.2.5\lib;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <IncludePath>$(ProjectDir)external\Directxtk\include;$(ProjectDir)external\assimp\5.2.5\include;$(IncludePath)</IncludePath>
-    <LibraryPath>$(ProjectDir)external\directxtk\lib\x64\Debug;$(ProjectDir)external\assimp\5.2.5\lib;$(LibraryPath)</LibraryPath>
+    <LibraryPath>$(ProjectDir)external\directxtk\lib\x64\$(Configuration);$(ProjectDir)external\assimp\5.2.5-release\lib;$(ProjectDir)external\assimp\5.2.5\lib;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
@@ -118,7 +127,7 @@
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
-      <GenerateDebugInformation>false</GenerateDebugInformation>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -130,7 +139,7 @@
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -168,9 +177,6 @@
     <ClCompile Include="gameobject\Tower.cpp" />
     <ClCompile Include="gameobject\wall.cpp" />
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="prototype\SpacingApp.cpp">
-      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-    </ClCompile>
     <ClCompile Include="scene\ResultScene.cpp" />
     <ClCompile Include="scene\TitleScene.cpp" />
     <ClCompile Include="scene\WallScene.cpp" />
@@ -232,11 +238,11 @@
     <ClCompile Include="system\SphereDrawer.cpp" />
     <ClCompile Include="system\stb.cpp" />
     <ClCompile Include="system\stbperlin.cpp" />
-    <ClCompile Include="system\TriangleDrawer.cpp" />
     <ClCompile Include="system\utility.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Application.h" />
+    <ClInclude Include="system\RuntimePaths.h" />
     <ClInclude Include="fpscontrol.h" />
     <ClInclude Include="game.h" />
     <ClInclude Include="gameobject\AttackSpeedEffect.h" />
@@ -318,7 +324,6 @@
     <ClInclude Include="system\DebugUI.h" />
     <ClInclude Include="system\DirectWrite.h" />
     <ClInclude Include="system\dx11helper.h" />
-    <ClInclude Include="system\fpscontrol.h" />
     <ClInclude Include="system\imgui\imconfig.h" />
     <ClInclude Include="system\imgui\imgui.h" />
     <ClInclude Include="system\imgui\imgui_impl_dx11.h" />
@@ -345,7 +350,6 @@
     <ClInclude Include="system\stb_image.h" />
     <ClInclude Include="system\stb_perlin.h" />
     <ClInclude Include="system\transform.h" />
-    <ClInclude Include="system\TriangleDrawer.h" />
     <ClInclude Include="system\utility.h" />
   </ItemGroup>
   <ItemGroup>
@@ -463,4 +467,11 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
+  <Target Name="RequireX64" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(Platform)'!='x64'" Text="This submission supports x64. Select x64 in Configuration Manager." />
+  </Target>
+  <Target Name="CopyAssimpRuntime" AfterTargets="Build">
+    <Copy Condition="'$(Configuration)'=='Release'" SourceFiles="$(ProjectDir)external\assimp\5.2.5-release\bin\assimp-vc143-mt.dll" DestinationFolder="$(OutDir)" />
+    <Copy Condition="'$(Configuration)'=='Debug'" SourceFiles="$(ProjectDir)assimp-vc143-mtd.dll" DestinationFolder="$(OutDir)" />
+  </Target>
 </Project>

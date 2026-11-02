@@ -12,73 +12,73 @@ public:
     void update(uint64_t delta);
     void Dispose();
 
-    // ƒvƒŒƒCƒ„[ˆÊ’u‚ğİ’è
+    // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ä½ç½®ã‚’è¨­å®š
     void SetPlayerPosition(const Vector3& pos);
 
-    // “G‚ÌˆÊ’u‚ğİ’è
+    // æ•µã®ä½ç½®ã‚’è¨­å®š
     void SetEnemyPositions(const std::vector<Vector3>& positions);
 
-    // ƒ{ƒX‚ÌˆÊ’u‚ğİ’è
+    // ãƒœã‚¹ã®ä½ç½®ã‚’è¨­å®š
     void SetBossPositions(const std::vector<Vector3>& positions);
 
-    // ƒ^ƒ[‚ÌˆÊ’u‚ğİ’è
+    // ã‚¿ãƒ¯ãƒ¼ã®ä½ç½®ã‚’è¨­å®š
     void SetTowerPositions(const std::vector<Vector3>& positions);
 
-    // ƒlƒNƒTƒX‚ÌˆÊ’u‚ğİ’è
+    // ãƒã‚¯ã‚µã‚¹ã®ä½ç½®ã‚’è¨­å®š
     void SetNexusPosition(const Vector3& pos);
 
-    // ƒJƒƒ‰‚ÌˆÊ’u‚ğİ’è
+    // ã‚«ãƒ¡ãƒ©ã®ä½ç½®ã‚’è¨­å®š
     void SetCameraPosition(const Vector3& pos);
 
-    // ƒ[ƒ‹ƒhÀ•W‚©‚çƒ~ƒjƒ}ƒbƒv‰æ–ÊÀ•W
+    // ãƒ¯ãƒ¼ãƒ«ãƒ‰åº§æ¨™ã‹ã‚‰ãƒŸãƒ‹ãƒãƒƒãƒ—ç”»é¢åº§æ¨™
     Vector2 WorldToMiniMap(
         const Vector3& worldPos) const;
 
-    // ƒ~ƒjƒ}ƒbƒv‰æ–ÊÀ•W‚©‚çƒ[ƒ‹ƒhÀ•W
+    // ãƒŸãƒ‹ãƒãƒƒãƒ—ç”»é¢åº§æ¨™ã‹ã‚‰ãƒ¯ãƒ¼ãƒ«ãƒ‰åº§æ¨™
     Vector3 MiniMapToWorld(
         const Vector2& miniMapPos) const;
 
-    // ƒ}ƒEƒXÀ•W‚ªƒ~ƒjƒ}ƒbƒv“à‚©
+    // ãƒã‚¦ã‚¹åº§æ¨™ãŒãƒŸãƒ‹ãƒãƒƒãƒ—å†…ã‹
     bool IsInside(
         float mouseX,
         float mouseY) const;
 
-    // Œo˜Hİ’è
+    // çµŒè·¯è¨­å®š
     void SetPath(const std::vector<Vector3>& path);
-    // Œo˜H•`‰æ
+    // çµŒè·¯æç”»
     void DrawPath();
 
 private:
 
-    // ƒ~ƒjƒ}ƒbƒv”wŒi
+    // ãƒŸãƒ‹ãƒãƒƒãƒ—èƒŒæ™¯
     std::unique_ptr<CSprite> m_background;
 
-    // ƒ~ƒjƒ}ƒbƒv‚Ì˜g
+    // ãƒŸãƒ‹ãƒãƒƒãƒ—ã®æ 
     std::unique_ptr<CSprite> m_frame;
 
-    // ƒvƒŒƒCƒ„[ƒAƒCƒRƒ“
+    // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚¢ã‚¤ã‚³ãƒ³
     std::unique_ptr<CSprite> m_playerIcon;
 
-    // “GƒAƒCƒRƒ“
+    // æ•µã‚¢ã‚¤ã‚³ãƒ³
     std::unique_ptr<CSprite> m_enemyIcon;
-    // ƒ{ƒXƒAƒCƒRƒ“
+    // ãƒœã‚¹ã‚¢ã‚¤ã‚³ãƒ³
     std::unique_ptr<CSprite> m_bossIcon;
 
-    // ƒ^ƒ[ƒAƒCƒRƒ“
+    // ã‚¿ãƒ¯ãƒ¼ã‚¢ã‚¤ã‚³ãƒ³
     std::unique_ptr<CSprite> m_towerIcon;
-    // ƒlƒNƒTƒXƒAƒCƒRƒ“
+    // ãƒã‚¯ã‚µã‚¹ã‚¢ã‚¤ã‚³ãƒ³
     std::unique_ptr<CSprite> m_nexusIcon;
 
-    // ƒJƒƒ‰”ÍˆÍ
+    // ã‚«ãƒ¡ãƒ©ç¯„å›²
     std::unique_ptr<CSprite> m_cameraIcon;
 
-    // ƒpƒX
+    // ãƒ‘ã‚¹
     std::vector<Vector3> m_path;
-    // ƒpƒX—pƒeƒNƒXƒ`ƒƒ
+    // ãƒ‘ã‚¹ç”¨ãƒ†ã‚¯ã‚¹ãƒãƒ£
     std::unique_ptr<CSprite> m_pathLine;
 
     // --------------------------------
-    // ƒAƒCƒRƒ“À•W
+    // ã‚¢ã‚¤ã‚³ãƒ³åº§æ¨™
     // --------------------------------
 
     Vector3 m_playerPos;
@@ -92,26 +92,26 @@ private:
     Vector3 m_cameraPosition;
 
     // --------------------------------
-    // ‰æ–Êã‚Ìƒ~ƒjƒ}ƒbƒv
+    // ç”»é¢ä¸Šã®ãƒŸãƒ‹ãƒãƒƒãƒ—
     // --------------------------------
-    // ’†SÀ•W
+    // ä¸­å¿ƒåº§æ¨™
     float m_screenX = 0.0f;
     float m_screenY = 0.0f;
 
-    // •\¦ƒTƒCƒY
+    // è¡¨ç¤ºã‚µã‚¤ã‚º
     float m_width = 300.0f;
     float m_height = 300.0f;
 
     // --------------------------------
-    // ƒ[ƒ‹ƒhÀ•W‚©‚çƒ~ƒjƒ}ƒbƒvÀ•W
+    // ãƒ¯ãƒ¼ãƒ«ãƒ‰åº§æ¨™ã‹ã‚‰ãƒŸãƒ‹ãƒãƒƒãƒ—åº§æ¨™
     // --------------------------------
 
-    // ƒ[ƒ‹ƒhŒ´“_(0,0,0)‚É‘Î‰‚·‚é
-    // ƒ~ƒjƒ}ƒbƒvã‚ÌÀ•W
+    // ãƒ¯ãƒ¼ãƒ«ãƒ‰åŸç‚¹(0,0,0)ã«å¯¾å¿œã™ã‚‹
+    // ãƒŸãƒ‹ãƒãƒƒãƒ—ä¸Šã®åº§æ¨™
     float m_originPixelX = 125.0f;
     float m_originPixelY = 138.0f;
 
-    // 1ƒ[ƒ‹ƒh’PˆÊ‚ª‰½ƒsƒNƒZƒ‹‚É‚È‚é‚©
+    // 1ãƒ¯ãƒ¼ãƒ«ãƒ‰å˜ä½ãŒä½•ãƒ”ã‚¯ã‚»ãƒ«ã«ãªã‚‹ã‹
     float m_pixelPerWorldX = 0.1f;
     float m_pixelPerWorldZ = 0.1f;
 };

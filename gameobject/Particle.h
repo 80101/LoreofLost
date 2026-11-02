@@ -9,17 +9,17 @@ class Particle
 {
 private:
 
-    Vector3 m_position{}; // 位置
-    Vector3 m_velocity{}; // 速度
-    float m_gravity = 100.0f; // 重力
+    Vector3 m_position{}; // 菴咲ｽｮ
+    Vector3 m_velocity{}; // 騾溷ｺｦ
+    float m_gravity = 100.0f; // 驥榊鴨
 
-    float m_lifeTime = 1.0f; // 寿命
+    float m_lifeTime = 1.0f; // 蟇ｿ蜻ｽ
     float m_elapsedTime = 0.0f;
 
-    Vector3 m_scale{ 50.0f, 50.0f, 50.0f }; // 大きさ
+    Vector3 m_scale{ 50.0f, 50.0f, 50.0f }; // 螟ｧ縺阪＆
     Vector3 m_startScale{ 50.0f, 50.0f, 50.0f };
 
-    float m_alpha = 1.0f; // 透明度
+    float m_alpha = 1.0f; // 騾乗�主ｺｦ
 
 public:
 

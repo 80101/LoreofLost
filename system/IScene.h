@@ -3,7 +3,7 @@
 
 class MouseCursor;
 
-// シーンインタフェース
+// 繧ｷ繝ｼ繝ｳ繧､繝ｳ繧ｿ繝輔ぉ繝ｼ繧ｹ
 class IScene {
 public:
 	IScene() = default;

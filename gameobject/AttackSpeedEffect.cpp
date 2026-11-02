@@ -5,7 +5,7 @@ void AttackSpeedEffect::init()
     std::vector<VERTEX_3D> vertices;
     vertices.resize(4);
 
-    // field‚Æ“¯‚¶XZ•½–Ê
+    // fieldã¨åŒã˜XZå¹³é¢
     vertices[0].Position = Vector3(-25, 0, 25);
     vertices[1].Position = Vector3(25, 0, 25);
     vertices[2].Position = Vector3(-25, 0, -25);
@@ -53,7 +53,7 @@ void AttackSpeedEffect::init()
 
     assert(sts == true);
 
-    // ‰Šú’lİ’è
+    // åˆæœŸå€¤è¨­å®š
     m_lights = { {
       {  0.0f, m_innerOrbitRadius,  1.2f, 0.22f },
       { 60.0f,  m_outerOrbitRadius, -1.8f, 0.28f },
@@ -79,7 +79,7 @@ void AttackSpeedEffect::update(float delta)
     {
         light.angle += light.speed * delta;
 
-        // Šp“x‚ª‘å‚«‚­‚È‚è‚·‚¬‚È‚¢‚æ‚¤‚É‚·‚é
+        // è§’åº¦ãŒå¤§ãããªã‚Šã™ããªã„ã‚ˆã†ã«ã™ã‚‹
         constexpr float TWO_PI = 6.28318530f;
 
         if (light.angle >= TWO_PI)
@@ -95,7 +95,7 @@ void AttackSpeedEffect::update(float delta)
 
 void AttackSpeedEffect::draw(Vector3 playerPos, int stack)
 {
-    // ƒXƒ^ƒbƒN”‚É‰‚¶‚Ä“§–¾“x‚ğ•ÏX
+    // ã‚¹ã‚¿ãƒƒã‚¯æ•°ã«å¿œã˜ã¦é€æ˜åº¦ã‚’å¤‰æ›´
     //float stackRate = static_cast<float>(stack) / 5.0f;
     //float alpha = 0.10f + stackRate * 0.50f;
 
@@ -116,7 +116,7 @@ void AttackSpeedEffect::draw(Vector3 playerPos, int stack)
     m_Material.SetGPU();
     m_Texture.SetGPU();
 
-    // ƒXƒ^ƒbƒN”‚É‰‚¶‚Ä•`‰æ‚·‚éŒõ‚Ì”‚ğŒˆ‚ß‚é
+    // ã‚¹ã‚¿ãƒƒã‚¯æ•°ã«å¿œã˜ã¦æç”»ã™ã‚‹å…‰ã®æ•°ã‚’æ±ºã‚ã‚‹
     int lightCount = 0;
 
     if (stack > 0)
@@ -125,30 +125,30 @@ void AttackSpeedEffect::draw(Vector3 playerPos, int stack)
             / 5;
     }
 
-    // •K—v‚È”‚¾‚¯Œõ‚ğ•`‰æ
+    // å¿…è¦ãªæ•°ã ã‘å…‰ã‚’æç”»
     for (int i = 0; i < lightCount; ++i)
     {
         const auto& light = m_lights[i];
 
-        // Œö“]ˆÊ’u
+        // å…¬è»¢ä½ç½®
         float x = playerPos.x
             + cosf(light.angle) * light.radius;
 
         float z = playerPos.z
             + sinf(light.angle) * light.radius;
 
-        // Œõ‚Ì‘å‚«‚³
+        // å…‰ã®å¤§ãã•
         Matrix4x4 scale = Matrix4x4::CreateScale(
             light.size,
             1.0f,
             light.size
         );
 
-        // Œõ©‘Ì‚Ì‰ñ“]
+        // å…‰è‡ªä½“ã®å›è»¢
         Matrix4x4 rotation =
             Matrix4x4::CreateRotationY(light.angle);
 
-        // Œö“]æ‚ÖˆÚ“®
+        // å…¬è»¢å…ˆã¸ç§»å‹•
         Matrix4x4 translation =
             Matrix4x4::CreateTranslation(
                 x,

@@ -16,7 +16,7 @@ void MoveIndicator::init()
     m_lifeTime = 0.0f;
 
     // =========================================
-    // ’¸“_ƒf[ƒ^
+    // é ‚ç‚¹ãƒ‡ãƒ¼ã‚¿
     // =========================================
 
     std::vector<VERTEX_3D> vertices;
@@ -43,7 +43,7 @@ void MoveIndicator::init()
     m_VertexBuffer.Create(vertices);
 
     // =========================================
-    // ƒCƒ“ƒfƒbƒNƒX
+    // ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹
     // =========================================
 
     std::vector<unsigned int> indices;
@@ -58,7 +58,7 @@ void MoveIndicator::init()
     m_IndexBuffer.Create(indices);
 
     // =========================================
-    // ƒVƒF[ƒ_[
+    // ã‚·ã‚§ãƒ¼ãƒ€ãƒ¼
     // =========================================
 
     const std::string shaderID = "MoveIndicatorShader";
@@ -81,7 +81,7 @@ void MoveIndicator::init()
     }
 
     // =========================================
-    // ƒ}ƒeƒŠƒAƒ‹
+    // ãƒãƒ†ãƒªã‚¢ãƒ«
     // =========================================
 
     MATERIAL mtrl;
@@ -96,7 +96,7 @@ void MoveIndicator::init()
     m_Material.Create(mtrl);
 
     // =========================================
-    // ’ÊíƒNƒŠƒbƒN—pƒeƒNƒXƒ`ƒƒ
+    // é€šå¸¸ã‚¯ãƒªãƒƒã‚¯ç”¨ãƒ†ã‚¯ã‚¹ãƒãƒ£
     // =========================================
 
     const std::string normalTexturePath =
@@ -122,7 +122,7 @@ void MoveIndicator::init()
 
 
     // =========================================
-    // ƒAƒ^ƒbƒNƒ€[ƒu—pƒeƒNƒXƒ`ƒƒ
+    // ã‚¢ã‚¿ãƒƒã‚¯ãƒ ãƒ¼ãƒ–ç”¨ãƒ†ã‚¯ã‚¹ãƒãƒ£
     // =========================================
 
     const std::string attackMoveTexturePath =
@@ -147,7 +147,7 @@ void MoveIndicator::init()
     m_attackMoveTexture = TextureManager::Get<CTexture>(attackMoveTexturePath);
 
 
-    // Å‰‚Í’ÊíƒNƒŠƒbƒN—p
+    // æœ€åˆã¯é€šå¸¸ã‚¯ãƒªãƒƒã‚¯ç”¨
     m_currentTexture = m_normalTexture;
 }
 
@@ -172,7 +172,7 @@ void MoveIndicator::update(uint64_t dt)
         return;
     }
 
-    // c‚èŠÔ‚É‰‚¶‚Äk¬
+    // æ®‹ã‚Šæ™‚é–“ã«å¿œã˜ã¦ç¸®å°
     float rate = m_lifeTime / m_maxLifeTime;
 
     m_srt.scale = Vector3(
@@ -193,7 +193,7 @@ void MoveIndicator::draw(uint64_t dt)
 
     Renderer::SetWorldMatrix(&mtx);
 
-    // [“xƒeƒXƒg–³Œø
+    // æ·±åº¦ãƒ†ã‚¹ãƒˆç„¡åŠ¹
     Renderer::SetDepthEnable(false);
 
     Renderer::GetDeviceContext()->IASetPrimitiveTopology(
@@ -209,7 +209,7 @@ void MoveIndicator::draw(uint64_t dt)
 
     m_Material.SetGPU();
 
-    // Œ»İ‘I‘ğ‚³‚ê‚Ä‚¢‚éƒeƒNƒXƒ`ƒƒ‚ğg—p
+    // ç¾åœ¨é¸æŠã•ã‚Œã¦ã„ã‚‹ãƒ†ã‚¯ã‚¹ãƒãƒ£ã‚’ä½¿ç”¨
     if (m_currentTexture != nullptr)
     {
         m_currentTexture->SetGPU();
@@ -221,26 +221,26 @@ void MoveIndicator::draw(uint64_t dt)
         0
     );
 
-    // [“xƒeƒXƒg—LŒø
+    // æ·±åº¦ãƒ†ã‚¹ãƒˆæœ‰åŠ¹
     Renderer::SetDepthEnable(true);
 }
 
 void MoveIndicator::Show(const Vector3& pos, bool attackMove)
 {
-    // ƒNƒŠƒbƒN’n“_
+    // ã‚¯ãƒªãƒƒã‚¯åœ°ç‚¹
     m_srt.pos = pos;
 
-    // ’n–Ê‚É–„‚Ü‚ç‚È‚¢‚æ‚¤‚É­‚µã
+    // åœ°é¢ã«åŸ‹ã¾ã‚‰ãªã„ã‚ˆã†ã«å°‘ã—ä¸Š
     m_srt.pos.y += 0.03f;
 
-    // Å‰‚ÍÅ‘åƒTƒCƒY
+    // æœ€åˆã¯æœ€å¤§ã‚µã‚¤ã‚º
     m_srt.scale = Vector3(1.0f, 1.0f, 1.0f);
 
-    // •\¦ŠÔƒŠƒZƒbƒg
+    // è¡¨ç¤ºæ™‚é–“ãƒªã‚»ãƒƒãƒˆ
     m_lifeTime = m_maxLifeTime;
 
     // =========================================
-    // ƒeƒNƒXƒ`ƒƒØ‚è‘Ö‚¦
+    // ãƒ†ã‚¯ã‚¹ãƒãƒ£åˆ‡ã‚Šæ›¿ãˆ
     // =========================================
 
     if (attackMove)
@@ -252,7 +252,7 @@ void MoveIndicator::Show(const Vector3& pos, bool attackMove)
         m_currentTexture = m_normalTexture;
     }
 
-    // •\¦ŠJn
+    // è¡¨ç¤ºé–‹å§‹
     m_active = true;
 }
 

@@ -24,10 +24,10 @@ private:
 
     struct OrbitLight
     {
-        float angle;  // Œö“]Šp“x
-        float radius; // ƒvƒŒƒCƒ„[‚©‚ç‚Ì‹——£
-        float speed;  // Œö“]‘¬“xi³•‰‚Å•ûŒü‚ğ•Ï‚¦‚éj
-        float size;   // Œõ‚Ì‘å‚«‚³
+        float angle;  // å…¬è»¢è§’åº¦
+        float radius; // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‹ã‚‰ã®è·é›¢
+        float speed;  // å…¬è»¢é€Ÿåº¦ï¼ˆæ­£è² ã§æ–¹å‘ã‚’å¤‰ãˆã‚‹ï¼‰
+        float size;   // å…‰ã®å¤§ãã•
     };
 
     static constexpr int LIGHT_COUNT = 6;
@@ -41,19 +41,19 @@ private:
     CMaterial m_Material;
     CTexture m_Texture;
 
-    // ©“]Šp“x
+    // è‡ªè»¢è§’åº¦
     float m_outerAngle = 0.0f;
     float m_innerAngle = 0.0f;
 
-    // Œö“]Šp“x
+    // å…¬è»¢è§’åº¦
     float m_outerOrbitAngle = 0.0f;
     float m_innerOrbitAngle = 0.0f;
 
-    // Œö“]”¼Œa
+    // å…¬è»¢åŠå¾„
     float m_outerOrbitRadius = 15.0f;
     float m_innerOrbitRadius = 15.0f;
 
-    // Šgk
+    // æ‹¡ç¸®
     float m_outerScale = 1.0f;
     float m_innerScale = 1.0f;
 };

@@ -19,9 +19,9 @@ public:
     void init() override;
     void dispose() override;
 
-    // ’ÊíƒNƒŠƒbƒN / ƒAƒ^ƒbƒNƒ€[ƒu‚ğw’è‚µ‚Ä•\¦
-    // attackMove = false ¨ ’ÊíƒNƒŠƒbƒN
-    // attackMove = true  ¨ ƒAƒ^ƒbƒNƒ€[ƒu
+    // é€šå¸¸ã‚¯ãƒªãƒƒã‚¯ / ã‚¢ã‚¿ãƒƒã‚¯ãƒ ãƒ¼ãƒ–ã‚’æŒ‡å®šã—ã¦è¡¨ç¤º
+    // attackMove = false â†’ é€šå¸¸ã‚¯ãƒªãƒƒã‚¯
+    // attackMove = true  â†’ ã‚¢ã‚¿ãƒƒã‚¯ãƒ ãƒ¼ãƒ–
     void Show(const Vector3& pos, bool attackMove);
 
     void Reset() { m_active = false; m_lifeTime = 0.0f; m_currentTexture = nullptr; }
@@ -33,22 +33,22 @@ private:
     CVertexBuffer<VERTEX_3D>    m_VertexBuffer;
     CMaterial                   m_Material;
 
-    // 2í—Ş‚ÌƒeƒNƒXƒ`ƒƒ
+    // 2ç¨®é¡ã®ãƒ†ã‚¯ã‚¹ãƒãƒ£
     CTexture* m_normalTexture = nullptr;
     CTexture* m_attackMoveTexture = nullptr;
 
-    // Œ»İ•\¦‚·‚éƒeƒNƒXƒ`ƒƒ
+    // ç¾åœ¨è¡¨ç¤ºã™ã‚‹ãƒ†ã‚¯ã‚¹ãƒãƒ£
     CTexture* m_currentTexture = nullptr;
 
-    // •\¦ŠÔ
+    // è¡¨ç¤ºæ™‚é–“
     float m_lifeTime = 0.0f;
 
-    // Å‘å•\¦ŠÔ
+    // æœ€å¤§è¡¨ç¤ºæ™‚é–“
     float m_maxLifeTime = 0.5f;
 
-    // ‰~‚Ì‘å‚«‚³
+    // å††ã®å¤§ãã•
     float m_size = 20.0f;
 
-    // •\¦’†‚©
+    // è¡¨ç¤ºä¸­ã‹
     bool m_active = false;
 };

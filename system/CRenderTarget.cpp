@@ -12,7 +12,7 @@ bool CRenderTarget::Init(
         Renderer::GetDevice();
 
     // ============================================================
-    // RenderTarget—pTexture
+    // RenderTargetç”¨Texture
     // ============================================================
 
     D3D11_TEXTURE2D_DESC textureDesc{};
@@ -23,7 +23,7 @@ bool CRenderTarget::Init(
     textureDesc.MipLevels = 1;
     textureDesc.ArraySize = 1;
 
-    // Bloom‚Å‚ÍŒã‚Å–¾‚é‚³‚ğˆµ‚¢‚½‚¢‚Ì‚ÅHDRŒ`®‚É‚·‚é
+    // Bloomã§ã¯å¾Œã§æ˜ã‚‹ã•ã‚’æ‰±ã„ãŸã„ã®ã§HDRå½¢å¼ã«ã™ã‚‹
     textureDesc.Format = format;
 
     textureDesc.SampleDesc.Count = 1;

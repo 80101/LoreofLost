@@ -139,7 +139,7 @@ bool MapCollision::Build(CStaticMesh* mesh, const Matrix4x4& world, bool include
     }
 
     // =========================
-    // •ÇSpatial Grid‚ğì‚é
+    // å£Spatial Gridã‚’ä½œã‚‹
     // =========================
 
     // A plane has no vertical triangles. Use its outside edges as invisible walls.
@@ -196,7 +196,7 @@ bool MapCollision::Build(CStaticMesh* mesh, const Matrix4x4& world, bool include
     }
 
 
-    // •Ç‘S‘Ì‚Ì”ÍˆÍ‚ğæ“¾
+    // å£å…¨ä½“ã®ç¯„å›²ã‚’å–å¾—
     float minX = FLT_MAX;
     float maxX = -FLT_MAX;
 
@@ -260,7 +260,7 @@ bool MapCollision::Build(CStaticMesh* mesh, const Matrix4x4& world, bool include
 
 
     // =========================
-    // Triangle‚ğGrid‚Ö“o˜^
+    // Triangleã‚’Gridã¸ç™»éŒ²
     // =========================
     for (int i = 0; i < static_cast<int>(m_wallTriangles.size()); i++)
     {
@@ -406,7 +406,7 @@ void MapCollision::ClosestPointTriangle(const Vector3& point, const Vector3& a, 
     float d1 = ab.Dot(ap);
     float d2 = ac.Dot(ap);
 
-    // ’¸“_A
+    // é ‚ç‚¹A
     if (d1 <= 0.0f && d2 <= 0.0f)
     {
         closest = a;
@@ -417,7 +417,7 @@ void MapCollision::ClosestPointTriangle(const Vector3& point, const Vector3& a, 
     float d3 = ab.Dot(bp);
     float d4 = ac.Dot(bp);
 
-    // ’¸“_B
+    // é ‚ç‚¹B
     if (d3 >= 0.0f && d4 <= d3)
     {
         closest = b;
@@ -426,7 +426,7 @@ void MapCollision::ClosestPointTriangle(const Vector3& point, const Vector3& a, 
 
     float vc = d1 * d4 - d3 * d2;
 
-    // •ÓAB
+    // è¾ºAB
     if (vc <= 0.0f && d1 >= 0.0f && d3 <= 0.0f)
     {
         float v = d1 / (d1 - d3);
@@ -438,7 +438,7 @@ void MapCollision::ClosestPointTriangle(const Vector3& point, const Vector3& a, 
     float d5 = ab.Dot(cp);
     float d6 = ac.Dot(cp);
 
-    // ’¸“_C
+    // é ‚ç‚¹C
     if (d6 >= 0.0f && d5 <= d6)
     {
         closest = c;
@@ -447,7 +447,7 @@ void MapCollision::ClosestPointTriangle(const Vector3& point, const Vector3& a, 
 
     float vb = d5 * d2 - d1 * d6;
 
-    // •ÓAC
+    // è¾ºAC
     if (vb <= 0.0f && d2 >= 0.0f && d6 <= 0.0f)
     {
         float w = d2 / (d2 - d6);
@@ -457,7 +457,7 @@ void MapCollision::ClosestPointTriangle(const Vector3& point, const Vector3& a, 
 
     float va = d3 * d6 - d5 * d4;
 
-    // •ÓBC
+    // è¾ºBC
     if (va <= 0.0f && (d4 - d3) >= 0.0f && (d5 - d6) >= 0.0f)
     {
         Vector3 bc = c - b;
@@ -466,7 +466,7 @@ void MapCollision::ClosestPointTriangle(const Vector3& point, const Vector3& a, 
         return;
     }
 
-    // –Ê“à•”
+    // é¢å†…éƒ¨
     float denom = 1.0f / (va + vb + vc);
     float v = vb * denom;
     float w = vc * denom;
@@ -577,7 +577,7 @@ bool MapCollision::IsBlocked(
     int centerZ = GetWallGridZ(position.z);
 
 
-    // ”¼Œa‚ğl—¶‚µ‚ÄA‰½ƒZƒ‹•ªŒŸõ‚·‚é‚©
+    // åŠå¾„ã‚’è€ƒæ…®ã—ã¦ã€ä½•ã‚»ãƒ«åˆ†æ¤œç´¢ã™ã‚‹ã‹
     int cellRange = static_cast<int>(std::ceil(radius / m_wallGridCellSize)) + 1;
 
     for (int z = centerZ - cellRange; z <= centerZ + cellRange; z++)

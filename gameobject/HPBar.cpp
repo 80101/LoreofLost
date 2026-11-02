@@ -12,16 +12,16 @@
 
 void HPBar::init()
 {
-	// ‰ŠúˆÊ’u
+	// åˆæœŸä½ç½®
 	m_position = Vector3(0.0f, 0.0f, 0.0f);
 
-	// HP‰Šú’l
+	// HPåˆæœŸå€¤
 	m_hp = 100;
 	m_maxHP = 100;
 
 
 	// -----------------------------
-	// ’¸“_ƒf[ƒ^
+	// é ‚ç‚¹ãƒ‡ãƒ¼ã‚¿
 	// -----------------------------
 
 	std::vector<VERTEX_3D> vertices;
@@ -42,26 +42,26 @@ void HPBar::init()
 		Vector3(m_width * 0.5f, -m_height * 0.5f, 0.0f);
 
 
-	// F
+	// è‰²
 	vertices[0].Diffuse = Color(1, 1, 1, 1);
 	vertices[1].Diffuse = Color(1, 1, 1, 1);
 	vertices[2].Diffuse = Color(1, 1, 1, 1);
 	vertices[3].Diffuse = Color(1, 1, 1, 1);
 
 
-	// ƒeƒNƒXƒ`ƒƒÀ•W
+	// ãƒ†ã‚¯ã‚¹ãƒãƒ£åº§æ¨™
 	vertices[0].TexCoord = Vector2(0, 0);
 	vertices[1].TexCoord = Vector2(1, 0);
 	vertices[2].TexCoord = Vector2(0, 1);
 	vertices[3].TexCoord = Vector2(1, 1);
 
 
-	// ’¸“_ƒoƒbƒtƒ@¶¬
+	// é ‚ç‚¹ãƒãƒƒãƒ•ã‚¡ç”Ÿæˆ
 	m_VertexBuffer.Create(vertices);
 
 
 	// -----------------------------
-	// ƒCƒ“ƒfƒbƒNƒX
+	// ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹
 	// -----------------------------
 
 	std::vector<unsigned int> indices;
@@ -77,7 +77,7 @@ void HPBar::init()
 
 
 	// -----------------------------
-	// ƒVƒF[ƒ_[
+	// ã‚·ã‚§ãƒ¼ãƒ€ãƒ¼
 	// -----------------------------
 
 	const std::string shaderID = "HPBarShader";
@@ -100,7 +100,7 @@ void HPBar::init()
 	}
 
 	// -----------------------------
-	// ƒ}ƒeƒŠƒAƒ‹
+	// ãƒãƒ†ãƒªã‚¢ãƒ«
 	// -----------------------------
 
 	MATERIAL mtrl{};
@@ -116,10 +116,10 @@ void HPBar::init()
 
 
 	// -----------------------------
-	// ƒeƒNƒXƒ`ƒƒ
+	// ãƒ†ã‚¯ã‚¹ãƒãƒ£
 	// -----------------------------
 
-	// ”wŒi
+	// èƒŒæ™¯
 	if (!TextureManager::Contains(m_backTexturePath))
 	{
 		auto texture = std::make_unique<CTexture>();
@@ -135,7 +135,7 @@ void HPBar::init()
 	}
 
 
-	// HPƒQ[ƒW
+	// HPã‚²ãƒ¼ã‚¸
 	if (!TextureManager::Contains(m_hpTexturePath))
 	{
 		auto texture = std::make_unique<CTexture>();
@@ -154,7 +154,7 @@ void HPBar::init()
 
 void HPBar::update(uint64_t delta)
 {
-	// Œ»“_‚Å‚Í“Á‚Éˆ—‚È‚µ
+	// ç¾æ™‚ç‚¹ã§ã¯ç‰¹ã«å‡¦ç†ãªã—
 }
 
 
@@ -185,14 +185,14 @@ void HPBar::draw(uint64_t delta)
 	}
 
 	TextureManager::Get<CTexture>(m_hpTexturePath)->SetGPU();
-	/** @brief iŠT—vj“ªãƒQ[ƒW‚Ìˆê•”•ª‚ğA¶’[‚ğŒÅ’è‚µ‚½ˆÊ’u‚Ö•`‚­B
-	 *  @param left iˆø”j¶’[‚ÌHPŠ„‡B
-	 *  @param right iˆø”j‰E’[‚ÌHPŠ„‡B
-	 *  @param shiftX iˆø”j”j•Ğ‚ğ‰¡‚Ö“®‚©‚·‹——£B
-	 *  @param shiftY iˆø”j”j•Ğ‚ğc‚Ö“®‚©‚·‹——£B
-	 *  @param heightScale iˆø”j”j•Ğ‚Ìc•‚Ì”{—¦B
-	 *  @param tint iˆø”j‰©F‚â”j•Ğ‚ÌF‚Æ“§–¾“xB
-	 *  @param solid iˆø”jƒeƒNƒXƒ`ƒƒ‚ğg‚í‚¸w’èF‚Å•`‚­‚©‚Ç‚¤‚©B
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰é ­ä¸Šã‚²ãƒ¼ã‚¸ã®ä¸€éƒ¨åˆ†ã‚’ã€å·¦ç«¯ã‚’å›ºå®šã—ãŸä½ç½®ã¸æãã€‚
+	 *  @param left ï¼ˆå¼•æ•°ï¼‰å·¦ç«¯ã®HPå‰²åˆã€‚
+	 *  @param right ï¼ˆå¼•æ•°ï¼‰å³ç«¯ã®HPå‰²åˆã€‚
+	 *  @param shiftX ï¼ˆå¼•æ•°ï¼‰ç ´ç‰‡ã‚’æ¨ªã¸å‹•ã‹ã™è·é›¢ã€‚
+	 *  @param shiftY ï¼ˆå¼•æ•°ï¼‰ç ´ç‰‡ã‚’ç¸¦ã¸å‹•ã‹ã™è·é›¢ã€‚
+	 *  @param heightScale ï¼ˆå¼•æ•°ï¼‰ç ´ç‰‡ã®ç¸¦å¹…ã®å€ç‡ã€‚
+	 *  @param tint ï¼ˆå¼•æ•°ï¼‰é»„è‰²ã‚„ç ´ç‰‡ã®è‰²ã¨é€æ˜åº¦ã€‚
+	 *  @param solid ï¼ˆå¼•æ•°ï¼‰ãƒ†ã‚¯ã‚¹ãƒãƒ£ã‚’ä½¿ã‚ãšæŒ‡å®šè‰²ã§æãã‹ã©ã†ã‹ã€‚
 	 */
 	const auto drawPiece = [&](float left, float right, float shiftX, float shiftY,
 		float heightScale, const DirectX::XMFLOAT4& tint, bool solid)
@@ -229,7 +229,7 @@ void HPBar::draw(uint64_t delta)
 
 	if (m_visual.IsShattering())
 	{
-		// HP0‚ÌuŠÔ‚ÉŒ©‚¦‚Ä‚¢‚½’·‚³‚ğ•ªŠ„‚µAŠO‚ÖU‚ç‚µ‚ÄÁ‚·B
+		// HP0ã®ç¬é–“ã«è¦‹ãˆã¦ã„ãŸé•·ã•ã‚’åˆ†å‰²ã—ã€å¤–ã¸æ•£ã‚‰ã—ã¦æ¶ˆã™ã€‚
 		const float t = m_visual.ShatterProgress();
 		const float alpha = (1.0f - t) * (1.0f - t);
 		const float length = m_visual.ShatterRatio();
@@ -246,7 +246,7 @@ void HPBar::draw(uint64_t delta)
 	}
 	else
 	{
-		// ”í’eŒã‚Ìc—Ê‚ğæ‚É•`‚­B©•ª‚ÍÔA“G‚Í‰©F‚É‚·‚éB
+		// è¢«å¼¾å¾Œã®æ®‹é‡ã‚’å…ˆã«æãã€‚è‡ªåˆ†ã¯èµ¤ã€æ•µã¯é»„è‰²ã«ã™ã‚‹ã€‚
 		drawPiece(m_visual.CurrentRatio(), m_visual.TrailingRatio(),
 			0.0f, 0.0f, 1.0f,
 			m_redDamageTrail ? DirectX::XMFLOAT4(0.96f, 0.20f, 0.24f, 1.0f)
@@ -254,8 +254,8 @@ void HPBar::draw(uint64_t delta)
 		drawPiece(0.0f, m_visual.CurrentRatio(),
 			0.0f, 0.0f, 1.0f, DirectX::XMFLOAT4(1, 1, 1, 1), false);
 	}
-	/** @brief iŠT—vjHP1“_‚²‚Æ‚É•‚¢‹æØ‚èü‚ğƒQ[ƒW‚Ìã‚©‚çd‚Ë‚éB
-	 *  @details iÚ×jÅ‘åHP‚ª‘å‚«‚¢ê‡‚Íü‚ª–§W‚·‚é‚Ì‚Å20“_‚Ü‚Å•\¦‚·‚éB
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰HP1ç‚¹ã”ã¨ã«é»’ã„åŒºåˆ‡ã‚Šç·šã‚’ã‚²ãƒ¼ã‚¸ã®ä¸Šã‹ã‚‰é‡ã­ã‚‹ã€‚
+	 *  @details ï¼ˆè©³ç´°ï¼‰æœ€å¤§HPãŒå¤§ãã„å ´åˆã¯ç·šãŒå¯†é›†ã™ã‚‹ã®ã§20ç‚¹ã¾ã§è¡¨ç¤ºã™ã‚‹ã€‚
 	 */
 	if (m_hp > 0 && m_maxHP <= 20)
 	{
@@ -276,7 +276,7 @@ void HPBar::dispose()
 
 
 //------------------------------------------------------------
-// HPİ’è
+// HPè¨­å®š
 //------------------------------------------------------------
 
 void HPBar::SetHP(const int& hp)
@@ -297,7 +297,7 @@ void HPBar::SetHP(const int& hp)
 
 
 //------------------------------------------------------------
-// Å‘åHPİ’è
+// æœ€å¤§HPè¨­å®š
 //------------------------------------------------------------
 
 void HPBar::SetMaxHP(const int& maxHP)
@@ -309,8 +309,8 @@ void HPBar::SetMaxHP(const int& maxHP)
 		m_maxHP = 1;
 	}
 
-	// Å‘åHP•ÏX‚É‚æ‚Á‚Ä
-	// Œ»İHP‚ª’´‚¦‚È‚¢‚æ‚¤‚É‚·‚é
+	// æœ€å¤§HPå¤‰æ›´ã«ã‚ˆã£ã¦
+	// ç¾åœ¨HPãŒè¶…ãˆãªã„ã‚ˆã†ã«ã™ã‚‹
 	if (m_hp > m_maxHP)
 	{
 		m_hp = m_maxHP;
@@ -320,22 +320,22 @@ void HPBar::SetMaxHP(const int& maxHP)
 
 
 //------------------------------------------------------------
-// •\¦ˆÊ’u
+// è¡¨ç¤ºä½ç½®
 //------------------------------------------------------------
 
 
-/** @brief iŠT—vjÄí‚É‘O‚Ì‡‚Ì‰©F‚â”j•Ğ‚ğÁ‚·B */
+/** @brief ï¼ˆæ¦‚è¦ï¼‰å†æˆ¦æ™‚ã«å‰ã®è©¦åˆã®é»„è‰²ã‚„ç ´ç‰‡ã‚’æ¶ˆã™ã€‚ */
 void HPBar::ResetVisual()
 {
 	m_visual.Reset(m_hp, m_maxHP);
 }
 
-/** @brief iŠT—vjƒvƒŒƒCƒ„[‘¤‚ÌHPŒ¸­•”•ª‚ğÔ‚­•\¦‚·‚éB */
+/** @brief ï¼ˆæ¦‚è¦ï¼‰ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼å´ã®HPæ¸›å°‘éƒ¨åˆ†ã‚’èµ¤ãè¡¨ç¤ºã™ã‚‹ã€‚ */
 void HPBar::SetDamageTrailRed(bool red)
 {
 	m_redDamageTrail = red;
 }
-/** @brief iŠT—vjHP‚ªc‚Á‚Ä‚¢‚é‚©A€–S‚Ì”j•Ğ‚ª‚Ü‚¾“®‚¢‚Ä‚¢‚é‚©‚ğ•Ô‚·B */
+/** @brief ï¼ˆæ¦‚è¦ï¼‰HPãŒæ®‹ã£ã¦ã„ã‚‹ã‹ã€æ­»äº¡æ™‚ã®ç ´ç‰‡ãŒã¾ã å‹•ã„ã¦ã„ã‚‹ã‹ã‚’è¿”ã™ã€‚ */
 bool HPBar::IsVisualActive() const
 {
 	return m_hp > 0 || m_visual.IsShattering();

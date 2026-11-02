@@ -1,4 +1,5 @@
-﻿#include    <memory>
+#include "../system/RuntimePaths.h"
+#include    <memory>
 #include	<string>
 #include	<array>
 #include	<cstdint>
@@ -4046,7 +4047,7 @@ void WallScene::DrawSpacingMatch()
 
 bool WallScene::LoadSpacingSettings()
 {
-	std::ifstream input("assets/SaveDate/spacing_match_settings.json", std::ios::binary);
+	std::ifstream input(RuntimePaths::Settings("spacing_match_settings.json"), std::ios::binary);
 	if (!input) return false;
 	const std::string json((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
 	for (std::size_t i = 0; i < m_spacingSettings.overlay.size(); ++i)
@@ -4298,7 +4299,8 @@ bool WallScene::LoadSpacingSettings()
 
 bool WallScene::SaveSpacingSettings() const
 {
-	std::ofstream output("assets/SaveDate/spacing_match_settings.json", std::ios::binary | std::ios::trunc);
+	const auto settingsPath = RuntimePaths::Settings("spacing_match_settings.json");
+	std::ofstream output(RuntimePaths::TemporarySettings(settingsPath), std::ios::binary | std::ios::trunc);
 	if (!output) return false;
 	output << std::fixed << std::setprecision(3)
 		<< "{\n";
@@ -4437,7 +4439,7 @@ bool WallScene::SaveSpacingSettings() const
 		<< "  \"arenaRightFraction\": " << m_spacingSettings.arenaMap.rightFraction << ",\n"
 		<< "  \"territoryBoundaryX\": " << m_spacingSettings.territoryBoundaryX << "\n"
 		<< "}\n";
-	return output.good();
+	return RuntimePaths::CommitSettings(output, settingsPath);
 }
 
 void WallScene::DrawAttackTargetMarkers()
@@ -5195,7 +5197,7 @@ void WallScene::ApplyArcherModelScale()
 
 bool WallScene::LoadPlayerModelSettings()
 {
-	constexpr const char* settingsPath = "assets/SaveDate/player_model_settings.json";
+	const auto settingsPath = RuntimePaths::Settings("player_model_settings.json");
 	std::ifstream input(settingsPath, std::ios::binary);
 	if (!input)
 	{
@@ -5226,8 +5228,8 @@ bool WallScene::LoadPlayerModelSettings()
 
 bool WallScene::SavePlayerModelSettings() const
 {
-	constexpr const char* settingsPath = "assets/SaveDate/player_model_settings.json";
-	std::ofstream output(settingsPath, std::ios::binary | std::ios::trunc);
+	const auto settingsPath = RuntimePaths::Settings("player_model_settings.json");
+	std::ofstream output(RuntimePaths::TemporarySettings(settingsPath), std::ios::binary | std::ios::trunc);
 	if (!output)
 	{
 		return false;
@@ -5242,7 +5244,7 @@ bool WallScene::SavePlayerModelSettings() const
 		<< "    \"z\": " << m_spacingSettings.playerAutoSpawnOffset.z << "\n"
 		<< "  }\n"
 		<< "}\n";
-	return output.good();
+	return RuntimePaths::CommitSettings(output, settingsPath);
 }
 
 void WallScene::DebugPlayerModelSettings()
@@ -5284,7 +5286,7 @@ void WallScene::DebugPlayerModelSettings()
 	{
 		ImGui::TextUnformatted(m_playerModelSettingsStatus.c_str());
 	}
-	ImGui::Text(UiUtf8(u8"保存先: assets/SaveDate/player_model_settings.json"));
+	ImGui::Text(UiUtf8(u8"保存先: ユーザーのLocalAppData/LoreofLost/player_model_settings.json"));
 }
 
 

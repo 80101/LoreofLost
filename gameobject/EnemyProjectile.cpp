@@ -59,10 +59,10 @@ void EnemyProjectile::SetDirection(const Vector3& direction)
     m_direction = direction;
     m_direction.Normalize();
 
-    // ”­Ë•ûŒü‚ğŒü‚­
+    // ç™ºå°„æ–¹å‘ã‚’å‘ã
     float radian = atan2f(-m_direction.x, -m_direction.z);
 
-    // ƒ‚ƒfƒ‹‚ª90“x‰¡Œü‚«‚È‚Ì‚Å•â³
+    // ãƒ¢ãƒ‡ãƒ«ãŒ90åº¦æ¨ªå‘ããªã®ã§è£œæ­£
     m_srt.rot.y = radian + PI * 0.5f;
 }
 

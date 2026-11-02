@@ -9,7 +9,7 @@ void BossProjectile::init()
 {
     EnemyProjectile::init();
 
-    // �{�X�e�Ȃ̂ŏ����傫������
+    // ボス弾なので少し大きくする
     SRT srt = getSRT();
     srt.scale = Vector3(1.5f, 1.5f, 1.5f);
     setSRT(srt);
@@ -19,7 +19,7 @@ void BossProjectile::init()
 
 void BossProjectile::update(uint64_t deltatime)
 {
-    // �^�[�Q�b�g�ʒu�X�V
+    // ターゲット位置更新
     if (m_target)
     {
         if (!m_target->IsDead())
@@ -32,7 +32,7 @@ void BossProjectile::update(uint64_t deltatime)
         }
     }
 
-    // ���������z�[�~���O
+    // 少しだけホーミング
     if (m_target)
     {
         Vector3 targetDir = m_targetPos - getPos();
@@ -46,7 +46,7 @@ void BossProjectile::update(uint64_t deltatime)
         }
     }
 
-    // ���͒ʏ�e�Ɠ���
+    // 今は通常弾と同じ
     m_srt.rot.y = atan2f(-m_direction.x, -m_direction.z) + PI * 0.5f;
 
     EnemyProjectile::update(deltatime);

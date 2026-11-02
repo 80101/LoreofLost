@@ -1,4 +1,6 @@
-﻿//-----------------------------------------------------------------------------
+#include "system/RuntimePaths.h"
+#include "system/scenemanager.h"
+//-----------------------------------------------------------------------------
 // Includes
 //-----------------------------------------------------------------------------
 #include <Windows.h>
@@ -198,6 +200,7 @@ void Application::TermWnd()
 void Application::MainLoop()
 {
     MSG msg = {};
+    unsigned validationFrame = 0;
 
     gameinit();
 
@@ -211,6 +214,15 @@ void Application::MainLoop()
         else {
             // ゲームループ
             gameloop();
+            if (RuntimePaths::smokeTest) {
+                ++validationFrame;
+                if (validationFrame == 30 || validationFrame == 390)
+                    SceneManager::SetCurrentScene("WallScene");
+                if (validationFrame == 360)
+                    SceneManager::SetCurrentScene("TitleScene");
+                if (validationFrame == 720)
+                    PostMessage(m_hWnd, WM_CLOSE, 0, 0);
+            }
         }
     }
 

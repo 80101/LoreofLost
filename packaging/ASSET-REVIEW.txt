@@ -1,0 +1,25 @@
+素材の出典と提出前の確認事項
+
+重要: 技術的な動作検証と、素材を企業へ渡す権利の確認は別です。
+プロジェクト内の資料以外に購入履歴・許諾書はないとの回答を受けています。
+このファイルは全素材の提出・再配布許可を証明するものではありません。
+特に開発用ZIPには編集可能な元データを含むため、許可条件を確認してから送付してください。
+
+資料が同梱されているもの:
+・Noto Sans JP: assets/font/OFL.txt（他のフォントは提出物から除外）
+・KenneyのUI: assets/UI/README.md、Kenney-*-LICENSE.txt
+・Qの照準画像: assets/UI/README.md（Rawdanitsu / Lasers and beams、CC0との記録）
+・マップと地面: assets/model/PrototypeMap/ASSET_LICENSES.md
+・弓キャラクターとモーション: assets/motion/Archer/Q_MOTION_SOURCE.mdにMixamoの記録。
+  この記録だけでモデル・全モーションの元データ配布を一括許可済みとは扱っていません。
+
+プロジェクト内に企業提出・ソース付き配布の許諾根拠を確認できていない主なもの:
+・assets/model/car000.x、car001.x、car002.x および関連画像
+・assets/model/simples-arrow、obj、tower、nexus、enemy_ball、enemy_ball2
+・assets/textureのタイトル、結果画面、HUD、カーソル、アイコン、エフェクト画像
+・sound/SE/hit.wav
+・Archerのモデルと、記録が不足する各モーションの配布条件
+
+未使用の人物モデル群や配布条件不明のフォントは今回のZIPに含めていません。
+上記の使用中素材については、出典確認・許諾取得または自作／許可済み素材への置換が残っています。
+外部ライブラリのライセンス本文はthird_partyに同梱しています。

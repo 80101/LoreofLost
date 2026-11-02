@@ -1,5 +1,6 @@
-﻿#include "DebugUI.h"
+#include "DebugUI.h"
 #include "renderer.h"
+#include "RuntimePaths.h"
 
 namespace {
     template <typename Character>
@@ -23,7 +24,10 @@ void DebugUI::Init(ID3D11Device* device, ID3D11DeviceContext* context)
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
-    io = ImGui::GetIO();
+    static std::string iniPath;
+    const auto iniUtf8 = RuntimePaths::Settings("imgui.ini").u8string();
+    iniPath.assign(reinterpret_cast<const char*>(iniUtf8.data()), iniUtf8.size());
+    io.IniFilename = iniPath.c_str();
 
     io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
@@ -38,18 +42,11 @@ void DebugUI::Init(ID3D11Device* device, ID3D11DeviceContext* context)
     fontConfig.OversampleH = 2;
     fontConfig.OversampleV = 1;
     ImFont* japaneseFont = io.Fonts->AddFontFromFileTTF(
-        "assets/font/beaufortforlolja-bold.ttf",
+        "assets/font/NotoSansJP-Regular.otf",
         18.0f,
         &fontConfig,
         io.Fonts->GetGlyphRangesJapanese());
-    if (!japaneseFont)
-    {
-        japaneseFont = io.Fonts->AddFontFromFileTTF(
-            "C:\\Windows\\Fonts\\meiryo.ttc",
-            18.0f,
-            &fontConfig,
-            io.Fonts->GetGlyphRangesJapanese());
-    }
+
     io.FontDefault = japaneseFont ? japaneseFont : io.Fonts->AddFontDefault();
 
     // Setup Platform/Renderer backends

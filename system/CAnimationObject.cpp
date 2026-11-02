@@ -1,4 +1,4 @@
-﻿#include <algorithm>
+#include <algorithm>
 #include "CAnimationObject.h"
 
 void CAnimationObject::Init()

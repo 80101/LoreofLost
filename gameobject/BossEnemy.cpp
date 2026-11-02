@@ -22,13 +22,13 @@ void BossEnemy::init()
 	m_moveSpeed = 180.0f;
 	m_repathInterval = 0.12f;
 
-	// ‹ŠEŠO‚É‚È‚Á‚Ä‚©‚ç’ÇÕ‚ğ‘±‚¯‚éŠÔ
+	// è¦–ç•Œå¤–ã«ãªã£ã¦ã‹ã‚‰è¿½è·¡ã‚’ç¶šã‘ã‚‹æ™‚é–“
 	m_lostTargetTime = 0.5f;
 
-	// ‚¿ê‚©‚ç—£‚ê‚½‚ç‹AŠÒ
+	// æŒã¡å ´ã‹ã‚‰é›¢ã‚ŒãŸã‚‰å¸°é‚„
 	m_returnDistance = 20.0f;
 
-	// HPBar‚ğBoss‚ÌHP‚É‡‚í‚¹‚é
+	// HPBarã‚’Bossã®HPã«åˆã‚ã›ã‚‹
 	GetHPBar()->SetMaxHP(m_maxHP);
 	GetHPBar()->SetHP(m_hp);
 }
@@ -98,7 +98,7 @@ void BossEnemy::update(uint64_t delta)
 		return;
 	}
 
-	// €–S’†
+	// æ­»äº¡ä¸­
 	if (m_dead)
 	{
 		if (m_spacingMatchMode) return;
@@ -124,7 +124,7 @@ void BossEnemy::update(uint64_t delta)
 		return;
 	}
 
-	// ƒ€ƒL‚É‚È‚Á‚Ä’ÇÕ‚·‚éŠÔ‚ğŒ¸‚ç‚·
+	// ãƒ ã‚­ã«ãªã£ã¦è¿½è·¡ã™ã‚‹æ™‚é–“ã‚’æ¸›ã‚‰ã™
 	if (!m_spacingMatchMode && m_enragedChaseTimer > 0.0f)
 	{
 		m_enragedChaseTimer -= dt;
@@ -135,7 +135,7 @@ void BossEnemy::update(uint64_t delta)
 		}
 	}
 
-	// ƒvƒŒƒCƒ„[‚ª•m€‚É‚È‚Á‚½Œã‚Ì’ÇŒ‚ŠÔ‚ğŒ¸‚ç‚·
+	// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ãŒç€•æ­»ã«ãªã£ãŸå¾Œã®è¿½æ’ƒæ™‚é–“ã‚’æ¸›ã‚‰ã™
 	if (!m_spacingMatchMode && m_executeChaseTimer > 0.0f)
 	{
 		m_executeChaseTimer -= dt;
@@ -146,7 +146,7 @@ void BossEnemy::update(uint64_t delta)
 		}
 	}
 
-	// ƒvƒŒƒCƒ„[‚ª‹ŠE“à‚É‚¢‚ÄAHP‚ª”¼•ªˆÈ‰º‚È‚ç’ÇŒ‚ŠJn
+	// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ãŒè¦–ç•Œå†…ã«ã„ã¦ã€HPãŒåŠåˆ†ä»¥ä¸‹ãªã‚‰è¿½æ’ƒé–‹å§‹
 	if (!m_spacingMatchMode && !m_executeChaseStarted &&
 		m_player != nullptr)
 	{
@@ -164,7 +164,7 @@ void BossEnemy::update(uint64_t delta)
 		}
 	}
 
-	// ©•ª‚ÌHP‚ª20%–¢–‚É‚È‚Á‚½‚ç‹AŠÒŠJn
+	// è‡ªåˆ†ã®HPãŒ20%æœªæº€ã«ãªã£ãŸã‚‰å¸°é‚„é–‹å§‹
 	if (!m_spacingMatchMode && m_hp < m_maxHP * 0.2f &&
 		m_state != EnemyState::Return)
 	{
@@ -177,10 +177,10 @@ void BossEnemy::update(uint64_t delta)
 	}
 
 
-	// enemy‹¤’Êˆ—
+	// enemyå…±é€šå‡¦ç†
 	enemy::update(delta);
 
-	// ‹AŠÒ’†‚È‚çHP‰ñ•œ
+	// å¸°é‚„ä¸­ãªã‚‰HPå›å¾©
 	if (m_state == EnemyState::Return && !m_spacingMatchMode)
 	{
 		m_healAccumulator += m_healHP * dt;
@@ -198,11 +198,11 @@ void BossEnemy::update(uint64_t delta)
 			m_hp = m_maxHP;
 		}
 
-		// HPBar‚É”½‰f
+		// HPBarã«åæ˜ 
 		GetHPBar()->SetHP(m_hp);
 	}
 
-	// ƒ~ƒjƒIƒ“¢Š«
+	// ãƒŸãƒ‹ã‚ªãƒ³å¬å–š
 	if (!m_spacingMatchMode && m_firstSpawn)
 	{
 		m_firstSpawnTimer -= dt;
@@ -550,7 +550,7 @@ void BossEnemy::Damage(int damage)
 		m_spacingPlayerWasHit = true;
 	}
 
-	// ƒ_ƒ[ƒW‚ğó‚¯‚½‚Ì‚Åuƒ€ƒL‚É‚È‚Á‚Ä’Ç‚¤v
+	// ãƒ€ãƒ¡ãƒ¼ã‚¸ã‚’å—ã‘ãŸã®ã§ã€Œãƒ ã‚­ã«ãªã£ã¦è¿½ã†ã€
 	RandomEngine rnd;
 
 	if (!m_spacingMatchMode)
@@ -567,7 +567,7 @@ void BossEnemy::Damage(int damage)
 		m_respawnTimer = m_spacingMatchMode ? 0.0f : m_respawnTime;
 	}
 
-	// HPBar‚É”½‰f
+	// HPBarã«åæ˜ 
 	GetHPBar()->SetHP(m_hp);
 }
 

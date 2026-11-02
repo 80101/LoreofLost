@@ -147,13 +147,13 @@ void CPostProcess::Draw(
 
     if (direction == 0)
     {
-        // ‰¡•ûŒü
+        // æ¨ªæ–¹å‘
         bufferData.BlurDirection =
             DirectX::XMFLOAT2(1.0f, 0.0f);
     }
     else
     {
-        // c•ûŒü
+        // ç¸¦æ–¹å‘
         bufferData.BlurDirection =
             DirectX::XMFLOAT2(0.0f, 1.0f);
     }
@@ -231,7 +231,7 @@ void CPostProcess::DrawComposite(
         Renderer::GetDeviceContext();
 
     // ============================================================
-    // •`‰æİ’è
+    // æç”»è¨­å®š
     // ============================================================
 
     Renderer::SetDepthEnable(false);
@@ -317,7 +317,7 @@ void CPostProcess::DrawComposite(
     );
 
     // ============================================================
-    // SRV‰ğœ
+    // SRVè§£é™¤
     // ============================================================
 
     ID3D11ShaderResourceView* nullSRV[2] =
@@ -333,7 +333,7 @@ void CPostProcess::DrawComposite(
     );
 
     // ============================================================
-    // Œ³‚Ìó‘Ô‚É–ß‚·
+    // å…ƒã®çŠ¶æ…‹ã«æˆ»ã™
     // ============================================================
 
     Renderer::SetDepthEnable(true);

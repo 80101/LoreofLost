@@ -24,24 +24,24 @@ void Particle::Init(
 
 void Particle::Update(float deltaTime)
 {
-    // Œo‰ßŠÔ‚ği‚ß‚é
+    // çµŒéæ™‚é–“ã‚’é€²ã‚ã‚‹
     m_elapsedTime += deltaTime;
-    // —‚¿‚é
+    // è½ã¡ã‚‹
     m_velocity.y -= m_gravity * deltaTime;
 
-    // ‘¬“x‚É‰‚¶‚ÄˆÚ“®
+    // é€Ÿåº¦ã«å¿œã˜ã¦ç§»å‹•
     m_position += m_velocity * deltaTime;
 
-    // õ–½is“x
+    // å¯¿å‘½é€²è¡Œåº¦
     float progress = m_elapsedTime / m_lifeTime;
  
-    // 0`1‚Éû‚ß‚é
+    // 0ï½1ã«åã‚ã‚‹
     progress = std::clamp(progress, 0.0f, 1.0f);
 
-    // ŠÔŒo‰ß‚Å‘å‚«‚³‚ğ¬‚³‚­‚·‚é
+    // æ™‚é–“çµŒéã§å¤§ãã•ã‚’å°ã•ãã™ã‚‹
     m_scale = m_startScale * (1.0f - progress);
 
-    // ŠÔŒo‰ß‚Å“§–¾“x‚ğã‚°‚é
+    // æ™‚é–“çµŒéã§é€æ˜åº¦ã‚’ä¸Šã’ã‚‹
     m_alpha = 1.0f - progress;
 }
 

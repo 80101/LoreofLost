@@ -10,22 +10,22 @@
 
 class player : public gameobject {
 	//	
-	/* –{—ˆ‚ÌƒR[ƒh
-	static constexpr float VALUE_MOVE_MODEL = 2.0f;				// ˆÚ“®—Ê
-	static constexpr float VALUE_ROTATE_MODEL = PI * 0.02f;		// ‰ñ“]—Ê
-	static constexpr float RATE_ROTATE_MODEL = 0.4f;			// ‰ñ“]Š„‡	
-	static constexpr float RATE_MOVE_MODEL = 0.2f;					// ˆÚ“®Œ¸ŠŠ„‡
+	/* æœ¬æ¥ã®ã‚³ãƒ¼ãƒ‰
+	static constexpr float VALUE_MOVE_MODEL = 2.0f;				// ç§»å‹•é‡
+	static constexpr float VALUE_ROTATE_MODEL = PI * 0.02f;		// å›è»¢é‡
+	static constexpr float RATE_ROTATE_MODEL = 0.4f;			// å›è»¢å‰²åˆ	
+	static constexpr float RATE_MOVE_MODEL = 0.2f;					// ç§»å‹•æ¸›è¡°å‰²åˆ
 	*/
-	// debug—p
+	// debugç”¨
 public:
-	inline static float VALUE_MOVE_MODEL = 1.7f;				// ˆÚ“®—Ê
-	inline static float VALUE_ROTATE_MODEL = PI * 0.002f;		// ‰ñ“]—Ê
-	inline static float RATE_ROTATE_MODEL = 0.2f;				// ‰ñ“]Š„‡	
-	inline static float RATE_MOVE_MODEL = 0.2f;					// ˆÚ“®Œ¸ŠŠ„‡
+	inline static float VALUE_MOVE_MODEL = 1.7f;				// ç§»å‹•é‡
+	inline static float VALUE_ROTATE_MODEL = PI * 0.002f;		// å›è»¢é‡
+	inline static float RATE_ROTATE_MODEL = 0.2f;				// å›è»¢å‰²åˆ	
+	inline static float RATE_MOVE_MODEL = 0.2f;					// ç§»å‹•æ¸›è¡°å‰²åˆ
 
 public:
 	
-	// IScene‚Ìƒ|ƒCƒ“ƒ^‚ğó‚¯æ‚éƒRƒ“ƒXƒgƒ‰ƒNƒ^‚ğ’Ç‰Á
+	// ISceneã®ãƒã‚¤ãƒ³ã‚¿ã‚’å—ã‘å–ã‚‹ã‚³ãƒ³ã‚¹ãƒˆãƒ©ã‚¯ã‚¿ã‚’è¿½åŠ 
 	player(IScene* scene) :gameobject(scene) {}
 
 	void update(uint64_t delta) override;
@@ -41,29 +41,29 @@ public:
 		return m_srt.pos;
 	}
 
-	void SetDestination(const Vector3& pos); // ƒvƒŒƒCƒ„[‚Ì‰EƒNƒŠƒbƒN‚É‚æ‚éˆÚ“®
-	void StopDestination(const Vector3& pos); // ƒvƒŒƒCƒ„[ˆÚ“®’â~
+	void SetDestination(const Vector3& pos); // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®å³ã‚¯ãƒªãƒƒã‚¯ã«ã‚ˆã‚‹ç§»å‹•
+	void StopDestination(const Vector3& pos); // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ç§»å‹•åœæ­¢
 
-	// ’ÊíUŒ‚i‰EƒNƒŠƒbƒNj
-	void StartAttack(DamageTarget* target); // UŒ‚ŠJn
-	void ClearAttackTarget(); // ‘ÎÛ‚Ì‚İ‰ğœ‚µA”­ËÏ‚İ‚ÌUŒ‚‚ÆŒãŒ„‚ÍˆÛ
+	// é€šå¸¸æ”»æ’ƒï¼ˆå³ã‚¯ãƒªãƒƒã‚¯ï¼‰
+	void StartAttack(DamageTarget* target); // æ”»æ’ƒé–‹å§‹
+	void ClearAttackTarget(); // å¯¾è±¡ã®ã¿è§£é™¤ã—ã€ç™ºå°„æ¸ˆã¿ã®æ”»æ’ƒã¨å¾Œéš™ã¯ç¶­æŒ
 	bool IsTargetInAttackRange(const DamageTarget* target) const;
-	uint64_t GetAttackSequence() const; // UŒ‚ŠJn‚²‚Æ‚É‘‰Á‚·‚é¯•Ê”Ô†
-	DamageTarget* GetAttackTarget() const;  // ƒ^[ƒQƒbƒgæ“¾
+	uint64_t GetAttackSequence() const; // æ”»æ’ƒé–‹å§‹ã”ã¨ã«å¢—åŠ ã™ã‚‹è­˜åˆ¥ç•ªå·
+	DamageTarget* GetAttackTarget() const;  // ã‚¿ãƒ¼ã‚²ãƒƒãƒˆå–å¾—
 	int GetAttackResourceGeneration() const { return m_attackResourceGeneration; }
 	float GetAttackReleaseOffset() const { return m_attackReleaseOffset; }
-	bool IsAttackRequest() const; // UŒ‚‰Â”\ó‘Ô”»’èæ“¾
+	bool IsAttackRequest() const; // æ”»æ’ƒå¯èƒ½çŠ¶æ…‹åˆ¤å®šå–å¾—
 	void ClearAttackRequest();
 	bool IsAttackWindup() const;
 	bool IsAttackRecovery() const;
 	bool IsMoving() const;
-	float GetAttackRecoveryTimeRemaining() const;    // UŒ‚I—¹ŒãŒÄ‚Ño‚µ UŒ‚‰Â”\ó‘Ô‚ğfalse
-	float GetAttackRange() const; // Ë’ö”ÍˆÍæ“¾
-	void StopAttack();            // UŒ‚’†~
+	float GetAttackRecoveryTimeRemaining() const;    // æ”»æ’ƒçµ‚äº†å¾Œå‘¼ã³å‡ºã— æ”»æ’ƒå¯èƒ½çŠ¶æ…‹ã‚’false
+	float GetAttackRange() const; // å°„ç¨‹ç¯„å›²å–å¾—
+	void StopAttack();            // æ”»æ’ƒä¸­æ­¢
 
-	// ’ÊíUŒ‚FƒAƒ^ƒbƒNƒ€[ƒuiAƒL[{¶ƒNƒŠƒbƒNj
+	// é€šå¸¸æ”»æ’ƒï¼šã‚¢ã‚¿ãƒƒã‚¯ãƒ ãƒ¼ãƒ–ï¼ˆAã‚­ãƒ¼ï¼‹å·¦ã‚¯ãƒªãƒƒã‚¯ï¼‰
 
-	void SetPath(const std::vector<Vector3>& path); // Œo˜H‚ğó‚¯æ‚é
+	void SetPath(const std::vector<Vector3>& path); // çµŒè·¯ã‚’å—ã‘å–ã‚‹
 
 	void Damage(const int& damage);
 	void ConfigureSpacingMatch(int hp, float attackRange, float attackCycle);
@@ -88,57 +88,57 @@ public:
 	void SetGameplayInputBlocked(bool blocked) { m_gameplayInputBlocked = blocked; }
 	void SetFacingDirection(const Vector3& direction);
 
-	// €–S
+	// æ­»äº¡
 	bool IsDead() const;
 
-	// ƒXƒ^ƒ“
+	// ã‚¹ã‚¿ãƒ³
 	void Stun(float time);
 	bool IsStun() const;
 
-	// ‘€ì‰Â”\‚©
+	// æ“ä½œå¯èƒ½ã‹
 	bool CanControl() const;
 
-	// ƒŠƒXƒ|[ƒ“
+	// ãƒªã‚¹ãƒãƒ¼ãƒ³
 	void Respawn(const Vector3& pos);
 
-	void SetLocalBoundingSphere(const GM31::GE::Collision::BoundingSphere& bs) { m_localBS = bs; }   // ƒ[ƒJƒ‹BSİ’è
-	const GM31::GE::Collision::BoundingSphere&GetLocalBoundingSphere() const   { return m_localBS;}  // ƒ[ƒJƒ‹BSæ“¾
+	void SetLocalBoundingSphere(const GM31::GE::Collision::BoundingSphere& bs) { m_localBS = bs; }   // ãƒ­ãƒ¼ã‚«ãƒ«BSè¨­å®š
+	const GM31::GE::Collision::BoundingSphere&GetLocalBoundingSphere() const   { return m_localBS;}  // ãƒ­ãƒ¼ã‚«ãƒ«BSå–å¾—
 
-	void SetWorldBoundingSphere(const GM31::GE::Collision::BoundingSphere& bs) { m_worldBS = bs; }   // ƒ[ƒ‹ƒhBSİ’è
-	const GM31::GE::Collision::BoundingSphere&GetWorldBoundingSphere() const   { return m_worldBS; } // ƒ[ƒ‹ƒhBSæ“¾
+	void SetWorldBoundingSphere(const GM31::GE::Collision::BoundingSphere& bs) { m_worldBS = bs; }   // ãƒ¯ãƒ¼ãƒ«ãƒ‰BSè¨­å®š
+	const GM31::GE::Collision::BoundingSphere&GetWorldBoundingSphere() const   { return m_worldBS; } // ãƒ¯ãƒ¼ãƒ«ãƒ‰BSå–å¾—
 
-	// Œ»İHPæ“¾
+	// ç¾åœ¨HPå–å¾—
 	int GetHP() const
 	{
 		return m_hp;
 	}
 
-	// Å‘åHPæ“¾
+	// æœ€å¤§HPå–å¾—
 	int GetMaxHP() const
 	{
 		return m_maxHP;
 	}
 
-	// ƒXƒ^ƒbƒN”æ“¾
+	// ã‚¹ã‚¿ãƒƒã‚¯æ•°å–å¾—
 
 private:
 	int m_attackResourceGeneration = 0;
 	float m_attackReleaseOffset = 0.0f;
 	enum class AttackPhase { Ready, Windup, Committed, Recovery };
 
-	Vector3 m_move{0,0,0};				// ˆÚ“®—Ê
-	Vector3 m_destrot{0,0,0};			// –Ú•Wp¨
+	Vector3 m_move{0,0,0};				// ç§»å‹•é‡
+	Vector3 m_destrot{0,0,0};			// ç›®æ¨™å§¿å‹¢
 
-	Vector3 m_destination; // –Ú•W’n“_
-	bool m_isMove = false; // ˆÚ“®‚µ‚Ä‚¢‚é‚© 
+	Vector3 m_destination; // ç›®æ¨™åœ°ç‚¹
+	bool m_isMove = false; // ç§»å‹•ã—ã¦ã„ã‚‹ã‹ 
 
-	float m_attackRange = 150.0f;       // Ë’ö”ÍˆÍ
+	float m_attackRange = 150.0f;       // å°„ç¨‹ç¯„å›²
 
-	// UŒ‚‘¬“x
-	float m_initialAttackCooldown = 0.8f; // ‰ŠúƒN[ƒ‹ƒ_ƒEƒ“
+	// æ”»æ’ƒé€Ÿåº¦
+	float m_initialAttackCooldown = 0.8f; // åˆæœŸã‚¯ãƒ¼ãƒ«ãƒ€ã‚¦ãƒ³
 
-	float m_currentAttackCooldown = m_initialAttackCooldown; // ¡‰ñ‚ÌUŒ‚ŠJn‚ÉŠm’è‚µ‚½ŒãŒ„
-	float m_attackCooldownTimer = 0.0f;    // Ÿ‚ÌUŒ‚‚Ü‚Å‚ÌŠÔ
+	float m_currentAttackCooldown = m_initialAttackCooldown; // ä»Šå›ã®æ”»æ’ƒé–‹å§‹æ™‚ã«ç¢ºå®šã—ãŸå¾Œéš™
+	float m_attackCooldownTimer = 0.0f;    // æ¬¡ã®æ”»æ’ƒã¾ã§ã®æ™‚é–“
 	AttackPhase m_attackPhase = AttackPhase::Ready;
 	float m_attackPhaseTimer = 0.0f;
 	float m_attackPrepareDuration = 0.12f;
@@ -154,36 +154,36 @@ private:
 	DamageTarget* m_committedAttackTarget = nullptr;
 	uint64_t m_attackSequence = 0;
 
-	// UŒ‚‘¬“xƒXƒ^ƒbƒN
+	// æ”»æ’ƒé€Ÿåº¦ã‚¹ã‚¿ãƒƒã‚¯
 
 
-	// ˜A‘±UŒ‚ˆÛ
+	// é€£ç¶šæ”»æ’ƒç¶­æŒ
 
-	// ’ÊíUŒ‚i‰EƒNƒŠƒbƒNj
-	DamageTarget* m_attackTarget = nullptr;     // ƒNƒŠƒbƒN‚µ‚½ƒ^[ƒQƒbƒg
-	bool  m_attackChasingTarget = false; // UŒ‚‚Ì‚½‚ß‚ÌˆÚ“®’†‚©
+	// é€šå¸¸æ”»æ’ƒï¼ˆå³ã‚¯ãƒªãƒƒã‚¯ï¼‰
+	DamageTarget* m_attackTarget = nullptr;     // ã‚¯ãƒªãƒƒã‚¯ã—ãŸã‚¿ãƒ¼ã‚²ãƒƒãƒˆ
+	bool  m_attackChasingTarget = false; // æ”»æ’ƒã®ãŸã‚ã®ç§»å‹•ä¸­ã‹
 	bool  m_requestAttack = false;
 	bool m_spacingActionLocked = false;
 	bool m_gameplayInputBlocked = false;
 	bool m_spacingMatchMode = false;
 	float m_spacingMovementSpeed = 245.0f;
 
-	// ’ÊíUŒ‚FƒAƒ^ƒbƒNƒ€[ƒuiAƒL[{¶ƒNƒŠƒbƒNj
+	// é€šå¸¸æ”»æ’ƒï¼šã‚¢ã‚¿ãƒƒã‚¯ãƒ ãƒ¼ãƒ–ï¼ˆAã‚­ãƒ¼ï¼‹å·¦ã‚¯ãƒªãƒƒã‚¯ï¼‰
 
-	// Œo˜H’Tõ
+	// çµŒè·¯æ¢ç´¢
 	std::vector<Vector3> m_path;
 	int m_pathIndex = 0;
 
 	int m_hp = 100; // HP
 	int m_maxHP = 100;
 
-	GM31::GE::Collision::BoundingSphere m_localBS; // ƒ[ƒJƒ‹BS
-	GM31::GE::Collision::BoundingSphere m_worldBS; // ƒ[ƒ‹ƒhBS
+	GM31::GE::Collision::BoundingSphere m_localBS; // ãƒ­ãƒ¼ã‚«ãƒ«BS
+	GM31::GE::Collision::BoundingSphere m_worldBS; // ãƒ¯ãƒ¼ãƒ«ãƒ‰BS
 
-	// €–S
+	// æ­»äº¡
 	bool m_dead = false;
 
-	// ƒXƒ^ƒ“
+	// ã‚¹ã‚¿ãƒ³
 	bool m_stun = false;
 	float m_stunTimer = 0.0f;
 };

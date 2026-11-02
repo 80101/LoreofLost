@@ -40,7 +40,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\main.cpp" />
+    <ClCompile Include="main.cpp" />
     <ClCompile Include="SpacingApp.cpp" />
     <ClCompile Include="..\system\imgui\imgui.cpp" />
     <ClCompile Include="..\system\imgui\imgui_draw.cpp" />

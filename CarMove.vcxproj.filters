@@ -177,9 +177,6 @@
     <ClCompile Include="system\stbperlin.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
-    <ClCompile Include="system\TriangleDrawer.cpp">
-      <Filter>ソース ファイル\system</Filter>
-    </ClCompile>
     <ClCompile Include="system\utility.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
@@ -464,9 +461,6 @@
     <ClInclude Include="system\dx11helper.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
-    <ClInclude Include="system\fpscontrol.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
     <ClInclude Include="system\Inputmanager.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
@@ -507,9 +501,6 @@
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\transform.h">
-      <Filter>ソース ファイル\system</Filter>
-    </ClInclude>
-    <ClInclude Include="system\TriangleDrawer.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\utility.h">

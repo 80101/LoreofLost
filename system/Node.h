@@ -1,7 +1,7 @@
 #pragma once
 #include "commontypes.h"
 
-// A*Œo˜H’Tõ—p‚ÌƒOƒŠƒbƒh‚Ì‚Pƒ}ƒX
+// A*çµŒè·¯æ¢ç´¢ç”¨ã®ã‚°ãƒªãƒƒãƒ‰ã®ï¼‘ãƒã‚¹
 struct Node
 {
     int x = 0;
@@ -11,7 +11,7 @@ struct Node
 
     bool walkable = true;
 
-    // A*Œo˜H’Tõ
+    // A*çµŒè·¯æ¢ç´¢
     float gCost = 0.0f;
     float hCost = 0.0f;
     float fCost = 0.0f;

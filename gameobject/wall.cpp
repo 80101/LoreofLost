@@ -11,7 +11,7 @@ void wall::init() {
 	m_srt.scale = Vector3(1.0f, 1.0f, 1.0f);
 	m_srt.rot = Vector3(0, 0, 0);
 	
-	// •Ç‚Ì‚‚³‚Æ•
+	// å£ã®é«˜ã•ã¨å¹…
 	m_height = 100;
 	m_width = 300.0f;
 
@@ -51,7 +51,7 @@ void wall::dispose() {
 }
 
 void wall::calcEqation() {
-	// •Ç‚Ì‚S’¸“_ƒf[ƒ^ì¬
+	// å£ã®ï¼”é ‚ç‚¹ãƒ‡ãƒ¼ã‚¿ä½œæˆ
 	std::vector<Vector3>	wallvertices(4);
 	Matrix4x4 rotmtxY = Matrix4x4::CreateRotationY(m_srt.rot.y);
 
@@ -59,19 +59,19 @@ void wall::calcEqation() {
 		Vector3	vtx{};
 		for (unsigned int x = 0; x <= 1; x++) {
 
-			// ’¸“_À•WƒZƒbƒg
+			// é ‚ç‚¹åº§æ¨™ã‚»ãƒƒãƒˆ
 			vtx.x = -m_width / 2.0f + x * m_width;
 			vtx.y = -m_height / 2.0f + y * m_height;
 			vtx.z = 0.0f;
 
-			// •Ç‚Ì‰ñ“]î•ñ‚ğ”½‰f‚³‚¹‚é
+			// å£ã®å›è»¢æƒ…å ±ã‚’åæ˜ ã•ã›ã‚‹
 			vtx = Vector3::Transform(vtx, rotmtxY);
 
 			wallvertices.push_back(vtx);
 		}
 	}
 
-	// •½–Ê‚Ì•û’ö®ì¬
+	// å¹³é¢ã®æ–¹ç¨‹å¼ä½œæˆ
 	m_planeEquation.MakeEquatation(wallvertices[0], wallvertices[1], wallvertices[2]);
 
 }

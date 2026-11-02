@@ -1,4 +1,4 @@
-﻿#include <iostream>
+#include <iostream>
 #include <assimp/config.h>
 #include "CAnimationData.h"
 

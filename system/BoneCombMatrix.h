@@ -9,20 +9,20 @@
 
 struct BoneCombMatrix : NonCopyable 
 {
-	CBBoneCombMatrix	 ConstantBufferMemory{};					// s—ñŒQ
-	Microsoft::WRL::ComPtr<ID3D11Buffer> ConstantBuffer{};			// ’è”ƒoƒbƒtƒ@
+	CBBoneCombMatrix	 ConstantBufferMemory{};					// è¡Œåˆ—ç¾¤
+	Microsoft::WRL::ComPtr<ID3D11Buffer> ConstantBuffer{};			// å®šæ•°ãƒãƒƒãƒ•ã‚¡
 
 	BoneCombMatrix() {}
 	~BoneCombMatrix() 
 	{
 	}
 
-	// ’è”ƒoƒbƒtƒ@¶¬‚µ“à—e‚ðXV‚·‚é
+	// å®šæ•°ãƒãƒƒãƒ•ã‚¡ç”Ÿæˆã—å†…å®¹ã‚’æ›´æ–°ã™ã‚‹
 	bool Create();
 
-	// ’è”ƒoƒbƒtƒ@‚ðXV‚·‚é
+	// å®šæ•°ãƒãƒƒãƒ•ã‚¡ã‚’æ›´æ–°ã™ã‚‹
 	void Update();
 
-	// GPU‚ÉƒZƒbƒg
+	// GPUã«ã‚»ãƒƒãƒˆ
 	void SetGPU();
 };

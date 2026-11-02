@@ -14,11 +14,11 @@ void Tower::init()
     m_srt.rot = Vector3(0.0f, 0.0f, 0.0f);
     m_srt.scale = Vector3(1.0f, 1.0f, 1.0f);
 
-    // HPÝ’è
+    // HPè¨­å®š
     m_maxHP = 550;
     m_hp = m_maxHP;
 
-    // HPƒo[‚É”½‰f
+    // HPãƒãƒ¼ã«åæ˜ 
     GetHPBar()->SetMaxHP(m_maxHP);
     GetHPBar()->SetHP(m_hp);
 }
@@ -29,7 +29,7 @@ void Tower::update(uint64_t delta)
 
     Vector3 hpBarPos = m_srt.pos;
 
-    // Œš‘¢•¨‚Ì“ªã
+    // å»ºé€ ç‰©ã®é ­ä¸Š
     hpBarPos.y += 120.0f;
 
     GetHPBar()->SetPosition(hpBarPos);

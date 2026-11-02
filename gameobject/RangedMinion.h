@@ -10,19 +10,19 @@ public:
     void init() override;
     void update(uint64_t delta) override;
 
-    // UŒ‚‚Ì”òãÄƒXƒs[ƒh
+    // æ”»æ’ƒã®é£›ç¿”ã‚¹ãƒ”ãƒ¼ãƒ‰
     float GetProjectileSpeed() const
     {
         return m_projectileSpeed;
     }
 
-    // UŒ‚‰Â”\ó‘Ô”»’èæ“¾
+    // æ”»æ’ƒå¯èƒ½çŠ¶æ…‹åˆ¤å®šå–å¾—
     bool IsAttackRequest() const
     {
         return m_attackRequest;
     }
 
-    // UŒ‚I—¹ŒãŒÄ‚Ño‚µ UŒ‚‰Â”\ó‘Ô‚ğfalse
+    // æ”»æ’ƒçµ‚äº†å¾Œå‘¼ã³å‡ºã— æ”»æ’ƒå¯èƒ½çŠ¶æ…‹ã‚’false
     void ClearAttackRequest()
     {
         m_attackRequest = false;
@@ -33,13 +33,13 @@ public:
         return m_attackTimer;
     }
 
-    //@ƒIƒtƒZƒbƒgæ“¾
+    //ã€€ã‚ªãƒ•ã‚»ãƒƒãƒˆå–å¾—
     const Vector3& GetGoalOffset() const
     {
         return m_goalOffset;
     }
 
-    // ƒ‚ƒfƒ‹‚Ì–¼‘Oæ“¾
+    // ãƒ¢ãƒ‡ãƒ«ã®åå‰å–å¾—
     virtual const char* GetModelName() const override
     {
         return "car002.x";
@@ -47,19 +47,19 @@ public:
 
 private:
 
-    // UŒ‚ŠÔŠu(•b)
+    // æ”»æ’ƒé–“éš”(ç§’)
     float m_attackInterval = 2.0f;
 
-    // UŒ‚ƒ^ƒCƒ}[
+    // æ”»æ’ƒã‚¿ã‚¤ãƒãƒ¼
     float m_attackTimer = -1.0f;
 
-    // ’e‘¬
+    // å¼¾é€Ÿ
     float m_projectileSpeed = 250.0f;
 
-    // UŒ‚‰Â”\ó‘Ô
+    // æ”»æ’ƒå¯èƒ½çŠ¶æ…‹
     bool m_attackRequest = false;
 
-    // –Ú•WÀ•W‚ğƒ‰ƒ“ƒ_ƒ€‚É‚·‚éƒIƒtƒZƒbƒg
+    // ç›®æ¨™åº§æ¨™ã‚’ãƒ©ãƒ³ãƒ€ãƒ ã«ã™ã‚‹ã‚ªãƒ•ã‚»ãƒƒãƒˆ
     Vector3 m_goalOffset;
 
 };

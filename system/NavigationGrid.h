@@ -6,12 +6,12 @@
 
 class MapCollision;
 
-// A*Œo˜H’Tõ—pƒOƒŠƒbƒh
+// A*çµŒè·¯æ¢ç´¢ç”¨ã‚°ãƒªãƒƒãƒ‰
 class NavigationGrid
 {
 public:
 
-    // ƒOƒŠƒbƒh‚Ì¶¬
+    // ã‚°ãƒªãƒƒãƒ‰ã®ç”Ÿæˆ
     void Build(
         MapCollision& floor,
         MapCollision& wall,
@@ -36,59 +36,59 @@ public:
         return m_height;
     }
 
-    // ‹ß–Tæ“¾
+    // è¿‘å‚å–å¾—
     void GetNeighbors(
         Node* node,
         std::vector<Node*>& out);
 
-    // ƒI[ƒvƒ“ƒŠƒXƒg‚Ì•`‰æ
+    // ã‚ªãƒ¼ãƒ—ãƒ³ãƒªã‚¹ãƒˆã®æç”»
     void DrawOpenList(const std::vector<Node*>& list);
 
-    // ƒNƒ[ƒYƒŠƒXƒg‚Ì•`‰æ
+    // ã‚¯ãƒ­ãƒ¼ã‚ºãƒªã‚¹ãƒˆã®æç”»
     void DrawClosedList(const std::vector<Node*>& list);
 
-    // Œo˜H‚Ì•`‰æ
+    // çµŒè·¯ã®æç”»
     void DrawPath(const std::vector<Node*>& path);
 
-    // ‘Sƒm[ƒh‚Ì‰Šú‰»
+    // å…¨ãƒãƒ¼ãƒ‰ã®åˆæœŸåŒ–
     void ResetNodes();
 
-    // ƒ[ƒ‹ƒhÀ•W‚©‚çƒm[ƒhæ“¾
+    // ãƒ¯ãƒ¼ãƒ«ãƒ‰åº§æ¨™ã‹ã‚‰ãƒãƒ¼ãƒ‰å–å¾—
     Node* GetNodeFromWorld(const Vector3& pos);
 
-    // •à‚¯‚é‚©”»’è
+    // æ­©ã‘ã‚‹ã‹åˆ¤å®š
     bool IsWalkable(const Vector3& pos);
-    // •Ç‚Ìè‘O‚Å•à‚¯‚éƒm[ƒh‚ğ’T‚·
+    // å£ã®æ‰‹å‰ã§æ­©ã‘ã‚‹ãƒãƒ¼ãƒ‰ã‚’æ¢ã™
     Vector3 FindReachablePoint(
         const Vector3& start,
         const Vector3& goal);
 
-    // •Ç‚Ì‹ß‚­‚Ì8‹ß–T‚Å•à‚¯‚éêŠ‚ª‚ ‚é‚È‚ç‚»‚±‚ğƒS[ƒ‹‚Éw’è
+    // å£ã®è¿‘ãã®8è¿‘å‚ã§æ­©ã‘ã‚‹å ´æ‰€ãŒã‚ã‚‹ãªã‚‰ãã“ã‚’ã‚´ãƒ¼ãƒ«ã«æŒ‡å®š
     Node* FindAdjacentWalkableNode(Node* node);
 
-    // áŠQ•¨‚É‚æ‚é’Ê‚ê‚È‚¢”»’è’Ç‰Á
+    // éšœå®³ç‰©ã«ã‚ˆã‚‹é€šã‚Œãªã„åˆ¤å®šè¿½åŠ 
     void AddObstacle(
         const Vector3& center,
         float radius);
 
-    // áŠQ•¨‚ªÁ‚¦‚½‚±‚Æ‚É‚æ‚é’Ê‚ê‚é”»’è‚Ì’Ç‰Á
+    // éšœå®³ç‰©ãŒæ¶ˆãˆãŸã“ã¨ã«ã‚ˆã‚‹é€šã‚Œã‚‹åˆ¤å®šã®è¿½åŠ 
     void RemoveObstacle(
         const Vector3& center,
         float radius);
 
-    // Vector3”ÅŒo˜H•`‰æi“G—pj
+    // Vector3ç‰ˆçµŒè·¯æç”»ï¼ˆæ•µç”¨ï¼‰
     void DrawPath(const std::vector<Vector3>& path, const int& j);
 
-    // ƒOƒŠƒbƒh‚ğƒvƒŒƒCƒ„[‚Ì‰ñ‚è‚¾‚¯•`‰æ
+    // ã‚°ãƒªãƒƒãƒ‰ã‚’ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®å›ã‚Šã ã‘æç”»
     void Draw(const Vector3& center, float drawRadius);
 
-    // 2“_ŠÔ‚ğ’¼Ú•à‚¯‚é‚©”»’è
+    // 2ç‚¹é–“ã‚’ç›´æ¥æ­©ã‘ã‚‹ã‹åˆ¤å®š
     bool IsLineWalkable(
         const Vector3& start,
         const Vector3& end,
         float radius);
 
-    // ”¼Œa‚Ü‚ÅŠÜ‚ß‚Ä•à‚¯‚é‚©”»’è
+    // åŠå¾„ã¾ã§å«ã‚ã¦æ­©ã‘ã‚‹ã‹åˆ¤å®š
     bool IsWalkable(
         const Vector3& pos,
         float radius);

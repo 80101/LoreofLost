@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 /**
  * @brief （概要）敵AIの行動状態と緊急遷移を管理するクラス。

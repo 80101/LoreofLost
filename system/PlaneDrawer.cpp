@@ -14,15 +14,15 @@ static CShader g_shader;
 
 void PlaneDrawerInit()
 {
-	g_mesh.Init(1, 1,		// •ªŠ„” 
-		1,					// •		
-		1, 					// ‚‚³
-		Color(1, 1, 1, 1),	// F
-		Vector3(0, 0, -1));	// –@ü
+	g_mesh.Init(1, 1,		// åˆ†å‰²æ•° 
+		1,					// å¹…		
+		1, 					// é«˜ã•
+		Color(1, 1, 1, 1),	// è‰²
+		Vector3(0, 0, -1));	// æ³•ç·š
 
 	g_renderer.Init(g_mesh);
 
-	// ƒ}ƒeƒŠƒAƒ‹¶¬
+	// ãƒãƒ†ãƒªã‚¢ãƒ«ç”Ÿæˆ
 	MATERIAL mtrl;
 
 	mtrl.Ambient = Color(0, 0, 0, 0);
@@ -34,14 +34,14 @@ void PlaneDrawerInit()
 
 	g_material.Create(mtrl);
 
-	// ƒVƒF[ƒ_[‚Ì‰Šú‰»
+	// ã‚·ã‚§ãƒ¼ãƒ€ãƒ¼ã®åˆæœŸåŒ–
 	g_shader.Create(
-		"shader/unlitTextureVS.hlsl",				// ’¸“_ƒVƒF[ƒ_[
-		"shader/unlitTexturePS.hlsl");			// ƒsƒNƒZƒ‹ƒVƒF[ƒ_[
+		"shader/unlitTextureVS.hlsl",				// é ‚ç‚¹ã‚·ã‚§ãƒ¼ãƒ€ãƒ¼
+		"shader/unlitTexturePS.hlsl");			// ãƒ”ã‚¯ã‚»ãƒ«ã‚·ã‚§ãƒ¼ãƒ€ãƒ¼
 
 }
 
-// •½–Ê•`‰æ
+// å¹³é¢æç”»
 void PlaneDrawerDraw(Vector3 rot,
 	float width,float height, 
 	Color col, 

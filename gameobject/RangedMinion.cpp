@@ -13,7 +13,7 @@ void RangedMinion::init()
     m_maxHP = 300;
     m_hp = m_maxHP;
 
-    // HPBar‚ğƒŒƒ“ƒWƒ~ƒjƒIƒ“‚ÌHP‚É‡‚í‚¹‚é
+    // HPBarã‚’ãƒ¬ãƒ³ã‚¸ãƒŸãƒ‹ã‚ªãƒ³ã®HPã«åˆã‚ã›ã‚‹
     GetHPBar()->SetMaxHP(m_maxHP);
     GetHPBar()->SetHP(m_hp);
 
@@ -30,10 +30,10 @@ void RangedMinion::init()
 
 void RangedMinion::update(uint64_t delta)
 {
-    // Šî–{‚Ì“Gˆ—iˆÚ“®E‰ñ”ğ‚È‚Çj
+    // åŸºæœ¬ã®æ•µå‡¦ç†ï¼ˆç§»å‹•ãƒ»å›é¿ãªã©ï¼‰
     enemy::update(delta);
 
-    // €‚ñ‚Å‚¢‚½‚ç‰½‚à‚µ‚È‚¢
+    // æ­»ã‚“ã§ã„ãŸã‚‰ä½•ã‚‚ã—ãªã„
     if (IsDead())
     {
         return;
@@ -44,26 +44,26 @@ void RangedMinion::update(uint64_t delta)
         return;
     }
 
-    // UŒ‚ƒ^ƒCƒ}[XV
+    // æ”»æ’ƒã‚¿ã‚¤ãƒãƒ¼æ›´æ–°
     float dt = delta / 1000000.0f;
     if (m_attackTimer > 0.0f)
     {
         m_attackTimer -= dt;
     }
 
-    // Attackó‘ÔˆÈŠO‚Í‰½‚à‚µ‚È‚¢
+    // AttackçŠ¶æ…‹ä»¥å¤–ã¯ä½•ã‚‚ã—ãªã„
     if (m_state != EnemyState::Attack)
     {
         return;
     }
 
-    // ƒN[ƒ‹ƒ^ƒCƒ€’†
+    // ã‚¯ãƒ¼ãƒ«ã‚¿ã‚¤ãƒ ä¸­
     if (m_attackTimer > 0.0f)
     {
         return;
     }
 
-    // UŒ‚—v‹
+    // æ”»æ’ƒè¦æ±‚
     m_attackRequest = true;
     m_attackTimer = m_attackInterval;
 }

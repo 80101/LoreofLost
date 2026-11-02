@@ -8,7 +8,7 @@
 class gameobject {
 public:
 	gameobject() = delete;
-	// š ‚±‚±‚ÅŠî’êƒNƒ‰ƒX‚Ìƒƒ“ƒo‚ğ‰Šú‰»‚·‚é
+	// â˜… ã“ã“ã§åŸºåº•ã‚¯ãƒ©ã‚¹ã®ãƒ¡ãƒ³ãƒã‚’åˆæœŸåŒ–ã™ã‚‹
 	explicit gameobject(IScene* currentscene)
 		: m_ownerscene(currentscene){}
 
@@ -36,7 +36,7 @@ public:
 protected:
 	bool	m_destroyed = false;
 	SRT		m_srt{};
-	// ƒI[ƒi[SCENE
+	// ã‚ªãƒ¼ãƒŠãƒ¼SCENE
 	IScene* m_ownerscene = nullptr;
 };
 

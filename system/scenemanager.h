@@ -6,31 +6,31 @@
 #include "noncopyable.h"
 #include "../gameobject/MouseCursor.h"
 
-// ‘O•ûéŒ¾
+// å‰æ–¹å®£è¨€
 class IScene;
 
 class SceneManager : NonCopyable{
 
-	// Œ»İ‚ÌƒV[ƒ“‚¾‚¯‚ğ•Û
+	// ç¾åœ¨ã®ã‚·ãƒ¼ãƒ³ã ã‘ã‚’ä¿æŒ
 	static inline std::unique_ptr<IScene> m_currentScene{};
 
-	// Œ»İ‚ÌƒV[ƒ“–¼
+	// ç¾åœ¨ã®ã‚·ãƒ¼ãƒ³å
 	static inline std::string m_currentSceneName{};
 
-	// Ÿ‚ÉØ‚è‘Ö‚¦‚éƒV[ƒ“
+	// æ¬¡ã«åˆ‡ã‚Šæ›¿ãˆã‚‹ã‚·ãƒ¼ãƒ³
 	static inline std::string m_nextSceneName{};
 
-	// ƒV[ƒ“Ø‚è‘Ö‚¦—\–ñ
+	// ã‚·ãƒ¼ãƒ³åˆ‡ã‚Šæ›¿ãˆäºˆç´„
 	static inline bool m_sceneChangeRequested = false;
 
-	// ƒQ[ƒ€‘S‘Ì‚Åg—p‚·‚éƒ}ƒEƒXƒJ[ƒ\ƒ‹
+	// ã‚²ãƒ¼ãƒ å…¨ä½“ã§ä½¿ç”¨ã™ã‚‹ãƒã‚¦ã‚¹ã‚«ãƒ¼ã‚½ãƒ«
 	static std::unique_ptr<MouseCursor> m_mouseCursor;
 
 public:
-	// ƒV[ƒ“•ÏX‚ğ—\–ñ‚·‚é
+	// ã‚·ãƒ¼ãƒ³å¤‰æ›´ã‚’äºˆç´„ã™ã‚‹
 	static void SetCurrentScene(std::string sceneName);
 
-	// —\–ñ‚³‚ê‚½ƒV[ƒ“•ÏX‚ğÀs
+	// äºˆç´„ã•ã‚ŒãŸã‚·ãƒ¼ãƒ³å¤‰æ›´ã‚’å®Ÿè¡Œ
 	static void ApplySceneChange();
 
 	static void Dispose();

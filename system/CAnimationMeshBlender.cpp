@@ -22,7 +22,7 @@ void CAnimationMeshBlender::SetToAnimation(
 	m_toblendstate.speed = speed;
 }
 
-// ƒ[ƒJƒ‹ƒ|[ƒY‚ÌƒuƒŒƒ“ƒh
+// ãƒ­ãƒ¼ã‚«ãƒ«ãƒãƒ¼ã‚ºã®ãƒ–ãƒ¬ãƒ³ãƒ‰
 void CAnimationMeshBlender::BlendLocalPose(
     const std::unordered_map<std::string, SRTQ>& localposefrom,
     const std::unordered_map<std::string, SRTQ>& localposeto,
@@ -32,7 +32,7 @@ void CAnimationMeshBlender::BlendLocalPose(
     blendedlocalpose.clear();
     blendedlocalpose.reserve(std::max(localposefrom.size(), localposeto.size()));
 
-    // 1) ‚Ü‚¸ toPose ‚ÌƒL[‚ğŠî€‚ÉƒuƒŒƒ“ƒhiÅIp¨‚É‘¶İ‚·‚éƒ{[ƒ“‚ğ—Dæj
+    // 1) ã¾ãš toPose ã®ã‚­ãƒ¼ã‚’åŸºæº–ã«ãƒ–ãƒ¬ãƒ³ãƒ‰ï¼ˆæœ€çµ‚å§¿å‹¢ã«å­˜åœ¨ã™ã‚‹ãƒœãƒ¼ãƒ³ã‚’å„ªå…ˆï¼‰
     for (const auto& [bone, toSrtq] : localposeto) {
         auto itFrom = localposefrom.find(bone);
         const SRTQ& fromSrtq = (itFrom != localposefrom.end()) ? itFrom->second : SRTQ();
@@ -45,9 +45,9 @@ void CAnimationMeshBlender::BlendLocalPose(
         blendedlocalpose.emplace(bone, blended);
     }
 
-    // 2) from ‚É‚Ì‚İ‘¶İ‚·‚éƒL[‚àæ‚è‚±‚Ú‚³‚È‚¢ito ‚É–³‚¢‚È‚ç to=Identity ‚Æ‚İ‚È‚·j
+    // 2) from ã«ã®ã¿å­˜åœ¨ã™ã‚‹ã‚­ãƒ¼ã‚‚å–ã‚Šã“ã¼ã•ãªã„ï¼ˆto ã«ç„¡ã„ãªã‚‰ to=Identity ã¨ã¿ãªã™ï¼‰
     for (const auto& [bone, fromSrtq] : localposefrom) {
-        if (blendedlocalpose.find(bone) != blendedlocalpose.end()) continue; // Šù‚Éˆ—Ï‚İ
+        if (blendedlocalpose.find(bone) != blendedlocalpose.end()) continue; // æ—¢ã«å‡¦ç†æ¸ˆã¿
         const SRTQ& toSrtq = SRTQ();
 
         SRTQ blended{};
@@ -65,7 +65,7 @@ void CAnimationMeshBlender::UpdateBlended(BoneCombMatrix& bonecombarray, double 
         bone.AnimationMatrix = bone.BaseMatrix;
     }
 
-    // 1) Aƒ[ƒJƒ‹p¨ƒ}ƒbƒv‚ğ\’z
+    // 1) Aãƒ­ãƒ¼ã‚«ãƒ«å§¿å‹¢ãƒãƒƒãƒ—ã‚’æ§‹ç¯‰
     std::unordered_map<std::string, SRTQ> localposefrom;
     std::unordered_map<std::string, SRTQ> localposeto;
 
@@ -77,13 +77,13 @@ void CAnimationMeshBlender::UpdateBlended(BoneCombMatrix& bonecombarray, double 
         BuildLocalPoseMap(m_toblendstate.animatiodata, timeSeconds, localposeto);
     }
 
-    // ƒuƒŒƒ“ƒh‚µ‚½ƒ[ƒJƒ‹ƒ|[ƒY‚ğ¶¬
+    // ãƒ–ãƒ¬ãƒ³ãƒ‰ã—ãŸãƒ­ãƒ¼ã‚«ãƒ«ãƒãƒ¼ã‚ºã‚’ç”Ÿæˆ
     std::unordered_map<std::string, SRTQ> blendedlocalpose;
     BlendLocalPose(localposefrom, localposeto, m_blendrate, blendedlocalpose);
 
-    // 2)@ƒOƒ[ƒoƒ‹ƒ|[ƒY‚ğ¶¬‚·‚é
+    // 2)ã€€ã‚°ãƒ­ãƒ¼ãƒãƒ«ãƒãƒ¼ã‚ºã‚’ç”Ÿæˆã™ã‚‹
     for (auto& [bonename, srtq] : blendedlocalpose) {
-        // ƒm[ƒh–¼‚©‚çƒ{[ƒ“«‘‚ğg‚Á‚Äassimp‚Ìƒ{[ƒ“î•ñ‚ğæ“¾
+        // ãƒãƒ¼ãƒ‰åã‹ã‚‰ãƒœãƒ¼ãƒ³è¾æ›¸ã‚’ä½¿ã£ã¦assimpã®ãƒœãƒ¼ãƒ³æƒ…å ±ã‚’å–å¾—
         auto boneIt = m_BoneDictionary.find(bonename);
         if (boneIt == m_BoneDictionary.end()) continue;
         BONE* bone = &boneIt->second;
@@ -95,7 +95,7 @@ void CAnimationMeshBlender::UpdateBlended(BoneCombMatrix& bonecombarray, double 
         bone->AnimationMatrix = scalemtx * rotmtx * transmtx;
     }
 
-    // ƒ{[ƒ“ƒRƒ“ƒrƒl[ƒVƒ‡ƒ“s—ñ‚ğ‚·‚×‚ÄÄ‹A‚ğg—p‚µ‚ÄXV‚·‚é
+    // ãƒœãƒ¼ãƒ³ã‚³ãƒ³ãƒ“ãƒãƒ¼ã‚·ãƒ§ãƒ³è¡Œåˆ—ã‚’ã™ã¹ã¦å†å¸°ã‚’ä½¿ç”¨ã—ã¦æ›´æ–°ã™ã‚‹
     UpdateBoneMatrix(&m_AssimpNodeNameTree, Matrix4x4::Identity);
     ApplyBoneAttachments();
     WriteBoneCombMatrices(bonecombarray);

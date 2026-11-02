@@ -1,4 +1,4 @@
-﻿#include "ShadowMap.h"
+#include "ShadowMap.h"
 #include "renderer.h"
 #include <algorithm>
 

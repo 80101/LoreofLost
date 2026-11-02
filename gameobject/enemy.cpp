@@ -11,7 +11,7 @@ void enemy::init() {
 	m_srt.scale = Vector3(1.0f, 1.0f, 1.0f);
 	m_srt.rot = Vector3(0, 0, 0);
 
-	// ‚¿ê•Û‘¶
+	// æŒã¡å ´ä¿å­˜
 	m_homePosition = m_srt.pos;
 
 	m_hpBar.SetSize(80.0f, 15.0f);
@@ -47,13 +47,13 @@ void enemy::ResetMatchState(const SRT& start)
 }
 void enemy::update(uint64_t dt) {
 
-	// Œo˜H’Tõƒ^ƒCƒ}[XV
+	// çµŒè·¯æ¢ç´¢ã‚¿ã‚¤ãƒãƒ¼æ›´æ–°
 	m_repathTimer -= dt / 1000000.0f;
 
 	float dtSec = dt / 1000000.0f;
 	float frameScale = dtSec * 65.0f;
 
-	// UŒ‚‚ª“–‚½‚Á‚½‚Ì”’‚¢ƒAƒEƒgƒ‰ƒCƒ“
+	// æ”»æ’ƒãŒå½“ãŸã£ãŸæ™‚ã®ç™½ã„ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³
 	if (m_hitFlashActive)
 	{
 		m_hitFlashTimer += dtSec;
@@ -63,7 +63,7 @@ void enemy::update(uint64_t dt) {
 			m_hitFlashActive = false;
 		}
 	}
-	// UŒ‚‚ğó‚¯‚½‚ÌƒmƒbƒNƒoƒbƒN‰‰o
+	// æ”»æ’ƒã‚’å—ã‘ãŸæ™‚ã®ãƒãƒƒã‚¯ãƒãƒƒã‚¯æ¼”å‡º
 	if (m_hitReactionActive)
 	{
 		m_hitReactionTimer += dtSec;
@@ -76,8 +76,8 @@ void enemy::update(uint64_t dt) {
 			m_hitReactionActive = false;
 		}
 
-		// 0 ¨ 1 ¨ 0 ‚É‚È‚é
-		// Å‘å‚Ü‚ÅŒã‘Ş‚µ‚Ä‚©‚çŒ³‚ÌˆÊ’u‚Ö–ß‚é
+		// 0 â†’ 1 â†’ 0 ã«ãªã‚‹
+		// æœ€å¤§ã¾ã§å¾Œé€€ã—ã¦ã‹ã‚‰å…ƒã®ä½ç½®ã¸æˆ»ã‚‹
 		float reaction = std::sin(PI * t);
 
 		m_srt.pos =
@@ -85,16 +85,16 @@ void enemy::update(uint64_t dt) {
 			+ m_hitReactionDirection
 			* (m_hitReactionDistance * reaction);
 
-		// HPƒo[‚àˆÚ“®Œã‚ÌˆÊ’u‚É‡‚í‚¹‚é
+		// HPãƒãƒ¼ã‚‚ç§»å‹•å¾Œã®ä½ç½®ã«åˆã‚ã›ã‚‹
 		Vector3 hpBarPos = m_srt.pos;
 		hpBarPos.y += 30.0f;
 
 		m_hpBar.SetPosition(hpBarPos);
 
-		// ƒmƒbƒNƒoƒbƒN’†‚Í’Êí‚ÌAIˆÚ“®‚ğ~‚ß‚é
+		// ãƒãƒƒã‚¯ãƒãƒƒã‚¯ä¸­ã¯é€šå¸¸ã®AIç§»å‹•ã‚’æ­¢ã‚ã‚‹
 		return;
 	}
-	// ƒNƒŠƒbƒN‚³‚ê‚½‚ÌƒAƒEƒgƒ‰ƒCƒ“
+	// ã‚¯ãƒªãƒƒã‚¯ã•ã‚ŒãŸæ™‚ã®ã‚¢ã‚¦ãƒˆãƒ©ã‚¤ãƒ³
 	UpdateSelectedOutline(dtSec);
 
 
@@ -106,17 +106,17 @@ void enemy::update(uint64_t dt) {
 	Vector3 dir = playerPos - m_srt.pos;
 	float distance = dir.Length();
 
-	// ‚¿ê‚©‚ç‚Ì‹——£ŒvZ
+	// æŒã¡å ´ã‹ã‚‰ã®è·é›¢è¨ˆç®—
 	Vector3 homeDir = m_homePosition - m_srt.pos;
 	float homeDistance = homeDir.Length();
 
-	// ChaseˆÈŠO‚Ìó‘Ô‚Å‚ÍAUŒ‚‚Ö‚Ì”½‰ŠÔ‚ğƒŠƒZƒbƒg‚·‚é
-	// ƒ{ƒX‚Ì‹­§‹AŠÒ‚È‚Ç‚ÅAŒÃ‚¢ƒ^ƒCƒ}[‚ªc‚é‚Ì‚ğ–h‚®
+	// Chaseä»¥å¤–ã®çŠ¶æ…‹ã§ã¯ã€æ”»æ’ƒã¸ã®åå¿œæ™‚é–“ã‚’ãƒªã‚»ãƒƒãƒˆã™ã‚‹
+	// ãƒœã‚¹ã®å¼·åˆ¶å¸°é‚„ãªã©ã§ã€å¤ã„ã‚¿ã‚¤ãƒãƒ¼ãŒæ®‹ã‚‹ã®ã‚’é˜²ã
 	if (m_state != EnemyState::Chase)
 	{
 		m_attackReactionTimer = 0.0f;
 	}
-	// ReturnˆÈŠO‚Ìó‘Ô‚Å‚ÍA‹AŠÒ‚©‚çÄ’ÇÕ‚·‚é‚Ü‚Å‚ÌŠÔ‚ğƒŠƒZƒbƒg
+	// Returnä»¥å¤–ã®çŠ¶æ…‹ã§ã¯ã€å¸°é‚„ã‹ã‚‰å†è¿½è·¡ã™ã‚‹ã¾ã§ã®æ™‚é–“ã‚’ãƒªã‚»ãƒƒãƒˆ
 	if (m_state != EnemyState::Return)
 	{
 		m_returnReactionTimer = 0.0f;
@@ -126,12 +126,12 @@ void enemy::update(uint64_t dt) {
 	{
 	case EnemyState::Idle:
 
-		// ƒvƒŒƒCƒ„[‚ğŒ©‚Â‚¯‚½‚ç’ÇÕŠJn
+		// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’è¦‹ã¤ã‘ãŸã‚‰è¿½è·¡é–‹å§‹
 		if (distance <= m_viewRange)
 		{
 			m_state = EnemyState::Chase;
 			m_lostTargetTimer = m_lostTargetTime;
-			m_repathTimer = 0.0f;  // ŸƒtƒŒ[ƒ€‚ÅŒo˜H’Tõ
+			m_repathTimer = 0.0f;  // æ¬¡ãƒ•ãƒ¬ãƒ¼ãƒ ã§çµŒè·¯æ¢ç´¢
 		}
 		else
 		{
@@ -142,13 +142,13 @@ void enemy::update(uint64_t dt) {
 
 	case EnemyState::Chase:
 
-		// UŒ‚Ë’ö“à‚É“ü‚Á‚½‚çA”½‰ƒfƒBƒŒƒC‚ğŠJn‚·‚é
+		// æ”»æ’ƒå°„ç¨‹å†…ã«å…¥ã£ãŸã‚‰ã€åå¿œãƒ‡ã‚£ãƒ¬ã‚¤ã‚’é–‹å§‹ã™ã‚‹
 		if (distance <= m_attackRange)
 		{
-			// ’Êí‚Ì“G‚Í0•bAƒ{ƒX‚Íİ’è‚³‚ê‚½ŠÔ‚ğg—p‚·‚é
+			// é€šå¸¸ã®æ•µã¯0ç§’ã€ãƒœã‚¹ã¯è¨­å®šã•ã‚ŒãŸæ™‚é–“ã‚’ä½¿ç”¨ã™ã‚‹
 			float reactionDelay = GetAttackReactionDelay();
 
-			// ƒfƒBƒŒƒC‚ª0•b‚È‚çA¡‚Ü‚Å‚Ç‚¨‚è‘¦À‚ÉUŒ‚ó‘Ô‚ÖˆÚs
+			// ãƒ‡ã‚£ãƒ¬ã‚¤ãŒ0ç§’ãªã‚‰ã€ä»Šã¾ã§ã©ãŠã‚Šå³åº§ã«æ”»æ’ƒçŠ¶æ…‹ã¸ç§»è¡Œ
 			if (reactionDelay <= 0.0f)
 			{
 				m_attackReactionTimer = 0.0f;
@@ -156,10 +156,10 @@ void enemy::update(uint64_t dt) {
 			}
 			else
 			{
-				// Ë’ö“à‚É‚¢‚éŠÔ‚ğ‰ÁZ‚·‚é
+				// å°„ç¨‹å†…ã«ã„ã‚‹æ™‚é–“ã‚’åŠ ç®—ã™ã‚‹
 				m_attackReactionTimer += dtSec;
 
-				// ˆê’èŠÔAË’ö“à‚É‚Æ‚Ç‚Ü‚Á‚½‚çUŒ‚ó‘Ô‚ÖˆÚs
+				// ä¸€å®šæ™‚é–“ã€å°„ç¨‹å†…ã«ã¨ã©ã¾ã£ãŸã‚‰æ”»æ’ƒçŠ¶æ…‹ã¸ç§»è¡Œ
 				if (m_attackReactionTimer >= reactionDelay)
 				{
 					m_attackReactionTimer = 0.0f;
@@ -167,17 +167,17 @@ void enemy::update(uint64_t dt) {
 				}
 			}
 
-			// Ë’ö“à‚É‚¢‚éŠÔ‚ÍA]—ˆ‚Ç‚¨‚è‚±‚ÌƒtƒŒ[ƒ€‚ÌChaseˆ—‚ğI—¹
+			// å°„ç¨‹å†…ã«ã„ã‚‹é–“ã¯ã€å¾“æ¥ã©ãŠã‚Šã“ã®ãƒ•ãƒ¬ãƒ¼ãƒ ã®Chaseå‡¦ç†ã‚’çµ‚äº†
 			break;
 		}
 		else
 		{
-			// Ë’öŠO‚Éo‚½‚ç”½‰ŠÔ‚ğƒŠƒZƒbƒg‚·‚é
-			// ‚¢‚Á‚½‚ñ—£‚ê‚ÄÄÚ‹ß‚µ‚½ê‡AÅ‰‚©‚çŒv‘ª‚µ’¼‚·
+			// å°„ç¨‹å¤–ã«å‡ºãŸã‚‰åå¿œæ™‚é–“ã‚’ãƒªã‚»ãƒƒãƒˆã™ã‚‹
+			// ã„ã£ãŸã‚“é›¢ã‚Œã¦å†æ¥è¿‘ã—ãŸå ´åˆã€æœ€åˆã‹ã‚‰è¨ˆæ¸¬ã—ç›´ã™
 			m_attackReactionTimer = 0.0f;
 		}
 
-		// ’Êí
+		// é€šå¸¸æ™‚
 		if (!IsEnragedChasing() && !IsExecuteChasing())
 		{
 			if (distance <= m_viewRange)
@@ -208,8 +208,8 @@ void enemy::update(uint64_t dt) {
 		}
 		else
 		{
-			// ƒ€ƒL‚É‚È‚Á‚Ä‚¢‚éA‚Ü‚½‚ÍƒvƒŒƒCƒ„[HP‚ª”¼•ªˆÈ‰º‚È‚ç
-			// ‹ŠEŠO‚Å‚à’ÇÕ‚ğ‘±‚¯‚é
+			// ãƒ ã‚­ã«ãªã£ã¦ã„ã‚‹ã€ã¾ãŸã¯ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼HPãŒåŠåˆ†ä»¥ä¸‹ãªã‚‰
+			// è¦–ç•Œå¤–ã§ã‚‚è¿½è·¡ã‚’ç¶šã‘ã‚‹
 			m_lostTargetTimer = m_lostTargetTime;
 		}
 
@@ -227,13 +227,13 @@ void enemy::update(uint64_t dt) {
 
 	case EnemyState::Return:
 
-		// ‹­§‹AŠÒ’†‚Å‚È‚¯‚ê‚ÎAƒvƒŒƒCƒ„[‚ğ”­Œ©‚µ‚½‚Æ‚«
-		// ‚·‚®‚É‚Í’ÇÕ‚Ö–ß‚ç‚¸A”½‰ŠÔ‚ğŒv‘ª‚·‚é
+		// å¼·åˆ¶å¸°é‚„ä¸­ã§ãªã‘ã‚Œã°ã€ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’ç™ºè¦‹ã—ãŸã¨ã
+		// ã™ãã«ã¯è¿½è·¡ã¸æˆ»ã‚‰ãšã€åå¿œæ™‚é–“ã‚’è¨ˆæ¸¬ã™ã‚‹
 		if (!IsForcedReturn() && distance <= m_viewRange)
 		{
 			float reactionDelay = GetReturnReactionDelay();
 
-			// ƒfƒBƒŒƒC‚ª0•b‚È‚çA]—ˆ‚Ç‚¨‚è‘¦À‚É’ÇÕ‚ğÄŠJ
+			// ãƒ‡ã‚£ãƒ¬ã‚¤ãŒ0ç§’ãªã‚‰ã€å¾“æ¥ã©ãŠã‚Šå³åº§ã«è¿½è·¡ã‚’å†é–‹
 			if (reactionDelay <= 0.0f)
 			{
 				m_returnReactionTimer = 0.0f;
@@ -245,10 +245,10 @@ void enemy::update(uint64_t dt) {
 				break;
 			}
 
-			// ƒvƒŒƒCƒ„[‚ğ”­Œ©‚µ‚Ä‚¢‚éŠÔ‚¾‚¯ŠÔ‚ğ‰ÁZ
+			// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’ç™ºè¦‹ã—ã¦ã„ã‚‹é–“ã ã‘æ™‚é–“ã‚’åŠ ç®—
 			m_returnReactionTimer += dtSec;
 
-			// ˆê’èŠÔ‚ªŒo‰ß‚µ‚½‚ç’ÇÕ‚ğÄŠJ
+			// ä¸€å®šæ™‚é–“ãŒçµŒéã—ãŸã‚‰è¿½è·¡ã‚’å†é–‹
 			if (m_returnReactionTimer >= reactionDelay)
 			{
 				m_returnReactionTimer = 0.0f;
@@ -262,12 +262,12 @@ void enemy::update(uint64_t dt) {
 		}
 		else
 		{
-			// ƒvƒŒƒCƒ„[‚ğŒ©¸‚Á‚½‚çA”½‰ŠÔ‚ğƒŠƒZƒbƒg
-			// Ä‚Ñ”­Œ©‚µ‚½‚Æ‚«‚ÍÅ‰‚©‚çŒv‘ª‚·‚é
+			// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’è¦‹å¤±ã£ãŸã‚‰ã€åå¿œæ™‚é–“ã‚’ãƒªã‚»ãƒƒãƒˆ
+			// å†ã³ç™ºè¦‹ã—ãŸã¨ãã¯æœ€åˆã‹ã‚‰è¨ˆæ¸¬ã™ã‚‹
 			m_returnReactionTimer = 0.0f;
 		}
 
-		// ‚¿ê‚É“’…
+		// æŒã¡å ´ã«åˆ°ç€
 		if (homeDistance < 20.0f)
 		{
 			m_state = EnemyState::Idle;
@@ -282,10 +282,10 @@ void enemy::update(uint64_t dt) {
 		break;
 	}
 
-	// Œ©‚é•ûŒü‚ğŒˆ’è
+	// è¦‹ã‚‹æ–¹å‘ã‚’æ±ºå®š
 	if (m_state == EnemyState::Attack && !IsRepositioning())
 	{
-		// ƒvƒŒƒCƒ„[‚ğŒ©‚é
+		// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’è¦‹ã‚‹
 		Vector3 dir = playerPos - m_srt.pos;
 
 		if (dir.Length() > 0.001f)
@@ -295,8 +295,8 @@ void enemy::update(uint64_t dt) {
 	}
 	else
 	{
-		// is•ûŒü‚ğŒ©‚é
-		 // ˆÚ“®’†‚Íis•ûŒü‚ğŒ©‚é
+		// é€²è¡Œæ–¹å‘ã‚’è¦‹ã‚‹
+		 // ç§»å‹•ä¸­ã¯é€²è¡Œæ–¹å‘ã‚’è¦‹ã‚‹
 		if (!m_path.empty() &&
 			m_pathIndex < (int)m_path.size())
 		{
@@ -309,7 +309,7 @@ void enemy::update(uint64_t dt) {
 		}
 	}
 
-	// –Ú•WŠp“x‚ÆŒ»İŠp“x‚Æ‚Ì·•ª‚ğ‹‚ß‚é
+	// ç›®æ¨™è§’åº¦ã¨ç¾åœ¨è§’åº¦ã¨ã®å·®åˆ†ã‚’æ±‚ã‚ã‚‹
 	float diffrot = m_destrot.y - m_srt.rot.y;
 	if (diffrot > PI)
 	{
@@ -320,7 +320,7 @@ void enemy::update(uint64_t dt) {
 		diffrot += PI * 2.0f;
 	}
 
-	// ”ä—¦ŒvZ
+	// æ¯”ç‡è¨ˆç®—
 	m_srt.rot.y += diffrot * RATE_ROTATE_MODEL;
 	if (m_srt.rot.y > PI)
 	{
@@ -331,13 +331,13 @@ void enemy::update(uint64_t dt) {
 		m_srt.rot.y += PI * 2.0f;
 	}
 
-	// UŒ‚‚ÍŠî–{“I‚É~‚Ü‚é
-	// ‚½‚¾‚µAAttack’†‚Å‚àˆÚ“®‰Â”\‚È“G‚ÍˆÚ“®‚·‚é
+	// æ”»æ’ƒæ™‚ã¯åŸºæœ¬çš„ã«æ­¢ã¾ã‚‹
+	// ãŸã ã—ã€Attackä¸­ã§ã‚‚ç§»å‹•å¯èƒ½ãªæ•µã¯ç§»å‹•ã™ã‚‹
 	if ((m_state == EnemyState::Attack && !CanMoveWhileAttacking()) || IsMovementLocked())
 	{
 		m_move = Vector3(0, 0, 0);
 	}
-	// UŒ‚‚µ‚Ä‚È‚¢‚È‚çˆÚ“®
+	// æ”»æ’ƒã—ã¦ãªã„ãªã‚‰ç§»å‹•
 	else
 	{
 		if (!m_path.empty())
@@ -369,10 +369,10 @@ void enemy::update(uint64_t dt) {
 		}
 	}
 
-	// ˆÚ“®—Ê‚ÉŠµ«‚ğ‚©‚¯‚é(Œ¸‘¬—¦)
+	// ç§»å‹•é‡ã«æ…£æ€§ã‚’ã‹ã‘ã‚‹(æ¸›é€Ÿç‡)
 	m_move = m_move * std::pow(1.0f - RATE_MOVE_MODEL, frameScale);
 
-	// HPƒo[XV
+	// HPãƒãƒ¼æ›´æ–°
 	Vector3 hpBarPos = m_srt.pos;
 	hpBarPos.y += 30.0f;
 
@@ -382,25 +382,25 @@ void enemy::update(uint64_t dt) {
 
 void enemy::draw(uint64_t dt) {
 
-	// •½sˆÚ“®
+	// å¹³è¡Œç§»å‹•
 	Matrix4x4 tmtx;
 	tmtx = Matrix4x4::CreateTranslation(m_srt.pos.x, m_srt.pos.y, 0);
 
-	// Z²‰ñ“]
+	// Zè»¸å›è»¢
 	Matrix4x4 rmtx;
 	rmtx = Matrix4x4::CreateRotationZ(m_srt.rot.z);
 
-	// ƒsƒ{ƒbƒgˆ—
+	// ãƒ”ãƒœãƒƒãƒˆå‡¦ç†
 	Matrix4x4 pivotmtx1;
 	Matrix4x4 pivotmtx2;
 	pivotmtx1 = Matrix4x4::CreateTranslation(-m_srt.pivot.x, -m_srt.pivot.y, 0);
 	pivotmtx2 = Matrix4x4::CreateTranslation(m_srt.pivot.x, m_srt.pivot.y, 0);
 
-	// Šg‘åk¬
+	// æ‹¡å¤§ç¸®å°
 	Matrix4x4 smtx;
 	smtx = Matrix4x4::CreateScale(m_srt.scale.x, m_srt.scale.y, m_srt.scale.z);
 
-	// s—ñ
+	// è¡Œåˆ—
 	Matrix4x4 mtx = smtx * pivotmtx1 * rmtx * pivotmtx2 * tmtx;
 
 }
@@ -418,7 +418,7 @@ GM31::GE::Collision::BoundingSphere enemy::GetPickBoundingSphere() const
 {
 	GM31::GE::Collision::BoundingSphere sphere;
 	sphere.center = m_srt.pos;
-	sphere.radius = 20.0f;      // “Gƒ‚ƒfƒ‹‚É‡‚í‚¹‚é
+	sphere.radius = 20.0f;      // æ•µãƒ¢ãƒ‡ãƒ«ã«åˆã‚ã›ã‚‹
 	return sphere;
 }
 
@@ -437,7 +437,7 @@ void enemy::Damage(int damage)
 		Kill();
 	}
 
-	// HPBar‚É”½‰f
+	// HPBarã«åæ˜ 
 	m_hpBar.SetHP(m_hp);
 }
 
@@ -451,19 +451,19 @@ bool enemy::IsDead() const
 	return isDestroyed();
 }
 
-// ƒ[ƒJƒ‹BS‚ğİ’è
+// ãƒ­ãƒ¼ã‚«ãƒ«BSã‚’è¨­å®š
 void enemy::SetLocalBoundingSphere(const GM31::GE::Collision::BoundingSphere& bs)
 {
 	m_localBS = bs;
 }
 
-// ƒ[ƒJƒ‹BS‚ğæ“¾
+// ãƒ­ãƒ¼ã‚«ãƒ«BSã‚’å–å¾—
 const GM31::GE::Collision::BoundingSphere& enemy::GetLocalBoundingSphere() const
 {
 	return m_localBS;
 }
 
-// ƒ[ƒ‹ƒhBS‚ğæ“¾
+// ãƒ¯ãƒ¼ãƒ«ãƒ‰BSã‚’å–å¾—
 void enemy::SetWorldBoundingSphere(const GM31::GE::Collision::BoundingSphere& bs)
 {
 	m_worldBS = bs;
@@ -489,7 +489,7 @@ void enemy::SetPath(const std::vector<Vector3>& path)
 
 float enemy::GetCurrentSelectedOutlineWidth() const
 {
-	// 0.0 ` 1.0
+	// 0.0 ï½ 1.0
 	float t = m_selectedTimer / m_selectedDuration;
 
 	if (t > 1.0f)
@@ -499,7 +499,7 @@ float enemy::GetCurrentSelectedOutlineWidth() const
 
 	t = 1.0f - (1.0f - t) * (1.0f - t);
 
-	// Å‰‚Í‘¾‚­AŠÔŒo‰ß‚Å×‚­‚·‚é
+	// æœ€åˆã¯å¤ªãã€æ™‚é–“çµŒéã§ç´°ãã™ã‚‹
 	float width =
 		m_selectedOutlineWidth + (m_mouseHoverOutlineWidth - m_selectedOutlineWidth) * t;
 
@@ -513,10 +513,10 @@ void enemy::StartHitReaction(const Vector3& attackDirection, const float& Reacti
 
 	m_hitReactionStartPos = m_srt.pos;
 
-	// ‰Ÿ‚µo‚·‹——£
+	// æŠ¼ã—å‡ºã™è·é›¢
 	m_hitReactionDistance = ReactionDistance;
 
-	// UŒ‚•ûŒü‚Ö‰Ÿ‚µo‚·
+	// æ”»æ’ƒæ–¹å‘ã¸æŠ¼ã—å‡ºã™
 	m_hitReactionDirection = attackDirection;
 
 	float length = m_hitReactionDirection.Length();

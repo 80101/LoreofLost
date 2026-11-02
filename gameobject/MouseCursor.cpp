@@ -4,35 +4,35 @@
 
 void MouseCursor::init()
 {
-	// ’ÊíƒJ[ƒ\ƒ‹
+	// é€šå¸¸ã‚«ãƒ¼ã‚½ãƒ«
 	m_normalCursor = std::make_unique<CSprite>(
 		CURSOR_WIDTH,
 		CURSOR_HEIGHT,
 		"assets/texture/MouseCursor_Normal.png"
 	);
 
-	// “Gƒzƒo[ƒJ[ƒ\ƒ‹
+	// æ•µãƒ›ãƒãƒ¼æ™‚ã‚«ãƒ¼ã‚½ãƒ«
 	m_enemyHoverCursor = std::make_unique<CSprite>(
 		CURSOR_WIDTH,
 		CURSOR_HEIGHT,
 		"assets/texture/MouseCursor_Hover_Enemy.png"
 	);
 
-	// ƒAƒ^ƒbƒNƒ€[ƒuƒJ[ƒ\ƒ‹
+	// ã‚¢ã‚¿ãƒƒã‚¯ãƒ ãƒ¼ãƒ–æ™‚ã‚«ãƒ¼ã‚½ãƒ«
 	m_attackMoveCursor = std::make_unique<CSprite>(
 		CURSOR_WIDTH,
 		CURSOR_HEIGHT,
 		"assets/texture/MouseCursor_Attackmove.png"
 	);
 
-	// ‰Šúó‘Ô‚Í’Êí
+	// åˆæœŸçŠ¶æ…‹ã¯é€šå¸¸
 	m_cursorType = CursorType::Normal;
 }
 
 void MouseCursor::update(uint64_t delta)
 {
-	// Œ»İ‚ÍƒJ[ƒ\ƒ‹‚Ìó‘Ô‚ğŠO•”‚©‚ç•ÏX‚·‚é‚½‚ßA
-	// ‚±‚±‚Å‚Í“Á‚Éˆ—‚µ‚È‚¢B
+	// ç¾åœ¨ã¯ã‚«ãƒ¼ã‚½ãƒ«ã®çŠ¶æ…‹ã‚’å¤–éƒ¨ã‹ã‚‰å¤‰æ›´ã™ã‚‹ãŸã‚ã€
+	// ã“ã“ã§ã¯ç‰¹ã«å‡¦ç†ã—ãªã„ã€‚
 }
 
 void MouseCursor::draw(uint64_t delta)
@@ -47,8 +47,8 @@ void MouseCursor::draw(uint64_t delta)
 
 	Vector3 cursorPos;
 
-	// CSprite‚Í’†SŠî€‚È‚Ì‚Å”¼•ª‚¸‚ç‚·
-	// ƒAƒ^ƒbƒNƒ€[ƒu‚¾‚¯‰æ‘œ‚Ì’†S‚ğƒ}ƒEƒXˆÊ’u‚É‚·‚é
+	// CSpriteã¯ä¸­å¿ƒåŸºæº–ãªã®ã§åŠåˆ†ãšã‚‰ã™
+	// ã‚¢ã‚¿ãƒƒã‚¯ãƒ ãƒ¼ãƒ–ã ã‘ç”»åƒã®ä¸­å¿ƒã‚’ãƒã‚¦ã‚¹ä½ç½®ã«ã™ã‚‹
 	if (m_cursorType != CursorType::AttackMove)
 	{
 		cursorPos = Vector3(

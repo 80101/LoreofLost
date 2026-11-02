@@ -1,6 +1,6 @@
 #pragma once
 
-// UŒ‚‰Â”\ƒIƒuƒWƒFƒNƒg—p‚ÌƒCƒ“ƒ^[ƒtƒF[ƒX
+// æ”»æ’ƒå¯èƒ½ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆç”¨ã®ã‚¤ãƒ³ã‚¿ãƒ¼ãƒ•ã‚§ãƒ¼ã‚¹
 
 class DamageTarget
 {
@@ -8,10 +8,10 @@ public:
     virtual ~DamageTarget() = default;
     virtual int GetGeneration() const { return 0; }
 
-    // ƒ_ƒ[ƒW‚ğó‚¯‚é
+    // ãƒ€ãƒ¡ãƒ¼ã‚¸ã‚’å—ã‘ã‚‹
     virtual void Damage(int damage) = 0;
 
-    // €–S”»’è
+    // æ­»äº¡åˆ¤å®š
     virtual bool IsDead() const = 0;
 
     virtual const GM31::GE::Collision::BoundingSphere& GetWorldBoundingSphere() const = 0;

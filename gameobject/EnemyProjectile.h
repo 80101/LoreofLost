@@ -59,7 +59,7 @@ public:
         m_worldBS.radius = m_localBS.radius * m_srt.scale.x;
     }
 
-    // ƒ‚ƒfƒ‹‚Ì–¼‘Oæ“¾
+    // ãƒ¢ãƒ‡ãƒ«ã®åå‰å–å¾—
     virtual const char* GetModelName() const
     {
         return "enemy_ball2.obj";

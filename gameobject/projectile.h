@@ -7,12 +7,12 @@
 #include "../system/commontypes.h"
 #include "DamageTarget.h"
 
-// ƒvƒŒƒCƒ„[UŒ‚‚Ì‹­‚³
+// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼æ”»æ’ƒã®å¼·ã•
 class player;
 class projectile : public gameobject
 {
 public:
-    // IScene‚Ìƒ|ƒCƒ“ƒ^‚ğó‚¯æ‚éƒRƒ“ƒXƒgƒ‰ƒNƒ^
+    // ISceneã®ãƒã‚¤ãƒ³ã‚¿ã‚’å—ã‘å–ã‚‹ã‚³ãƒ³ã‚¹ãƒˆãƒ©ã‚¯ã‚¿
     projectile(IScene* scene) : gameobject(scene) {}
 
     void init() override;
@@ -35,27 +35,27 @@ public:
     uint64_t order = 0;
     void SetAimHeight(float height) { m_aimHeight = height; }
     void SetSpeed(float unitsPerSecond) { m_speed = unitsPerSecond < 0.0f ? 0.0f : unitsPerSecond; }
-    /** @brief iŠT—vj’ÊíUŒ‚‚Ì–î‚Ì“–‚½‚è”»’è”¼Œa‚ğİ’è‚·‚éB
-     *  @param radius iˆø”j–î‚Ìis•ûŒü‚É‘Î‚µ‚Äg‚¤“–‚½‚è”»’è”¼ŒaB
+    /** @brief ï¼ˆæ¦‚è¦ï¼‰é€šå¸¸æ”»æ’ƒã®çŸ¢ã®å½“ãŸã‚Šåˆ¤å®šåŠå¾„ã‚’è¨­å®šã™ã‚‹ã€‚
+     *  @param radius ï¼ˆå¼•æ•°ï¼‰çŸ¢ã®é€²è¡Œæ–¹å‘ã«å¯¾ã—ã¦ä½¿ã†å½“ãŸã‚Šåˆ¤å®šåŠå¾„ã€‚
      */
     void SetCollisionRadius(float radius) { m_collisionRadius = radius > 0.0f ? radius : 0.1f; }
 
     const GM31::GE::Collision::BoundingCapsule& GetBoundingCapsule() const;
 
-    void Kill(); // íœƒtƒ‰ƒO‚ğtrue
-    bool IsDead() const; // íœƒtƒ‰ƒOæ“¾
+    void Kill(); // å‰Šé™¤ãƒ•ãƒ©ã‚°ã‚’true
+    bool IsDead() const; // å‰Šé™¤ãƒ•ãƒ©ã‚°å–å¾—
 
-    DamageTarget* GetTarget() const; // Œ»İ‚Ìƒ^[ƒQƒbƒgæ“¾
+    DamageTarget* GetTarget() const; // ç¾åœ¨ã®ã‚¿ãƒ¼ã‚²ãƒƒãƒˆå–å¾—
 
-    // UŒ‚•ûŒüæ“¾
+    // æ”»æ’ƒæ–¹å‘å–å¾—
     Vector3 GetDirection() const
     {
         return m_direction;
     }
 
-    // ƒ_ƒ[ƒWİ’è
+    // ãƒ€ãƒ¡ãƒ¼ã‚¸è¨­å®š
     void SetDamage(const int& damage);
-    // ƒ_ƒ[ƒWæ“¾
+    // ãƒ€ãƒ¡ãƒ¼ã‚¸å–å¾—
     int GetDamage() const;
 
 private:
@@ -68,19 +68,19 @@ private:
     Vector3 m_previousPosition = Vector3::Zero;
     GM31::GE::Collision::BoundingCapsule m_aimCapsule{};
 
-    float m_speed = 520.0f; // ˆÚ“®ƒXƒs[ƒh
+    float m_speed = 520.0f; // ç§»å‹•ã‚¹ãƒ”ãƒ¼ãƒ‰
 
-    GM31::GE::Collision::BoundingCapsule m_bc; // “–‚½‚è”»’è
+    GM31::GE::Collision::BoundingCapsule m_bc; // å½“ãŸã‚Šåˆ¤å®š
 
-    bool m_dead = false; // íœƒtƒ‰ƒO
+    bool m_dead = false; // å‰Šé™¤ãƒ•ãƒ©ã‚°
 
     float m_aimHeight = 0.0f;
-    /** @brief iŠT—vjˆÚ“®‹æŠÔ”»’è‚Æ•\¦‚É‹¤’Ê‚Åg‚¤–î‚Ì”¼ŒaB */
+    /** @brief ï¼ˆæ¦‚è¦ï¼‰ç§»å‹•åŒºé–“åˆ¤å®šã¨è¡¨ç¤ºã«å…±é€šã§ä½¿ã†çŸ¢ã®åŠå¾„ã€‚ */
     float m_collisionRadius = 5.0f;
-    Vector3 m_targetPos;   // –Ú•WÀ•W
+    Vector3 m_targetPos;   // ç›®æ¨™åº§æ¨™
 
-    Vector3 m_direction = Vector3(0, 0, 0); // UŒ‚•ûŒüiƒ_ƒ[ƒWƒ|ƒbƒvƒAƒbƒv—pj
+    Vector3 m_direction = Vector3(0, 0, 0); // æ”»æ’ƒæ–¹å‘ï¼ˆãƒ€ãƒ¡ãƒ¼ã‚¸ãƒãƒƒãƒ—ã‚¢ãƒƒãƒ—ç”¨ï¼‰
 
-    // ‚±‚Ì’e‚ª—^‚¦‚éƒ_ƒ[ƒW
+    // ã“ã®å¼¾ãŒä¸ãˆã‚‹ãƒ€ãƒ¡ãƒ¼ã‚¸
     int m_damage = 100;
 };

@@ -24,7 +24,7 @@ public:
     void init() override;
     void update(uint64_t delta) override;
 
-    // ’e‘¬
+    // å¼¾é€Ÿ
     float GetProjectileSpeed() const
     {
         return m_projectileSpeed;
@@ -110,46 +110,46 @@ public:
     bool IsSpacingMatchWindup() const { return m_attackPhase == AttackPhase::Windup || m_attackPhase == AttackPhase::Committed; }
     const SpacingTuning& GetSpacingTuning() const { return m_spacingTuning; }
 
-    // UŒ‚—v‹
+    // æ”»æ’ƒè¦æ±‚
     bool IsAttackRequest() const
     {
         return m_attackRequest;
     }
 
-    // UŒ‚—v‹ƒŠƒZƒbƒg
+    // æ”»æ’ƒè¦æ±‚ãƒªã‚»ãƒƒãƒˆ
     void ClearAttackRequest()
     {
         m_attackRequest = false;
     }
 
-    // ƒ~ƒjƒIƒ“¢Š«—v‹
+    // ãƒŸãƒ‹ã‚ªãƒ³å¬å–šè¦æ±‚
     bool IsSpawnMinionRequest() const
     {
         return m_spawnMinionRequest;
     }
 
-    // ƒ~ƒjƒIƒ“¢Š«—v‹ƒŠƒZƒbƒg
+    // ãƒŸãƒ‹ã‚ªãƒ³å¬å–šè¦æ±‚ãƒªã‚»ãƒƒãƒˆ
     void ClearSpawnMinionRequest()
     {
         m_spawnMinionRequest = false;
     }
 
-    // ƒŠƒXƒ|[ƒ“’n“_İ’è
+    // ãƒªã‚¹ãƒãƒ¼ãƒ³åœ°ç‚¹è¨­å®š
     void SetSpawnPosition(const Vector3& pos)
     {
         m_spawnPosition = pos;
     }
 
-    // €–S”»’è
+    // æ­»äº¡åˆ¤å®š
     bool IsDead() const override
     {
         return m_dead;
     }
 
-    // ƒ_ƒ[ƒW
+    // ãƒ€ãƒ¡ãƒ¼ã‚¸
     void Damage(int damage) override;
 
-    // Attack’†‚Å‚àˆÚ“®‰Â”\
+    // Attackä¸­ã§ã‚‚ç§»å‹•å¯èƒ½
     bool CanMoveWhileAttacking() const override
     {
         if (m_spacingMatchMode) return true;
@@ -179,7 +179,7 @@ public:
             m_attackPhase == AttackPhase::Recovery;
     }
 
-    // Ä”z’u’†‚©æ“¾
+    // å†é…ç½®ä¸­ã‹å–å¾—
     bool IsRepositioning() const override
     {
         if (m_spacingMatchMode) return true;
@@ -188,19 +188,19 @@ public:
              m_spacingAction == SpacingAction::Pursue);
     }
 
-    // ƒ€ƒL‚É‚È‚Á‚Ä‚é‚©
+    // ãƒ ã‚­ã«ãªã£ã¦ã‚‹ã‹
     bool IsEnragedChasing() const override 
     { 
         return m_enragedChaseTimer > 0.0f || m_spacingActive;
     }
 
-    // ƒvƒŒƒCƒ„[‚ÌHP‚ª’á‚¢‚Æ’ÇÕ‚µ‚Ä“|‚µ‚½‚¢B
+    // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®HPãŒä½ã„ã¨è¿½è·¡ã—ã¦å€’ã—ãŸã„ã€‚
     bool IsExecuteChasing() const override
     {
         return m_executeChaseTimer > 0.0f;
     }
 
-    // ‹AŠÒŠJn‚ÉŒÄ‚Î‚ê‚é
+    // å¸°é‚„é–‹å§‹æ™‚ã«å‘¼ã°ã‚Œã‚‹
     void OnStartReturn() override
     {
         m_executeChaseStarted = false;
@@ -210,32 +210,32 @@ public:
         ResetSpacing();
     }
 
-    // ‹AŠÒŠ®—¹‚ÉŒÄ‚Î‚ê‚é
+    // å¸°é‚„å®Œäº†æ™‚ã«å‘¼ã°ã‚Œã‚‹
     void OnEndReturn() override
     {
         m_forcedReturn = false;
         ResetSpacing();
     }
 
-    // HP30%–¢–‚È‚ç‹­§‹AŠÒ
+    // HP30%æœªæº€ãªã‚‰å¼·åˆ¶å¸°é‚„
     bool IsForcedReturn() const override
     {
         return m_forcedReturn;
     }
 
-    // ƒ‚ƒfƒ‹‚Ì–¼‘Oæ“¾
+    // ãƒ¢ãƒ‡ãƒ«ã®åå‰å–å¾—
     virtual const char* GetModelName() const override
     {
         return "car000.x";
     }
 
-    // ƒ{ƒX‚ªUŒ‚ó‘Ô‚ÖˆÚ‚é‚Ü‚Å‚Ì”½‰ŠÔ
+    // ãƒœã‚¹ãŒæ”»æ’ƒçŠ¶æ…‹ã¸ç§»ã‚‹ã¾ã§ã®åå¿œæ™‚é–“
     float GetAttackReactionDelay() const override
     {
         return 0.0f;
     }
 
-    // ‹AŠÒ’†‚ÉƒvƒŒƒCƒ„[‚ğ”­Œ©‚µ‚Ä‚©‚çAÄ’ÇÕ‚·‚é‚Ü‚Å‚ÌŠÔ
+    // å¸°é‚„ä¸­ã«ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’ç™ºè¦‹ã—ã¦ã‹ã‚‰ã€å†è¿½è·¡ã™ã‚‹ã¾ã§ã®æ™‚é–“
     float GetReturnReactionDelay() const override
     {
         return 0.8f;
@@ -247,10 +247,10 @@ private:
     enum class SpacingAction { None, RetreatTell, Retreat, RetreatHold, ReverseTell, Pursue };
     enum class PlayerMovementIntent { Neutral, Approaching, Retreating };
 
-    // UŒ‚ŠÔŠu
+    // æ”»æ’ƒé–“éš”
     float m_attackInterval = 3.0f;
 
-    // UŒ‚ƒ^ƒCƒ}[
+    // æ”»æ’ƒã‚¿ã‚¤ãƒãƒ¼
     float m_attackTimer = 0.0f;
     AttackPhase m_attackPhase = AttackPhase::Ready;
     float m_attackPhaseTimer = 0.0f;
@@ -290,63 +290,63 @@ private:
     void BeginSpacingPursuit(bool showReversalTell = true);
     void ResetSpacing();
 
-    // ’e‘¬
+    // å¼¾é€Ÿ
     float m_projectileSpeed = 100.0f;
 
-    // UŒ‚—v‹
+    // æ”»æ’ƒè¦æ±‚
     bool m_attackRequest = false;
 
-    // “|‚³‚ê‚ÄƒŠƒXƒ|[ƒ“‘Ò‚¿‚©
+    // å€’ã•ã‚Œã¦ãƒªã‚¹ãƒãƒ¼ãƒ³å¾…ã¡ã‹
     bool m_dead = false;
     bool m_spacingMatchMode = false;
     bool m_spacingSkillLocked = false;
 
-    // ƒŠƒXƒ|[ƒ“ŠÔ
+    // ãƒªã‚¹ãƒãƒ¼ãƒ³æ™‚é–“
     float m_respawnTime = 5.0f;
 
-    // ƒŠƒXƒ|[ƒ“ƒ^ƒCƒ}[
+    // ãƒªã‚¹ãƒãƒ¼ãƒ³ã‚¿ã‚¤ãƒãƒ¼
     float m_respawnTimer = 0.0f;
 
-    // ƒŠƒXƒ|[ƒ“’n“_
+    // ãƒªã‚¹ãƒãƒ¼ãƒ³åœ°ç‚¹
     Vector3 m_spawnPosition;
 
-    // ƒ~ƒjƒIƒ“¢Š«ŠÔŠu
+    // ãƒŸãƒ‹ã‚ªãƒ³å¬å–šé–“éš”
     float m_spawnMinionInterval = 8.0f;
 
-    // ƒ~ƒjƒIƒ“¢Š«ƒ^ƒCƒ}[
+    // ãƒŸãƒ‹ã‚ªãƒ³å¬å–šã‚¿ã‚¤ãƒãƒ¼
     float m_spawnMinionTimer = 0.0f;
 
-    // ƒ~ƒjƒIƒ“¢Š«—v‹
+    // ãƒŸãƒ‹ã‚ªãƒ³å¬å–šè¦æ±‚
     bool m_spawnMinionRequest = false;
 
-    // Å‰‚Ìƒ~ƒjƒIƒ“¢Š«ƒ^ƒCƒ}[
+    // æœ€åˆã®ãƒŸãƒ‹ã‚ªãƒ³å¬å–šã‚¿ã‚¤ãƒãƒ¼
     float m_firstSpawnTimer = 5.0f;
 
-    // Å‰‚Ì¢Š«‚©
+    // æœ€åˆã®å¬å–šã‹
     bool m_firstSpawn = true;
 
-    // HP‰ñ•œ
+    // HPå›å¾©
     float m_healHP = 60.0f;
     float m_healAccumulator = 0.0f;
 
 
-    // ƒ_ƒ[ƒW‚ğó‚¯‚½ŒãAƒ€ƒL‚É‚È‚Á‚Ä‹ŠEŠO‚Å‚à’ÇÕ‚·‚éc‚èŠÔ
+    // ãƒ€ãƒ¡ãƒ¼ã‚¸ã‚’å—ã‘ãŸå¾Œã€ãƒ ã‚­ã«ãªã£ã¦è¦–ç•Œå¤–ã§ã‚‚è¿½è·¡ã™ã‚‹æ®‹ã‚Šæ™‚é–“
     float m_enragedChaseTimer = 0.0f;
 
-    // ƒ_ƒ[ƒW‚ğó‚¯‚½‚Æ‚«‚Ì’ÇÕŠÔ‚Ìƒ‰ƒ“ƒ_ƒ€”ÍˆÍ
+    // ãƒ€ãƒ¡ãƒ¼ã‚¸ã‚’å—ã‘ãŸã¨ãã®è¿½è·¡æ™‚é–“ã®ãƒ©ãƒ³ãƒ€ãƒ ç¯„å›²
     float m_enragedChaseMin = 0.5f;
     float m_enragedChaseMax = 1.5f;
 
 
-    // ƒvƒŒƒCƒ„[HP‚ª”¼•ªˆÈ‰º‚É‚È‚Á‚½Œã‚Ì’ÇÕŠÔ
+    // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼HPãŒåŠåˆ†ä»¥ä¸‹ã«ãªã£ãŸå¾Œã®è¿½è·¡æ™‚é–“
     float m_executeChaseTimer = 0.0f;
 
-    // ’ÇŒ‚‚·‚éŠÔ
+    // è¿½æ’ƒã™ã‚‹æ™‚é–“
     float m_executeChaseTime = 10.0f;
 
-    // ‚·‚Å‚É’ÇŒ‚‚ğŠJn‚µ‚½‚©
+    // ã™ã§ã«è¿½æ’ƒã‚’é–‹å§‹ã—ãŸã‹
     bool m_executeChaseStarted = false;
 
-    // HP30%–¢–‚É‚È‚Á‚Ä‹­§‹AŠÒ‚ğŠJn‚µ‚½‚©
+    // HP30%æœªæº€ã«ãªã£ã¦å¼·åˆ¶å¸°é‚„ã‚’é–‹å§‹ã—ãŸã‹
     bool m_forcedReturn = false;
 };

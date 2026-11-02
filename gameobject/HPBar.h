@@ -19,29 +19,29 @@ public:
 	void draw(uint64_t delta) override;
 	void dispose() override;
 
-	// HPİ’è
+	// HPè¨­å®š
 	void SetHP(const int& hp);
 	void SetMaxHP(const int& maxHP);
-	/** @brief iŠT—vjÄí‚ÉHP‚Ì•`‰æó‘Ô‚ğŒ»İ’l‚Ö‘¦À‚É–ß‚·B */
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰å†æˆ¦æ™‚ã«HPã®æç”»çŠ¶æ…‹ã‚’ç¾åœ¨å€¤ã¸å³åº§ã«æˆ»ã™ã€‚ */
 	void ResetVisual();
-	/** @brief iŠT—vj”í’eŒã‚Éc‚é•”•ª‚ğÔ‚É‚·‚é‚©w’è‚·‚éB */
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰è¢«å¼¾å¾Œã«æ®‹ã‚‹éƒ¨åˆ†ã‚’èµ¤ã«ã™ã‚‹ã‹æŒ‡å®šã™ã‚‹ã€‚ */
 	void SetDamageTrailRed(bool red);
-	/** @brief iŠT—vjHP0Œã‚Ì”jÓ‰‰o‚ğ•`‰æ’†‚©‚Ç‚¤‚©‚ğ•Ô‚·B */
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰HP0å¾Œã®ç ´ç •æ¼”å‡ºã‚’æç”»ä¸­ã‹ã©ã†ã‹ã‚’è¿”ã™ã€‚ */
 	bool IsVisualActive() const;
 
-	// •\¦ˆÊ’uİ’è
+	// è¡¨ç¤ºä½ç½®è¨­å®š
 	void SetPosition(const Vector3& position);
 
-	// ƒJƒƒ‰‚ÌViewMatrixİ’è
+	// ã‚«ãƒ¡ãƒ©ã®ViewMatrixè¨­å®š
 	void SetViewMatrix(const Matrix4x4& viewMatrix);
 
-	// HPƒo[‚ÌƒTƒCƒYİ’è
+	// HPãƒãƒ¼ã®ã‚µã‚¤ã‚ºè¨­å®š
 	void SetSize(const float& width, const float& height);
 
-	// HPƒQ[ƒW‚ÌˆÊ’u’²®
+	// HPã‚²ãƒ¼ã‚¸ã®ä½ç½®èª¿æ•´
 	void SetOffset(const float& yoffset, const float& xoffset);
 
-	// ƒeƒNƒXƒ`ƒƒİ’è
+	// ãƒ†ã‚¯ã‚¹ãƒãƒ£è¨­å®š
 	void SetTexture(
 		const std::string& backTexturePath,
 		const std::string& hpTexturePath
@@ -49,38 +49,38 @@ public:
 
 private:
 
-	// HPî•ñ
+	// HPæƒ…å ±
 	int m_hp = 100;
 	int m_maxHP = 100;
-	/** @brief iŠT—vj‰©F‚Ìc—Ê‚Æ”jÓ‰‰o‚Ìisó‘ÔB */
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰é»„è‰²ã®æ®‹é‡ã¨ç ´ç •æ¼”å‡ºã®é€²è¡ŒçŠ¶æ…‹ã€‚ */
 	HealthBarAnimation m_visual;
-	/** @brief iŠT—vj©•ª‚ÌHPƒo[‚È‚çÔA“G‚È‚Ç‚Í‰©F‚ÅŒ¸­•ª‚ğ•\¦‚·‚éB */
+	/** @brief ï¼ˆæ¦‚è¦ï¼‰è‡ªåˆ†ã®HPãƒãƒ¼ãªã‚‰èµ¤ã€æ•µãªã©ã¯é»„è‰²ã§æ¸›å°‘åˆ†ã‚’è¡¨ç¤ºã™ã‚‹ã€‚ */
 	bool m_redDamageTrail = false;
 
-	// ƒ[ƒ‹ƒhÀ•W
+	// ãƒ¯ãƒ¼ãƒ«ãƒ‰åº§æ¨™
 	Vector3 m_position{};
 
-	// ƒJƒƒ‰‚ÌViewMatrix
+	// ã‚«ãƒ¡ãƒ©ã®ViewMatrix
 	Matrix4x4 m_viewMatrix = Matrix4x4::Identity;
 
-	// ƒTƒCƒY
+	// ã‚µã‚¤ã‚º
 	float m_width = 90.0f;
 	float m_height = 20.0f;
 
-	// HpƒQ[ƒW‚ÌˆÊ’u”÷’²®ƒIƒtƒZƒbƒg
-	// c•ûŒü‚Ö‚ÌˆÚ“®—Ê
+	// Hpã‚²ãƒ¼ã‚¸ã®ä½ç½®å¾®èª¿æ•´ã‚ªãƒ•ã‚»ãƒƒãƒˆ
+	// ç¸¦æ–¹å‘ã¸ã®ç§»å‹•é‡
 	float m_hpYOffset = 3.3f;
-	// ‰¡•ûŒü‚Ö‚ÌˆÚ“®—Ê
+	// æ¨ªæ–¹å‘ã¸ã®ç§»å‹•é‡
 	float m_hpXOffset = -0.25f;
 
-	// ƒeƒNƒXƒ`ƒƒ‚ÌƒpƒX
-	// HPƒo[”wŒi
+	// ãƒ†ã‚¯ã‚¹ãƒãƒ£ã®ãƒ‘ã‚¹
+	// HPãƒãƒ¼èƒŒæ™¯
 	std::string m_backTexturePath = "assets/texture/HPBar_Back.png";
-	// HPƒQ[ƒW
+	// HPã‚²ãƒ¼ã‚¸
 	std::string m_hpTexturePath = "assets/texture/HPBar_HP.png";
 
 	// -----------------------------
-	// •`‰æ—p
+	// æç”»ç”¨
 	// -----------------------------
 
 	CIndexBuffer m_IndexBuffer;

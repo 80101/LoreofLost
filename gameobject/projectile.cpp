@@ -28,10 +28,10 @@ void projectile::update(uint64_t dt)
     m_targetPos = MatchCombat::AimInside(m_aimCapsule, m_targetPos);
     Vector3 dir = m_targetPos - m_srt.pos;
 
-    // c‚è‹——£
+    // æ®‹ã‚Šè·é›¢
     float dist = dir.Length();
 
-    // –Ú“I’n‚É“’…‚µ‚½‚çÁ‚¦‚é
+    // ç›®çš„åœ°ã«åˆ°ç€ã—ãŸã‚‰æ¶ˆãˆã‚‹
     if (dist <= 0.001f)
     {
         m_arrived = true;
@@ -39,20 +39,20 @@ void projectile::update(uint64_t dt)
     }
     const float moveDistance = dist < m_speed * seconds ? dist : m_speed * seconds;
 
-    // is•ûŒü‚É³‹K‰»
+    // é€²è¡Œæ–¹å‘ã«æ­£è¦åŒ–
     dir.Normalize();
 
-    // UŒ‚•ûŒü‚ğ•Û‘¶
+    // æ”»æ’ƒæ–¹å‘ã‚’ä¿å­˜
     m_direction = dir;
 
-    // –î‚ÌŒü‚«‚ğ“G‚Ì•ûŒü‚Ö
+    // çŸ¢ã®å‘ãã‚’æ•µã®æ–¹å‘ã¸
     float radian = atan2f(-dir.x, -dir.z);
     m_srt.rot.y = radian - PI * 0.5f;
 
-    // ˆÚ“®
+    // ç§»å‹•
     m_srt.pos += dir * moveDistance;
 
-    // ƒoƒEƒ“ƒfƒBƒ“ƒOƒXƒtƒBƒAXV
+    // ãƒã‚¦ãƒ³ãƒ‡ã‚£ãƒ³ã‚°ã‚¹ãƒ•ã‚£ã‚¢æ›´æ–°
     // Debug geometry matches the shared swept-sphere collision test.
     m_bc = GM31::GE::Collision::SetBoundingCapsule(m_previousPosition, m_srt.pos, m_collisionRadius);
 }

@@ -1,4 +1,4 @@
-﻿#include "ResultScene.h"
+#include "ResultScene.h"
 #include "../system/scenemanager.h"
 #include "../system/Inputmanager.h"
 #include "../Application.h"
