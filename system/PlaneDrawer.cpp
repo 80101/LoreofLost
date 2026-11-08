@@ -9,6 +9,8 @@
 static CPlaneMesh g_mesh;
 static CMeshRenderer g_renderer;
 static CMaterial g_material;
+/** @brief （概要）テクスチャ付きの地形を描画するマテリアル。 */
+static CMaterial g_texturedMaterial;
 static CShader g_shader;
 
 
@@ -33,12 +35,27 @@ void PlaneDrawerInit()
 	mtrl.TextureEnable = FALSE;
 
 	g_material.Create(mtrl);
+	mtrl.TextureEnable = TRUE;
+	g_texturedMaterial.Create(mtrl);
 
 	// シェーダーの初期化
 	g_shader.Create(
 		"shader/unlitTextureVS.hlsl",				// 頂点シェーダー
 		"shader/unlitTexturePS.hlsl");			// ピクセルシェーダー
 
+}
+
+/** @brief （概要）地形の表面に画像を貼り、指定した色で明るさを調整する。 */
+void PlaneDrawerDrawTextured(const Matrix4x4& world, CTexture& texture, Color color)
+{
+	Matrix4x4 worldCopy = world;
+	Renderer::SetWorldMatrix(&worldCopy);
+	g_texturedMaterial.SetDiffuse(color);
+	g_texturedMaterial.Update();
+	g_shader.SetGPU();
+	g_texturedMaterial.SetGPU();
+	texture.SetGPU();
+	g_renderer.Draw();
 }
 
 // 平面描画

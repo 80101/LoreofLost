@@ -34,6 +34,15 @@ void CStaticMeshRenderer::Draw()
 	DrawWithSubsetCallback({});
 }
 
+/** @brief （概要）テクスチャがないモデルにも、共通の色を指定して描画する。 */
+void CStaticMeshRenderer::DrawWithMaterial(CMaterial& material)
+{
+	BeforeDraw();
+	material.SetGPU();
+	for (const auto& subset : m_Subsets)
+		DrawSubset(subset.IndexNum, subset.IndexBase, subset.VertexBase);
+}
+
 void CStaticMeshRenderer::DrawWithSubsetCallback(
 	const std::function<void(std::size_t)>& beforeSubset,
 	const std::function<bool(std::size_t)>& shouldDraw)

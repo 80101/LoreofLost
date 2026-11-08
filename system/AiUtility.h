@@ -14,6 +14,21 @@ class AiUtility
 public:
 	/** @brief （概要）比較する通常行動の数。 */
 	static constexpr std::size_t ActionCount = 6;
+	/** @brief （概要）Qの狙い方。両取りは一本の進路上で資源と相手の両方に当たる候補。 */
+	enum class PokeAim { Player, Resource, Both };
+	/** @brief （概要）資源の取得手段を比較する係数。
+	 *  @details （詳細）各AIタイプが別々に保持する。既定値では従来の採点結果になる。
+	 */
+	struct ResourceDecision
+	{
+		float autoWeight = 1.0f; ///< @brief （概要）通常攻撃による資源取得点に掛ける倍率。
+		float qWeight = 1.0f; ///< @brief （概要）Qによる資源取得点に掛ける倍率。
+		float bothBonusWeight = 1.0f; ///< @brief （概要）両取りで追加する相手への攻撃価値の倍率。
+		float speedBonus = 0.30f; ///< @brief （概要）Qが通常攻撃より早く届く時の最大加点。
+		float riskWeight = 1.0f; ///< @brief （概要）Q中に反撃される危険による減点倍率。相手狙いQにも適用する。
+		float conservePenalty = 0.35f; ///< @brief （概要）通常攻撃が安全でQ以上に早い時、Q取得を控える減点。
+		float matchPointWeight = 1.0f; ///< @brief （概要）資源があと一個で勝利する時の取得加点の倍率。
+	};
 
 	/**
 	 * @brief （概要）五つの通常行動に掛ける倍率。
@@ -28,6 +43,7 @@ public:
 		float retreat = 1.0f; ///< @brief （概要）撤退の倍率。
 		float poke = 1.0f; ///< @brief （概要）Q牽制の倍率。
 		float contestResource = 1.0f; ///< @brief （概要）資源の近くで待って取得を妨害する倍率。
+		ResourceDecision resourceDecision; ///< @brief （概要）このAI専用の通常攻撃・Q・両取りの比較係数。
 	};
 
 	/**
@@ -62,6 +78,13 @@ public:
 		bool playerTargetsResource = false; ///< @brief （概要）プレイヤーが資源への攻撃を指示している。
 		bool neutralMap = false; ///< @brief （概要）中立地帯があるマップで判断している。
 		bool playerNearNeutralResource = false; ///< @brief （概要）相手が中立地帯の資源を争える距離にいる。
+		bool qCanHitResource = false; ///< @brief （概要）取得可能な資源がQの進路・射程内にある。
+		bool qCanHitBoth = false; ///< @brief （概要）相手か資源を狙う進路で両方に当たる見込みがある。
+		float autoResourceSeconds = 0.0f; ///< @brief （概要）通常攻撃で資源を取得するまでの予測時間。
+		float qResourceSeconds = 0.0f; ///< @brief （概要）Qで資源を取得するまでの予測時間。
+		float qExposureSeconds = 0.0f; ///< @brief （概要）Qのためと硬直を合計した反撃され得る時間。
+		float enemyMoveSpeed = 1.0f; ///< @brief （概要）接近にかかる時間を見積もるAIの移動速度。
+		float playerMoveSpeed = 1.0f; ///< @brief （概要）Q中に相手が接近できる距離の見積もりに使う速度。
 	};
 
 	/** @brief （概要）一つの行動の点数と、選択できるかどうか。 */
@@ -78,6 +101,8 @@ public:
 	{
 		AiStateMachine::State choice = AiStateMachine::State::Defend; ///< @brief （概要）最高点の行動。
 		std::array<Score, ActionCount> scores{}; ///< @brief （概要）画面表示や調整に使う全候補の点数。
+		PokeAim pokeAim = PokeAim::Player; ///< @brief （概要）Qが選ばれた時に使う狙い。
+		std::array<float, 3> pokeScores{-1.0f, -1.0f, -1.0f}; ///< @brief （概要）相手・資源・両取りの比較点。負値は候補外。
 	};
 
 	/**

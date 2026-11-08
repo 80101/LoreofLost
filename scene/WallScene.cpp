@@ -1,4 +1,5 @@
 #include "../system/RuntimePaths.h"
+#include "../system/AiTacticalEvaluator.h"
 #include    <memory>
 #include	<string>
 #include	<array>
@@ -34,6 +35,9 @@
 #include	"../gameobject/wall.h"
 #include	"../system/Randomengine.h"
 #include	"../system/SphereDrawer.h"
+#include    "../system/CylinderDrawer.h"
+#include    "../system/ConeDrawer.h"
+#include    "../system/BoxDrawer.h"
 #include    "../system/CapsuleDrawer.h"
 #include	"../system/Inputmanager.h"
 #include	"../system/scenemanager.h"
@@ -41,7 +45,6 @@
 #include <algorithm>
 #include "../system/MatchCombatRules.h"
 #include "../system/AiStateMachine.h"
-#include "../system/AiTacticalEvaluator.h"
 
 // 無名名前空間
 namespace {
@@ -73,6 +76,55 @@ namespace {
 		const float dx = a.x - b.x;
 		const float dz = a.z - b.z;
 		return std::sqrt(dx * dx + dz * dz);
+	}
+	/** @brief （概要）資源判断の設定名・表示名・範囲を一か所で定義する。
+	 *  @details （詳細）保存と読込とImGuiが同じ項目を扱い、項目の追加漏れを防ぐ。
+	 */
+	struct ResourceDecisionField
+	{
+		const char* key; ///< @brief （概要）JSON内で項目を識別する英語名。
+		const char* label; ///< @brief （概要）ImGuiに表示する項目名と単位。
+		float AiUtility::ResourceDecision::* member; ///< @brief （概要）調整する係数を指すメンバーポインタ。
+		float maximum; ///< @brief （概要）入力と読込で許可する最大値。最小値は0。
+	};
+	const ResourceDecisionField kResourceDecisionFields[] = {
+		{ "AutoWeight", UiUtf8(u8"通常攻撃による取得（倍率）"), &AiUtility::ResourceDecision::autoWeight, 3.0f },
+		{ "QWeight", UiUtf8(u8"Qによる取得（倍率）"), &AiUtility::ResourceDecision::qWeight, 3.0f },
+		{ "BothBonusWeight", UiUtf8(u8"両取りの追加評価（倍率）"), &AiUtility::ResourceDecision::bothBonusWeight, 3.0f },
+		{ "SpeedBonus", UiUtf8(u8"Qの到達時間の優位性（最大加点）"), &AiUtility::ResourceDecision::speedBonus, 2.0f },
+		{ "RiskWeight", UiUtf8(u8"Q中の反撃リスク（減点倍率）"), &AiUtility::ResourceDecision::riskWeight, 3.0f },
+		{ "ConservePenalty", UiUtf8(u8"安全な通常攻撃がある時のQ温存（減点）"), &AiUtility::ResourceDecision::conservePenalty, 2.0f },
+		{ "MatchPointWeight", UiUtf8(u8"勝利直前の取得評価（加点倍率）"), &AiUtility::ResourceDecision::matchPointWeight, 3.0f }
+	};
+	/** @brief （概要）資源取得の七係数をまとめた調整開始用プリセット。
+	 *  @details （詳細）配列の順番を保存用IDとして使う。既存IDの意味を変えないよう末尾へ追加する。
+	 */
+	struct ResourceDecisionPreset
+	{
+		const char* name; ///< @brief （概要）選択欄と適用状態に表示する名前。
+		AiUtility::ResourceDecision values; ///< @brief （概要）適用ボタンでコピーする七係数。
+	};
+	const ResourceDecisionPreset kResourceDecisionPresets[] = {
+		{ UiUtf8(u8"バランス型"), {1.00f, 1.00f, 1.00f, 0.30f, 1.00f, 0.35f, 1.00f} },
+		{ UiUtf8(u8"両取り重視"), {0.80f, 0.85f, 1.60f, 0.30f, 0.80f, 0.30f, 1.20f} },
+		{ UiUtf8(u8"堅実取得型"), {1.30f, 1.10f, 0.70f, 0.40f, 1.40f, 0.55f, 1.40f} },
+		{ UiUtf8(u8"Q取得重視"), {0.70f, 1.45f, 1.00f, 0.55f, 1.20f, 0.15f, 1.20f} },
+		{ UiUtf8(u8"勝ち切り重視"), {1.00f, 1.10f, 1.10f, 0.35f, 1.20f, 0.35f, 1.80f} }
+	};
+	/** @brief （概要）数値が指定したプリセットと一致するか確認する。
+	 *  @param values （引数）実際に使用・保存されている七係数。
+	 *  @param preset （引数）比較するプリセットID。
+	 *  @return （戻り値）有効なIDで全係数が一致すればtrue。
+	 *  @details （詳細）保存時の小数点以下三桁への丸め誤差だけを許容する。
+	 */
+	bool MatchesResourcePreset(const AiUtility::ResourceDecision& values, int preset)
+	{
+		if (preset < 0 || preset >= static_cast<int>(std::size(kResourceDecisionPresets))) return false;
+		for (const auto& field : kResourceDecisionFields)
+			if (!std::isfinite(values.*field.member) ||
+				std::abs(values.*field.member - kResourceDecisionPresets[preset].values.*field.member) > 0.0005f)
+				return false;
+		return true;
 	}
 	Vector3 UnitXZ(Vector3 direction)
 	{
@@ -139,10 +191,13 @@ namespace {
 		std::string meshid{};
 		std::string filename;
 		std::string texdirectoryname;
-		Load3DInfo(std::string id, std::string p1, std::string p2) {
+		/** @brief （概要）モデルに記録された元テクスチャを読み込むか。 */
+		bool loadTextures;
+		Load3DInfo(std::string id, std::string p1, std::string p2, bool useTextures = true) {
 			meshid = id;
 			filename = p1;
 			texdirectoryname = p2;
+			loadTextures = useTextures;
 		}
 	};
 
@@ -151,7 +206,7 @@ namespace {
 		return { reinterpret_cast<const char*>(u8name.data()), u8name.size() };
 	}
 
-	std::array<Load3DInfo, 10> g_loadmodel =
+	std::array<Load3DInfo, 11> g_loadmodel =
 	{
 			Load3DInfo(
 				"car000.x",
@@ -183,15 +238,16 @@ namespace {
 		"assets/model/PrototypeMap/PrototypeMap.obj",
 		"assets/model/PrototypeMap/"),
 
-		Load3DInfo(
-		"tower.obj",
-		"assets/model/tower/tower.obj",      // モデル名
-		"assets/model/tower/"),                // テクスチャのパス
-
+		/** @details （詳細）ネクサスのモデルは対戦中に出現する資源の描画に使用する。 */
 		Load3DInfo(
 		"nexus.obj",
 		"assets/model/nexus/nexus.obj",      // モデル名
 		"assets/model/nexus/"),                // テクスチャのパス
+
+		/** @details （詳細）資源の足元を囲む石。描画時は専用の石色を使う。 */
+		Load3DInfo("shitou_02.FBX", "assets/model/Mesh/shitou_02.FBX", "assets/model/Mesh/", false),
+		/** @details （詳細）外周の岩壁に既存の岩メッシュを使い、元テクスチャの読み込みは省略する。 */
+		Load3DInfo("shitu03.FBX", "assets/model/Mesh/shitu03.FBX", "assets/model/Mesh/", false),
 
 		Load3DInfo(
 		"enemy_ball.obj",
@@ -1057,6 +1113,7 @@ void WallScene::update(uint64_t deltatime)
 				m_playerPoke.releaseTiming = std::clamp(m_spacingSettings.qReleaseTiming, 0.0f, 1.0f);
 				m_playerPoke.windupDuration = (std::max)(0.01f, m_playerPoke.windupTimer);
 				m_playerPoke.cooldownTimer = (std::max)(0.0f, m_spacingSettings.qCooldown);
+				m_playerPoke.cooldownDuration = m_playerPoke.cooldownTimer;
 				m_player->StopAttack();
 				m_player->SetFacingDirection(m_playerPoke.direction);
 			}
@@ -1492,6 +1549,183 @@ void WallScene::draw(uint64_t deltatime)
 		MeshManager::getRenderer<CStaticMeshRenderer>("PrototypeMap.obj")->Draw();
 		if (shadowReady) m_shadowMap.UnbindGround();
 	}
+	/** @brief （概要）通行範囲の外に岩と木を並べ、レーンの外周に森の奥行きを作る。
+	 *  @details （詳細）装飾専用の描画なので、当たり判定・経路探索・陣地の境界は変更しない。
+	 */
+	{
+		Renderer::SetDepthEnable(true);
+		Renderer::SetCullMode(D3D11_CULL_BACK);
+		Renderer::SetBlendState(BS_ALPHABLEND);
+		const float floorY = m_floorCollision.GetGroundHeight(0.0f, 0.0f);
+		/** @brief （概要）斜面の上面に森林地面を重ね、中央の草地から続く質感を作る。
+		 *  @details （詳細）上面の回転と位置は元の地形と共有し、衝突用の地面には変更を加えない。
+		 */
+		const auto drawForestSurface = [this](const SRT& surface, const Color& tint)
+		{
+			if (!m_forestGroundTexture.GetShaderResourceView()) return;
+			const Matrix4x4 rotation = Matrix4x4::CreateFromYawPitchRoll(surface.rot.y, surface.rot.x, surface.rot.z);
+			const Matrix4x4 world = Matrix4x4::CreateScale(surface.scale.x, surface.scale.z, 1.0f) *
+				Matrix4x4::CreateRotationX(PI * 0.5f) * Matrix4x4::CreateTranslation(0.0f, surface.scale.y * 0.5f + 0.2f, 0.0f) *
+				rotation * Matrix4x4::CreateTranslation(surface.pos);
+			PlaneDrawerDrawTextured(world, m_forestGroundTexture, tint);
+		};
+		/** @brief （概要）外周の下に土と岩の斜面を重ね、ステージの端に厚みを作る。
+		 *  @details （詳細）装飾は移動可能な範囲の外側へ伸ばし、既存の地面や衝突形状を変えない。
+		 */
+		for (int side = -1; side <= 1; side += 2)
+		{
+			/** @brief （概要）斜面のさらに外に低い地形を重ね、空背景との間をつなぐ。 */
+			const float width = m_mapMaxX - m_mapMinX;
+			const float depth = m_mapMaxZ - m_mapMinZ;
+			SRT distantGround{};
+			distantGround.pos = Vector3((m_mapMinX + m_mapMaxX) * 0.5f, floorY - 58.0f,
+				(side < 0 ? m_mapMinZ : m_mapMaxZ) + side * 125.0f);
+			distantGround.scale = Vector3(width + 340.0f, 45.0f, 205.0f);
+			distantGround.rot = Vector3::Zero;
+			BoxDrawerDraw(distantGround, Color(0.25f, 0.31f, 0.23f, 1.0f));
+			drawForestSurface(distantGround, Color(0.58f, 0.64f, 0.52f, 1.0f));
+			distantGround.pos = Vector3((side < 0 ? m_mapMinX : m_mapMaxX) + side * 125.0f,
+				floorY - 58.0f, (m_mapMinZ + m_mapMaxZ) * 0.5f);
+			distantGround.scale = Vector3(205.0f, 45.0f, depth + 40.0f);
+			BoxDrawerDraw(distantGround, Color(0.24f, 0.30f, 0.22f, 1.0f));
+			drawForestSurface(distantGround, Color(0.58f, 0.64f, 0.52f, 1.0f));
+			for (int i = 0; i < 7; ++i)
+			{
+				const float t = (i + 0.5f) / 7.0f;
+				const float x = m_mapMinX + (m_mapMaxX - m_mapMinX) * t;
+				const float edgeZ = side < 0 ? m_mapMinZ : m_mapMaxZ;
+				SRT slope{};
+				slope.pos = Vector3(x, floorY - 18.0f - (i % 3) * 3.0f, edgeZ + side * 28.0f);
+				slope.scale = Vector3((m_mapMaxX - m_mapMinX) / 7.0f + 10.0f, 30.0f + (i % 3) * 6.0f, 72.0f);
+				slope.rot = Vector3(side * 0.20f, 0.0f, 0.0f);
+				BoxDrawerDraw(slope, Color(0.23f + 0.02f * (i % 3), 0.25f + 0.02f * (i % 3), 0.17f, 1.0f));
+				drawForestSurface(slope, Color(0.76f, 0.78f, 0.67f, 1.0f));
+			}
+			for (int i = 0; i < 5; ++i)
+			{
+				const float z = m_mapMinZ + (m_mapMaxZ - m_mapMinZ) * (i + 0.5f) / 5.0f;
+				const float edgeX = side < 0 ? m_mapMinX : m_mapMaxX;
+				SRT slope{};
+				slope.pos = Vector3(edgeX + side * 27.0f, floorY - 20.0f - (i % 2) * 4.0f, z);
+				slope.scale = Vector3(70.0f, 35.0f + (i % 2) * 7.0f, (m_mapMaxZ - m_mapMinZ) / 5.0f + 12.0f);
+				slope.rot = Vector3(0.0f, 0.0f, -side * 0.18f);
+				BoxDrawerDraw(slope, Color(0.22f, 0.24f, 0.17f, 1.0f));
+				drawForestSurface(slope, Color(0.76f, 0.78f, 0.67f, 1.0f));
+			}
+		}
+		const auto* rock = MeshManager::getMesh<CStaticMesh>("shitu03.FBX");
+		auto* rockRenderer = MeshManager::getRenderer<CStaticMeshRenderer>("shitu03.FBX");
+		if (rock && rockRenderer && !rock->GetVertices().empty())
+		{
+			/** @details （詳細）元モデルの単位や原点に依存せず、指定した幅・高さ・奥行きに収める。 */
+			Vector3 low = rock->GetVertices().front().Position, high = low;
+			for (const auto& vertex : rock->GetVertices())
+			{
+				const auto& p = vertex.Position;
+				low.x = (std::min)(low.x, p.x); low.y = (std::min)(low.y, p.y); low.z = (std::min)(low.z, p.z);
+				high.x = (std::max)(high.x, p.x); high.y = (std::max)(high.y, p.y); high.z = (std::max)(high.z, p.z);
+			}
+			const Vector3 size = high - low;
+			const auto drawRock = [&](float x, float z, float width, float height, float depth, float yaw, float groundOffset = 0.0f)
+			{
+				const Vector3 factor(width / (std::max)(0.001f, size.x), height / (std::max)(0.001f, size.y), depth / (std::max)(0.001f, size.z));
+				const Vector3 origin(-(low.x + high.x) * 0.5f, -low.y, -(low.z + high.z) * 0.5f);
+				Matrix4x4 world = Matrix4x4::CreateTranslation(origin) * Matrix4x4::CreateScale(factor) *
+					Matrix4x4::CreateRotationY(yaw) * Matrix4x4::CreateTranslation(x, floorY - 2.0f + groundOffset, z);
+				Renderer::SetWorldMatrix(&world);
+				ShaderManager::Get<CShader>("Shader3D")->SetGPU();
+				rockRenderer->DrawWithMaterial(m_environmentRockMaterial);
+			};
+			/** @details （詳細）岩壁は連続した列にせず、大きさと奥行きが異なる塊として置く。 */
+			for (int side = -1; side <= 1; side += 2)
+			{
+				/** @brief （概要）低い位置の大きな岩を重ね、遠方に崖の輪郭を作る。 */
+				for (int i = 0; i < 7; ++i)
+				{
+					const float t = (i + 0.32f + (i % 3) * 0.13f) / 7.0f;
+					const float x = m_mapMinX - 70.0f + (m_mapMaxX - m_mapMinX + 140.0f) * t;
+					const float z = (side < 0 ? m_mapMinZ : m_mapMaxZ) + side * (146.0f + (i % 3) * 13.0f);
+					drawRock(x, z, 90.0f + (i % 3) * 15.0f, 52.0f + (i % 4) * 9.0f,
+						75.0f + (i % 2) * 20.0f, i * 0.43f, -65.0f);
+				}
+				for (int i = 0; i < 4; ++i)
+				{
+					const float z = m_mapMinZ + (m_mapMaxZ - m_mapMinZ) * (i + 0.45f) / 4.0f;
+					const float x = (side < 0 ? m_mapMinX : m_mapMaxX) + side * (150.0f + (i % 2) * 15.0f);
+					drawRock(x, z, 80.0f, 55.0f + (i % 3) * 10.0f, 105.0f, i * 0.5f, -65.0f);
+				}
+				for (int i = 0; i < 9; ++i)
+				{
+					const float t = (i + 0.35f + (i % 3) * 0.15f) / 9.0f;
+					const float x = m_mapMinX + (m_mapMaxX - m_mapMinX) * t;
+					const float z = (side < 0 ? m_mapMinZ : m_mapMaxZ) + side * (20.0f + (i % 3) * 9.0f);
+					drawRock(x, z, 55.0f + (i % 3) * 9.0f, 22.0f + (i % 4) * 8.0f, 48.0f, 0.37f * i);
+					if (i % 3 != 1) drawRock(x + 20.0f, z + side * 12.0f, 33.0f, 16.0f, 30.0f, i * 0.9f);
+				}
+				for (int i = 0; i < 6; ++i)
+				{
+					const float z = m_mapMinZ + (m_mapMaxZ - m_mapMinZ) * (i + 0.35f + (i % 2) * 0.2f) / 6.0f;
+					const float x = (side < 0 ? m_mapMinX : m_mapMaxX) + side * (23.0f + (i % 3) * 8.0f);
+					drawRock(x, z, 48.0f, 24.0f + (i % 3) * 9.0f, 65.0f, 0.4f * i);
+				}
+				/** @details （詳細）道の縁は小石を点在させ、中央の戦闘スペースは空ける。 */
+				for (int i = 0; i < 13; ++i)
+				{
+					const float x = m_mapMinX + 30.0f + (i + (i % 3) * 0.19f) * (m_mapMaxX - m_mapMinX - 60.0f) / 12.5f;
+					const float z = side * (88.0f + static_cast<float>((i * 13) % 27));
+					drawRock(x, z, 5.0f + i % 3, 1.8f, 4.0f + i % 4, i * 0.7f);
+				}
+			}
+		}
+		/** @brief （概要）樹冠を複数の塊で作り、外周の奥へ高さの違う木を群生させる。 */
+		for (int side = -1; side <= 1; side += 2)
+		{
+			/** @brief （概要）遠景の木を低い地形に小さな群れとして置き、近くの木と奥行きを分ける。
+			 *  @details （詳細）実際の通行範囲外かつ地面より低い位置に配置し、戦闘の視界を遮りにくくする。
+			 */
+			for (int i = 0; i < 12; ++i)
+			{
+				const int group = i / 3;
+				const float x = m_mapMinX - 35.0f + (m_mapMaxX - m_mapMinX + 70.0f) * (group + 0.5f) / 4.0f + (i % 3 - 1) * 17.0f;
+				const float z = (side < 0 ? m_mapMinZ : m_mapMaxZ) + side * (106.0f + (i % 3) * 13.0f);
+				const float height = 24.0f + (i % 4) * 5.0f;
+				const float baseY = floorY - 35.5f;
+				CylinderDrawerDraw(2.2f, height, Color(0.25f, 0.25f, 0.19f, 1.0f), x, baseY, z);
+				SRT canopy{};
+				canopy.pos = Vector3(x, baseY + height, z);
+				canopy.scale = Vector3(13.0f + (i % 3) * 2.0f, 14.0f, 12.0f + (i % 2) * 2.0f);
+				canopy.rot = Vector3::Zero;
+				SphereDrawerDraw(canopy, Color(0.22f, 0.30f + (i % 3) * 0.01f, 0.19f, 1.0f));
+			}
+			for (int i = 0; i < 10; ++i)
+			{
+				const int group = i / 2;
+				const float x = m_mapMinX + (m_mapMaxX - m_mapMinX) * (group + 0.5f) / 5.0f + (i % 2 ? 15.0f : -12.0f) + (group % 2) * 9.0f;
+				const float z = (side < 0 ? m_mapMinZ : m_mapMaxZ) + side * (48.0f + (i % 3) * 12.0f);
+				const float h = 36.0f + (i % 4) * 7.0f;
+				CylinderDrawerDraw(2.5f + (i % 2), h, Color(0.23f, 0.17f, 0.10f, 1.0f), x, floorY - 10.0f, z);
+				SRT foliage{};
+				foliage.pos = Vector3(x, floorY + h * 0.75f, z);
+				foliage.scale = Vector3(14.0f + (i % 3) * 2.0f, 15.0f + (i % 2) * 3.0f, 13.0f + (i % 3));
+				SphereDrawerDraw(foliage, Color(0.16f, 0.23f + 0.015f * (i % 3), 0.12f, 1.0f));
+				foliage.pos += Vector3((i % 2 ? 7.0f : -7.0f), 6.0f, 3.0f);
+				foliage.scale *= 0.70f;
+				SphereDrawerDraw(foliage, Color(0.22f, 0.29f, 0.14f, 1.0f));
+				/** @details （詳細）枝先の樹冠をずらし、単一の球に見える輪郭を和らげる。 */
+				foliage.pos += Vector3(i % 2 ? -12.0f : 12.0f, -4.0f, -7.0f);
+				foliage.scale *= 0.82f;
+				SphereDrawerDraw(foliage, Color(0.18f, 0.26f, 0.12f, 1.0f));
+			}
+			/** @details （詳細）低い草は道の両脇だけに置き、矢やキャラクターを隠さない。 */
+			for (int i = 0; i < 20; ++i)
+			{
+				const float x = m_mapMinX + 20.0f + (m_mapMaxX - m_mapMinX - 40.0f) * (i + 0.2f + (i % 4) * 0.15f) / 20.0f;
+				const float z = side * (116.0f + static_cast<float>((i * 19) % 34));
+				const float y = m_floorCollision.GetGroundHeight(x, z);
+				ConeDrawerDraw(3.8f, 5.0f + (i % 3), Color(0.25f, 0.38f, 0.16f, 1.0f), x, y + 0.2f, z);
+			}
+		}
+	}
 	/** @details （詳細）足元の薄い丸影で、キャラクターが地面に接している位置を示す。 */
 	if (m_spacingSettings.showFootShadow)
 	{
@@ -1611,28 +1845,6 @@ void WallScene::draw(uint64_t deltatime)
 
 		MeshManager::getRenderer<CStaticMeshRenderer>(s->GetModelName())->Draw();
 	}
-	// 建造物当たり判定描画
-	if (m_drawStructureBS)
-	{
-		for (auto& s : m_structures)
-		{
-			if (s->IsDead())
-			{
-				continue;
-			}
-
-			auto bc = s->GetWorldBoundingCapsule();
-
-			Color color(1, 1, 1, 0.5f);
-
-			CapsuleDrawerDraw(
-				bc.startpoint,
-				bc.endpoint,
-				bc.radius,
-				color);
-		}
-	}
-
 	// 移動クリック表示
 	m_moveIndicator->draw(deltatime);
 
@@ -2165,6 +2377,21 @@ void WallScene::init()
 	}
 
 	// メッシュを生成
+	/** @brief （概要）付属テクスチャに依存せず、台座に落ち着いた石色を付ける。 */
+	{
+		MATERIAL stone{};
+		stone.Ambient = Color(0.22f, 0.23f, 0.19f, 1.0f);
+		stone.Diffuse = Color(0.26f, 0.27f, 0.22f, 1.0f);
+		stone.Specular = Color(0.0f, 0.0f, 0.0f, 1.0f);
+		stone.Emission = Color(0.02f, 0.02f, 0.015f, 1.0f);
+		stone.TextureEnable = FALSE;
+		m_resourcePedestalMaterial.Create(stone);
+		/** @details （詳細）地形の岩は石畳と草に近い灰褐色にし、資源台座の色とは独立させる。 */
+		stone.Ambient = Color(0.27f, 0.26f, 0.21f, 1.0f);
+		stone.Diffuse = Color(0.32f, 0.31f, 0.25f, 1.0f);
+		stone.Emission = Color(0.015f, 0.014f, 0.009f, 1.0f);
+		m_environmentRockMaterial.Create(stone);
+	}
 	for (int cnt = 0; cnt < g_loadmodel.size(); cnt++) {
 		g_loadmodel[cnt].meshid = getfilename(g_loadmodel[cnt].filename);
 		const std::string& meshid = g_loadmodel[cnt].meshid;
@@ -2177,7 +2404,7 @@ void WallScene::init()
 
 		std::unique_ptr<CStaticMesh> mesh{};
 		mesh = std::make_unique<CStaticMesh>();
-		mesh->Load(g_loadmodel[cnt].filename, g_loadmodel[cnt].texdirectoryname);
+		mesh->Load(g_loadmodel[cnt].filename, g_loadmodel[cnt].texdirectoryname, g_loadmodel[cnt].loadTextures);
 
 		// メッシュレンダラを生成
 		std::unique_ptr<CStaticMeshRenderer> meshrenderer{};
@@ -2186,6 +2413,31 @@ void WallScene::init()
 
 		MeshManager::RegisterMesh<CStaticMesh>(g_loadmodel[cnt].meshid, std::move(mesh));
 		MeshManager::RegisterMeshRenderer<CStaticMeshRenderer>(g_loadmodel[cnt].meshid, std::move(meshrenderer));
+	}
+	/** @brief （概要）石の輪の一番薄い軸を上向きにし、中心と底を配置の基準にする。 */
+	if (const auto* mesh = MeshManager::getMesh<CStaticMesh>("shitou_02.FBX"); mesh && !mesh->GetVertices().empty())
+	{
+		const auto& vertices = mesh->GetVertices();
+		Vector3 low = vertices.front().Position;
+		Vector3 high = low;
+		for (const auto& vertex : vertices)
+		{
+			low.x = (std::min)(low.x, vertex.Position.x); low.y = (std::min)(low.y, vertex.Position.y); low.z = (std::min)(low.z, vertex.Position.z);
+			high.x = (std::max)(high.x, vertex.Position.x); high.y = (std::max)(high.y, vertex.Position.y); high.z = (std::max)(high.z, vertex.Position.z);
+		}
+		const Vector3 extent = high - low;
+		m_resourcePedestalRotation = Vector3::Zero;
+		if (extent.z <= extent.x && extent.z <= extent.y) m_resourcePedestalRotation.x = PI * 0.5f;
+		else if (extent.x <= extent.y && extent.x <= extent.z) m_resourcePedestalRotation.z = PI * 0.5f;
+		const Matrix4x4 rotation = Matrix4x4::CreateFromYawPitchRoll(m_resourcePedestalRotation.y, m_resourcePedestalRotation.x, m_resourcePedestalRotation.z);
+		low = high = Vector3::Transform(vertices.front().Position, rotation);
+		for (const auto& vertex : vertices)
+		{
+			const Vector3 p = Vector3::Transform(vertex.Position, rotation);
+			low.x = (std::min)(low.x, p.x); low.y = (std::min)(low.y, p.y); low.z = (std::min)(low.z, p.z);
+			high.x = (std::max)(high.x, p.x); high.y = (std::max)(high.y, p.y); high.z = (std::max)(high.z, p.z);
+		}
+		m_resourcePedestalLocalOffset = Vector3(-(low.x + high.x) * 0.5f, -low.y, -(low.z + high.z) * 0.5f);
 	}
 
     // Load the player model and its state-specific animation clips.
@@ -2496,6 +2748,9 @@ void WallScene::init()
 	// プレイヤのパラメータを設定
 	m_projectileTrailRenderer.Initialize();
 	m_hudPanel.Load(std::string("assets/UI/panel_brown.png"));
+	/** @details （詳細）中央と周囲をつなぐ森林地面には、同梱済みのCC0素材を使う。 */
+	m_forestGroundTexture.Load(std::string("assets/model/PrototypeMap/forrest_ground_01_diff_1k.jpg"));
+	m_qSkillIcon.Load(std::string("assets/UI/q_ice_arrow.png"));
 	m_arenaFrame.Load(std::string("assets/UI/arena_frame.png"));
 	m_hudPlayerHP.Load(std::string("assets/UI/barGreen_horizontalMid.png"));
 	m_hudEnemyHP.Load(std::string("assets/texture/HPBar_Enemy_HP.png"));
@@ -2523,102 +2778,6 @@ void WallScene::init()
 	//		DebugBloomRenderTarget();
 	//	});
 
-
-	//タワーローカルBS
-	GM31::GE::Collision::BoundingSphere towerLocalBS;
-	{
-		CStaticMesh* mesh =
-			MeshManager::getMesh<CStaticMesh>("tower.obj");
-
-		const std::vector<VERTEX_3D>& vertices =
-			mesh->GetVertices();
-
-		std::vector<Vector3> vs;
-
-		for (auto& v : vertices)
-		{
-			vs.push_back(v.Position);
-		}
-
-		SRT srt;
-		towerLocalBS =
-			GM31::GE::Collision::calcBSphere(vs, srt);
-
-
-		//towerLocalBS.radius *= 0.8f;
-	}
-	// タワーローカルCapsule
-	GM31::GE::Collision::BoundingCapsule towerLocalCapsule =
-		GM31::GE::Collision::SetBoundingCapsule(
-			Vector3(0.0f, 0.0f, 0.0f),
-			Vector3(0.0f, 60.0f, 0.0f),
-			35.0f);
-	//タワー生成
-	{
-		auto tower = std::make_unique<Tower>(this);
-
-		tower->init();
-
-		tower->SetLocalBoundingSphere(towerLocalBS);
-		tower->SetLocalBoundingCapsule(towerLocalCapsule); // カプセル
-
-		SRT srt;
-		srt.pos = Vector3(237.0f, 6.0f, -247.0f);
-		srt.rot = Vector3(0.0f, 0.94f, 0.0f);
-		srt.scale = Vector3(1, 1, 1);
-
-		tower->setSRT(srt);
-		tower->GetHPBar()->SetPosition(Vector3(srt.pos.x, srt.pos.y + 120.0f, srt.pos.z));
-
-		m_structures.push_back(std::move(tower));
-	}
-
-	// ネクサスローカルBS
-	GM31::GE::Collision::BoundingSphere nexusLocalBS;
-	{
-		CStaticMesh* mesh =
-			MeshManager::getMesh<CStaticMesh>("nexus.obj");
-
-		const std::vector<VERTEX_3D>& vertices =
-			mesh->GetVertices();
-
-		std::vector<Vector3> vs;
-
-		for (auto& v : vertices)
-		{
-			vs.push_back(v.Position);
-		}
-
-		SRT srt;
-		nexusLocalBS =
-			GM31::GE::Collision::calcBSphere(vs, srt);
-
-		nexusLocalBS.radius *= 0.9f;
-	}
-	// ネクサスローカルCapsule
-	GM31::GE::Collision::BoundingCapsule nexusLocalCapsule =
-		GM31::GE::Collision::SetBoundingCapsule(
-			Vector3(0.0f, -100.0f, 0.0f),
-			Vector3(0.0f, 30.0f, 0.0f),
-			30.0f);
-	// ネクサス生成
-	{
-		auto nexus = std::make_unique<Nexus>(this);
-
-		nexus->init();
-
-		nexus->SetLocalBoundingSphere(nexusLocalBS);
-		nexus->SetLocalBoundingCapsule(nexusLocalCapsule); // カプセル
-
-		SRT srt;
-		srt.pos = Vector3(608.0f, 43.0f, 430.0f);
-		srt.scale = Vector3(1, 1, 1);
-
-		nexus->setSRT(srt);
-		nexus->GetHPBar()->SetPosition(Vector3(srt.pos.x, srt.pos.y + 80.0f, srt.pos.z));
-
-		m_structures.push_back(std::move(nexus));
-	}
 
 	SRT srt;
 
@@ -3212,7 +3371,7 @@ Vector3 WallScene::ResolveMoveGoal(const Vector3& clickPos)
 		clickPos);
 }
 
-void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
+void WallScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 {
 	if (!boss || !m_player || m_spacingMatchEnded) return;
 	const Vector3 enemyPosition = boss->getPos();
@@ -3224,7 +3383,7 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 		m_playerPoke.windingUp ? (std::max)(0.1f, m_playerPoke.windupTimer) : 0.0f,
 		m_playerPoke.recoveryTimer, m_playerPoke.castId,
 		m_resource.getPos(), !m_resource.IsDead(), m_resourceTimer,
-		m_resource.GetGeneration(), m_player->GetAttackTarget() == &m_resource});
+		m_resource.GetGeneration(), m_player->GetAttackTarget() == &m_resource, m_playerPoke.cooldownTimer});
 	while (m_aiObservations.size() > 1 &&
 		m_aiObservations[1].time <= m_aiTime - m_spacingSettings.aiReaction)
 		m_aiObservations.pop_front();
@@ -3256,16 +3415,9 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 		DistanceXZ(enemyPosition, observed.resourcePosition) <= m_spacingSettings.attackRange &&
 		distance > m_spacingSettings.attackRange + 55.0f;
 
-	// 緊急条件は状態機械、通常行動の比較材料はUtility AIへ渡す。
-	AiStateMachine::Context aiContext;
-	aiContext.territoryDanger = territoryDanger;
+	/** @details （詳細）Qの脅威を遅延観測から作り、緊急回避へ渡す。 */
 	const Vector3 qEnd = observed.playerPosition + observed.pokeDirection * m_spacingSettings.qRange;
 	const float qHitRadius = m_spacingSettings.qWidth + EnemyHitCapsule(*boss).radius + 12.0f;
-	aiContext.pokeThreatensEnemy = observed.pokeWindup > 0.0f &&
-		observed.pokeId != m_aiLastDodgedPoke &&
-		SegmentDistanceXZ(enemyPosition, observed.playerPosition, qEnd) < qHitRadius;
-	AiStateMachine::Decision transition =
-		m_aiStateMachine.Evaluate(aiContext, m_aiStateMachine.GetState());
 
 	AiUtility::Context utilityContext;
 	utilityContext.style = m_spacingSettings.aiStyle;
@@ -3296,7 +3448,96 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 	/** @details （詳細）資源を争う相手には、資源優先AIもQで進路を牽制できる。 */
 	if (neutralMap && m_spacingSettings.aiStyle == 2 && playerNearNeutralResource)
 		utilityContext.resourceBlocksPoke = false;
-
+	/** @brief （概要）観測した位置に対して実際のQ判定を使い、資源単体と両取りの進路を調べる。 */
+	const Vector3 playerQDirection = UnitXZ(observed.playerPosition - enemyPosition);
+	const Vector3 resourceQDirection = UnitXZ(observed.resourcePosition - enemyPosition);
+	Vector3 bothQDirection = resourceQDirection;
+	auto observedPlayerCapsule = PlayerHitCapsule();
+	const Vector3 observationOffset = observed.playerPosition - m_player->getPos();
+	observedPlayerCapsule.startpoint += observationOffset;
+	observedPlayerCapsule.endpoint += observationOffset;
+	const auto resourceCapsule = GM31::GE::Collision::SetBoundingCapsule(
+		observed.resourcePosition, observed.resourcePosition, m_resource.GetWorldBoundingSphere().radius);
+	const auto testQ = [&](const Vector3& direction, bool& hitsPlayer, float& resourceFraction)
+	{
+		const Vector3 start = QSpawnPosition(enemyPosition, m_spacingSettings.enemyQSpawnOffset, direction);
+		const Vector3 end = start + direction * m_spacingSettings.qRange;
+		float playerFraction = 0.0f;
+		hitsPlayer = MatchCombat::FirstContact(start, end, m_spacingSettings.qWidth, observedPlayerCapsule, playerFraction);
+		return observed.resourceActive && MatchCombat::FirstContact(start, end,
+			m_spacingSettings.qWidth, resourceCapsule, resourceFraction);
+	};
+	bool resourceRayHitsPlayer = false, playerRayHitsPlayer = false;
+	float resourceFraction = 0.0f, playerRayResourceFraction = 0.0f;
+	utilityContext.qCanHitResource = testQ(resourceQDirection, resourceRayHitsPlayer, resourceFraction);
+	const bool playerRayHitsResource = testQ(playerQDirection, playerRayHitsPlayer, playerRayResourceFraction);
+	utilityContext.qCanHitBoth = (utilityContext.qCanHitResource && resourceRayHitsPlayer) ||
+		(playerRayHitsResource && playerRayHitsPlayer);
+	if (playerRayHitsResource && playerRayHitsPlayer)
+		bothQDirection = playerQDirection;
+	utilityContext.enemyMoveSpeed = m_spacingSettings.enemyMoveSpeed;
+	utilityContext.playerMoveSpeed = m_spacingSettings.playerMoveSpeed;
+	const auto& phases = m_spacingSettings.enemyAttackPhases;
+	const float phaseTotal = (std::max)(0.001f, phases.prepare + phases.commit + phases.recovery);
+	const float cycle = inEnemyTerritory ? m_spacingSettings.enemyTerritoryAttackCycle : m_spacingSettings.enemyAttackCycle;
+	/** @details （詳細）通常攻撃は接近・待ち時間・発射準備・飛行、Qはため・飛行で取得までを見積もる。 */
+	utilityContext.autoResourceSeconds = (std::max)(utilityContext.enemyAttackCooldown,
+		(std::max)(0.0f, utilityContext.resourceDistance - utilityContext.attackRange) /
+		(std::max)(1.0f, utilityContext.enemyMoveSpeed)) + cycle * (phases.prepare + phases.commit) / phaseTotal +
+		utilityContext.resourceDistance / (std::max)(1.0f, m_spacingSettings.autoProjectileSpeed);
+	utilityContext.qResourceSeconds = GetQWindupDuration() + resourceFraction * m_spacingSettings.qRange /
+		(std::max)(1.0f, m_spacingSettings.qProjectileSpeed);
+	utilityContext.qExposureSeconds = GetQWindupDuration() + GetQRecoveryDuration();
+	/** @details （詳細）同じ観測から共通評価の診断材料を作る。診断の点数は旧AIの操作へ渡さない。 */
+	AiDecisionDiagnostics::Input diagnostic;
+	diagnostic.observed = utilityContext;
+	diagnostic.map = m_activeArenaMap;
+	diagnostic.self = enemyPosition; diagnostic.player = observed.playerPosition; diagnostic.resource = observed.resourcePosition;
+	diagnostic.time = m_aiTime; diagnostic.observationAge = m_aiTime - observed.time;
+	diagnostic.resourceSpawnSeconds = observed.resourceTimer;
+	diagnostic.autoReleaseSeconds = cycle * (phases.prepare + phases.commit) / phaseTotal;
+	const auto& playerPhases = m_spacingSettings.playerAttackPhases;
+	const float playerCycle = observed.playerPosition.x > m_activeArenaMap.Right() ?
+		m_spacingSettings.enemyTerritoryAttackCycle : m_spacingSettings.attackCycle;
+	diagnostic.playerReleaseSeconds = playerCycle * (playerPhases.prepare + playerPhases.commit) /
+		(std::max)(0.001f, playerPhases.prepare + playerPhases.commit + playerPhases.recovery);
+	diagnostic.autoSpeed = m_spacingSettings.autoProjectileSpeed;
+	diagnostic.qWindupSeconds = GetQWindupDuration(); diagnostic.qRecoverySeconds = GetQRecoveryDuration();
+	diagnostic.qCooldownSeconds = m_enemyPoke.cooldownTimer; diagnostic.qSpeed = m_spacingSettings.qProjectileSpeed;
+	diagnostic.playerQCooldownSeconds = observed.pokeCooldown; diagnostic.playerQWindupSeconds = observed.pokeWindup;
+	diagnostic.playerAttackCycle = playerCycle;
+	diagnostic.qReuseSeconds = m_spacingSettings.qCooldown;
+	diagnostic.autoDamage = 1; diagnostic.qDamage = m_spacingSettings.qDamage;
+	diagnostic.territoryPenaltyEnabled = m_spacingSettings.territoryPenaltyEnabled;
+	diagnostic.territoryDamage = m_spacingSettings.territoryDamage;
+	diagnostic.territoryGraceSeconds = m_spacingSettings.territoryGraceSeconds;
+	diagnostic.territoryIntervalSeconds = static_cast<float>(m_enemyTerritoryClock.interval);
+	diagnostic.qResourceFlightDistance = resourceFraction * m_spacingSettings.qRange;
+	diagnostic.qBothFlightDistance = (playerRayHitsResource && playerRayHitsPlayer ? playerRayResourceFraction : resourceFraction) * m_spacingSettings.qRange;
+	diagnostic.qResourceDirection = resourceQDirection; diagnostic.qBothDirection = bothQDirection;
+	diagnostic.qPlayerLine = playerRayHitsPlayer;
+	diagnostic.observedGeneration = observed.resourceGeneration; diagnostic.currentGeneration = m_resource.GetGeneration();
+	diagnostic.currentResourceActive = !m_resource.IsDead();
+	diagnostic.locked = boss->IsSpacingMatchWindup() || m_enemyPoke.windingUp || m_enemyPoke.recoveryTimer > 0;
+	diagnostic.lockRemainingSeconds = boss->IsSpacingMatchWindup() ? boss->GetSpacingAttackDrawDuration() *
+		(1.0f - boss->GetSpacingAttackDrawProgress()) :
+		(m_enemyPoke.windingUp ? m_enemyPoke.windupTimer + GetQRecoveryDuration() : m_enemyPoke.recoveryTimer);
+	diagnostic.bodyRadius = EnemyHitCapsule(*boss).radius;
+	diagnostic.minZ = m_mapMinZ; diagnostic.maxZ = m_mapMaxZ;
+	diagnostic.territoryDanger = territoryDanger;
+	diagnostic.territorySecondsLeft = inEnemyTerritory ? static_cast<float>(
+		(m_enemyTerritoryClock.nextDamage >= 0 ? m_enemyTerritoryClock.nextDamage : m_spacingSettings.territoryGraceSeconds) - m_enemyTerritoryTimer) : -1;
+	/** @details （詳細）旧判断方式の緊急遷移を復元する。共通評価は後段で診断用にのみ計算する。 */
+	AiStateMachine::Context aiContext;
+	aiContext.territoryDanger = territoryDanger;
+	aiContext.pokeThreatensEnemy = observed.pokeWindup > 0.0f && observed.pokeId != m_aiLastDodgedPoke &&
+		SegmentDistanceXZ(enemyPosition, observed.playerPosition, qEnd) < qHitRadius;
+	diagnostic.qThreat = aiContext.pokeThreatensEnemy;
+	AiStateMachine::Decision transition = m_aiStateMachine.Evaluate(aiContext, m_aiStateMachine.GetState());
+	/** @details （詳細）資源が消失した攻撃前だけ中止し、確定済みの攻撃と矢の世代判定は保護する。 */
+	if (boss->IsSpacingAttackPreparing() && boss->IsSpacingResourceWindup() &&
+		(m_resource.IsDead() || boss->GetResourceAttackGeneration() != m_resource.GetGeneration()))
+		boss->CancelSpacingAttackPreparation();
 	// UIへは「何を選んだか」と「緊急判断か点数比較か」を表示する。
 	const auto reasonFor = [&observed](AiStateMachine::RuleId rule, MatchIntent state) -> const char*
 	{
@@ -3323,6 +3564,7 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 		m_enemyPoke.recoveryTimer > 0.0f)
 	{
 		boss->SetPrototypePlan(m_aiDestination, false);
+		CaptureAiDiagnostics(diagnostic, UiUtf8(u8"動作固定中"), false);
 		return;
 	}
 	if (territoryDanger) m_aiIntentRemaining = 0.0f;
@@ -3378,10 +3620,12 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 				observed.pokeWindup + m_spacingSettings.aiReaction - 0.2f);
 			m_aiReason = reasonFor(transition.rule, transition.state);
 			boss->SetPrototypePlan(m_aiDestination, false);
+			CaptureAiDiagnostics(diagnostic, UiUtf8(u8"緊急Q回避"), false);
 			return;
 	}
 	if (m_aiStateMachine.GetState() == MatchIntent::Dodge && observed.pokeRecovery > 0.0f)
 		m_aiIntentRemaining = 0.0f;
+	const bool diagnosticReevaluated = m_aiIntentRemaining <= 0.0f && !territoryDanger;
 	// 判断維持中は目的地を固定する。回避後や敵陣の危険時だけ早く再判断する。
 	if (m_aiIntentRemaining <= 0.0f)
 	{
@@ -3419,7 +3663,12 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 			m_enemyPoke.releaseTiming = std::clamp(m_spacingSettings.qReleaseTiming, 0.0f, 1.0f);
 			m_enemyPoke.windupDuration = m_enemyPoke.windupTimer;
 			m_enemyPoke.cooldownTimer = (std::max)(0.0f, m_spacingSettings.qCooldown);
-			m_enemyPoke.direction = UnitXZ(observed.playerPosition - enemyPosition);
+			/** @details （詳細）採点した狙いをそのまま予告・発射へ渡し、ため中は変更しない。 */
+			m_enemyPoke.direction = m_aiUtilityResult.pokeAim == AiUtility::PokeAim::Both ? bothQDirection :
+				(m_aiUtilityResult.pokeAim == AiUtility::PokeAim::Resource ? resourceQDirection : playerQDirection);
+			m_aiReason = m_aiUtilityResult.pokeAim == AiUtility::PokeAim::Both ? UiUtf8(u8"Qで相手と資源の両取りを狙う") :
+				(m_aiUtilityResult.pokeAim == AiUtility::PokeAim::Resource ? UiUtf8(u8"通常攻撃との到達時間と危険を比較し、Qで資源を狙う") :
+				 UiUtf8(u8"Qでプレイヤーを牽制する"));
 			m_enemyPoke.start = QSpawnPosition(enemyPosition, m_spacingSettings.enemyQSpawnOffset, m_enemyPoke.direction);
 			// Also set this at cast start for instant Qs with no animation phase.
 			SRT enemyTransform = boss->getSRT();
@@ -3428,6 +3677,7 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 			m_aiIntentRemaining = m_enemyPoke.windupDuration;
 			m_aiDestination = enemyPosition;
 			boss->SetPrototypePlan(enemyPosition, false);
+			CaptureAiDiagnostics(diagnostic, UiUtf8(u8"通常判断：Q開始"), true);
 			return;
 		}
 		// 標準AIの間隔は維持し、追加した2タイプだけ判断時刻を少しずらす。
@@ -3504,6 +3754,204 @@ void WallScene::UpdatePrototypeAI(BossEnemy* boss, float dt)
 		(m_aiStateMachine.GetState() == MatchIntent::Defend && !inEnemyTerritory);
 	// 行動の意図と攻撃許可を渡し、移動・射程・発射はBoss側で処理する。
 	boss->SetPrototypePlan(m_aiDestination, attackPlayer);
+	CaptureAiDiagnostics(diagnostic, territoryDanger ? UiUtf8(u8"陣地から緊急帰還") :
+		(diagnosticReevaluated ? UiUtf8(u8"通常判断：採点") : UiUtf8(u8"判断維持中")), diagnosticReevaluated);
+}
+
+AiDecisionDiagnostics::Candidates WallScene::BuildAiCandidates(const AiDecisionDiagnostics::Input& input)
+{
+	auto candidates = AiDecisionDiagnostics::Build(input);
+	for (auto& candidate : candidates)
+	{
+		if ((candidate.destination - input.self).LengthSquared() < 0.01f) continue;
+		candidate.goalWalkable = m_navigationGrid.IsWalkable(candidate.destination, input.bodyRadius);
+		candidate.directPath = m_navigationGrid.IsLineWalkable(input.self, candidate.destination, input.bodyRadius);
+		if (!candidate.goalWalkable)
+		{
+			candidate.status = AiDecisionDiagnostics::Status::Rejected;
+			candidate.reasons |= AiDecisionDiagnostics::InvalidGoal;
+		}
+	}
+	return candidates;
+}
+
+void WallScene::CaptureAiDiagnostics(const AiDecisionDiagnostics::Input& input, const char* phase, bool evaluated)
+{
+	/** @details （詳細）通常判断は毎回記録し、維持中の記録は0.2秒間隔に抑える。 */
+	if (!evaluated && !m_aiDiagnosticHistory.empty() && m_aiDiagnosticHistory.back().phase == phase &&
+		input.time - m_aiDiagnosticHistory.back().input.time < 0.2f) return;
+	AiDiagnosticFrame frame;
+	frame.input = input;
+	frame.candidates = BuildAiCandidates(input);
+	frame.situation = AiSituationEvaluator::Evaluate(input, frame.candidates);
+	/** @details （詳細）採点した時刻の旧AI結果だけを固定し、判断維持中の古い点数を新しい入力の結果と誤認しない。 */
+	frame.legacyScoresCurrent = evaluated && m_aiUtilityHasResult;
+	if (frame.legacyScoresCurrent) frame.legacyScores = m_aiUtilityResult;
+	frame.actualState = m_aiStateMachine.GetState();
+	frame.actualDestination = m_aiDestination;
+	frame.phase = phase; frame.reason = m_aiReason;
+	m_aiDiagnosticHistory.push_back(std::move(frame));
+	if (m_aiDiagnosticHistory.size() > 64)
+	{
+		m_aiDiagnosticHistory.pop_front();
+		if (m_aiDiagnosticHistoryIndex > 0) --m_aiDiagnosticHistoryIndex;
+	}
+}
+
+void WallScene::DrawAiDiagnostics()
+{
+	if (!ImGui::TreeNode(UiUtf8(u8"AI判断診断（工程1～5）"))) return;
+	ImGui::TextWrapped(UiUtf8(u8"実際の行動は4種類の旧判断方式です。以下の共通評価は参考表示で、操作には使いません。両者の点数は尺度が異なります。"));
+	const char* sources[] = { UiUtf8(u8"実際の判断記録"), UiUtf8(u8"固定例：通常攻撃は届かずQは届く"),
+		UiUtf8(u8"固定例：通常攻撃で安全に取得"), UiUtf8(u8"固定例：相手と資源が一直線"),
+		UiUtf8(u8"固定例：HP1で反撃の危険"), UiUtf8(u8"固定例：あと資源1個で勝利") };
+	ImGui::Combo(UiUtf8(u8"診断の入力"), &m_aiDiagnosticScenario, sources, IM_ARRAYSIZE(sources));
+	AiDiagnosticFrame synthetic;
+	const AiDiagnosticFrame* displayed = nullptr;
+	if (m_aiDiagnosticScenario == 0 && !m_aiDiagnosticHistory.empty())
+	{
+		if (ImGui::Button(UiUtf8(u8"最新の記録を追う"))) m_aiDiagnosticHistoryIndex = -1;
+		int index = m_aiDiagnosticHistoryIndex < 0 ? static_cast<int>(m_aiDiagnosticHistory.size()) - 1 : m_aiDiagnosticHistoryIndex;
+		if (ImGui::SliderInt(UiUtf8(u8"過去の記録（最大64件）"), &index, 0, static_cast<int>(m_aiDiagnosticHistory.size()) - 1))
+		{
+			m_aiDiagnosticHistoryIndex = index;
+			m_aiDiagnosticViewed = m_aiDiagnosticHistory[index];
+		}
+		displayed = m_aiDiagnosticHistoryIndex < 0 ? &m_aiDiagnosticHistory.back() : &m_aiDiagnosticViewed;
+		ImGui::TextUnformatted(m_aiDiagnosticHistoryIndex < 0 ? UiUtf8(u8"表示：最新を追跡") : UiUtf8(u8"表示：過去の一件を固定（ゲームは進行します）"));
+	}
+	else if (m_aiDiagnosticScenario > 0)
+	{
+		synthetic.input = AiDecisionDiagnostics::Scenario(m_aiDiagnosticScenario - 1);
+		synthetic.synthetic = true;
+		auto& in = synthetic.input;
+		in.observed.style = std::clamp(m_spacingSettings.aiStyle, 0, 3);
+		synthetic.candidates = AiDecisionDiagnostics::Build(in);
+		synthetic.situation = AiSituationEvaluator::Evaluate(in, synthetic.candidates);
+		synthetic.phase = UiUtf8(u8"固定入力の共通評価（操作は実行していない）");
+		synthetic.reason = UiUtf8(u8"固定例の位置・時間・射線はテスト用入力です。実際のマップや設定を変更しません。");
+		displayed = &synthetic;
+	}
+	if (displayed && ImGui::Button(UiUtf8(u8"表示中の一件を比較基準として固定")))
+	{ m_aiDiagnosticPinned = *displayed; m_aiDiagnosticHasPinned = true; }
+	const auto stateName = [](MatchIntent state)
+	{
+		switch (state)
+		{
+		case MatchIntent::Attack: return UiUtf8(u8"攻撃"); case MatchIntent::Resource: return UiUtf8(u8"通常攻撃で資源取得／出現待ち");
+		case MatchIntent::Poke: return UiUtf8(u8"Q"); case MatchIntent::Retreat: return UiUtf8(u8"撤退");
+		case MatchIntent::ContestResource: return UiUtf8(u8"資源妨害"); case MatchIntent::Dodge: return UiUtf8(u8"回避");
+		default: return UiUtf8(u8"防衛");
+		}
+	};
+	const auto draw = [&](const AiDiagnosticFrame& frame)
+	{
+		using namespace AiDecisionDiagnostics;
+		const auto& in = frame.input; const auto& u = in.observed;
+		ImGui::Text(UiUtf8(u8"時刻 %.2f秒 / %s"), in.time, frame.phase.c_str());
+		if (frame.synthetic) ImGui::TextUnformatted(UiUtf8(u8"固定例：参考評価のみ（ゲームは操作していません）"));
+		else ImGui::Text(UiUtf8(u8"実際の旧AIの状態: %s / 目的地 (%.1f, %.1f)"),
+			stateName(frame.actualState), frame.actualDestination.x, frame.actualDestination.z);
+		ImGui::TextWrapped("%s", frame.reason.c_str());
+		if (frame.legacyScoresCurrent && ImGui::TreeNode(UiUtf8(u8"実際に使った旧AIの点数")))
+		{
+			for (const auto& score : frame.legacyScores.scores)
+			{
+				if (score.available)
+					ImGui::Text(UiUtf8(u8"%s: %.3f / 戦術補正 %+.3f%s"), stateName(score.state), score.value, score.tacticalAdjustment,
+						score.state == frame.legacyScores.choice ? UiUtf8(u8" ← 旧AIが採点で選択") : "");
+				else ImGui::Text(UiUtf8(u8"%s: 旧AIでは候補外"), stateName(score.state));
+			}
+			ImGui::TreePop();
+		}
+		else if (!frame.synthetic && !frame.legacyScoresCurrent)
+			ImGui::TextUnformatted(UiUtf8(u8"この記録では旧AIの再採点を行っていません。"));
+		if (ImGui::TreeNodeEx(UiUtf8(u8"判断材料"), ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			ImGui::Text(UiUtf8(u8"観測の古さ %.2f秒 / HP 自分%d 相手%d / 資源数 自分%d 相手%d"), in.observationAge, u.enemyHP, u.playerHP, u.enemyResources, u.playerResources);
+			ImGui::Text(UiUtf8(u8"位置XZ: 自分(%.1f, %.1f) 相手(%.1f, %.1f) 資源(%.1f, %.1f)"), in.self.x, in.self.z, in.player.x, in.player.z, in.resource.x, in.resource.z);
+			ImGui::Text(UiUtf8(u8"通常射程 %.1f / Q射程 %.1f / 距離 相手%.1f 資源%.1f 相手から資源%.1f"), u.attackRange, u.qRange, u.distance, u.resourceDistance, u.playerResourceDistance);
+			ImGui::Text(UiUtf8(u8"通常攻撃待ち 自分%.2f 相手%.2f / Q待ち %.2f / 動作固定 %d"), u.enemyAttackCooldown, u.playerAttackCooldown, in.qCooldownSeconds, in.locked);
+			ImGui::Text(UiUtf8(u8"相手Q: 待ち%.2f ため残り%.2f 硬直残り%.2f / 相手が資源を攻撃対象にしている%d"), in.playerQCooldownSeconds, in.playerQWindupSeconds, u.playerPokeRecovery, u.playerTargetsResource);
+			ImGui::Text(UiUtf8(u8"通常発射まで %.2f秒 / Qため %.2f秒・硬直 %.2f秒 / Q資源射線%d 両取り射線%d"), in.autoReleaseSeconds, in.qWindupSeconds, in.qRecoverySeconds, u.qCanHitResource, u.qCanHitBoth);
+			ImGui::Text(UiUtf8(u8"通常ダメージ%d Qダメージ%d / Q再使用設定%.2f秒 / 相手の攻撃周期%.2f秒"), in.autoDamage, in.qDamage, in.qReuseSeconds, in.playerAttackCycle);
+			ImGui::Text(UiUtf8(u8"資源 出現中%d 出現まで%.2f秒 / 識別番号 観測%d 現在%d / 現在有効%d"), u.resourceActive, in.resourceSpawnSeconds, in.observedGeneration, in.currentGeneration, in.currentResourceActive);
+			ImGui::Text(UiUtf8(u8"マップ%d 境界 %.1f / %.1f / 次の陣地ダメージ %.2f秒（-1は危険陣地外） / 帰還危険%d Q脅威%d"), in.map.map, in.map.Left(), in.map.Right(), in.territorySecondsLeft, in.territoryDanger, in.qThreat);
+			ImGui::TreePop();
+		}
+		if (ImGui::TreeNodeEx(UiUtf8(u8"工程4：個性倍率なしの共通評価"), ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			ImGui::TextWrapped(UiUtf8(u8"評価点＝利益－危険－時間－Q消費。1HPを1点、資源を1.2点、勝利を追加6点として共通評価します。"));
+			if (frame.situation.bestIndex >= 0)
+			{
+				const auto& candidate = frame.candidates[frame.situation.bestIndex];
+				ImGui::Text(UiUtf8(u8"この観測での共通評価最高点: %s / %s"), Name(candidate.action),
+					UiUtf8(u8"参考のみ・未実行"));
+				if (candidate.status == Status::Waiting) ImGui::TextUnformatted(UiUtf8(u8"この候補には移動または待機が必要です。今すぐの発射指示ではありません。"));
+			}
+			else ImGui::TextUnformatted(UiUtf8(u8"共通評価の参考候補なし（成立する候補がない／入力が不正）"));
+			if (frame.situation.emergency) ImGui::TextWrapped(UiUtf8(u8"緊急帰還またはQ回避が必要です。下の通常評価だけでは行動を決めません。"));
+			if (ImGui::BeginTable("commonSituation", 6, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
+			{
+				ImGui::TableSetupColumn(UiUtf8(u8"候補"), ImGuiTableColumnFlags_WidthStretch, 3);
+				ImGui::TableSetupColumn(UiUtf8(u8"利益")); ImGui::TableSetupColumn(UiUtf8(u8"危険"));
+				ImGui::TableSetupColumn(UiUtf8(u8"時間")); ImGui::TableSetupColumn(UiUtf8(u8"Q消費"));
+				ImGui::TableSetupColumn(UiUtf8(u8"評価点")); ImGui::TableHeadersRow();
+				for (std::size_t i = 0; i < frame.candidates.size(); ++i)
+				{
+					const auto& score = frame.situation.scores[i];
+					ImGui::TableNextRow(); ImGui::TableSetColumnIndex(0);
+					ImGui::TextWrapped("%s%s", Name(frame.candidates[i].action), static_cast<int>(i) == frame.situation.bestIndex ? " *" : "");
+					if (!score.eligible)
+					{
+						ImGui::TableSetColumnIndex(1); ImGui::TextUnformatted(UiUtf8(u8"採点対象外"));
+						continue;
+					}
+					const float values[] = { score.benefit, score.risk, score.timeCost, score.qCost, score.total };
+					for (int col = 0; col < 5; ++col)
+					{ ImGui::TableSetColumnIndex(col + 1); ImGui::Text("%.3f", values[col]); }
+				}
+				ImGui::EndTable();
+			}
+			ImGui::TextWrapped(UiUtf8(u8"各候補を下で展開すると内訳を確認できます。取得見込み・命中見込みは簡易指標で、実測した確率ではありません。相手の飛行中の弾、迂回、Q回避後の将来は未評価です。"));
+			ImGui::TreePop();
+		}
+		ImGui::TextWrapped(UiUtf8(u8"新候補は物理条件だけで整理します。危険は警告として残し、性格や点数では除外しません。時間は直線移動・静止した観測対象での見積もりです。候補外の時間は参考値です。"));
+		for (const auto& c : frame.candidates)
+		{
+			ImGui::PushID(static_cast<int>(c.action));
+			const char* status = c.status == Status::Rejected ? UiUtf8(u8"候補外") : c.status == Status::Waiting ? UiUtf8(u8"移動・待機が必要") : UiUtf8(u8"開始可能");
+			if (ImGui::TreeNode("candidate", "%s: %s / %.2fs", Name(c.action), status, c.completionSeconds))
+			{
+				ImGui::Text(UiUtf8(u8"対象: %s / 資源ID%d / 仮目的地(%.1f, %.1f) / 射撃方向(%.2f, %.2f)"), c.bothTargets ? UiUtf8(u8"相手＋資源") : c.resourceTarget ? UiUtf8(u8"資源") : c.action == Action::Retreat ? UiUtf8(u8"安全な位置") : UiUtf8(u8"相手"), c.resourceGeneration, c.destination.x, c.destination.z, c.direction.x, c.direction.z);
+				ImGui::Text(UiUtf8(u8"移動%.2f 待ち%.2f 発射準備%.2f 飛行%.2f / 完了見込み%.2f秒"), c.approachSeconds, c.waitSeconds, c.releaseSeconds, c.flightSeconds, c.completionSeconds);
+				const auto& score = frame.situation.scores[static_cast<std::size_t>(c.action)];
+				if (score.eligible)
+				{
+					ImGui::Text(UiUtf8(u8"利益: 資源%.3f ダメージ%.3f 位置%.3f 勝利%.3f / 合計%.3f"), score.resourceBenefit, score.damageBenefit, score.positionBenefit, score.victoryBenefit, score.benefit);
+					ImGui::Text(UiUtf8(u8"危険: 反撃%.3f 陣地%.3f 死亡%.3f 経路不明%.3f / 合計%.3f"), score.retaliationRisk, score.territoryRisk, score.deathRisk, score.pathRisk, score.risk);
+					ImGui::Text(UiUtf8(u8"時間コスト%.3f Q消費%.3f / 評価点%.3f / 予測HP損失%.2f"), score.timeCost, score.qCost, score.total, score.expectedDamageTaken);
+					if (c.action == Action::AutoResource || c.action == Action::ApproachResource || c.action == Action::QResource || c.action == Action::QBoth)
+						ImGui::Text(UiUtf8(u8"資源取得見込み %.2f / 相手の最短取得見積もり %.2f秒"), score.resourceChance, score.playerResourceSeconds);
+					if (score.raceDisadvantage) ImGui::TextUnformatted(UiUtf8(u8"注意: 相手の取得が先になる見積もり"));
+					if (score.lethalRisk) ImGui::TextUnformatted(UiUtf8(u8"注意: 予測HP損失が残りHP以上"));
+				}
+				else ImGui::TextUnformatted(UiUtf8(u8"共通評価の採点対象外。成立条件と入力の有効性を確認してください。"));
+				for (unsigned bit = 1; bit <= Dead; bit <<= 1)
+					if (c.reasons & bit) ImGui::BulletText("%s", ReasonText(static_cast<Reason>(bit)));
+				if (c.reasons == None) ImGui::TextUnformatted(UiUtf8(u8"候補条件を満たす"));
+				if (c.retaliationRisk) ImGui::TextUnformatted(UiUtf8(u8"警告: 行動中に相手が通常攻撃で反撃できる見込み"));
+				if (!c.directPath) ImGui::TextUnformatted(UiUtf8(u8"警告: 直線経路不可。迂回経路と迂回時間は未評価"));
+				ImGui::TreePop();
+			}
+			ImGui::PopID();
+		}
+	};
+	if (displayed) { ImGui::PushID("live"); draw(*displayed); ImGui::PopID(); }
+	else ImGui::TextUnformatted(UiUtf8(u8"試合開始後に旧判断方式の判断記録を表示します。固定例は開始前でも確認できます。"));
+	if (m_aiDiagnosticHasPinned && ImGui::TreeNode(UiUtf8(u8"固定した比較基準（再戦しても保持）")))
+	{ ImGui::PushID("pinned"); draw(m_aiDiagnosticPinned); ImGui::PopID(); ImGui::TreePop(); }
+	ImGui::TreePop();
 }
 
 void WallScene::UpdateSpacingMatch(float dt)
@@ -3567,12 +4015,11 @@ void WallScene::UpdateSpacingMatch(float dt)
 
 	if (boss && !boss->IsDead() && !m_spacingMatchEnded)
 	{
-		UpdatePrototypeAI(boss, step);
+		UpdateEnemyAI(boss, step);
+		/** @details （詳細）資源への通常矢は実在する同一世代だけを対象にする。確定済みの矢は既存処理が世代を検査する。 */
 		boss->SetPrototypeResourceTarget(m_resource.getPos(), m_resource.GetGeneration(),
 			m_aiStateMachine.GetState() == MatchIntent::Resource && !m_aiObservations.empty() &&
-			m_aiObservations.front().resourceActive &&
-			m_aiObservations.front().resourceGeneration == m_resource.GetGeneration() &&
-			!m_resource.IsDead());
+			m_aiObservations.front().resourceActive && m_aiObservations.front().resourceGeneration == m_resource.GetGeneration() && !m_resource.IsDead());
 	}
 
     const auto releaseQ = [this](PokeState& state, bool fromPlayer)
@@ -3714,6 +4161,56 @@ void WallScene::DrawSpacingMatch()
 	const bool resourceReady = !m_resource.IsDead();
 	const float previewSeconds = (std::min)(m_spacingSettings.resourcePreviewSeconds,
 		m_spacingSettings.resourceInterval);
+	/** @brief （概要）資源の位置に石台座を常設し、地面に沿って待機時間の円を描く。 */
+	{
+		const Vector3 center = m_resource.getPos();
+		const float groundY = m_floorCollision.GetGroundHeight(center.x, center.z);
+		constexpr float pedestalScale = 15.0f;
+		SRT pedestal{};
+		pedestal.pos = Vector3(center.x, groundY - 0.5f, center.z) + m_resourcePedestalLocalOffset * pedestalScale;
+		pedestal.scale = Vector3(pedestalScale, pedestalScale, pedestalScale);
+		pedestal.rot = m_resourcePedestalRotation;
+		Matrix4x4 world = pedestal.GetMatrix();
+		Renderer::SetWorldMatrix(&world);
+		Renderer::SetDepthEnable(true);
+		Renderer::SetCullMode(D3D11_CULL_BACK);
+		Renderer::SetBlendState(BS_ALPHABLEND);
+		ShaderManager::Get<CShader>("Shader3D")->SetGPU();
+		MeshManager::getRenderer<CStaticMeshRenderer>("shitou_02.FBX")->DrawWithMaterial(m_resourcePedestalMaterial);
+
+		/** @details （詳細）取得直後から次の出現まで円を伸ばし、取得可能な間は完成状態を保つ。 */
+		const float progress = resourceReady ? 1.0f : (m_resourceWaitDuration > 0.0f
+			? std::clamp(1.0f - m_resourceTimer / m_resourceWaitDuration, 0.0f, 1.0f) : 0.0f);
+		const float flash = resourceReady ? std::clamp(1.0f - m_resourceVisualAge / 0.45f, 0.0f, 1.0f) : 0.0f;
+		constexpr int segments = 96;
+		constexpr float radius = 21.0f;
+		/** @details （詳細）暗い石色の幅広い縁を敷き、その上に進行分だけ金色の帯を重ねる。 */
+		for (int i = 0; i < segments; ++i)
+		{
+			const float a0 = -PI * 0.5f + 2.0f * PI * i / segments;
+			const float a1 = -PI * 0.5f + 2.0f * PI * (i + 1) / segments;
+			const Vector3 p0(center.x + cosf(a0) * radius, groundY, center.z + sinf(a0) * radius);
+			const Vector3 p1(center.x + cosf(a1) * radius, groundY, center.z + sinf(a1) * radius);
+			const Vector3 edge = p1 - p0;
+			const Vector3 midpoint = (p0 + p1) * 0.5f;
+			const float yaw = std::atan2(-edge.z, edge.x);
+			const Vector3 rotation(PI * 0.5f, yaw, 0.0f);
+			const float segmentGround = m_floorCollision.GetGroundHeight(midpoint.x, midpoint.z);
+			PlaneDrawerDraw(rotation, edge.Length() * 1.08f, 5.0f,
+				Color(0.10f, 0.09f, 0.07f, 0.95f), midpoint.x, segmentGround + 1.7f, midpoint.z);
+
+			/** @details （詳細）端の区間も時間に比例して伸ばし、取得可能時には短く明るくする。 */
+			const float filled = std::clamp(progress * segments - static_cast<float>(i), 0.0f, 1.0f);
+			if (filled > 0.0f)
+			{
+				const Vector3 goldCenter = p0 + edge * (filled * 0.5f);
+				const float goldGround = m_floorCollision.GetGroundHeight(goldCenter.x, goldCenter.z);
+				PlaneDrawerDraw(rotation, edge.Length() * filled * 1.04f, 3.3f + flash * 0.7f,
+					Color(0.78f + flash * 0.22f, 0.50f + flash * 0.36f, 0.10f + flash * 0.32f, 0.96f),
+					goldCenter.x, goldGround + 1.9f, goldCenter.z);
+			}
+		}
+	}
 	if (resourceReady || (previewSeconds > 0.0f && m_resourceTimer <= previewSeconds))
 	{
 		const Vector3 center = m_resource.getPos();
@@ -4106,6 +4603,12 @@ bool WallScene::LoadSpacingSettings()
 	readHudOffset("hudPlayerOffsetY", m_spacingSettings.hudPlayerOffsetY);
 	readHudOffset("hudEnemyOffsetX", m_spacingSettings.hudEnemyOffsetX);
 	readHudOffset("hudEnemyOffsetY", m_spacingSettings.hudEnemyOffsetY);
+	/** @details （詳細）以前の設定ファイルにQ表示の項目がない時は初期値を使う。 */
+	readHudOffset("qHudOffsetX", m_spacingSettings.qHudOffsetX);
+	readHudOffset("qHudOffsetY", m_spacingSettings.qHudOffsetY);
+	float savedQHudScale = m_spacingSettings.qHudScale;
+	if (ReadJsonFloat(json, "qHudScale", savedQHudScale) && std::isfinite(savedQHudScale))
+		m_spacingSettings.qHudScale = std::clamp(savedQHudScale, 0.5f, 2.0f);
 	if (ReadJsonFloat(json, "hp", value)) m_spacingSettings.hp = static_cast<int>(value);
 	ReadJsonFloat(json, "playerMoveSpeed", m_spacingSettings.playerMoveSpeed);
 	ReadJsonFloat(json, "enemyMoveSpeed", m_spacingSettings.enemyMoveSpeed);
@@ -4166,6 +4669,25 @@ bool WallScene::LoadSpacingSettings()
 	ReadJsonFloat(json, "aiReaction", m_spacingSettings.aiReaction);
 	ReadJsonFloat(json, "aiCommitment", m_spacingSettings.aiCommitment);
 	if (ReadJsonFloat(json, "aiStyle", value)) m_spacingSettings.aiStyle = static_cast<int>(value);
+	if (ReadJsonFloat(json, "aiController", value) && std::isfinite(value) && value >= 0 && value <= 2 && std::floor(value) == value)
+		m_spacingSettings.aiController = 0;
+	if (ReadJsonFloat(json, "aiPersonality", value) && std::isfinite(value) && value >= 0 && value <= 2 && std::floor(value) == value)
+		m_spacingSettings.aiPersonality = static_cast<int>(value);
+	ReadJsonFloat(json, "aiPersonalityTolerance", m_spacingSettings.aiPersonalityTolerance);
+	m_spacingSettings.aiPersonalityTolerance = AiPersonalitySelector::ClampTolerance(m_spacingSettings.aiPersonalityTolerance);
+	/** @details （詳細）古い保存データに個性項目がなければ初期設定を維持する。優先順位は全個性分を独立して復元する。 */
+	for (std::size_t type = 0; type < m_spacingSettings.aiPersonalityProfiles.size(); ++type)
+	{
+		auto& profile = m_spacingSettings.aiPersonalityProfiles[type];
+		for (std::size_t rank = 0; rank < profile.priorities.size(); ++rank)
+		{
+			const std::string key = "aiPersonality" + std::to_string(type) + "Priority" + std::to_string(rank);
+			if (ReadJsonFloat(json, key.c_str(), value) && std::isfinite(value) && value >= 0 &&
+				value < static_cast<int>(AiPersonalitySelector::Criterion::Count) && std::floor(value) == value)
+				profile.priorities[rank] = static_cast<AiPersonalitySelector::Criterion>(static_cast<int>(value));
+		}
+		AiPersonalitySelector::Sanitize(profile, static_cast<int>(type));
+	}
 	for (std::size_t style = 0; style < m_spacingSettings.aiUtilityWeights.size(); ++style)
 	{
 		for (std::size_t action = 0; action < std::size(kAiWeightFields); ++action)
@@ -4175,6 +4697,29 @@ bool WallScene::LoadSpacingSettings()
 			if (ReadJsonFloat(json, key.c_str(), weight))
 				weight = std::isfinite(weight) ? std::clamp(weight, 0.1f, 3.0f) : 1.0f;
 		}
+		/** @details （詳細）古い保存データに項目がなければ従来の係数を使用する。 */
+		for (const auto& field : kResourceDecisionFields)
+		{
+			float& coefficient = m_spacingSettings.aiUtilityWeights[style].resourceDecision.*field.member;
+			const std::string key = std::string("aiResourceDecision") + kAiWeightStyleNames[style] + field.key;
+			if (ReadJsonFloat(json, key.c_str(), coefficient))
+				coefficient = std::isfinite(coefficient) ? std::clamp(coefficient, 0.0f, field.maximum) :
+					AiUtility::ResourceDecision{}.*field.member;
+		}
+		/** @details （詳細）数値を正として復元する。名前と数値が食い違う保存データはカスタムとして扱う。 */
+		int& preset = m_spacingSettings.aiResourcePresets[style];
+		const std::string presetKey = std::string("aiResourceDecision") + kAiWeightStyleNames[style] + "Preset";
+		if (ReadJsonFloat(json, presetKey.c_str(), value))
+			preset = std::isfinite(value) && value >= 0.0f && value < std::size(kResourceDecisionPresets) &&
+				std::floor(value) == value ? static_cast<int>(value) : -1;
+		else
+		{
+			preset = -1;
+			for (int candidate = 0; candidate < static_cast<int>(std::size(kResourceDecisionPresets)); ++candidate)
+				if (MatchesResourcePreset(m_spacingSettings.aiUtilityWeights[style].resourceDecision, candidate))
+				{ preset = candidate; break; }
+		}
+		if (!MatchesResourcePreset(m_spacingSettings.aiUtilityWeights[style].resourceDecision, preset)) preset = -1;
 	}
 	ReadJsonFloat(json, "aiRetreatDistance", m_spacingSettings.aiRetreatDistance);
 	ReadJsonFloat(json, "aiDodgeDistance", m_spacingSettings.aiDodgeDistance);
@@ -4244,6 +4789,7 @@ bool WallScene::LoadSpacingSettings()
 	m_spacingSettings.aiReaction = std::clamp(m_spacingSettings.aiReaction, 0.0f, 0.6f);
 	m_spacingSettings.aiCommitment = std::clamp(m_spacingSettings.aiCommitment, 0.1f, 1.5f);
 	m_spacingSettings.aiStyle = std::clamp(m_spacingSettings.aiStyle, 0, 3);
+	m_spacingSettings.aiController = std::clamp(m_spacingSettings.aiController, 0, 2);
 	m_spacingSettings.aiRetreatDistance = std::clamp(m_spacingSettings.aiRetreatDistance, 20.0f, 300.0f);
 	m_spacingSettings.aiDodgeDistance = std::clamp(m_spacingSettings.aiDodgeDistance, 20.0f, 250.0f);
 	m_spacingSettings.resourceInterval = std::clamp(m_spacingSettings.resourceInterval, 0.5f, 30.0f);
@@ -4336,6 +4882,9 @@ bool WallScene::SaveSpacingSettings() const
 		<< "  \"hudPlayerOffsetY\": " << m_spacingSettings.hudPlayerOffsetY << ",\n"
 		<< "  \"hudEnemyOffsetX\": " << m_spacingSettings.hudEnemyOffsetX << ",\n"
 		<< "  \"hudEnemyOffsetY\": " << m_spacingSettings.hudEnemyOffsetY << ",\n"
+		<< "  \"qHudOffsetX\": " << m_spacingSettings.qHudOffsetX << ",\n"
+		<< "  \"qHudOffsetY\": " << m_spacingSettings.qHudOffsetY << ",\n"
+		<< "  \"qHudScale\": " << m_spacingSettings.qHudScale << ",\n"
 		<< "  \"hp\": " << m_spacingSettings.hp << ",\n"
 		<< "  \"playerMoveSpeed\": " << m_spacingSettings.playerMoveSpeed << ",\n"
 		<< "  \"enemyMoveSpeed\": " << m_spacingSettings.enemyMoveSpeed << ",\n"
@@ -4379,7 +4928,17 @@ bool WallScene::SaveSpacingSettings() const
 		<< "  \"enemyAttackRecoveryRatio\": " << m_spacingSettings.enemyAttackPhases.recovery << ",\n"
 		<< "  \"aiReaction\": " << m_spacingSettings.aiReaction << ",\n"
 		<< "  \"aiCommitment\": " << m_spacingSettings.aiCommitment << ",\n"
-		<< "  \"aiStyle\": " << m_spacingSettings.aiStyle << ",\n";
+		<< "  \"aiStyle\": " << m_spacingSettings.aiStyle << ",\n"
+		<< "  \"aiController\": " << m_spacingSettings.aiController << ",\n"
+		<< "  \"aiPersonality\": " << std::clamp(m_spacingSettings.aiPersonality, 0, 2) << ",\n"
+		<< "  \"aiPersonalityTolerance\": " << AiPersonalitySelector::ClampTolerance(m_spacingSettings.aiPersonalityTolerance) << ",\n";
+	for (std::size_t type = 0; type < m_spacingSettings.aiPersonalityProfiles.size(); ++type)
+	{
+		auto profile = m_spacingSettings.aiPersonalityProfiles[type];
+		AiPersonalitySelector::Sanitize(profile, static_cast<int>(type));
+		for (std::size_t rank = 0; rank < profile.priorities.size(); ++rank)
+			output << "  \"aiPersonality" << type << "Priority" << rank << "\": " << static_cast<int>(profile.priorities[rank]) << ",\n";
+	}
 	for (std::size_t style = 0; style < m_spacingSettings.aiUtilityWeights.size(); ++style)
 	{
 		for (std::size_t action = 0; action < std::size(kAiWeightFields); ++action)
@@ -4387,6 +4946,12 @@ bool WallScene::SaveSpacingSettings() const
 			output << "  \"aiUtility" << kAiWeightStyleNames[style] << kAiWeightActionNames[action]
 				<< "Weight\": " << m_spacingSettings.aiUtilityWeights[style].*kAiWeightFields[action] << ",\n";
 		}
+		for (const auto& field : kResourceDecisionFields)
+			output << "  \"aiResourceDecision" << kAiWeightStyleNames[style] << field.key << "\": "
+				<< m_spacingSettings.aiUtilityWeights[style].resourceDecision.*field.member << ",\n";
+		const int preset = m_spacingSettings.aiResourcePresets[style];
+		output << "  \"aiResourceDecision" << kAiWeightStyleNames[style] << "Preset\": "
+			<< (MatchesResourcePreset(m_spacingSettings.aiUtilityWeights[style].resourceDecision, preset) ? preset : -1) << ",\n";
 	}
 	output
 		<< "  \"aiRetreatDistance\": " << m_spacingSettings.aiRetreatDistance << ",\n"
@@ -4618,23 +5183,12 @@ void WallScene::DrawMatchHUD()
 			draw->AddText(font, size * scale, point(px, py), color, text);
 		};
 		draw->AddRectFilled(point(3, 5), point(323, 137), IM_COL32(0, 0, 0, 110), 8 * scale);
-		if (auto* texture = m_hudPanel.GetShaderResourceView())
-		{
-			// Nine-slice keeps the wooden frame's corners at their original proportions.
-			const float xs[] = { 0, 10, 310, 320 };
-			const float ys[] = { 0, 10, 122, 132 };
-			const float uv[] = { 0, 0.1f, 0.9f, 1 };
-			for (int row = 0; row < 3; ++row)
-				for (int col = 0; col < 3; ++col)
-					draw->AddImage(reinterpret_cast<ImTextureID>(texture),
-						point(xs[col], ys[row]), point(xs[col + 1], ys[row + 1]),
-						ImVec2(uv[col], uv[row]), ImVec2(uv[col + 1], uv[row + 1]));
-		}
-		else
-		{
-			draw->AddRectFilled(point(0, 0), point(320, 132), IM_COL32(136, 105, 65, 255), 5 * scale);
-		}
-		draw->AddRectFilled(point(9, 9), point(311, 123), IM_COL32(21, 32, 27, 244), 3 * scale);
+		/** @brief （概要）両陣営の枠を、Qアイコンと共通の黒褐色と金色で描く。 */
+		draw->AddRectFilled(point(0, 0), point(320, 132), IM_COL32(77, 54, 29, 255), 7 * scale);
+		draw->AddRectFilled(point(4, 4), point(316, 128), IM_COL32(25, 25, 22, 250), 4 * scale);
+		draw->AddRect(point(1, 1), point(319, 131), IM_COL32(204, 160, 81, 255), 6 * scale, 0, 2 * scale);
+		draw->AddRect(point(6, 6), point(314, 126), IM_COL32(112, 82, 42, 255), 3 * scale, 0, scale);
+		draw->AddLine(point(18, 39), point(302, 39), IM_COL32(130, 96, 48, 210), scale);
 		draw->AddRectFilled(point(19, 17), point(23, 35), teamColor, 1 * scale);
 		label(32, 14, 20, title, textColor);
 		label(20, 48, 16, "HP", mutedColor);
@@ -4725,6 +5279,69 @@ void WallScene::DrawMatchHUD()
 	panel(344, m_spacingSettings.hudEnemyOffsetX, m_spacingSettings.hudEnemyOffsetY,
 		UiUtf8(u8"敵 / AI"), opponent->GetHP(), opponent->GetMaxHP(),
 		m_enemyResources, m_hudEnemyHP, IM_COL32(220, 59, 68, 255), m_enemyHudHealth, false);
+	/** @brief （概要）自分のQの待ち時間を、キーと秒数付きの金色のスキル枠に表示する。 */
+	{
+		const float cooldown = (std::max)(0.0f, m_playerPoke.cooldownTimer);
+		const bool cooling = cooldown > 0.0f;
+		if (m_qHudWasCooling && !cooling) m_qHudReadyFlash = 0.45f;
+		m_qHudWasCooling = cooling;
+		m_qHudReadyFlash = (std::max)(0.0f, m_qHudReadyFlash - ImGui::GetIO().DeltaTime);
+		const float flash = m_qHudReadyFlash / 0.45f;
+		const float side = 76.0f * scale * m_spacingSettings.qHudScale;
+		const float playerX = std::clamp(originX + viewport->Size.x * m_spacingSettings.hudPlayerOffsetX / 100.0f,
+			viewport->Pos.x, viewport->Pos.x + (std::max)(0.0f, viewport->Size.x - 323.0f * scale));
+		const float playerY = std::clamp(originY + viewport->Size.y * m_spacingSettings.hudPlayerOffsetY / 100.0f,
+			viewport->Pos.y, viewport->Pos.y + (std::max)(0.0f, viewport->Size.y - 137.0f * scale));
+		const float x = std::clamp(playerX + viewport->Size.x * m_spacingSettings.qHudOffsetX / 100.0f,
+			viewport->Pos.x, viewport->Pos.x + (std::max)(0.0f, viewport->Size.x - side));
+		/** @details （詳細）パネルが画面下にある場合は、重ならないようアイコンを上側に置く。 */
+		const float defaultY = playerY + 140.0f * scale + side <= viewport->Pos.y + viewport->Size.y
+			? playerY + 140.0f * scale : playerY - side - 8.0f * scale;
+		const float y = std::clamp(defaultY + viewport->Size.y * m_spacingSettings.qHudOffsetY / 100.0f,
+			viewport->Pos.y, viewport->Pos.y + (std::max)(0.0f, viewport->Size.y - side));
+		const ImVec2 a(x, y), b(x + side, y + side);
+		draw->AddRectFilled(ImVec2(x + 2 * scale, y + 3 * scale), ImVec2(b.x + 2 * scale, b.y + 3 * scale), IM_COL32(0, 0, 0, 120), 4 * scale);
+		draw->AddRectFilled(a, b, IM_COL32(65, 48, 28, 255), 4 * scale);
+		const float inset = side * 0.075f;
+		const ImVec2 ia(x + inset, y + inset), ib(b.x - inset, b.y - inset);
+		if (auto* texture = m_qSkillIcon.GetShaderResourceView())
+			draw->AddImage(reinterpret_cast<ImTextureID>(texture), ia, ib);
+		else draw->AddRectFilled(ia, ib, IM_COL32(28, 75, 100, 255));
+		if (cooling)
+		{
+			/** @details （詳細）暗い領域の扇形が、実際の待ち時間に合わせて減る。 */
+			draw->AddRectFilled(ia, ib, IM_COL32(0, 0, 0, 105));
+			const float ratio = std::clamp(cooldown / (std::max)(0.01f, m_playerPoke.cooldownDuration), 0.0f, 1.0f);
+			const ImVec2 center(x + side * 0.5f, y + side * 0.5f);
+			draw->PushClipRect(ia, ib, true);
+			for (int i = 0; i < 48; ++i)
+			{
+				const float start = (std::min)(ratio, static_cast<float>(i) / 48.0f);
+				const float end = (std::min)(ratio, static_cast<float>(i + 1) / 48.0f);
+				if (end <= start) break;
+				const float a0 = -PI * 0.5f + 2.0f * PI * start, a1 = -PI * 0.5f + 2.0f * PI * end;
+				draw->AddTriangleFilled(center, ImVec2(center.x + std::cos(a0) * side, center.y + std::sin(a0) * side),
+					ImVec2(center.x + std::cos(a1) * side, center.y + std::sin(a1) * side), IM_COL32(0, 0, 0, 110));
+			}
+			draw->PopClipRect();
+			char seconds[24];
+			if (cooldown < 1.0f) std::snprintf(seconds, sizeof(seconds), "%.1f", std::ceil(cooldown * 10.0f) / 10.0f);
+			else std::snprintf(seconds, sizeof(seconds), "%.0f", std::ceil(cooldown));
+			const float size = side * 0.34f;
+			const ImVec2 textSize = font->CalcTextSizeA(size, FLT_MAX, 0, seconds);
+			const ImVec2 at(center.x - textSize.x * 0.5f, center.y - textSize.y * 0.5f);
+			draw->AddText(font, size, ImVec2(at.x + 1, at.y + 1), IM_COL32(0, 0, 0, 230), seconds);
+			draw->AddText(font, size, at, IM_COL32(255, 249, 228, 255), seconds);
+		}
+		draw->AddRect(a, b, IM_COL32(206, 164, 85, 255), 4 * scale, 0, 2 * scale);
+		if (flash > 0.0f) draw->AddRect(a, b, IM_COL32(145, 224, 255, static_cast<int>(flash * 255)), 4 * scale, 0, (2.0f + flash * 3.0f) * scale);
+		const float badge = side * 0.29f;
+		draw->AddRectFilled(a, ImVec2(x + badge, y + badge), IM_COL32(24, 22, 19, 255), 2 * scale);
+		draw->AddRect(a, ImVec2(x + badge, y + badge), IM_COL32(208, 169, 96, 255), 2 * scale, 0, scale);
+		const float keySize = badge * 0.78f;
+		const ImVec2 keyTextSize = font->CalcTextSizeA(keySize, FLT_MAX, 0, "Q");
+		draw->AddText(font, keySize, ImVec2(x + (badge - keyTextSize.x) * 0.5f, y + (badge - keyTextSize.y) * 0.5f), textColor, "Q");
+	}
 	draw->PopClipRect();
 }
 
@@ -4859,10 +5476,14 @@ void WallScene::DebugSpacingMatch()
 	positionSlider(UiUtf8(u8"自分UIの縦位置"), m_spacingSettings.hudPlayerOffsetY);
 	positionSlider(UiUtf8(u8"敵UIの横位置"), m_spacingSettings.hudEnemyOffsetX);
 	positionSlider(UiUtf8(u8"敵UIの縦位置"), m_spacingSettings.hudEnemyOffsetY);
+	ImGui::SliderFloat(UiUtf8(u8"Qアイコンの大きさ"), &m_spacingSettings.qHudScale, 0.5f, 2.0f, UiUtf8(u8"%.2f倍"));
+	positionSlider(UiUtf8(u8"Qアイコンの横位置"), m_spacingSettings.qHudOffsetX);
+	positionSlider(UiUtf8(u8"Qアイコンの縦位置"), m_spacingSettings.qHudOffsetY);
 	if (ImGui::Button(UiUtf8(u8"UIの位置を初期位置に戻す")))
 	{
 		m_spacingSettings.hudPlayerOffsetX = m_spacingSettings.hudPlayerOffsetY = 0.0f;
 		m_spacingSettings.hudEnemyOffsetX = m_spacingSettings.hudEnemyOffsetY = 0.0f;
+		m_spacingSettings.qHudOffsetX = m_spacingSettings.qHudOffsetY = 0.0f;
 	}
 	ImGui::TextUnformatted(UiUtf8(u8"即時反映 / 下の「対戦設定を保存」で次回起動にも反映"));
 	ImGui::Separator();
@@ -4929,12 +5550,13 @@ void WallScene::DebugSpacingMatch()
 	ImGui::EndDisabled();
 	ImGui::Separator();
 	ImGui::Text(UiUtf8(u8"移動・AI"));
+	/** @details （詳細）旧AIの4タイプと各倍率を復元する。変更は攻撃動作を保護したうえで次の判断へ反映する。 */
 	static const char* aiStyleNames[] = {
 		UiUtf8(u8"標準（現在のAI）"), UiUtf8(u8"キル優先"), UiUtf8(u8"資源優先・戦闘回避"),
 		UiUtf8(u8"改良型（駆け引き重視）")
 	};
 	if (ImGui::Combo(UiUtf8(u8"敵AIのタイプ"), &m_spacingSettings.aiStyle, aiStyleNames, IM_ARRAYSIZE(aiStyleNames)))
-		m_aiUtilityHasResult = false;
+		{ m_aiUtilityHasResult = false; m_aiIntentRemaining = 0.0f; }
 	if (m_spacingSettings.aiStyle == 0)
 		ImGui::TextWrapped(UiUtf8(u8"攻撃・資源・防衛・撤退・Qの点数をバランスよく比較します。"));
 	else if (m_spacingSettings.aiStyle == 1)
@@ -4957,10 +5579,60 @@ void WallScene::DebugSpacingMatch()
 		if (ImGui::Button(UiUtf8(u8"選択中AIの重みを初期化")))
 		{
 			weights = SpacingMatchSettings{}.aiUtilityWeights[std::clamp(m_spacingSettings.aiStyle, 0, 3)];
+			m_spacingSettings.aiResourcePresets[std::clamp(m_spacingSettings.aiStyle, 0, 3)] = 0;
 			changed = true;
 		}
-		if (changed) m_aiUtilityHasResult = false;
+		if (changed) { m_aiUtilityHasResult = false; m_aiIntentRemaining = 0.0f; }
 		ImGui::TextWrapped(UiUtf8(u8"再起動後も使うには、画面下の「対戦設定を保存」を押してください。"));
+		ImGui::TreePop();
+	}
+	if (ImGui::TreeNode(UiUtf8(u8"資源取得の判断係数")))
+	{
+		/** @details （詳細）現在選択しているAIの係数だけを編集し、次の通常判断から反映する。 */
+		const int style = std::clamp(m_spacingSettings.aiStyle, 0, 3);
+		auto& resource = m_spacingSettings.aiUtilityWeights[style].resourceDecision;
+		int& appliedPreset = m_spacingSettings.aiResourcePresets[style];
+		int& selection = m_resourcePresetSelections[style];
+		if (selection < 0 || selection >= static_cast<int>(std::size(kResourceDecisionPresets)))
+			selection = MatchesResourcePreset(resource, appliedPreset) ? appliedPreset : 0;
+		ImGui::TextWrapped(UiUtf8(u8"選択中のAI専用です。取得倍率と両取り倍率は1.00が基準。既存の行動倍率も掛けます。変更は次の判断から反映します。"));
+		bool changed = false;
+		/** @details （詳細）選択だけでは数値を変更せず、適用ボタンで七項目をまとめて反映する。 */
+		if (ImGui::BeginCombo(UiUtf8(u8"資源判断プリセット"), kResourceDecisionPresets[selection].name))
+		{
+			for (int preset = 0; preset < static_cast<int>(std::size(kResourceDecisionPresets)); ++preset)
+			{
+				if (ImGui::Selectable(kResourceDecisionPresets[preset].name, selection == preset)) selection = preset;
+				if (selection == preset) ImGui::SetItemDefaultFocus();
+			}
+			ImGui::EndCombo();
+		}
+		if (ImGui::Button(UiUtf8(u8"選択したプリセットを適用")))
+		{
+			resource = kResourceDecisionPresets[selection].values;
+			appliedPreset = selection;
+			changed = true;
+		}
+		ImGui::TextWrapped(UiUtf8(u8"調整開始用の数値セットです。適用するのは選択中AIの七係数だけです。"));
+		for (const auto& field : kResourceDecisionFields)
+			if (ImGui::SliderFloat(field.label, &(resource.*field.member), 0.0f, field.maximum, "%.2f"))
+			{
+				/** @details （詳細）一項目でも手動調整したら、プリセット名ではなくカスタムとして保存する。 */
+				appliedPreset = -1;
+				changed = true;
+			}
+		if (!MatchesResourcePreset(resource, appliedPreset)) appliedPreset = -1;
+		ImGui::Text(UiUtf8(u8"現在の設定: %s"), appliedPreset >= 0 ? kResourceDecisionPresets[appliedPreset].name : UiUtf8(u8"カスタム"));
+		ImGui::TextWrapped(UiUtf8(u8"反撃リスクとQ温存を大きくするとQを控えます。反撃リスクは相手だけを狙うQにも適用します。両取りはQ取得点に追加評価を加える方式です。"));
+		if (ImGui::Button(UiUtf8(u8"選択中AIの資源判断係数を初期化")))
+		{
+			resource = AiUtility::ResourceDecision{};
+			appliedPreset = 0;
+			selection = 0;
+			changed = true;
+		}
+		if (changed) { m_aiUtilityHasResult = false; m_aiIntentRemaining = 0.0f; }
+		ImGui::TextWrapped(UiUtf8(u8"再起動後も使うには、下の「対戦設定を保存」を押してください。"));
 		ImGui::TreePop();
 	}
 	if (ImGui::TreeNode(UiUtf8(u8"Utility AIの評価点")))
@@ -4968,6 +5640,11 @@ void WallScene::DebugSpacingMatch()
 		ImGui::TextWrapped(UiUtf8(u8"緊急のQ回避・陣地帰還は点数より優先します。以下は前回の通常行動判断時の点数です。"));
 		if (m_aiUtilityHasResult)
 		{
+			const char* qNames[] = { UiUtf8(u8"Q・相手"), UiUtf8(u8"Q・資源"), UiUtf8(u8"Q・両取り") };
+			for (int aim = 0; aim < 3; ++aim)
+				if (m_aiUtilityResult.pokeScores[aim] >= 0.0f)
+					ImGui::Text("%s: %.2f", qNames[aim], m_aiUtilityResult.pokeScores[aim]);
+				else ImGui::Text(UiUtf8(u8"%s: 候補外"), qNames[aim]);
 			for (const AiUtility::Score& score : m_aiUtilityResult.scores)
 			{
 				const char* name = UiUtf8(u8"防衛");
@@ -4990,14 +5667,15 @@ void WallScene::DebugSpacingMatch()
 		else ImGui::TextUnformatted(UiUtf8(u8"初回判断前"));
 		ImGui::TreePop();
 	}
-	ImGui::SliderFloat(UiUtf8(u8"自分の移動速度"), &m_spacingSettings.playerMoveSpeed, 50.0f, 500.0f, "%.0f");
+	DrawAiDiagnostics();
 	ImGui::SliderFloat(UiUtf8(u8"AIの移動速度"), &m_spacingSettings.enemyMoveSpeed, 50.0f, 500.0f, "%.0f");
-	ImGui::SliderFloat(UiUtf8(u8"通常攻撃の弾速"), &m_spacingSettings.autoProjectileSpeed, 100.0f, 1800.0f, "%.0f");
-	ImGui::SliderFloat(UiUtf8(u8"自分の通常攻撃が狙う高さ"), &m_spacingSettings.playerAutoAimHeight, 0.0f, 120.0f, "%.0f");
-	ImGui::SliderFloat(UiUtf8(u8"AIの通常攻撃が狙う高さ"), &m_spacingSettings.enemyAutoAimHeight, 0.0f, 120.0f, "%.0f");
 	ImGui::SliderFloat(UiUtf8(u8"AIの観測遅延"), &m_spacingSettings.aiReaction, 0.0f, 0.6f, UiUtf8(u8"%.2f秒"));
 	ImGui::SliderFloat(UiUtf8(u8"AIの判断維持"), &m_spacingSettings.aiCommitment, 0.1f, 1.5f, UiUtf8(u8"%.2f秒"));
 	ImGui::SliderFloat(UiUtf8(u8"AIが引く距離"), &m_spacingSettings.aiRetreatDistance, 20.0f, 300.0f, "%.0f");
+	ImGui::SliderFloat(UiUtf8(u8"自分の移動速度"), &m_spacingSettings.playerMoveSpeed, 50.0f, 500.0f, "%.0f");
+	ImGui::SliderFloat(UiUtf8(u8"通常攻撃の弾速"), &m_spacingSettings.autoProjectileSpeed, 100.0f, 1800.0f, "%.0f");
+	ImGui::SliderFloat(UiUtf8(u8"自分の通常攻撃が狙う高さ"), &m_spacingSettings.playerAutoAimHeight, 0.0f, 120.0f, "%.0f");
+	ImGui::SliderFloat(UiUtf8(u8"AIの通常攻撃が狙う高さ"), &m_spacingSettings.enemyAutoAimHeight, 0.0f, 120.0f, "%.0f");
 	ImGui::SliderFloat(UiUtf8(u8"AIのQ回避距離"), &m_spacingSettings.aiDodgeDistance, 20.0f, 250.0f, "%.0f");
 	ImGui::SliderFloat(UiUtf8(u8"資源の再出現間隔"), &m_spacingSettings.resourceInterval, 0.5f, 30.0f, UiUtf8(u8"%.1f秒"));
 	ImGui::Separator();
@@ -5180,7 +5858,6 @@ void WallScene::DebugDrawOption()
 	ImGui::Checkbox(UiUtf8(u8"AIの経路探索グリッド"), &m_drawEnemyNavigationGrid);
 	ImGui::Checkbox(UiUtf8(u8"自分の当たり判定"), &m_drawPlayerBS);
 	ImGui::Checkbox(UiUtf8(u8"AIの当たり判定"), &m_drawEnemyBS);
-	ImGui::Checkbox(UiUtf8(u8"建造物の当たり判定"), &m_drawStructureBS);
 	ImGui::Checkbox(UiUtf8(u8"マウス位置の地面判定"), &m_drawMouseHit);
 	ImGui::Checkbox(UiUtf8(u8"AIの視界"), &m_drawEnemyView);
 
@@ -5444,14 +6121,28 @@ void WallScene::ResolveCombatFrame(float dt)
         const float travel = shot.speed * duration;
         const Vector3 end = shot.position + shot.direction * travel;
         float contact = 0.0f;
-        if (MatchCombat::MovingContact(shot.position, end, shot.radius,
+        /** @details （詳細）命中後もQを残し、キャラクターと資源をそれぞれ一度ずつ貫通する。 */
+        if (!shot.hitCharacter && MatchCombat::MovingContact(shot.position, end, shot.radius,
             shot.fromPlayer ? EnemyHitCapsule(*boss) : PlayerHitCapsule(),
             shot.fromPlayer ? enemyTravel : playerTravel, begin / dt, (begin + duration) / dt, contact))
         {
             m_combatEvents.push_back({begin + contact * duration, shot.launchedAt, shot.order,
                 shot.fromPlayer, false, 0, shot.damage, shot.direction, false});
+            shot.hitCharacter = true;
         }
-        else if (shot.remaining - travel > 0.001f)
+        if (!m_resource.IsDead() && shot.hitResourceGeneration != m_resource.GetGeneration())
+        {
+            const auto sphere = m_resource.GetWorldBoundingSphere();
+            const auto capsule = GM31::GE::Collision::SetBoundingCapsule(sphere.center, sphere.center, sphere.radius);
+            if (MatchCombat::FirstContact(shot.position, end, shot.radius, capsule, contact))
+            {
+                /** @details （詳細）通常攻撃と同じ命中時刻の列へ追加し、先着した側だけが取得する。 */
+                shot.hitResourceGeneration = m_resource.GetGeneration();
+                m_combatEvents.push_back({begin + contact * duration, shot.launchedAt, shot.order,
+                    shot.fromPlayer, true, shot.hitResourceGeneration, 1, shot.direction, false});
+            }
+        }
+        if (shot.remaining - travel > 0.001f)
         {
             shot.position = end;
             shot.remaining -= travel;
@@ -5461,7 +6152,7 @@ void WallScene::ResolveCombatFrame(float dt)
     }
     m_pokeShots = std::move(flying);
 
-    std::sort(m_combatEvents.begin(), m_combatEvents.end(), MatchCombat::Earlier<CombatEvent>);
+    std::stable_sort(m_combatEvents.begin(), m_combatEvents.end(), MatchCombat::Earlier<CombatEvent>);
     for (const CombatEvent& hit : m_combatEvents)
     {
         if (hit.resource)
@@ -5472,6 +6163,7 @@ void WallScene::ResolveCombatFrame(float dt)
             ++resources;
             m_resourceTimer = (std::max)(0.0f, m_spacingSettings.resourceInterval -
                 (dt - static_cast<float>(hit.time)));
+			m_resourceWaitDuration = m_spacingSettings.resourceInterval;
             if (resources >= 5) m_matchWinner = hit.fromPlayer ? 1 : 2;
         }
         else
@@ -5530,6 +6222,9 @@ bool WallScene::TryEndMatch()
 	m_player->ClearAttackRequest();
 	m_playerPoke = PokeState{};
 	m_enemyPoke = PokeState{};
+	/** @brief （概要）再戦時に、前の試合のQ復帰演出を持ち越さない。 */
+	m_qHudWasCooling = false;
+	m_qHudReadyFlash = 0.0f;
 	m_projectiles.clear();
 	m_enemyProjectiles.clear();
 	m_pokeShots.clear();
@@ -5607,6 +6302,7 @@ void WallScene::ResetMatch()
 	m_enemyPoke = PokeState{};
 	m_resource.Reset();
 	m_resourceTimer = 2.5f;
+	m_resourceWaitDuration = 2.5f;
 	m_resourceVisualAge = 0.0f;
 	m_hoverResource = false;
 	m_resourceSelectedTimer = 0.0f;
@@ -5621,12 +6317,13 @@ void WallScene::ResetMatch()
 	m_matchStarted = false;
 	m_matchOverlayTime = 0.0f;
 	m_aiStateMachine.SetState(MatchIntent::Defend);
-	m_aiUtilityResult = AiUtility::Result{};
-	m_aiUtilityHasResult = false;
+	m_aiUtilityResult = {}; m_aiUtilityHasResult = false; m_aiLastDodgedPoke = 0;
+	/** @details （詳細）新しい試合の履歴に切り替える。手動固定した比較基準は残す。 */
+	m_aiDiagnosticHistory.clear();
+	m_aiDiagnosticHistoryIndex = -1;
 	m_aiObservations.clear();
 	m_aiTime = 0.0f;
 	m_aiIntentRemaining = 0.0f;
-	m_aiLastDodgedPoke = 0;
 	m_aiReason.clear();
 	m_attackMoveArmed = false;
 	m_attackMoveActive = false;

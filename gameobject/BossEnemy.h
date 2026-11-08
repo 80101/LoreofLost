@@ -50,6 +50,21 @@ public:
         m_prototypeResourceGeneration = generation;
         m_prototypeAttackResource = attack;
     }
+    /** @brief （概要）共通評価AIの目的地を反映し、再判断時は古い経路を破棄する。
+     * @param goal （引数）評価した移動先。
+     * @param attackPlayer （引数）通常攻撃の開始を許可するか。
+     * @param replan （引数）新しい判断へ切り替わったか。
+     */
+    void SetCommonCandidatePlan(const Vector3& goal, bool attackPlayer, bool replan)
+    {
+        SetPrototypePlan(goal, attackPlayer);
+        Vector3 delta = goal - getPos(); delta.y = 0;
+        if (replan || delta.LengthSquared() < 1.0f)
+        {
+            SetPath({});
+            m_repathTimer = 0.0f;
+        }
+    }
     bool IsSpacingResourceWindup() const { return IsSpacingMatchWindup() && m_prototypeFiringResource; }
     enum class SpacingAttackTarget { None, Player, Resource };
     SpacingAttackTarget GetSpacingAttackTargetForDisplay(int resourceGeneration) const
@@ -101,6 +116,20 @@ public:
     float GetSpacingAttackRecoilDuration() const { return m_activeRecoveryDuration; }
     float GetSpacingAttackRecoveryRemaining() const { return m_attackPhase == AttackPhase::Recovery ? m_attackPhaseTimer : 0.0f; }
     bool IsSpacingAttackDraw() const { return m_attackPhase == AttackPhase::Windup || m_attackPhase == AttackPhase::Committed; }
+    /** @brief （概要）共通評価AIが中止可能な「攻撃前」かを調べる。 */
+    bool IsSpacingAttackPreparing() const { return m_attackPhase == AttackPhase::Windup; }
+    /** @brief （概要）対象消失や危険でも発射まで保護する「攻撃確定」かを調べる。 */
+    bool IsSpacingAttackCommitted() const { return m_attackPhase == AttackPhase::Committed; }
+    /** @brief （概要）攻撃前だけを不発にする。確定後・後スキ・Qの待ち時間には触れない。
+     * @details （詳細）共通評価AIからだけ呼ぶ。攻撃前の射程外キャンセルと同じく、通常攻撃の待ち時間を残さない。
+     */
+    void CancelSpacingAttackPreparation()
+    {
+        if (!IsSpacingAttackPreparing()) return;
+        m_attackPhase = AttackPhase::Ready;
+        m_attackPhaseTimer = 0.0f;
+        m_attackTimer = 0.0f;
+    }
     bool IsSpacingAttackRecovery() const { return m_attackPhase == AttackPhase::Recovery; }
     unsigned long long GetSpacingAttackSequence() const { return m_spacingAttackSequence; }
     float GetSpacingAttackDrawProgress() const { const float total = m_activePrepareDuration + m_activeCommitDuration; return total <= 0.0f ? 1.0f : std::clamp(1.0f - ((m_attackPhase == AttackPhase::Windup ? m_attackPhaseTimer + m_activeCommitDuration : m_attackPhaseTimer) / total), 0.0f, 1.0f); }

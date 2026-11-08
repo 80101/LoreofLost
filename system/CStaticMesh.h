@@ -9,7 +9,12 @@
 
 class CStaticMesh : public CMesh {
 public:
-	void Load(std::string filename, std::string texturedirectory="");
+	/** @brief （概要）静的モデルを読み込む。元のテクスチャが不要なら読み込みを省略できる。
+	 * @param （引数）filename モデルファイルのパス。
+	 * @param （引数）texturedirectory テクスチャを探すフォルダー。
+	 * @param （引数）loadTextures 元のテクスチャを読み込む場合は true。
+	 */
+	void Load(std::string filename, std::string texturedirectory="", bool loadTextures = true);
 
 	const std::vector<MATERIAL>& GetMaterials() {
 		return m_materials;

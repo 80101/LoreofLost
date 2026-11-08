@@ -73,7 +73,7 @@ void AiTacticalEvaluator::Apply(const AiUtility::Context& u, const Context& t,
 		case State::Resource:
 			/** @brief （概要）資源を撃ち切るまでの見込みと、相手の取得指示を評価する。 */
 			adjustment += 0.22f * resourceRaceLead;
-			if (u.enemyResources >= 4) adjustment += 0.26f;
+			if (u.enemyResources >= 4) adjustment += 0.26f * weights.resourceDecision.matchPointWeight;
 			if (t.playerTargetsResource && playerNearResource) adjustment -= 0.24f;
 			if (u.enemyHP <= 1 && playerNearResource) adjustment -= 0.12f;
 			break;
@@ -103,7 +103,12 @@ void AiTacticalEvaluator::Apply(const AiUtility::Context& u, const Context& t,
 			break;
 		}
 
-		score.tacticalAdjustment = adjustment * WeightFor(score.state, weights);
+		/** @details （詳細）改良型の追加点にも取得手段の倍率を掛け、基本点だけを調整する不一致を防ぐ。 */
+		float methodWeight = 1.0f;
+		if (score.state == State::Resource) methodWeight = weights.resourceDecision.autoWeight;
+		if (score.state == State::Poke && result.pokeAim != AiUtility::PokeAim::Player)
+			methodWeight = weights.resourceDecision.qWeight;
+		score.tacticalAdjustment = adjustment * WeightFor(score.state, weights) * methodWeight;
 		score.value += score.tacticalAdjustment;
 	}
 

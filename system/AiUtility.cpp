@@ -105,9 +105,10 @@ namespace
 	 * @param[in] state （入力）採点する行動。
 	 * @param[in] c （入力）試合状況。
 	 * @param[in] f （入力）0～1に変換済みの判断材料。
+	 * @param[in] resource （入力）選択中AIの資源取得に関する調整係数。
 	 * @return （戻り値）性格の倍率を掛ける前の基本点。
 	 */
-	float BaseScore(State state, const Context& c, const Factors& f)
+	float BaseScore(State state, const Context& c, const Factors& f, const AiUtility::ResourceDecision& resource)
 	{
 		/** @details （詳細）中立地帯では相手の待ち時間と資源争奪を加味する。従来マップの点数は変えない。 */
 		const float invader = c.playerInEnemyTerritory ? 1.0f : 0.0f;
@@ -124,7 +125,7 @@ namespace
 			return 0.12f + 0.36f * f.resourcePresence + 0.12f * f.resourceReach +
 				0.17f * f.resourceSafety +
 				0.12f * (c.playerRetreatedHome ? 1.0f : 0.0f) +
-				0.20f * (c.enemyResources >= 4 ? 1.0f : 0.0f) -
+				0.20f * resource.matchPointWeight * (c.enemyResources >= 4 ? 1.0f : 0.0f) -
 				0.18f * f.resourceContest - 0.20f * enemyTerritory +
 				(c.neutralMap ? 0.10f * f.playerCooldown : 0.0f);
 		case State::Defend:
@@ -175,6 +176,7 @@ namespace
 AiUtility::Result AiUtility::Evaluate(const Context& context, State current, const Weights& weights)
 {
 	const Factors factors = MakeFactors(context);
+	const ResourceDecision& resource = weights.resourceDecision;
 	Result result;
 	constexpr State actions[ActionCount] =
 	{
@@ -189,11 +191,45 @@ AiUtility::Result AiUtility::Evaluate(const Context& context, State current, con
 		Score& score = result.scores[i];
 		score.state = actions[i];
 		score.available = CanChoose(score.state, context);
+		if (score.state == State::Poke)
+		{
+			/** @details （詳細）Qの三つの狙いを通常攻撃の資源取得と同じ点数尺度で比較する。 */
+			const float approach = (std::max)(0.0f, context.distance - context.attackRange) /
+				(std::max)(1.0f, context.playerMoveSpeed);
+			const bool exposed = context.playerAttackCooldown + approach < context.qExposureSeconds;
+			const float risk = exposed ? (context.enemyHP <= 1 ? 0.55f : 0.22f) * resource.riskWeight : 0.0f;
+			if (score.available)
+				result.pokeScores[0] = (std::max)(0.0f, BaseScore(State::Poke, context, factors, resource) - risk) * weights.poke;
+			if (context.canPoke && context.resourceActive && context.qCanHitResource)
+			{
+				const float faster = Unit((context.autoResourceSeconds - context.qResourceSeconds) / 0.6f);
+				const bool safeAuto = context.canAttack && context.resourceDistance <= context.attackRange &&
+					(context.distance > context.attackRange + context.playerMoveSpeed * context.autoResourceSeconds ||
+					 context.playerAttackCooldown > context.autoResourceSeconds);
+				const float value = 0.35f + resource.speedBonus * faster + 0.18f * factors.resourceContest +
+					(context.enemyResources >= 4 ? 0.65f * resource.matchPointWeight : 0.0f) - risk -
+					(safeAuto && context.autoResourceSeconds <= context.qResourceSeconds ? resource.conservePenalty : 0.0f);
+				result.pokeScores[1] = (std::max)(0.0f, value) * weights.resource * resource.qWeight;
+				if (context.qCanHitBoth)
+					result.pokeScores[2] = result.pokeScores[1] + (std::max)(0.0f, 0.32f +
+						0.20f * factors.punishWindow - risk) * weights.poke * resource.bothBonusWeight;
+			}
+			float best = -1.0f;
+			for (int aim = 0; aim < 3; ++aim)
+				if (result.pokeScores[aim] > best)
+				{
+					best = result.pokeScores[aim];
+					result.pokeAim = static_cast<PokeAim>(aim);
+				}
+			score.available = best >= 0.0f;
+			score.value = (std::max)(0.0f, best);
+		}
 		if (!score.available) continue;
 
 		// 状況から行動の基本点を求め、AIタイプごとの重みを掛ける。
-		score.value = (std::max)(0.0f, BaseScore(score.state, context, factors)) *
-			StyleWeight(score.state, weights);
+		if (score.state != State::Poke)
+			score.value = (std::max)(0.0f, BaseScore(score.state, context, factors, resource)) *
+				StyleWeight(score.state, weights) * (score.state == State::Resource ? resource.autoWeight : 1.0f);
 		// 現在の行動に小さな加点を付ける。僅差で行動が頻繁に切り替わるのを抑える。
 		if (score.state == current)
 			score.value += 0.05f;

@@ -17,6 +17,8 @@ class CStaticMeshRenderer : public CMeshRenderer
 public:	
 	void Init(CStaticMesh& mesh);
 	void Draw();
+	/** @brief （概要）元の素材を使わず、全サブセットを指定マテリアルで描画する。 */
+	void DrawWithMaterial(CMaterial& material);
 	void DrawWithSubsetCallback(
 		const std::function<void(std::size_t)>& beforeSubset,
 		const std::function<bool(std::size_t)>& shouldDraw = {});

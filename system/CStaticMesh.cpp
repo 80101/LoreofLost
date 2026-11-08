@@ -3,7 +3,7 @@
 #include	"CStaticMesh.h"
 #include	"AssimpPerse.h"
 
-void CStaticMesh::Load(std::string filename, std::string texturedirectory)
+void CStaticMesh::Load(std::string filename, std::string texturedirectory, bool loadTextures)
 {
 	std::vector<GM31::GE::myAssimp::SUBSET> subsets{};					// サブセット情報
 	std::vector<std::vector<GM31::GE::myAssimp::VERTEX>> vertices{};	// 頂点データ（メッシュ単位）
@@ -12,7 +12,7 @@ void CStaticMesh::Load(std::string filename, std::string texturedirectory)
 	std::vector<std::unique_ptr<CTexture>> embededtextures{};			// 内蔵テクスチャ群
 
 	// assimpを使用してモデルデータを取得
-	GM31::GE::myAssimp::GetModelData(filename, texturedirectory);
+	GM31::GE::myAssimp::GetModelData(filename, texturedirectory, loadTextures);
 
 	subsets = GM31::GE::myAssimp::GetSubsets();							// サブセット情報取得
 	vertices = GM31::GE::myAssimp::GetVertices();						// 頂点データ（メッシュ単位）

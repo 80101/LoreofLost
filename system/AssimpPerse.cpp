@@ -218,7 +218,8 @@ void GetBone(const aiScene* pScene)
 	}
 
 	// マテリアル情報をａｓｓｉｍｐを使用して取得する
-	void GetMaterialData(const aiScene* pScene,std::string texturedirectory)
+	/** @brief （概要）マテリアルを取り出し、必要なモデルだけテクスチャを読み込む。 */
+	void GetMaterialData(const aiScene* pScene,std::string texturedirectory, bool loadTextures)
 	{
 		// マテリアル数分テクスチャ格納エリアを用意する
 		g_diffuseTextures.resize(pScene->mNumMaterials);
@@ -277,7 +278,7 @@ void GetBone(const aiScene* pScene)
 			// このマテリアルに紐づいているディフューズテクスチャ数分ループ
 			std::vector<std::string> texpaths{};
 
-			for (unsigned int t = 0; t < material->GetTextureCount(aiTextureType_DIFFUSE); t++)
+			for (unsigned int t = 0; loadTextures && t < material->GetTextureCount(aiTextureType_DIFFUSE); t++)
 			{
 				aiString path{};
 
@@ -349,7 +350,7 @@ void GetBone(const aiScene* pScene)
 
 	}
 
-	void GetModelData(std::string filename,std::string texturedirectory)
+	void GetModelData(std::string filename,std::string texturedirectory, bool loadTextures)
 	{
 		// 日本語パス対策：filesystem::path → UTF-8 string（あなたの utility に合わせる）
 		const std::string srcUtf8 = utility::PathToUtf8String(filename);
@@ -383,7 +384,7 @@ void GetBone(const aiScene* pScene)
 		g_BonesPerMeshes.clear();		//20240908
 
 		// マテリアル情報取得
-		GetMaterialData(pScene,texturedirectory);
+		GetMaterialData(pScene,texturedirectory, loadTextures);
 
 		g_vertices.resize(pScene->mNumMeshes);
 

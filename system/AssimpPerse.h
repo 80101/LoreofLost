@@ -66,7 +66,12 @@ namespace myAssimp
 		std::vector<WEIGHT> weights;				// このボーンが影響を与える頂点インデックス・ウェイト値
 	};
 
-	void GetModelData(std::string filename, std::string texturedirectory);
+	/** @brief （概要）モデルを読み込み、指定された場合だけ元のテクスチャも読み込む。
+	 * @param （引数）filename モデルファイルのパス。
+	 * @param （引数）texturedirectory テクスチャを探すフォルダー。
+	 * @param （引数）loadTextures false の場合、モデルに記録されたテクスチャパスを参照しない。
+	 */
+	void GetModelData(std::string filename, std::string texturedirectory, bool loadTextures = true);
 
 	std::vector<SUBSET> GetSubsets();
 

@@ -17,8 +17,7 @@
 #include "../gameobject/projectile.h"
 #include "../gameobject/rangeindicator.h"
 #include "../gameobject/MoveIndicator.h"
-#include "../gameobject/Tower.h"
-#include "../gameobject/Nexus.h"
+#include "../gameobject/Structure.h"
 #include "../gameobject/BossEnemy.h"
 #include "../gameobject/EnemyProjectile.h"
 #include "../gameobject/BossProjectile.h"
@@ -35,6 +34,9 @@
 #include "../system/AiStateMachine.h"
 #include "../system/ArenaMapSettings.h"
 #include "../system/AiUtility.h"
+#include "../system/AiDecisionDiagnostics.h"
+#include "../system/AiSituationEvaluator.h"
+#include "../system/AiPersonalitySelector.h"
 #include "../system/HealthBarAnimation.h"
 #include "../system/ProjectileTrailRenderer.h"
 #include "../system/ShadowMap.h"
@@ -147,6 +149,10 @@ public:
 		float hudPlayerOffsetY = 0.0f;
 		float hudEnemyOffsetX = 0.0f;
 		float hudEnemyOffsetY = 0.0f;
+		/** @brief （概要）Qアイコンの大きさ。HP・資源UIの倍率に掛け合わせる。 */
+		float qHudScale = 1.0f;
+		/** @brief （概要）Qアイコンの位置を画面幅・高さに対する割合で調整する。 */
+		float qHudOffsetX = 0.0f, qHudOffsetY = 0.0f;
 		/** @brief （概要）キャラクターの姿勢から作る地面の影を表示するか。 */
 		bool showDepthShadow = true;
 		/** @brief （概要）地面に落ちるデプスシャドウの濃さ。0は透明、1は最も濃い。 */
@@ -202,6 +208,10 @@ public:
 		float aiReaction = 0.2f;
 		float aiCommitment = 0.45f;
 		int aiStyle = 0; // 0: 標準、1: キル優先、2: 資源優先、3: 改良型。
+		int aiController = 0; ///< @brief （概要）保存互換用。実際の行動は4種類の旧判断方式で行う。
+		int aiPersonality = 0; ///< @brief （概要）共通評価に追加する個性。0は初期、1は攻撃優先、2は資源優先。
+		float aiPersonalityTolerance = AiPersonalitySelector::kDefaultTolerance; ///< @brief （概要）全個性共通の許容点差。個性で共通評価を大きく逆転させない。
+		std::array<AiPersonalitySelector::Profile, 3> aiPersonalityProfiles = AiPersonalitySelector::Defaults(); ///< @brief （概要）個性別に保存する比較基準の優先順位。
 		/** @brief （概要）AIタイプごとに保存するUtility AIの行動倍率。 */
 		std::array<AiUtility::Weights, 4> aiUtilityWeights = {{
 			{ 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f },
@@ -209,6 +219,8 @@ public:
 			{ 0.85f, 1.40f, 1.05f, 1.15f, 0.65f, 1.00f },
 			{ 1.20f, 1.10f, 0.80f, 0.95f, 1.05f, 1.15f }
 		}};
+		/** @brief （概要）各AIへ適用済みの資源判断プリセット。-1は手動調整したカスタム設定。 */
+		std::array<int, 4> aiResourcePresets{0, 0, 0, 0};
 		float aiRetreatDistance = 120.0f;
 		float aiDodgeDistance = 95.0f;
 		float resourceInterval = 3.5f;
@@ -284,6 +296,8 @@ public:
 		float recoveryTimer = 0.0f;
 		float recoveryDuration = 0.0f;
 		float cooldownTimer = 0.0f;
+		/** @brief （概要）Q開始時に確定した待ち時間。表示中の設定変更でも割合を保つ。 */
+		float cooldownDuration = 0.0f;
 		float releaseOffset = 0.0f;
 		float activeRecovery = 0.0f;
 		Vector3 start;
@@ -304,6 +318,8 @@ public:
         float frameBegin = 0.0f;
         double launchedAt = 0.0;
         uint64_t order = 0;
+        bool hitCharacter = false; ///< @brief （概要）このQが相手キャラクターに命中済みならtrue。
+        int hitResourceGeneration = -1; ///< @brief （概要）命中済みの資源の識別番号。同じ資源への重複命中を防ぐ。
     };
 	using MatchIntent = AiStateMachine::State;
 	// AIが「見た」情報。履歴を残し、aiReactionで指定した遅延を反映して行動を決める。
@@ -322,6 +338,7 @@ public:
 		float resourceTimer = 0.0f;
 		int resourceGeneration = 0;
 		bool playerTargetsResource = false; ///< @brief （概要）AIが観測した時点でプレイヤーが資源を攻撃対象にしている。
+		float pokeCooldown = 0.0f; ///< @brief （概要）診断表示用に履歴へ保存する相手のQ再使用待ち時間。
 	};
 	// All impacts share one timeline, independent of their container/update order.
     struct CombatEvent
@@ -360,10 +377,22 @@ public:
 	CVertexBuffer<VERTEX_3D> m_qAimVertices;
 	CIndexBuffer m_qAimIndices;
 	CMaterial m_qAimMaterial;
+	/** @brief （概要）資源の石台座をテクスチャなしの石色で描くマテリアル。 */
+	CMaterial m_resourcePedestalMaterial;
+	/** @brief （概要）外周の土と草に使う既存のCC0森林地面テクスチャ。 */
+	CTexture m_forestGroundTexture;
+	/** @brief （概要）外周の岩だけに使う灰褐色のマテリアル。 */
+	CMaterial m_environmentRockMaterial;
+	/** @brief （概要）石台座を地面に寝かせるための回転。 */
+	Vector3 m_resourcePedestalRotation = Vector3::Zero;
+	/** @brief （概要）回転後の台座の中心と底を原点にそろえるための移動量。 */
+	Vector3 m_resourcePedestalLocalOffset = Vector3::Zero;
 	CTexture m_qAimTexture;
 	bool m_qAimReady = false;
 	MatchResource m_resource;
 	float m_resourceTimer = 2.5f;
+	/** @brief （概要）今回の資源待機開始時の秒数。途中の設定変更で円が跳ばないよう保持する。 */
+	float m_resourceWaitDuration = 2.5f;
 	float m_resourceVisualAge = 0.0f;
 	bool m_hoverResource = false;
 	float m_resourceSelectedTimer = 0.0f;
@@ -378,18 +407,51 @@ public:
 	bool m_matchStarted = false;
 	float m_matchOverlayTime = 0.0f;
 	AiStateMachine m_aiStateMachine;
-	AiUtility::Result m_aiUtilityResult; ///< @brief （概要）最後の判断で計算した通常行動の点数。
-	bool m_aiUtilityHasResult = false; ///< @brief （概要）点数を一度以上計算したらtrue。
+	AiUtility::Result m_aiUtilityResult; ///< @brief （概要）旧判断方式で最後に計算した通常行動の点数。
+	bool m_aiUtilityHasResult = false; ///< @brief （概要）旧判断方式で採点済みか。診断用の共通点とは区別する。
+	int m_aiLastDodgedPoke = 0; ///< @brief （概要）同じQに何度も反応しないために記録するQ識別番号。
 	std::deque<AIObservation> m_aiObservations;
 	Vector3 m_aiDestination;
 	float m_aiTime = 0.0f;
 	// 短時間は同じ意図を保ち、毎フレーム目的地が揺れるのを防ぐ。
 	float m_aiIntentRemaining = 0.0f;
-	int m_aiLastDodgedPoke = 0;
 	std::string m_aiReason;
 	std::string m_spacingSettingsStatus;
 	void UpdateSpacingMatch(float dt);
-	void UpdatePrototypeAI(BossEnemy* boss, float dt);
+	/** @brief （概要）観測した状況から旧判断方式の4種類で行動し、共通評価を診断用に記録する。 */
+	void UpdateEnemyAI(BossEnemy* boss, float dt);
+	/** @brief （概要）診断の仮候補に歩行可能性検査を適用する。
+	 * @param input （引数）候補を作る判断材料。
+	 * @return （戻り値）歩行不能な目的地を除外した候補。
+	 */
+	AiDecisionDiagnostics::Candidates BuildAiCandidates(const AiDecisionDiagnostics::Input& input);
+	/** @brief （概要）旧方式の実際の状態と参考用の共通評価を同じ観測から記録する。 */
+	struct AiDiagnosticFrame
+	{
+		AiDecisionDiagnostics::Input input;
+		AiDecisionDiagnostics::Candidates candidates;
+		AiSituationEvaluator::Result situation; ///< @brief （概要）個性倍率を使わない共通評価。最高点と実際の維持候補を区別して記録する。
+		AiUtility::Result legacyScores; ///< @brief （概要）実際の旧AIがこの観測で再採点した点数。共通評価と尺度は異なる。
+		bool legacyScoresCurrent = false; ///< @brief （概要）この観測時に旧AIが通常行動を採点した場合のみtrue。
+		MatchIntent actualState = MatchIntent::Defend;
+		Vector3 actualDestination = Vector3::Zero;
+		std::string phase, reason;
+		bool synthetic = false; ///< @brief （概要）固定場面の参考入力ならtrue。実試合の行動と混同しないために使う。
+	};
+	/** @brief （概要）旧判断の記録と参考用の共通評価を作る。記録処理は操作指示を変更しない。
+	 * @param input （引数）行動選択の直前に集めた判断材料。
+	 * @param phase （引数）AIが処理した分岐の説明。
+	 * @param evaluated （引数）この入力から通常行動の採点を行ったか。
+	 */
+	void CaptureAiDiagnostics(const AiDecisionDiagnostics::Input& input, const char* phase, bool evaluated);
+	/** @brief （概要）判断材料・候補・比較用記録を対戦設定へ表示する。 */
+	void DrawAiDiagnostics();
+	std::deque<AiDiagnosticFrame> m_aiDiagnosticHistory; ///< @brief （概要）再戦ごとに消す直近64件の判断記録。
+	AiDiagnosticFrame m_aiDiagnosticPinned; ///< @brief （概要）ユーザーが比較用に固定した一件。再戦しても保持する。
+	AiDiagnosticFrame m_aiDiagnosticViewed; ///< @brief （概要）履歴が流れても値が変わらない閲覧中の記録。
+	bool m_aiDiagnosticHasPinned = false;
+	int m_aiDiagnosticScenario = 0; ///< @brief （概要）0は実際の記録、1～5は診断専用固定入力。
+	int m_aiDiagnosticHistoryIndex = -1; ///< @brief （概要）-1なら最新を追い、非負なら固定した過去記録を表示する。
 	void DrawSpacingMatch();
 	void DrawPlayerQAimTelegraph();
 	void DrawAttackTargetMarkers();
@@ -397,6 +459,11 @@ public:
 	void DrawMatchHUD();
 	void DrawMatchOverlay();
 	CTexture m_hudPanel;
+	/** @brief （概要）Qの氷の矢を描いたスキルアイコン。 */
+	CTexture m_qSkillIcon;
+	/** @brief （概要）待ち時間の終了を検出し、短い再使用可能演出を表示する。 */
+	bool m_qHudWasCooling = false;
+	float m_qHudReadyFlash = 0.0f;
 	CTexture m_arenaFrame;
 	CTexture m_hudPlayerHP;
 	CTexture m_hudEnemyHP;
@@ -406,6 +473,8 @@ public:
 	HealthBarAnimation m_enemyHudHealth;
 	CTexture m_attackTargetMarker;
 	void DebugSpacingMatch();
+	/** @brief （概要）AIごとの適用待ちプリセット。-1は未選択。適用するまで判断には影響しない。 */
+	std::array<int, 4> m_resourcePresetSelections{-1, -1, -1, -1};
 	GM31::GE::Collision::BoundingCapsule PlayerHitCapsule() const;
 	GM31::GE::Collision::BoundingCapsule EnemyHitCapsule(const enemy& target) const;
 	bool LoadSpacingSettings();
@@ -551,7 +620,6 @@ private:
 	bool m_drawEnemyNavigationGrid = false;  // 敵A*
 	bool m_drawPlayerBS = false;       // プレイヤーの当たり判定
 	bool m_drawEnemyBS = false;         // 敵の当たり判定
-	bool m_drawStructureBS = false;     // 建造物の当たり判定
 	bool m_drawMouseHit = false;        // マウスと地面の当たる場所
 	bool m_drawEnemyView = false;       // 敵の視界範囲
 
