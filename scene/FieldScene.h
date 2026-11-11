@@ -83,6 +83,10 @@ private:
     Vector2 m_miniMapLocalMin{}; ///< @brief （概要）背景画像を生成した表示用モデルのローカルXZ最小値。
     Vector2 m_miniMapLocalMax{}; ///< @brief （概要）背景画像を生成した表示用モデルのローカルXZ最大値。
     Vector3 m_cameraFocus{}; ///< @brief （概要）カメラが見ているフィールド位置。
+    Vector3 m_cameraTarget{}; ///< @brief （概要）入力が指定した目標注視位置。Yはフィールドの固定基準高さ。
+    float m_cameraBaseHeight = 54.0f; ///< @brief （概要）床の最低・最高高度の中間から決め、マップ読み込み後は変えない注視点の高さ。
+    float m_cameraMinimumZoom = 0.1f; ///< @brief （概要）床の最高地点より安全余裕を確保できる、フィールド専用の最小ズーム倍率。
+    bool m_cameraFollowingTarget = false; ///< @brief （概要）ミニマップの目標へ滑らかに追従中か。ボタンを離した後も到着まで継続する。
     Vector3 m_cameraMin{}; ///< @brief （概要）カメラの移動可能範囲の最小値。
     Vector3 m_cameraMax{}; ///< @brief （概要）カメラの移動可能範囲の最大値。
     MoveIndicator m_clickIndicator{this}; ///< @brief （概要）地面をクリックした位置の表示。

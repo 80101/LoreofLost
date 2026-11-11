@@ -920,7 +920,7 @@ void BattleScene::update(uint64_t deltatime)
 		Vector3 playerPos = m_player->getSRT().pos;
 
 		// ズーム率からカメラ距離を計算
-		float zoom = m_camera.GetZoomRate();
+		float zoom = (std::max)(m_spacingSettings.minimumCameraZoom, m_camera.GetZoomRate());
 
 		// カメラ位置
 		Vector3 cameraPos = playerPos;
@@ -1017,7 +1017,7 @@ void BattleScene::update(uint64_t deltatime)
 		}
 
 		// ズーム率からカメラ距離を計算
-		float zoom = m_camera.GetZoomRate();
+		float zoom = (std::max)(m_spacingSettings.minimumCameraZoom, m_camera.GetZoomRate());
 
 		pos.y = 400.0f * zoom;
 		pos.z = look.z - 250.0f * zoom;
@@ -1436,6 +1436,8 @@ void BattleScene::update(uint64_t deltatime)
 		// 後ろへ回した
 		m_camera.SetZoomRate(0.05f);
 	}
+	/** @details （詳細）ホイールの増減後に対戦専用の下限へ戻す。画角や注視点を変更せず、拡大しすぎだけを防ぐ。 */
+	ApplyCameraZoomLimit();
 
 	// カメラシェイク適用
 	m_camera.ApplyShake(
@@ -1504,6 +1506,17 @@ void BattleScene::update(uint64_t deltatime)
 
 }
 
+void BattleScene::ApplyCameraZoomLimit()
+{
+	if (m_camera.GetZoomRate() >= m_spacingSettings.minimumCameraZoom) return;
+	m_camera.SetZoomRate(m_spacingSettings.minimumCameraZoom - m_camera.GetZoomRate());
+	const Vector3 look = m_camera.GetLookat();
+	const float zoom = m_camera.GetZoomRate();
+	/** @details （詳細）下限を引き上げた時だけ実位置も更新し、ゲーム入力を止めている間も設定を反映する。
+	 * 下限を下げた時は勝手に拡大せず、次のホイール操作で指定距離まで寄れるようにする。 */
+	m_camera.SetPosition(Vector3(look.x, 400.0f * zoom, look.z - 250.0f * zoom));
+}
+
 void BattleScene::UpdateArenaEnvironment()
 {
 	if (m_appliedArenaSlopeHeight == m_spacingSettings.arenaSlopeHeight &&
@@ -1521,6 +1534,7 @@ void BattleScene::UpdateArenaEnvironment()
 void BattleScene::draw(uint64_t deltatime)
 {
 	UpdateArenaEnvironment();
+	ApplyCameraZoomLimit();
 	m_camera.Draw();
 	if (m_playerHPBar) m_playerHPBar->SetViewMatrix(m_camera.GetViewMatrix());
 	/** @details （詳細）同じ光の向きを照明と影の両方に設定し、見た目の方向をそろえる。 */
@@ -4626,6 +4640,7 @@ bool BattleScene::LoadSpacingSettings()
 			setting = std::clamp(loaded, minimum, maximum);
 	};
 	readShadowFloat("depthShadowOpacity", m_spacingSettings.depthShadowOpacity, 0.0f, 1.0f);
+	readShadowFloat("minimumCameraZoom", m_spacingSettings.minimumCameraZoom, 0.1f, 1.0f);
 	/** @details （詳細）未保存の旧設定では初期位置を使い、数値が壊れている場合も既定値を維持する。 */
 	readShadowFloat("playerGaugeOffsetX", m_spacingSettings.playerGaugeOffset.x, -50.0f, 50.0f);
 	readShadowFloat("playerGaugeOffsetY", m_spacingSettings.playerGaugeOffset.y, -50.0f, 50.0f);
@@ -4918,6 +4933,7 @@ bool BattleScene::SaveSpacingSettings() const
 			output << "  \"" << base << "_" << "rgba"[channel] << "\": " << line.color[channel] << ",\n";
 	}
 	output
+		<< "  \"minimumCameraZoom\": " << m_spacingSettings.minimumCameraZoom << ",\n"
 		<< "  \"playerGaugeOffsetX\": " << m_spacingSettings.playerGaugeOffset.x << ",\n"
 		<< "  \"playerGaugeOffsetY\": " << m_spacingSettings.playerGaugeOffset.y << ",\n"
 		<< "  \"enemyGaugeOffsetX\": " << m_spacingSettings.enemyGaugeOffset.x << ",\n"
@@ -5565,6 +5581,10 @@ void BattleScene::DrawMatchOverlay()
 
 void BattleScene::DebugSpacingMatch()
 {
+	ImGui::TextUnformatted(UiUtf8(u8"1対1のカメラ"));
+	ImGui::SliderFloat(UiUtf8(u8"最小ズーム倍率"), &m_spacingSettings.minimumCameraZoom, 0.1f, 1.0f, "%.2f");
+	ImGui::TextWrapped(UiUtf8(u8"初期値0.50。大きいほど近づける距離を制限します。変更は即時反映し、下の「対戦設定を保存」で次回起動にも使えます。注視点とフィールドのカメラには影響しません。"));
+	ImGui::Separator();
 	ImGui::TextUnformatted(UiUtf8(u8"デバッグ：敵の行動"));
 	if (ImGui::Button(UiUtf8(m_debugEnemyStopped ? u8"敵の行動を再開" : u8"敵の行動を停止")))
 		m_debugEnemyStopped = !m_debugEnemyStopped;

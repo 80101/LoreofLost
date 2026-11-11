@@ -135,6 +135,9 @@ public:
 	};
 	struct SpacingMatchSettings
 	{
+		/** @brief （概要）1対1専用の最小ズーム倍率。注視点を変えずに、近づける距離を制限する。
+		 * @details （詳細）旧設定に項目がなければ従来の下限0.5を使う。フィールドの安全下限とは独立して保存する。 */
+		float minimumCameraZoom = 0.5f;
 		/** @brief （概要）頭上HPバーの外枠に対するゲージ位置。Xは画面の右、Yは上方向。
 		 * @details （詳細）自分と敵を別々に調整し、画面下のHP・資源UIの位置には影響しない。 */
 		Vector2 playerGaugeOffset{-0.25f, 3.3f};
@@ -402,6 +405,9 @@ public:
 	float m_appliedArenaSlopeWidth = -1.0f; ///< @brief （概要）直前に頂点へ反映した広さ。
 	/** @brief （概要）変更があった時だけ斜面を更新し、森と装飾の接地を維持する。 */
 	void UpdateArenaEnvironment();
+	/** @brief （概要）最小ズーム設定をカメラへ適用し、必要な場合だけ距離を戻す。
+	 * @details （詳細）設定画面の操作中や対戦開始前も反映し、現在の注視点は保持する。 */
+	void ApplyCameraZoomLimit();
 	ArenaSkirt m_arenaSkirt; ///< @brief （概要）床の外側だけに追加する、厚みと起伏のある側面。
 	/** @brief （概要）外周の岩だけに使う灰褐色のマテリアル。 */
 	CMaterial m_environmentRockMaterial;

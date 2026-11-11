@@ -312,11 +312,25 @@ void FieldScene::init()
     m_wallCollision.Build(&wallMesh, m_mapWorld);
     /** @details （詳細）表示マップと同じ変換後の床・壁から歩行ノードを作る。 */
     Vector3 low(FLT_MAX,0,FLT_MAX), high(-FLT_MAX,0,-FLT_MAX);
+    float floorMinY = FLT_MAX, floorMaxY = -FLT_MAX;
     for (const auto& vertex : floorMesh.GetVertices())
     {
         const Vector3 p = Vector3::Transform(vertex.Position, m_mapWorld);
         low.x = (std::min)(low.x,p.x); low.z = (std::min)(low.z,p.z);
         high.x = (std::max)(high.x,p.x); high.z = (std::max)(high.z,p.z);
+        floorMinY = (std::min)(floorMinY, p.y);
+        floorMaxY = (std::max)(floorMaxY, p.y);
+    }
+    if (!floorMesh.GetVertices().empty())
+    {
+        /** @brief （概要）拡縮・移動後の床全体から、固定基準高さと安全な最小倍率を一度だけ決める。
+         * @details （詳細）注視点は床の最低・最高高度の中間へ固定する。カメラ高度は基準＋400×倍率なので、
+         * 「床の最高地点＋30」を下回らない倍率を逆算する。ホイールの刻み0.05単位で安全側へ切り上げる。
+         * 移動先の床を毎フレーム追わないため上下に揺れず、マップ倍率を変えた再読み込み時も再計算される。 */
+        m_cameraBaseHeight = (floorMinY + floorMaxY) * 0.5f;
+        constexpr float groundClearance = 30.0f;
+        const float minimumZoom = (floorMaxY + groundClearance - m_cameraBaseHeight) / 400.0f;
+        m_cameraMinimumZoom = (std::clamp)(std::ceil(minimumZoom / 0.05f) * 0.05f, 0.1f, 1.0f);
     }
     m_cameraMin = low; m_cameraMax = high;
     m_mapReady = true;
@@ -433,7 +447,9 @@ void FieldScene::init()
         m_healthBars[i]->SetHP(hp);
         m_healthBars[i]->ResetVisual();
     }
-    m_cameraFocus = m_player;
+    m_cameraFocus = Vector3(m_player.x, m_cameraBaseHeight, m_player.z);
+    m_cameraTarget = m_cameraFocus;
+    m_cameraFollowingTarget = false;
     m_camera.SetPosition(m_cameraFocus+Vector3(0,400,-250));
     m_camera.SetLookat(m_cameraFocus);
     m_camera.Draw();
@@ -465,7 +481,11 @@ void FieldScene::UpdateFieldCamera(float dt, bool uiCapturingInput)
         const LONG wheel = CDirectInput::GetInstance().GetMouseWheel();
         if (wheel > 0) m_camera.SetZoomRate(-0.05f);
         else if (wheel < 0) m_camera.SetZoomRate(0.05f);
-        if (input.IsKeyPressed(DIK_SPACE)) m_cameraFocus = m_player;
+        if (input.IsKeyPressed(DIK_SPACE))
+        {
+            m_cameraTarget = Vector3(m_player.x, m_cameraBaseHeight, m_player.z);
+            m_cameraFollowingTarget = false;
+        }
         else
         {
             /** @details （詳細）1対1の画面端40ピクセルを使い、移動量は経過時間に合わせる。 */
@@ -476,20 +496,46 @@ void FieldScene::UpdateFieldCamera(float dt, bool uiCapturingInput)
                 /** @details （詳細）1対1と同様に画面外の座標を画面端へ収めてから移動方向を判定する。 */
                 const int x=(std::clamp)(input.GetMouseX(),0,width-1);
                 const int y=(std::clamp)(input.GetMouseY(),0,height-1);
-                if (x <= 40) m_cameraFocus.x -= step;
-                if (x >= width-40) m_cameraFocus.x += step;
-                if (y <= 40) m_cameraFocus.z += step;
-                if (y >= height-40) m_cameraFocus.z -= step;
+                Vector3 offset{};
+                if (x <= 40) offset.x -= step;
+                if (x >= width-40) offset.x += step;
+                if (y <= 40) offset.z += step;
+                if (y >= height-40) offset.z -= step;
+                if (offset.LengthSquared() > 0.0f)
+                {
+                    /** @details （詳細）画面端操作を優先し、現在表示中の位置から動かす。
+                     * 追従中の古い目標へ飛ばず、通常の画面端移動には遅れを加えない。 */
+                    m_cameraTarget = m_cameraFocus + offset;
+                    m_cameraFollowingTarget = false;
+                }
             }
-            if (m_cameraMin.x < m_cameraMax.x && m_cameraMin.z < m_cameraMax.z)
-            {
-                m_cameraFocus.x = (std::clamp)(m_cameraFocus.x,m_cameraMin.x,m_cameraMax.x);
-                m_cameraFocus.z = (std::clamp)(m_cameraFocus.z,m_cameraMin.z,m_cameraMax.z);
-            }
-            float ground = 0.0f;
-            if (m_floorCollision.GetGroundHeight(m_cameraFocus.x,m_cameraFocus.z,ground)) m_cameraFocus.y=ground;
         }
     }
+    if (m_cameraMin.x < m_cameraMax.x && m_cameraMin.z < m_cameraMax.z)
+    {
+        m_cameraTarget.x = (std::clamp)(m_cameraTarget.x, m_cameraMin.x, m_cameraMax.x);
+        m_cameraTarget.z = (std::clamp)(m_cameraTarget.z, m_cameraMin.z, m_cameraMax.z);
+    }
+    m_cameraTarget.y = m_cameraBaseHeight;
+    if (m_cameraFollowingTarget)
+    {
+        /** @brief （概要）ミニマップが指定した目標へ、経過時間に基づいて滑らかに近づける。
+         * @details （詳細）指数関数の追従率でFPSによる速度差を抑える。約0.17秒で残り距離を5%にし、
+         * 微小な距離では到着させて収束する。ドラッグ終了後も追従を継続する。 */
+        const float blend = 1.0f - std::exp(-18.0f * (std::max)(0.0f, dt));
+        m_cameraFocus += (m_cameraTarget - m_cameraFocus) * blend;
+        if ((m_cameraTarget - m_cameraFocus).LengthSquared() < 0.0001f)
+        {
+            m_cameraFocus = m_cameraTarget;
+            m_cameraFollowingTarget = false;
+        }
+    }
+    else m_cameraFocus = m_cameraTarget;
+    /** @details （詳細）対戦と同じ高さ400×倍率・後方距離250×倍率を、フィールドの固定基準に加える。
+     * 共通カメラの下限0.1より安全な倍率が必要なら、フィールド内だけ下限を引き上げる。 */
+    m_cameraFocus.y = m_cameraBaseHeight;
+    if (m_camera.GetZoomRate() < m_cameraMinimumZoom)
+        m_camera.SetZoomRate(m_cameraMinimumZoom - m_camera.GetZoomRate());
     const float zoom=m_camera.GetZoomRate();
     m_camera.SetLookat(m_cameraFocus);
     m_camera.SetPosition(m_cameraFocus+Vector3(0,400.0f*zoom,-250.0f*zoom));
@@ -572,10 +618,10 @@ bool FieldScene::UpdateMiniMapInput(bool blocked)
     {
         world.x = (std::clamp)(world.x, m_cameraMin.x, m_cameraMax.x);
         world.z = (std::clamp)(world.z, m_cameraMin.z, m_cameraMax.z);
-        world.y = m_cameraFocus.y;
-        float ground = 0.0f;
-        if (m_floorCollision.GetGroundHeight(world.x, world.z, ground)) world.y = ground;
-        m_cameraFocus = world;
+        /** @details （詳細）ドラッグでは目標だけ更新する。カメラの実位置と行列はUpdateFieldCameraで一度だけ確定する。 */
+        world.y = m_cameraBaseHeight;
+        m_cameraTarget = world;
+        m_cameraFollowingTarget = true;
     }
     if (rightClick)
     {
@@ -638,7 +684,8 @@ void FieldScene::DrawMiniMap()
         };
         const Vector3 origin = unproject(0.0f), direction = unproject(1.0f) - origin;
         if (std::abs(direction.y) < 0.00001f) { valid = false; break; }
-        const float t = (m_cameraFocus.y - origin.y) / direction.y;
+        /** @details （詳細）実カメラの行列から、注視点と共通のフィールド固定基準面へ投影する。 */
+        const float t = (m_cameraBaseHeight - origin.y) / direction.y;
         if (t < 0.0f) { valid = false; break; }
         const Vector2 p = WorldToMiniMap(origin + direction * t);
         footprint[i] = ImVec2(viewport->Pos.x + p.x, viewport->Pos.y + p.y);
@@ -646,8 +693,9 @@ void FieldScene::DrawMiniMap()
     const auto drawCameraFrame = [&]()
     {
         if (!valid) return;
-        /** @details （詳細）四隅を囲う長方形を基準にし、設定された横幅・縦幅の倍率を独立して適用する。
-         * 枠の中心と実際のゲームカメラは変更せず、枠画像の表示サイズだけを調整する。 */
+        /** @brief （概要）固定基準面へ投影した範囲を、従来の長方形の画像枠で表示する。
+         * @details （詳細）台形へ変形せず、投影範囲を囲む長方形を画像の縦横比に合わせる。
+         * 横幅・縦幅の手動倍率と保存値を維持し、以前と同じ方法でサイズを調整できるようにする。 */
         ImVec2 low = footprint[0], high = footprint[0];
         for (int i = 1; i < 4; ++i)
         {
@@ -1595,7 +1643,7 @@ void FieldScene::DrawFieldSettings()
     ImGui::TextWrapped(label(u8"左クリック・ドラッグ：カメラ移動／右クリック：地点へ移動。大きさと位置は画面内に収めて即時反映します。"));
     ImGui::SliderFloat(label(u8"カメラ枠の横幅倍率"), &m_miniMapCameraWidthScale, 0.1f, 3.0f, "%.2f");
     ImGui::SliderFloat(label(u8"カメラ枠の縦幅倍率"), &m_miniMapCameraHeightScale, 0.1f, 3.0f, "%.2f");
-    ImGui::TextWrapped(label(u8"1.0が従来の大きさ。横と縦を別々に調整できます。枠の中心やゲームカメラの視野は変わりません。"));
+    ImGui::TextWrapped(label(u8"フィールドの固定基準高さに投影した範囲を長方形で表示します。台形には変形しません。横幅・縦幅の倍率はこれまで通り個別に調整・保存できます。"));
     if (ImGui::Button(label(u8"カメラ枠の倍率を1.0に戻す")))
         m_miniMapCameraWidthScale = m_miniMapCameraHeightScale = 1.0f;
     if (ImGui::Button(label(u8"ミニマップ設定を保存")))
@@ -1826,7 +1874,11 @@ void FieldScene::OnResume()
     campaign.returnToEncounter = false;
     m_returnFade = campaign.fadeInOnReturn ? 0.45f : 0.0f;
     campaign.fadeInOnReturn = false;
-    if (!won) m_cameraFocus = m_player;
+    /** @details （詳細）復帰時は追従途中の目標を破棄する。敗北時は開始位置、勝利時は保持した視点を使う。 */
+    if (!won) m_cameraFocus = Vector3(m_player.x, m_cameraBaseHeight, m_player.z);
+    m_cameraFocus.y = m_cameraBaseHeight;
+    m_cameraTarget = m_cameraFocus;
+    m_cameraFollowingTarget = false;
 
     /** @details （詳細）前の遭遇に残った弾・経路・命中・攻撃段階を消し、次の遭遇を可能にする。 */
     m_shots.clear(); m_arrowTrail.Clear(); m_nextShotOrder = 0;

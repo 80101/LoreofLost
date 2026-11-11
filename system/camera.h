@@ -20,7 +20,7 @@ protected:
 	Vector3 m_baseUp = { 0,1,0 };
 
 private:
-	float m_zoomRate = 1.0f;    // カメラのズーム率 0.0～1.0
+	float m_zoomRate = 1.0f; ///< @brief （概要）フィールド・対戦で共通のズーム倍率。0.1～1.0に制限する。
 
 public:
 	virtual ~Camera(){}
@@ -61,7 +61,10 @@ public:
 	{
 		return m_zoomRate;
 	}
-	void SetZoomRate(const float& rate) // ズーム率設定
+	/** @brief （概要）ホイール操作の増減量を加え、共通のズーム範囲に収める。
+	 * @param rate （引数）現在の倍率へ加算する値。負数で拡大、正数で縮小する。
+	 * @details （詳細）従来の最小0.1と、無効化されていた最大1.0を両シーンで適用する。 */
+	void SetZoomRate(const float& rate)
 	{
 		m_zoomRate += rate;
 
@@ -69,10 +72,10 @@ public:
 		{
 			m_zoomRate = 0.1f;
 		}
-		/*else if (m_zoomRate > 1.0f)
+		else if (m_zoomRate > 1.0f)
 		{
 			m_zoomRate = 1.0f;
-		}*/
+		}
 	}
 
 	void AddOffset(const Vector3& offset)
