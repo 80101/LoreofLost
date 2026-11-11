@@ -1,6 +1,8 @@
 #include "NavigationGrid.h"
 #include "MapCollision.h"
 #include "SphereDrawer.h"
+#include <algorithm>
+#include <cmath>
 
 void NavigationGrid::Build(
     MapCollision& floor,
@@ -157,6 +159,22 @@ Node* NavigationGrid::GetNode(int x, int z)
     }
 
     return &m_nodes[z * m_width + x];
+}
+
+bool NavigationGrid::GetBoundsInRadius(const Vector3& center, float radius,
+    int& minX, int& maxX, int& minZ, int& maxZ) const
+{
+    /** @details （詳細）円を囲む四角形をセル番号に変換し、配列の範囲内に収める。 */
+    if (m_width <= 0 || m_height <= 0 || m_cellSize <= 0.0f || radius < 0.0f) return false;
+    const float left = center.x-radius, right = center.x+radius;
+    const float nearZ = center.z-radius, farZ = center.z+radius;
+    if (right < m_originX || farZ < m_originZ ||
+        left >= m_originX+m_width*m_cellSize || nearZ >= m_originZ+m_height*m_cellSize) return false;
+    minX = (std::clamp)(static_cast<int>(std::floor((left-m_originX)/m_cellSize)),0,m_width-1);
+    maxX = (std::clamp)(static_cast<int>(std::floor((right-m_originX)/m_cellSize)),0,m_width-1);
+    minZ = (std::clamp)(static_cast<int>(std::floor((nearZ-m_originZ)/m_cellSize)),0,m_height-1);
+    maxZ = (std::clamp)(static_cast<int>(std::floor((farZ-m_originZ)/m_cellSize)),0,m_height-1);
+    return true;
 }
 
 void NavigationGrid::GetNeighbors(Node* node, std::vector<Node*>& out)

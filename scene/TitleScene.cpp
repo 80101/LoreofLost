@@ -26,7 +26,9 @@ void TitleScene::update(uint64_t deltatime)
     // Enterキーでゲーム開始
     if (input.IsKeyTriggered(DIK_RETURN))
     {
-        SceneManager::SetCurrentScene("WallScene");
+        /** @details （詳細）タイトルからの開始は前回の探索状態を引き継がない。 */
+        SceneManager::Campaign() = FieldCampaignState{};
+        SceneManager::SetCurrentScene("FieldScene");
     }
 }
 

@@ -1,6 +1,8 @@
 /** @file AiTacticalEvaluator.cpp （ファイル）改良型AIの短期的な戦況評価を実装する。 */
 #include "AiTacticalEvaluator.h"
 
+/** @details （詳細）通常攻撃100ダメージに合わせ、残りHP100以下を一撃圏内として評価する。 */
+
 #include <algorithm>
 
 namespace
@@ -66,8 +68,8 @@ void AiTacticalEvaluator::Apply(const AiUtility::Context& u, const Context& t,
 		/** @brief （概要）相手の攻撃待ち時間中に先に届く見込みと、反撃の危険を比較する。 */
 			if (u.canAttack && u.distance <= u.attackRange + 20.0f) adjustment += 0.34f;
 			adjustment += 0.28f * playerAdvantage;
-			adjustment -= (u.enemyHP <= 1 ? 0.34f : 0.10f) * enemyThreat;
-			if (u.playerHP <= 1) adjustment += 0.22f;
+			adjustment -= (u.enemyHP <= 100 ? 0.34f : 0.10f) * enemyThreat;
+			if (u.playerHP <= 100) adjustment += 0.22f;
 			if (u.playerResources >= 4 && playerNearResource) adjustment += 0.12f;
 			break;
 		case State::Resource:
@@ -75,14 +77,14 @@ void AiTacticalEvaluator::Apply(const AiUtility::Context& u, const Context& t,
 			adjustment += 0.22f * resourceRaceLead;
 			if (u.enemyResources >= 4) adjustment += 0.26f * weights.resourceDecision.matchPointWeight;
 			if (t.playerTargetsResource && playerNearResource) adjustment -= 0.24f;
-			if (u.enemyHP <= 1 && playerNearResource) adjustment -= 0.12f;
+			if (u.enemyHP <= 100 && playerNearResource) adjustment -= 0.12f;
 			break;
 		case State::Defend:
 			if (u.playerResources >= 4 && playerNearResource) adjustment += 0.20f;
 			if (u.enemyResources >= 4 && AInearResource) adjustment += 0.12f;
 			break;
 		case State::Retreat:
-			if (u.enemyHP <= 1 && enemyThreat > 0.25f) adjustment += 0.18f;
+			if (u.enemyHP <= 100 && enemyThreat > 0.25f) adjustment += 0.18f;
 			if (u.enemyResources >= 4 && enemyThreat < 0.1f) adjustment -= 0.08f;
 			break;
 		case State::Poke:

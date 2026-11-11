@@ -8,6 +8,27 @@
 // not the projectile's end-of-frame position. Used by both teams and Q.
 namespace MatchCombat
 {
+    /**
+     * @brief （概要）射程内の候補が、クリック地点により近いかを調べる。
+     * @details （詳細）同距離では先に調べた候補を維持し、対象が切り替わり続けるのを防ぐ。
+     * @param player （引数）プレイヤーの位置。
+     * @param click （引数）地面をクリックした位置。
+     * @param target （引数）攻撃可能な候補の位置。
+     * @param range （引数）プレイヤーの攻撃射程。
+     * @param bestDistanceSq （引数）現在最も近い候補までの距離の二乗。採用時に更新する。
+     * @return （戻り値）この候補を採用する場合は true。
+     */
+    inline bool ConsiderAttackMoveTarget(const Vector3& player, const Vector3& click,
+        const Vector3& target, float range, float& bestDistanceSq)
+    {
+        const float px = target.x - player.x, pz = target.z - player.z;
+        if (px * px + pz * pz > range * range) return false;
+        const float cx = target.x - click.x, cz = target.z - click.z;
+        const float distanceSq = cx * cx + cz * cz;
+        if (distanceSq >= bestDistanceSq) return false;
+        bestDistanceSq = distanceSq;
+        return true;
+    }
     using Capsule = GM31::GE::Collision::BoundingCapsule;
     inline Vector3 AimInside(const Capsule& target, const Vector3& desired)
     {

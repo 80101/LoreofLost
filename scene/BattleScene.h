@@ -11,7 +11,8 @@
 #include "../system/collision.h"
 #include "../gameobject/DamageTarget.h"
 #include "../gameobject/player.h"
-#include "../gameobject/field.h"
+#include "../system/FieldBackdrop.h"
+#include "../system/ArenaSkirt.h"
 #include "../gameobject/wall.h"
 #include "../gameobject/enemy.h"
 #include "../gameobject/projectile.h"
@@ -43,6 +44,7 @@
 #include "../system/CAnimationData.h"
 #include "../system/CAnimationMeshBlender.h"
 #include "../system/CAnimationObject.h"
+#include "../system/SharedCharacterAssets.h"
 #include "../system/CTexture.h"
 #include "../system/CVertexBuffer.h"
 #include "../system/CIndexBuffer.h"
@@ -78,12 +80,16 @@ private:
 	int m_generation = 0;
 };
 
-class WallScene : public IScene 
+/**
+ * @brief （概要）射程、資源、Q、勝敗判定を扱う一対一の対戦シーン。
+ * @details （詳細）旧WallSceneの対戦処理を移し、探索用FieldSceneと役割を分ける。
+ */
+class BattleScene : public IScene 
 {
 public:
 	static constexpr int ENEMYMAX = 50;
 
-	explicit WallScene();
+	explicit BattleScene();
 	void update(uint64_t deltatime) override;
 	void draw(uint64_t deltatime) override;
 	void init() override;
@@ -129,6 +135,16 @@ public:
 	};
 	struct SpacingMatchSettings
 	{
+		/** @brief （概要）頭上HPバーの外枠に対するゲージ位置。Xは画面の右、Yは上方向。
+		 * @details （詳細）自分と敵を別々に調整し、画面下のHP・資源UIの位置には影響しない。 */
+		Vector2 playerGaugeOffset{-0.25f, 3.3f};
+		Vector2 enemyGaugeOffset{-0.3f, 2.5f}; ///< @brief （概要）敵の頭上ゲージに使う平面内オフセット。
+		Vector2 playerGaugeScale{0.9f, 0.38f}; ///< @brief （概要）自分の内側ゲージの横幅・縦幅倍率。外枠を基準にする。
+		Vector2 enemyGaugeScale{0.9f, 0.38f}; ///< @brief （概要）敵の内側ゲージの横幅・縦幅倍率。
+		/** @brief （概要）対戦専用の森・影・霧の初期値。フィールド側とは独立して保存する。 */
+		FieldBackdrop::Settings arenaBackdrop{true, true, true, 1.10f, 0.55f, 0.38f, 0.85f};
+		float arenaSlopeHeight = 40.0f; ///< @brief （概要）床と森の高低差。
+		float arenaSlopeWidth = 210.0f; ///< @brief （概要）床の外側へ広がる斜面の基準幅。
 		std::array<OverlayLine, OverlayLineCount> overlay = {{
 			{reinterpret_cast<const char*>(u8"アリーナへようこそ"), {235/255.f,207/255.f,143/255.f,1}},
 			{reinterpret_cast<const char*>(u8"間合いを制し、攻撃を誘って反撃しよう"), {228/255.f,227/255.f,208/255.f,1}},
@@ -169,7 +185,7 @@ public:
 		float shadowLightAzimuth = 32.005f;
 		/** @brief （概要）地面から見た光の高さの角度。90度に近いほど真上から照らす。 */
 		float shadowLightElevation = 46.67f;
-		int hp = 5;
+		int hp = 500;
 		float playerMoveSpeed = 245.0f;
 		float enemyMoveSpeed = 245.0f;
 		float autoProjectileSpeed = 850.0f;
@@ -256,7 +272,7 @@ public:
 		float qHitboxDisplayYawDegrees = 0.0f;
 		/** @brief （概要）Q判定カプセル表示へ加える上下方向の角度。 */
 		float qHitboxDisplayPitchDegrees = 0.0f;
-		int qDamage = 1;
+		int qDamage = 100;
 		bool showQTelegraph = true;
 		bool showQProjectile = true;
 		/** @brief （概要）飛行中Qの移動区間当たり判定を表示するかどうか。 */
@@ -280,7 +296,7 @@ public:
         float aiDodgeTerritoryPenalty = 200.0f;
         float aiDodgeAttackPenalty = 100.0f;
 		float territoryDamageInterval = 1.0f;
-		int territoryDamage = 1;
+		int territoryDamage = 100;
 		float territoryBoundaryX = 0.0f;
 		/** @brief （概要）次の試合で使用するマップの種類と境界。 */
 		ArenaMapSettings arenaMap;
@@ -371,6 +387,8 @@ public:
     void QueueTerritoryEvents(float dt, BossEnemy* boss);
     void SpawnAutoShot(bool fromPlayer, DamageTarget* target, const Vector3& start, float releaseOffset);
     SpacingMatchSettings m_spacingSettings;
+	/** @brief （概要）敵の行動を一時停止するデバッグ専用状態。起動時は解除し、設定ファイルには保存しない。 */
+	bool m_debugEnemyStopped = false;
 	PokeState m_playerPoke;
 	PokeState m_enemyPoke;
 	std::vector<PokeShot> m_pokeShots;
@@ -379,8 +397,12 @@ public:
 	CMaterial m_qAimMaterial;
 	/** @brief （概要）資源の石台座をテクスチャなしの石色で描くマテリアル。 */
 	CMaterial m_resourcePedestalMaterial;
-	/** @brief （概要）外周の土と草に使う既存のCC0森林地面テクスチャ。 */
-	CTexture m_forestGroundTexture;
+	FieldBackdrop m_arenaBackdrop; ///< @brief （概要）アリーナの下へ広がる森と、専用輪郭に沿う影・霧。
+	float m_appliedArenaSlopeHeight = -1.0f; ///< @brief （概要）直前に頂点へ反映した高低差。
+	float m_appliedArenaSlopeWidth = -1.0f; ///< @brief （概要）直前に頂点へ反映した広さ。
+	/** @brief （概要）変更があった時だけ斜面を更新し、森と装飾の接地を維持する。 */
+	void UpdateArenaEnvironment();
+	ArenaSkirt m_arenaSkirt; ///< @brief （概要）床の外側だけに追加する、厚みと起伏のある側面。
 	/** @brief （概要）外周の岩だけに使う灰褐色のマテリアル。 */
 	CMaterial m_environmentRockMaterial;
 	/** @brief （概要）石台座を地面に寝かせるための回転。 */
@@ -406,6 +428,12 @@ public:
 	Vector3 m_enemyLethalHitDirection = Vector3::Zero;
 	bool m_matchStarted = false;
 	float m_matchOverlayTime = 0.0f;
+	/** @brief （概要）フィールドからの対戦で、暗転解除と開始カウントを順番に進める段階。 */
+	enum class CampaignIntroPhase { WaitForDraw, FadeIn, Clear, Countdown };
+	CampaignIntroPhase m_campaignIntroPhase = CampaignIntroPhase::WaitForDraw; ///< @brief （概要）現在の開始演出の段階。
+	float m_campaignIntroTime = 0.0f; ///< @brief （概要）現在の開始演出の段階で経過した秒数。
+	bool m_campaignIntroDrawn = false; ///< @brief （概要）読み込み後の黒い画面を描画したか。
+	float m_campaignReturnFade = -1.0f; ///< @brief （概要）探索に戻る前の暗転時間。負値は未開始。
 	AiStateMachine m_aiStateMachine;
 	AiUtility::Result m_aiUtilityResult; ///< @brief （概要）旧判断方式で最後に計算した通常行動の点数。
 	bool m_aiUtilityHasResult = false; ///< @brief （概要）旧判断方式で採点済みか。診断用の共通点とは区別する。
@@ -499,10 +527,8 @@ private:
 	bool m_previousSceneLightSaved = false; ///< （変数）変更前の照明を保存したか。
 	std::array<std::unique_ptr<Segment>,3> m_segments;		// ローカル軸表示用線分
 
-	std::unique_ptr<field>m_background; // 背景
 
-	CAnimationData m_archerAnimationData;
-	CAnimationMeshBlender m_archerMesh;
+	CAnimationMeshBlender& m_archerMesh = SharedCharacterAssets::Instance().ArcherMesh(); ///< @brief （概要）探索と対戦で共有する弓使いモデル。
 	CAnimationObject m_archerAnimation;
 	CAnimationObject m_enemyArcherAnimation;
 	SRT m_archerSrt{};
@@ -583,6 +609,9 @@ private:
 	bool m_attackMoveArmed = false;
 	bool m_attackMoveActive = false;
 	Vector3 m_attackMoveGoal = Vector3::Zero;
+	Vector3 m_attackMoveClickPosition = Vector3::Zero; ///< @brief （概要）対象選択の基準となる補正前のクリック地点。
+	bool m_pendingMoveAfterCommit = false; ///< @brief （概要）攻撃確定後の発射を待つ移動指示。
+	Vector3 m_pendingMoveGoal = Vector3::Zero; ///< @brief （概要）発射後に移動する目的地。
 
 	bool m_hasAttackPath = false; // 攻撃のためにパスを作成したか
 	Vector3 m_lastAttackTargetPos; // クリックした敵の位置
@@ -628,4 +657,4 @@ private:
 
 };
 
-REGISTER_CLASS(WallScene)
+REGISTER_CLASS(BattleScene)

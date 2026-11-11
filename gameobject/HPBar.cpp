@@ -58,6 +58,7 @@ void HPBar::init()
 
 	// 頂点バッファ生成
 	m_VertexBuffer.Create(vertices);
+	m_vertexReady = true;
 
 
 	// -----------------------------
@@ -199,18 +200,26 @@ void HPBar::draw(uint64_t delta)
 	{
 		if (right <= left) return;
 		Matrix4x4 world = billboard;
-		const float width = m_width * 0.9f;
+		const float width = m_width * m_gaugeWidthRatio;
 		const float center = width * ((left + right) * 0.5f - 0.5f) + shiftX;
 		const float portion = right - left;
-		world._11 *= portion * 0.9f;
-		world._12 *= portion * 0.9f;
-		world._13 *= portion * 0.9f;
-		world._21 *= 0.38f * heightScale;
-		world._22 *= 0.38f * heightScale;
-		world._23 *= 0.38f * heightScale;
-		world._41 = m_position.x + billboard._11 * center + m_hpXOffset + billboard._21 * shiftY;
-		world._42 = m_position.y + billboard._12 * center + m_hpYOffset + billboard._22 * shiftY;
-		world._43 = m_position.z + billboard._13 * center + billboard._23 * shiftY;
+		world._11 *= portion * m_gaugeWidthRatio;
+		world._12 *= portion * m_gaugeWidthRatio;
+		world._13 *= portion * m_gaugeWidthRatio;
+		world._21 *= m_gaugeHeightRatio * heightScale;
+		world._22 *= m_gaugeHeightRatio * heightScale;
+		world._23 *= m_gaugeHeightRatio * heightScale;
+		/** @brief （概要）位置の微調整と破片の移動を、外枠と共通の平面内で行う。
+		 * @details （詳細）billboardの第1行は画面の右、第2行は画面の上を表す。
+		 * ワールドのX・Yへ直接オフセットを足すと、斜めのカメラでは枠との奥行きが変わり、
+		 * 透視投影によって画面端ほどゲージがずれる。両方向を同じbillboardの軸へ変換し、
+		 * ゲージ・ダメージ残量・区切り線・破片を全て外枠と同じ平面へ配置する。
+		 */
+		const float localX = center + m_hpXOffset;
+		const float localY = shiftY + m_hpYOffset;
+		world._41 = m_position.x + billboard._11 * localX + billboard._21 * localY;
+		world._42 = m_position.y + billboard._12 * localX + billboard._22 * localY;
+		world._43 = m_position.z + billboard._13 * localX + billboard._23 * localY;
 		if (solid)
 		{
 			MATERIAL colorMaterial{};
@@ -254,13 +263,12 @@ void HPBar::draw(uint64_t delta)
 		drawPiece(0.0f, m_visual.CurrentRatio(),
 			0.0f, 0.0f, 1.0f, DirectX::XMFLOAT4(1, 1, 1, 1), false);
 	}
-	/** @brief （概要）HP1点ごとに黒い区切り線をゲージの上から重ねる。
-	 *  @details （詳細）最大HPが大きい場合は線が密集するので20点まで表示する。
-	 */
-	if (m_hp > 0 && m_maxHP <= 20)
+	/** @details （詳細）指定されたHP間隔で黒線を描く。未指定なら従来の自動区切りを使う。 */
+	const int divider = m_dividerInterval > 0 ? m_dividerInterval : m_maxHP <= 20 ? 1 : m_maxHP == 500 ? 100 : 0;
+	if (m_hp > 0 && divider > 0)
 	{
-		const float halfWidth = 0.8f / (m_width * 0.9f);
-		for (int i = 1; i < m_maxHP; ++i)
+		const float halfWidth = 0.8f / (m_width * m_gaugeWidthRatio);
+		for (int i = divider; i < m_maxHP; i += divider)
 		{
 			const float boundary = static_cast<float>(i) / m_maxHP;
 			drawPiece(boundary - halfWidth, boundary + halfWidth,
@@ -318,6 +326,11 @@ void HPBar::SetMaxHP(const int& maxHP)
 	m_visual.SetHealth(m_hp, m_maxHP);
 }
 
+void HPBar::SetDividerInterval(int interval)
+{
+	m_dividerInterval = (std::max)(0, interval);
+}
+
 
 //------------------------------------------------------------
 // 表示位置
@@ -358,14 +371,33 @@ void HPBar::SetViewMatrix(const Matrix4x4& viewMatrix)
 
 void HPBar::SetSize(const float& width, const float& height)
 {
+	if (m_width == width && m_height == height) return;
 	m_width = width;
 	m_height = height;
+	if (!m_vertexReady) return;
+	/** @details （詳細）生成済みのHPバーも大きさの変更を即時に描画へ反映する。 */
+	std::vector<VERTEX_3D> vertices(4);
+	vertices[0].Position=Vector3(-width*0.5f,height*0.5f,0);
+	vertices[1].Position=Vector3(width*0.5f,height*0.5f,0);
+	vertices[2].Position=Vector3(-width*0.5f,-height*0.5f,0);
+	vertices[3].Position=Vector3(width*0.5f,-height*0.5f,0);
+	vertices[0].TexCoord=Vector2(0,0); vertices[1].TexCoord=Vector2(1,0);
+	vertices[2].TexCoord=Vector2(0,1); vertices[3].TexCoord=Vector2(1,1);
+	for (auto& vertex : vertices) vertex.Diffuse=Color(1,1,1,1);
+	m_VertexBuffer.Modify(vertices);
 }
 
 void HPBar::SetOffset(const float& yoffset, const float& xoffset)
 {
 	m_hpYOffset = yoffset;
 	m_hpXOffset = xoffset;
+}
+
+void HPBar::SetGaugeScale(float widthRatio, float heightRatio)
+{
+	/** @details （詳細）ゼロ幅による区切り線の除算や、不正な保存値による描画崩れを防ぐ。 */
+	m_gaugeWidthRatio = std::isfinite(widthRatio) ? (std::clamp)(widthRatio, 0.05f, 1.5f) : 0.9f;
+	m_gaugeHeightRatio = std::isfinite(heightRatio) ? (std::clamp)(heightRatio, 0.05f, 1.5f) : 0.38f;
 }
 
 void HPBar::SetTexture(const std::string& backTexturePath, const std::string& hpTexturePath)

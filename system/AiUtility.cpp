@@ -6,6 +6,7 @@
 
 namespace
 {
+	/** @details （詳細）HP100は通常攻撃をあと一発受けると倒れる範囲として評価する。 */
 	using State = AiStateMachine::State;
 	using Context = AiUtility::Context;
 
@@ -82,7 +83,7 @@ namespace
 			return c.enemyInEnemyTerritory ||
 				(c.enemyAttackCooldown > 0.12f && c.distance < c.attackRange + 120.0f) ||
 				(c.playerAttackWindup && c.distance < c.attackRange * 0.72f) ||
-				(c.enemyHP <= 1 && c.playerHP > 1 && c.distance < c.attackRange + 100.0f);
+				(c.enemyHP <= 100 && c.playerHP > 100 && c.distance < c.attackRange + 100.0f);
 		case State::Poke:
 			return c.canPoke &&
 				(c.style == 3 ? (!c.resourceBlocksPoke || c.playerTargetsResource || c.playerAttackWindup) : !c.resourceBlocksPoke) &&
@@ -117,7 +118,7 @@ namespace
 		{
 		case State::Attack:
 			return 0.10f + 0.34f * f.attackReach + 0.24f * f.punishWindow +
-				0.30f * (c.playerHP <= 1 ? 1.0f : 0.0f) + 0.22f * invader +
+				0.30f * (c.playerHP <= 100 ? 1.0f : 0.0f) + 0.22f * invader +
 				0.12f * f.playerCooldown - 0.17f * enemyTerritory +
 				(c.style == 2 ? 0.30f * invader : 0.0f) +
 				(c.neutralMap && c.canAttack ? 0.16f * f.playerCooldown : 0.0f);
@@ -136,7 +137,7 @@ namespace
 		case State::Retreat:
 			return 0.10f + 0.40f * enemyTerritory + 0.35f * f.enemyCooldown +
 				0.22f * (c.playerAttackWindup ? f.closeThreat : 0.0f) +
-				0.16f * (c.enemyHP <= 1 && c.playerHP > 1 ? 1.0f : 0.0f) +
+				0.16f * (c.enemyHP <= 100 && c.playerHP > 100 ? 1.0f : 0.0f) +
 				(c.style == 2 && c.playerAttackWindup && c.distance <= c.attackRange * 0.72f ? 0.32f : 0.0f) -
 				(c.neutralMap ? 0.20f * f.playerCooldown : 0.0f);
 		case State::Poke:
@@ -197,7 +198,7 @@ AiUtility::Result AiUtility::Evaluate(const Context& context, State current, con
 			const float approach = (std::max)(0.0f, context.distance - context.attackRange) /
 				(std::max)(1.0f, context.playerMoveSpeed);
 			const bool exposed = context.playerAttackCooldown + approach < context.qExposureSeconds;
-			const float risk = exposed ? (context.enemyHP <= 1 ? 0.55f : 0.22f) * resource.riskWeight : 0.0f;
+			const float risk = exposed ? (context.enemyHP <= 100 ? 0.55f : 0.22f) * resource.riskWeight : 0.0f;
 			if (score.available)
 				result.pokeScores[0] = (std::max)(0.0f, BaseScore(State::Poke, context, factors, resource) - risk) * weights.poke;
 			if (context.canPoke && context.resourceActive && context.qCanHitResource)
@@ -234,7 +235,7 @@ AiUtility::Result AiUtility::Evaluate(const Context& context, State current, con
 		if (score.state == current)
 			score.value += 0.05f;
 		// あと一発で勝てて射程が近い時は、どのAIタイプも勝ち切る判断をしやすくする。
-		if (score.state == State::Attack && context.playerHP <= 1)
+		if (score.state == State::Attack && context.playerHP <= 100)
 			score.value += 0.16f * Unit(1.0f -
 				(std::max)(0.0f, context.distance - context.attackRange) / 80.0f);
 		// これまでの最高点を上回った行動を、新しい選択候補として記録する。

@@ -58,6 +58,9 @@ private:
 
 public:
 
+    /** @brief （概要）実際の床・壁判定に登録された三角形の辺を描画する。 */
+    void DrawDebug(const Vector3& center, float radius, const Color& color) const;
+
     bool Build(CStaticMesh* mesh, const Matrix4x4& world, bool includePerimeterWalls = false);
 
     float GetGroundHeight(const float& x, const float& z) const;

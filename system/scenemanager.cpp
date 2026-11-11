@@ -12,6 +12,12 @@ void SceneManager::Dispose()
 		m_currentScene->dispose();
 		m_currentScene.reset();
 	}
+	/** @details （詳細）対戦中に終了する場合も、保持したフィールドを描画装置より先に解放する。 */
+	if (m_suspendedField)
+	{
+		m_suspendedField->dispose();
+		m_suspendedField.reset();
+	}
 
     // マウスカーソル終了
     if (m_mouseCursor)
@@ -37,11 +43,30 @@ void SceneManager::ApplySceneChange()
         return;
     }
 
-    // 現在のシーンを終了
-    if (m_currentScene)
+    /** @details （詳細）前のシーンの攻撃待ちやホバー表示を、遷移先に持ち越さない。 */
+    if (m_mouseCursor) m_mouseCursor->SetCursorType(MouseCursor::CursorType::Normal);
+
+    /** @details （詳細）遭遇による探索から対戦への移動だけ、探索シーンを破棄せず保管する。 */
+    const bool suspendField = m_currentScene && m_currentSceneName == "FieldScene" &&
+        m_nextSceneName == "BattleScene" && Campaign().encounterPending;
+    const bool resumeField = m_currentSceneName == "BattleScene" &&
+        m_nextSceneName == "FieldScene" && m_suspendedField != nullptr;
+    if (suspendField)
+    {
+        m_currentScene->OnSuspend();
+        m_suspendedField = std::move(m_currentScene);
+    }
+    else if (m_currentScene)
     {
         m_currentScene->dispose();
         m_currentScene.reset();
+    }
+
+    /** @details （詳細）対戦から戻る以外の遷移では、古いフィールドを残さない。 */
+    if (!suspendField && !resumeField && m_suspendedField)
+    {
+        m_suspendedField->dispose();
+        m_suspendedField.reset();
     }
 
     // シーン名変更
@@ -50,8 +75,13 @@ void SceneManager::ApplySceneChange()
     m_sceneChangeRequested = false;
 
     // 新しいシーン生成
-    m_currentScene =
-        SceneClassFactory::getInstance().create(m_currentSceneName);
+    if (resumeField)
+    {
+        m_currentScene = std::move(m_suspendedField);
+        m_currentScene->OnResume();
+        return;
+    }
+    m_currentScene = SceneClassFactory::getInstance().create(m_currentSceneName);
 
     if (m_currentScene)
     {

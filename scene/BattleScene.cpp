@@ -15,7 +15,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iterator>
-#include	"WallScene.h"
+#include	"BattleScene.h"
 #include	"../system/CShader.h"
 #include	"../system/MeshManager.h"
 #include	"../system/CStaticMesh.h"
@@ -478,7 +478,7 @@ namespace {
 			pos += replacement.size();
 		}
 	}
-	void NormalizeAttackPhaseRatio(WallScene::AttackPhaseRatio& ratio)
+	void NormalizeAttackPhaseRatio(BattleScene::AttackPhaseRatio& ratio)
 	{
 		const auto positive = [](float value) { return std::isfinite(value) ? (std::max)(0.0f, value) : 0.0f; };
 		ratio.prepare = positive(ratio.prepare);
@@ -490,7 +490,7 @@ namespace {
 		ratio.commit /= total;
 		ratio.recovery = 1.0f - ratio.prepare - ratio.commit;
 	}
-	void SetAttackPhaseRatio(WallScene::AttackPhaseRatio& ratio, int edited, float percent)
+	void SetAttackPhaseRatio(BattleScene::AttackPhaseRatio& ratio, int edited, float percent)
 	{
 		float* values[] = { &ratio.prepare, &ratio.commit, &ratio.recovery };
 		const int firstOther = (edited + 1) % 3;
@@ -504,20 +504,20 @@ namespace {
 	}
 }
 
-float WallScene::GetQWindupDuration() const
+float BattleScene::GetQWindupDuration() const
 {
 	return (std::max)(0.0f, m_spacingSettings.qWindup) *
 		std::clamp(m_spacingSettings.qReleaseTiming, 0.0f, 1.0f) /
 		std::clamp(m_spacingSettings.qAnimationSpeed, 0.1f, 4.0f);
 }
 
-float WallScene::GetQRecoveryDuration() const
+float BattleScene::GetQRecoveryDuration() const
 {
 	return (std::max)(0.0f, m_spacingSettings.qRecovery) /
 		std::clamp(m_spacingSettings.qRecoilAnimationSpeed, 0.1f, 4.0f);
 }
 
-bool WallScene::UpdateQAnimation(const PokeState& poke, CAnimationObject& animation,
+bool BattleScene::UpdateQAnimation(const PokeState& poke, CAnimationObject& animation,
 	ArcherAnimationState& state, SRT& transform, float dt)
 {
 	if (!poke.windingUp && poke.recoveryTimer <= 0.0f) return false;
@@ -558,7 +558,7 @@ bool WallScene::UpdateQAnimation(const PokeState& poke, CAnimationObject& animat
 	return true;
 }
 
-void WallScene::UpdateDeathAnimation(CAnimationObject& animation, ArcherAnimationState& state, float dt)
+void BattleScene::UpdateDeathAnimation(CAnimationObject& animation, ArcherAnimationState& state, float dt)
 {
 	if (!m_archerDeathAnimation) return;
 	if (state != ArcherAnimationState::Death)
@@ -571,7 +571,7 @@ void WallScene::UpdateDeathAnimation(CAnimationObject& animation, ArcherAnimatio
 	animation.Update(dt);
 }
 
-void WallScene::UpdateArcherAnimation(float dt)
+void BattleScene::UpdateArcherAnimation(float dt)
 {
 	if (!m_archerReady || !m_player)
 	{
@@ -674,7 +674,7 @@ void WallScene::UpdateArcherAnimation(float dt)
 	m_archerSrt.pos = playerSrt.pos + Vector3(0.0f, m_archerGroundOffset, 0.0f);
 }
 
-void WallScene::UpdateEnemyArcherAnimation(float dt)
+void BattleScene::UpdateEnemyArcherAnimation(float dt)
 {
 	if (!m_archerReady)
 	{
@@ -703,6 +703,8 @@ void WallScene::UpdateEnemyArcherAnimation(float dt)
 		UpdateDeathAnimation(m_enemyArcherAnimation, m_enemyArcherAnimationState, dt);
 		return;
 	}
+	/** @details （詳細）デバッグ停止中も死亡演出は完走させる。生存中の姿勢だけを保持する。 */
+	if (m_debugEnemyStopped) return;
 	if (UpdateQAnimation(m_enemyPoke, m_enemyArcherAnimation, m_enemyArcherAnimationState, m_enemyArcherSrt, dt))
 	{
 		// Retain the Q facing in the AI transform when the visual override ends.
@@ -787,26 +789,70 @@ void WallScene::UpdateEnemyArcherAnimation(float dt)
 	m_enemyArcherSrt.pos = bossSrt.pos + Vector3(0.0f, m_archerGroundOffset, 0.0f);
 }
 
-WallScene::WallScene()
+BattleScene::BattleScene()
 {
 }
 
-void WallScene::update(uint64_t deltatime)
+void BattleScene::update(uint64_t deltatime)
 {
 	if (!m_matchStarted)
 	{
-		m_matchOverlayTime += static_cast<float>(deltatime) / 1000000.0f;
-		if (CInputManager::GetInstance().IsKeyTriggered(DIK_RETURN))
+		if (SceneManager::Campaign().encounterPending)
 		{
-			m_matchStarted = true;
-			m_matchOverlayTime = 0.0f;
+			/** @details （詳細）最初の黒画面が描かれるまで待ち、読み込みを含む最初の経過時間を捨てる。 */
+			if (m_campaignIntroPhase == CampaignIntroPhase::WaitForDraw)
+			{
+				if (m_campaignIntroDrawn) { m_campaignIntroPhase=CampaignIntroPhase::FadeIn; m_campaignIntroTime=0.0f; }
+				return;
+			}
+			if (m_campaignIntroPhase == CampaignIntroPhase::Clear)
+			{
+				/** @details （詳細）暗転が完全に明けた画面を1フレーム表示してから「3」を出す。 */
+				m_campaignIntroPhase=CampaignIntroPhase::Countdown;
+				m_campaignIntroTime=0.0f;
+				return;
+			}
+			const float step=(std::min)(0.05f,static_cast<float>(deltatime)/1000000.0f);
+			m_campaignIntroTime+=step;
+			if (m_campaignIntroPhase == CampaignIntroPhase::FadeIn && m_campaignIntroTime >= 0.35f)
+			{
+				m_campaignIntroPhase=CampaignIntroPhase::Clear;
+				m_campaignIntroTime=0.0f;
+			}
+			else if (m_campaignIntroPhase == CampaignIntroPhase::Countdown && m_campaignIntroTime >= 3.45f)
+			{
+				m_matchStarted=true;
+				m_matchOverlayTime=0.0f;
+			}
 		}
+		else
+		{
+			m_matchOverlayTime += static_cast<float>(deltatime) / 1000000.0f;
+			if (CInputManager::GetInstance().IsKeyTriggered(DIK_RETURN))
+			{
+				m_matchStarted=true;
+				m_matchOverlayTime=0.0f;
+			}
+		}
+		return;
+	}
+	if (m_spacingMatchEnded && SceneManager::Campaign().encounterPending)
+	{
+		UpdateMatchEnding(deltatime);
 		return;
 	}
 	const bool uiCapturingInput = DebugUI::WantCaptureMouse() || ImGui::GetIO().WantTextInput;
 	if ((!m_spacingMatchEnded || m_matchResultReady) && (!uiCapturingInput || m_spacingMatchEnded) &&
 		CInputManager::GetInstance().IsKeyTriggered(DIK_R))
 	{
+		if (SceneManager::Campaign().encounterPending && m_matchResultReady)
+		{
+			auto& campaign = SceneManager::Campaign();
+			if (m_matchWinner == 1) campaign.WinBattle(m_player->GetHP());
+			else campaign.LoseBattle(m_spacingSettings.hp);
+			SceneManager::SetCurrentScene("FieldScene");
+			return;
+		}
 		RequestRematch();
 		return;
 	}
@@ -862,18 +908,6 @@ void WallScene::update(uint64_t deltatime)
 	if (m_hoverEnemy != nullptr && !uiCapturingInput)
 	{
 		m_hoverEnemy->SetMouseHover(true);
-	}
-
-	//----------------------------------
-	// マウスカーソル
-	//----------------------------------
-	if (hoveredTarget != nullptr)
-	{
-		m_mouseCursor->SetCursorType(MouseCursor::CursorType::EnemyHover);
-	}
-	else
-	{
-		m_mouseCursor->SetCursorType(MouseCursor::CursorType::Normal);
 	}
 
 	//----------------------------------
@@ -1007,6 +1041,7 @@ void WallScene::update(uint64_t deltatime)
 			DamageTarget* clickedTarget = PickTarget();
 			if (clickedTarget)
 			{
+				m_pendingMoveAfterCommit = false;
 				// A-clicking a visible target is a direct attack-move target order.
 				// Chase that target instead of walking to its ground point or choosing another nearby target.
 				m_attackMoveActive = false;
@@ -1019,9 +1054,12 @@ void WallScene::update(uint64_t deltatime)
 			else
 			{
 				m_attackMoveActive = true;
-				m_attackMoveGoal = ResolveMoveGoal(GetMouseWorldPos());
+				m_attackMoveClickPosition = GetMouseWorldPos();
+				m_attackMoveGoal = ResolveMoveGoal(m_attackMoveClickPosition);
 				m_player->StopAttack();
-				MovePlayerWithPath(m_attackMoveGoal);
+				m_pendingMoveAfterCommit = m_player->IsAttackCommitted();
+				m_pendingMoveGoal = m_attackMoveGoal;
+				if (!m_pendingMoveAfterCommit) MovePlayerWithPath(m_attackMoveGoal);
 				m_moveIndicator->Show(m_attackMoveGoal + Vector3(0.0f, 0.5f, 0.0f), false);
 				UpdateAttackMove();
 			}
@@ -1032,6 +1070,7 @@ void WallScene::update(uint64_t deltatime)
 		{
 			m_attackMoveArmed = false;
 			m_attackMoveActive = false;
+			m_pendingMoveAfterCommit = false;
 			DamageTarget* target = PickTarget();
 
 			if (target)
@@ -1057,7 +1096,9 @@ void WallScene::update(uint64_t deltatime)
 
 				Vector3 goal = ResolveMoveGoal(GetMouseWorldPos());
 
-				MovePlayerWithPath(goal);
+				m_pendingMoveAfterCommit = m_player->IsAttackCommitted();
+				m_pendingMoveGoal = goal;
+				if (!m_pendingMoveAfterCommit) MovePlayerWithPath(goal);
 			}
 		}
 
@@ -1066,6 +1107,7 @@ void WallScene::update(uint64_t deltatime)
 		{
 			m_attackMoveArmed = false;
 			m_attackMoveActive = false;
+			m_pendingMoveAfterCommit = false;
 			m_player->StopAttack();
 			m_player->StopDestination(m_player->getPos());
 		}
@@ -1088,6 +1130,7 @@ void WallScene::update(uint64_t deltatime)
 			m_playerPoke.start = QSpawnPosition(m_player->getPos(), m_spacingSettings.playerQSpawnOffset, m_playerPoke.direction);
 			m_playerPoke.direction = aim;
 			m_attackMoveActive = false;
+			m_pendingMoveAfterCommit = false;
 			m_player->StopAttack();
 		}
 		if (m_playerPoke.aiming)
@@ -1118,10 +1161,20 @@ void WallScene::update(uint64_t deltatime)
 				m_player->SetFacingDirection(m_playerPoke.direction);
 			}
 		}
+		/** @details （詳細）左クリック待ちは対象のホバーより優先し、操作後の状態を同じフレームで反映する。 */
+		if (m_mouseCursor)
+			m_mouseCursor->SetCursorType(m_attackMoveArmed ? MouseCursor::CursorType::AttackMove :
+				(hoveredTarget ? MouseCursor::CursorType::EnemyHover : MouseCursor::CursorType::Normal));
 		UpdateSpacingMatch(static_cast<float>(deltatime) / 1000000.0f);
 		// Q・敵陣ダメージによる決着も、通常攻撃と同じ終了演出へ入る。
 
-		if (m_attackMoveActive) UpdateAttackMove();
+		/** @details （詳細）確定した攻撃の発射後に、保留していた移動を開始する。 */
+		if (m_pendingMoveAfterCommit && !m_player->IsAttackCommitted())
+		{
+			m_pendingMoveAfterCommit = false;
+			MovePlayerWithPath(m_pendingMoveGoal);
+		}
+		if (m_attackMoveActive && !m_pendingMoveAfterCommit) UpdateAttackMove();
 
 		DamageTarget* target = m_player->GetAttackTarget();
 
@@ -1263,7 +1316,7 @@ void WallScene::update(uint64_t deltatime)
 				}
 			}*/
 
-			if (e->NeedRepath())
+			if (!m_debugEnemyStopped && e->NeedRepath())
 			{
 				MoveEnemyWithPath(e.get());
 				e->ResetRepathTimer();
@@ -1272,7 +1325,8 @@ void WallScene::update(uint64_t deltatime)
 
 		for (auto& e : m_enemies)
 		{
-			e->update(deltatime);
+			/** @details （詳細）移動と通常攻撃の段階をまとめて停止し、再開時は途中から継続する。 */
+			if (!m_debugEnemyStopped || e->IsDead()) e->update(deltatime);
 		}
 
 		// 敵の高さを地面に
@@ -1450,8 +1504,23 @@ void WallScene::update(uint64_t deltatime)
 
 }
 
-void WallScene::draw(uint64_t deltatime)
+void BattleScene::UpdateArenaEnvironment()
 {
+	if (m_appliedArenaSlopeHeight == m_spacingSettings.arenaSlopeHeight &&
+		m_appliedArenaSlopeWidth == m_spacingSettings.arenaSlopeWidth) return;
+	/** @details （詳細）斜面の頂点だけを更新し、森の高さと影の範囲も同時に合わせる。 */
+	m_arenaSkirt.SetDimensions(m_spacingSettings.arenaSlopeHeight, m_spacingSettings.arenaSlopeWidth);
+	m_arenaBackdrop.SetForestHeight(m_arenaSkirt.GetForestHeight());
+	const float margin = m_spacingSettings.arenaSlopeWidth * (190.0f / 210.0f);
+	m_arenaBackdrop.SetOutlineBounds(Vector3(m_mapMinX - margin, 0, m_mapMinZ - margin),
+		Vector3(m_mapMaxX + margin, 0, m_mapMaxZ + margin));
+	m_appliedArenaSlopeHeight = m_spacingSettings.arenaSlopeHeight;
+	m_appliedArenaSlopeWidth = m_spacingSettings.arenaSlopeWidth;
+}
+
+void BattleScene::draw(uint64_t deltatime)
+{
+	UpdateArenaEnvironment();
 	m_camera.Draw();
 	if (m_playerHPBar) m_playerHPBar->SetViewMatrix(m_camera.GetViewMatrix());
 	/** @details （詳細）同じ光の向きを照明と影の両方に設定し、見た目の方向をそろえる。 */
@@ -1529,7 +1598,9 @@ void WallScene::draw(uint64_t deltatime)
 	//	m_segments[cnt]->Draw(localmtx, axiscol[cnt]);
 	//}
 
-	m_background->draw(deltatime);
+	/** @details （詳細）地形の下へ低い森を投影し、古い一枚絵の背景を置き換える。 */
+	m_arenaBackdrop.Draw(m_camera.GetViewMatrix(), m_camera.GetProjMatrix(), false, m_spacingSettings.arenaBackdrop);
+	m_arenaSkirt.Draw();
 
 	// マップ描画
 	{
@@ -1556,63 +1627,6 @@ void WallScene::draw(uint64_t deltatime)
 		Renderer::SetDepthEnable(true);
 		Renderer::SetCullMode(D3D11_CULL_BACK);
 		Renderer::SetBlendState(BS_ALPHABLEND);
-		const float floorY = m_floorCollision.GetGroundHeight(0.0f, 0.0f);
-		/** @brief （概要）斜面の上面に森林地面を重ね、中央の草地から続く質感を作る。
-		 *  @details （詳細）上面の回転と位置は元の地形と共有し、衝突用の地面には変更を加えない。
-		 */
-		const auto drawForestSurface = [this](const SRT& surface, const Color& tint)
-		{
-			if (!m_forestGroundTexture.GetShaderResourceView()) return;
-			const Matrix4x4 rotation = Matrix4x4::CreateFromYawPitchRoll(surface.rot.y, surface.rot.x, surface.rot.z);
-			const Matrix4x4 world = Matrix4x4::CreateScale(surface.scale.x, surface.scale.z, 1.0f) *
-				Matrix4x4::CreateRotationX(PI * 0.5f) * Matrix4x4::CreateTranslation(0.0f, surface.scale.y * 0.5f + 0.2f, 0.0f) *
-				rotation * Matrix4x4::CreateTranslation(surface.pos);
-			PlaneDrawerDrawTextured(world, m_forestGroundTexture, tint);
-		};
-		/** @brief （概要）外周の下に土と岩の斜面を重ね、ステージの端に厚みを作る。
-		 *  @details （詳細）装飾は移動可能な範囲の外側へ伸ばし、既存の地面や衝突形状を変えない。
-		 */
-		for (int side = -1; side <= 1; side += 2)
-		{
-			/** @brief （概要）斜面のさらに外に低い地形を重ね、空背景との間をつなぐ。 */
-			const float width = m_mapMaxX - m_mapMinX;
-			const float depth = m_mapMaxZ - m_mapMinZ;
-			SRT distantGround{};
-			distantGround.pos = Vector3((m_mapMinX + m_mapMaxX) * 0.5f, floorY - 58.0f,
-				(side < 0 ? m_mapMinZ : m_mapMaxZ) + side * 125.0f);
-			distantGround.scale = Vector3(width + 340.0f, 45.0f, 205.0f);
-			distantGround.rot = Vector3::Zero;
-			BoxDrawerDraw(distantGround, Color(0.25f, 0.31f, 0.23f, 1.0f));
-			drawForestSurface(distantGround, Color(0.58f, 0.64f, 0.52f, 1.0f));
-			distantGround.pos = Vector3((side < 0 ? m_mapMinX : m_mapMaxX) + side * 125.0f,
-				floorY - 58.0f, (m_mapMinZ + m_mapMaxZ) * 0.5f);
-			distantGround.scale = Vector3(205.0f, 45.0f, depth + 40.0f);
-			BoxDrawerDraw(distantGround, Color(0.24f, 0.30f, 0.22f, 1.0f));
-			drawForestSurface(distantGround, Color(0.58f, 0.64f, 0.52f, 1.0f));
-			for (int i = 0; i < 7; ++i)
-			{
-				const float t = (i + 0.5f) / 7.0f;
-				const float x = m_mapMinX + (m_mapMaxX - m_mapMinX) * t;
-				const float edgeZ = side < 0 ? m_mapMinZ : m_mapMaxZ;
-				SRT slope{};
-				slope.pos = Vector3(x, floorY - 18.0f - (i % 3) * 3.0f, edgeZ + side * 28.0f);
-				slope.scale = Vector3((m_mapMaxX - m_mapMinX) / 7.0f + 10.0f, 30.0f + (i % 3) * 6.0f, 72.0f);
-				slope.rot = Vector3(side * 0.20f, 0.0f, 0.0f);
-				BoxDrawerDraw(slope, Color(0.23f + 0.02f * (i % 3), 0.25f + 0.02f * (i % 3), 0.17f, 1.0f));
-				drawForestSurface(slope, Color(0.76f, 0.78f, 0.67f, 1.0f));
-			}
-			for (int i = 0; i < 5; ++i)
-			{
-				const float z = m_mapMinZ + (m_mapMaxZ - m_mapMinZ) * (i + 0.5f) / 5.0f;
-				const float edgeX = side < 0 ? m_mapMinX : m_mapMaxX;
-				SRT slope{};
-				slope.pos = Vector3(edgeX + side * 27.0f, floorY - 20.0f - (i % 2) * 4.0f, z);
-				slope.scale = Vector3(70.0f, 35.0f + (i % 2) * 7.0f, (m_mapMaxZ - m_mapMinZ) / 5.0f + 12.0f);
-				slope.rot = Vector3(0.0f, 0.0f, -side * 0.18f);
-				BoxDrawerDraw(slope, Color(0.22f, 0.24f, 0.17f, 1.0f));
-				drawForestSurface(slope, Color(0.76f, 0.78f, 0.67f, 1.0f));
-			}
-		}
 		const auto* rock = MeshManager::getMesh<CStaticMesh>("shitu03.FBX");
 		auto* rockRenderer = MeshManager::getRenderer<CStaticMeshRenderer>("shitu03.FBX");
 		if (rock && rockRenderer && !rock->GetVertices().empty())
@@ -1626,16 +1640,46 @@ void WallScene::draw(uint64_t deltatime)
 				high.x = (std::max)(high.x, p.x); high.y = (std::max)(high.y, p.y); high.z = (std::max)(high.z, p.z);
 			}
 			const Vector3 size = high - low;
-			const auto drawRock = [&](float x, float z, float width, float height, float depth, float yaw, float groundOffset = 0.0f)
+			const auto drawRock = [&](float x, float z, float width, float height, float depth, float yaw)
 			{
+				/** @details （詳細）回転後の足元の四隅も調べ、斜面に少し埋めて岩の底が宙へ浮かないようにする。 */
+				float ground = m_arenaSkirt.GetGroundHeight(x, z);
+				for (int sx : {-1, 1})
+				for (int sz : {-1, 1})
+				{
+					const float dx = sx * width * 0.4f, dz = sz * depth * 0.4f;
+					ground = (std::min)(ground, m_arenaSkirt.GetGroundHeight(x + dx * std::cos(yaw) + dz * std::sin(yaw),
+						z - dx * std::sin(yaw) + dz * std::cos(yaw)));
+				}
 				const Vector3 factor(width / (std::max)(0.001f, size.x), height / (std::max)(0.001f, size.y), depth / (std::max)(0.001f, size.z));
 				const Vector3 origin(-(low.x + high.x) * 0.5f, -low.y, -(low.z + high.z) * 0.5f);
 				Matrix4x4 world = Matrix4x4::CreateTranslation(origin) * Matrix4x4::CreateScale(factor) *
-					Matrix4x4::CreateRotationY(yaw) * Matrix4x4::CreateTranslation(x, floorY - 2.0f + groundOffset, z);
+					Matrix4x4::CreateRotationY(yaw) * Matrix4x4::CreateTranslation(x, ground - 2.0f, z);
 				Renderer::SetWorldMatrix(&world);
 				ShaderManager::Get<CShader>("Shader3D")->SetGPU();
 				rockRenderer->DrawWithMaterial(m_environmentRockMaterial);
 			};
+			/** @brief （概要）外側の縦横の岩列を、四隅の緩やかな円弧でつなぐ。
+			 * @details （詳細）各角を中心に15・45・75度の位置へ3個ずつ追加する。
+			 * 直角の角へ岩を積むのではなく、丸みのある輪郭にする。大きさと向きを少しずつ変え、
+			 * 接地は他の岩と同じdrawRockに任せるため、斜面の高さ・広さを変更しても浮かない。
+			 * 装飾のみの追加で、戦闘範囲や当たり判定は変更しない。
+			 */
+			for (int sx : {-1, 1})
+			for (int sz : {-1, 1})
+			{
+				const float cornerX = sx < 0 ? m_mapMinX : m_mapMaxX;
+				const float cornerZ = sz < 0 ? m_mapMinZ : m_mapMaxZ;
+				for (int i = 0; i < 3; ++i)
+				{
+					const float angle = (15.0f + i * 30.0f) * PI / 180.0f;
+					const float radius = 153.0f + ((i + (sx == sz ? 1 : 0)) % 3 - 1) * 5.0f;
+					const float x = cornerX + sx * std::cos(angle) * radius;
+					const float z = cornerZ + sz * std::sin(angle) * radius;
+					drawRock(x, z, 94.0f + (i % 2) * 8.0f, 54.0f + (i % 3) * 7.0f,
+						88.0f + (i % 2) * 10.0f, sx * sz * angle + i * 0.21f);
+				}
+			}
 			/** @details （詳細）岩壁は連続した列にせず、大きさと奥行きが異なる塊として置く。 */
 			for (int side = -1; side <= 1; side += 2)
 			{
@@ -1646,13 +1690,13 @@ void WallScene::draw(uint64_t deltatime)
 					const float x = m_mapMinX - 70.0f + (m_mapMaxX - m_mapMinX + 140.0f) * t;
 					const float z = (side < 0 ? m_mapMinZ : m_mapMaxZ) + side * (146.0f + (i % 3) * 13.0f);
 					drawRock(x, z, 90.0f + (i % 3) * 15.0f, 52.0f + (i % 4) * 9.0f,
-						75.0f + (i % 2) * 20.0f, i * 0.43f, -65.0f);
+						75.0f + (i % 2) * 20.0f, i * 0.43f);
 				}
 				for (int i = 0; i < 4; ++i)
 				{
 					const float z = m_mapMinZ + (m_mapMaxZ - m_mapMinZ) * (i + 0.45f) / 4.0f;
 					const float x = (side < 0 ? m_mapMinX : m_mapMaxX) + side * (150.0f + (i % 2) * 15.0f);
-					drawRock(x, z, 80.0f, 55.0f + (i % 3) * 10.0f, 105.0f, i * 0.5f, -65.0f);
+					drawRock(x, z, 80.0f, 55.0f + (i % 3) * 10.0f, 105.0f, i * 0.5f);
 				}
 				for (int i = 0; i < 9; ++i)
 				{
@@ -1680,32 +1724,17 @@ void WallScene::draw(uint64_t deltatime)
 		/** @brief （概要）樹冠を複数の塊で作り、外周の奥へ高さの違う木を群生させる。 */
 		for (int side = -1; side <= 1; side += 2)
 		{
-			/** @brief （概要）遠景の木を低い地形に小さな群れとして置き、近くの木と奥行きを分ける。
-			 *  @details （詳細）実際の通行範囲外かつ地面より低い位置に配置し、戦闘の視界を遮りにくくする。
-			 */
-			for (int i = 0; i < 12; ++i)
-			{
-				const int group = i / 3;
-				const float x = m_mapMinX - 35.0f + (m_mapMaxX - m_mapMinX + 70.0f) * (group + 0.5f) / 4.0f + (i % 3 - 1) * 17.0f;
-				const float z = (side < 0 ? m_mapMinZ : m_mapMaxZ) + side * (106.0f + (i % 3) * 13.0f);
-				const float height = 24.0f + (i % 4) * 5.0f;
-				const float baseY = floorY - 35.5f;
-				CylinderDrawerDraw(2.2f, height, Color(0.25f, 0.25f, 0.19f, 1.0f), x, baseY, z);
-				SRT canopy{};
-				canopy.pos = Vector3(x, baseY + height, z);
-				canopy.scale = Vector3(13.0f + (i % 3) * 2.0f, 14.0f, 12.0f + (i % 2) * 2.0f);
-				canopy.rot = Vector3::Zero;
-				SphereDrawerDraw(canopy, Color(0.22f, 0.30f + (i % 3) * 0.01f, 0.19f, 1.0f));
-			}
 			for (int i = 0; i < 10; ++i)
 			{
 				const int group = i / 2;
 				const float x = m_mapMinX + (m_mapMaxX - m_mapMinX) * (group + 0.5f) / 5.0f + (i % 2 ? 15.0f : -12.0f) + (group % 2) * 9.0f;
 				const float z = (side < 0 ? m_mapMinZ : m_mapMaxZ) + side * (48.0f + (i % 3) * 12.0f);
 				const float h = 36.0f + (i % 4) * 7.0f;
-				CylinderDrawerDraw(2.5f + (i % 2), h, Color(0.23f, 0.17f, 0.10f, 1.0f), x, floorY - 10.0f, z);
+				/** @details （詳細）根元を新しい斜面へ下げ、手前の木が戦闘画面へ大きく被らない高さにする。 */
+				const float treeBaseY = m_arenaSkirt.GetGroundHeight(x, z) - 1.5f;
+				CylinderDrawerDraw(2.5f + (i % 2), h, Color(0.23f, 0.17f, 0.10f, 1.0f), x, treeBaseY, z);
 				SRT foliage{};
-				foliage.pos = Vector3(x, floorY + h * 0.75f, z);
+				foliage.pos = Vector3(x, treeBaseY + h * 0.75f, z);
 				foliage.scale = Vector3(14.0f + (i % 3) * 2.0f, 15.0f + (i % 2) * 3.0f, 13.0f + (i % 3));
 				SphereDrawerDraw(foliage, Color(0.16f, 0.23f + 0.015f * (i % 3), 0.12f, 1.0f));
 				foliage.pos += Vector3((i % 2 ? 7.0f : -7.0f), 6.0f, 3.0f);
@@ -1721,11 +1750,13 @@ void WallScene::draw(uint64_t deltatime)
 			{
 				const float x = m_mapMinX + 20.0f + (m_mapMaxX - m_mapMinX - 40.0f) * (i + 0.2f + (i % 4) * 0.15f) / 20.0f;
 				const float z = side * (116.0f + static_cast<float>((i * 19) % 34));
-				const float y = m_floorCollision.GetGroundHeight(x, z);
+				const float y = m_arenaSkirt.GetGroundHeight(x, z);
 				ConeDrawerDraw(3.8f, 5.0f + (i % 3), Color(0.25f, 0.38f, 0.16f, 1.0f), x, y + 0.2f, z);
 			}
 		}
 	}
+	/** @details （詳細）外周の側面と岩の上へ薄い霧を重ね、人物と戦闘表示はその後に描く。 */
+	m_arenaBackdrop.Draw(m_camera.GetViewMatrix(), m_camera.GetProjMatrix(), true, m_spacingSettings.arenaBackdrop);
 	/** @details （詳細）足元の薄い丸影で、キャラクターが地面に接している位置を示す。 */
 	if (m_spacingSettings.showFootShadow)
 	{
@@ -2203,6 +2234,8 @@ void WallScene::draw(uint64_t deltatime)
 
 		HPBar* hpBar = e->GetHPBar();
 
+		hpBar->SetOffset(m_spacingSettings.enemyGaugeOffset.y, m_spacingSettings.enemyGaugeOffset.x);
+		hpBar->SetGaugeScale(m_spacingSettings.enemyGaugeScale.x, m_spacingSettings.enemyGaugeScale.y);
 		hpBar->SetViewMatrix(m_camera.GetViewMatrix());
 
 		hpBar->draw(deltatime);
@@ -2224,6 +2257,9 @@ void WallScene::draw(uint64_t deltatime)
 	}
 
 	// プレイヤーHPバー描画
+	/** @details （詳細）共通HPBarの平面内位置を更新する。減少アニメーションの進行状態は保持する。 */
+	m_playerHPBar->SetOffset(m_spacingSettings.playerGaugeOffset.y, m_spacingSettings.playerGaugeOffset.x);
+	m_playerHPBar->SetGaugeScale(m_spacingSettings.playerGaugeScale.x, m_spacingSettings.playerGaugeScale.y);
 	m_playerHPBar->draw(deltatime);
 
 
@@ -2312,7 +2348,7 @@ void WallScene::draw(uint64_t deltatime)
 
 }
 
-void WallScene::init()
+void BattleScene::init()
 {
 	LoadPlayerModelSettings();
 	LoadSpacingSettings();
@@ -2441,15 +2477,11 @@ void WallScene::init()
 	}
 
     // Load the player model and its state-specific animation clips.
-    m_archerMesh.Load(
-        "assets/model/Archer/Erika Archer With Bow Arrow.fbx",
-        "assets/model/Archer/");
-    const auto loadArcherClip = [this](const char* path, const char* key) -> const aiAnimation*
+    /** @details （詳細）共通モデルの付け替えを初期化し、対戦用に矢の接続を組み直す。 */
+    m_archerMesh.ClearBoneAttachments();
+    const auto loadArcherClip = [](const char* path, const char*) -> const aiAnimation*
     {
-        const aiScene* scene = m_archerAnimationData.LoadAnimation(path, key);
-        return scene != nullptr && scene->mNumAnimations > 0
-            ? m_archerAnimationData.GetAnimation(key, 0)
-            : nullptr;
+        return SharedCharacterAssets::Instance().Animation(path);
     };
     m_archerIdleAnimation = loadArcherClip(
         "assets/motion/Archer/Unarmed Idle 01.fbx", "ArcherIdle");
@@ -2571,8 +2603,6 @@ void WallScene::init()
         m_archerReady = true;
     }
 
-    m_background = std::make_unique<field>(this);
-	m_background->init();
 
 	// プレイヤー生成
 	m_player = std::make_unique<player>(this);
@@ -2749,7 +2779,6 @@ void WallScene::init()
 	m_projectileTrailRenderer.Initialize();
 	m_hudPanel.Load(std::string("assets/UI/panel_brown.png"));
 	/** @details （詳細）中央と周囲をつなぐ森林地面には、同梱済みのCC0素材を使う。 */
-	m_forestGroundTexture.Load(std::string("assets/model/PrototypeMap/forrest_ground_01_diff_1k.jpg"));
 	m_qSkillIcon.Load(std::string("assets/UI/q_ice_arrow.png"));
 	m_arenaFrame.Load(std::string("assets/UI/arena_frame.png"));
 	m_hudPlayerHP.Load(std::string("assets/UI/barGreen_horizontalMid.png"));
@@ -2806,6 +2835,15 @@ void WallScene::init()
 		m_mapMinZ = (std::min)(m_mapMinZ, vertex.Position.z);
 		m_mapMaxZ = (std::max)(m_mapMaxZ, vertex.Position.z);
 	}
+	/** @details （詳細）側面と遠景は一度だけ構築する。再戦時は保持し、当たり判定や陣地の境界は変えない。 */
+	const float arenaGround = m_floorCollision.GetGroundHeight((m_mapMinX + m_mapMaxX) * 0.5f,
+		(m_mapMinZ + m_mapMaxZ) * 0.5f);
+	m_arenaSkirt.Initialize(Vector3(m_mapMinX, arenaGround, m_mapMinZ), Vector3(m_mapMaxX, arenaGround, m_mapMaxZ));
+	m_arenaBackdrop.Initialize(Vector3(m_mapMinX - 190, arenaGround - 20, m_mapMinZ - 190),
+		Vector3(m_mapMaxX + 190, arenaGround, m_mapMaxZ + 190), Matrix4x4::Identity, true);
+	/** @details （詳細）森と斜面の最外周を同じ高さに揃え、下に隙間のある台座に見えるのを防ぐ。 */
+	m_arenaBackdrop.SetForestHeight(m_arenaSkirt.GetForestHeight());
+	UpdateArenaEnvironment();
 
 	// グリッド
 	m_navigationGrid.Build(
@@ -2916,7 +2954,7 @@ void WallScene::init()
 
 }
 
-void WallScene::dispose()
+void BattleScene::dispose()
 {
 	if (m_previousSceneLightSaved)
 	{
@@ -2933,7 +2971,7 @@ void WallScene::dispose()
 
 
 // マウス(スクリーン座標)からワールド座標を求める
-Vector3 WallScene::GetMouseWorldPos()
+Vector3 BattleScene::GetMouseWorldPos()
 {
 	int mouseX = CInputManager::GetInstance().GetMouseX();
 	int mouseY = CInputManager::GetInstance().GetMouseY();
@@ -2994,7 +3032,7 @@ Vector3 WallScene::GetMouseWorldPos()
 }
 
 // プレイヤー攻撃生成
-void WallScene::CreateProjectile(DamageTarget* target)
+void BattleScene::CreateProjectile(DamageTarget* target)
 {
 
 	//if (target == nullptr)
@@ -3022,7 +3060,7 @@ void WallScene::CreateProjectile(DamageTarget* target)
         m_player->GetAttackReleaseOffset());
 }
 
-void WallScene::CreateBossProjectile(const Vector3& startPos, const Vector3&, float, bool)
+void BattleScene::CreateBossProjectile(const Vector3& startPos, const Vector3&, float, bool)
 {
     float offset = 0.0f;
     float yaw = 0.0f;
@@ -3037,7 +3075,7 @@ void WallScene::CreateBossProjectile(const Vector3& startPos, const Vector3&, fl
         ShotSpawnPosition(startPos, m_spacingSettings.enemyAutoSpawnOffset, yaw), offset);
 }
 
-void WallScene::SpawnAutoShot(bool fromPlayer, DamageTarget* target, const Vector3& start, float releaseOffset)
+void BattleScene::SpawnAutoShot(bool fromPlayer, DamageTarget* target, const Vector3& start, float releaseOffset)
 {
     auto shot = std::make_unique<projectile>(this);
     shot->init();
@@ -3050,7 +3088,7 @@ void WallScene::SpawnAutoShot(bool fromPlayer, DamageTarget* target, const Vecto
     shot->setPosition(start - actorTravel * (m_combatStep > 0 ? 1.0f - begin / m_combatStep : 0.0f));
     shot->SetFromPlayer(fromPlayer);
     shot->SetSpeed(m_spacingSettings.autoProjectileSpeed);
-    shot->SetDamage(1);
+    shot->SetDamage(FieldCampaignState::kAttackDamage);
     shot->SetAimHeight(target == &m_resource ? 0.0f :
         (fromPlayer ? m_spacingSettings.playerAutoAimHeight : m_spacingSettings.enemyAutoAimHeight));
     if (target) shot->SetTarget(target);
@@ -3061,7 +3099,7 @@ void WallScene::SpawnAutoShot(bool fromPlayer, DamageTarget* target, const Vecto
     m_projectiles.push_back(std::move(shot));
 }
 
-GM31::GE::Collision::Ray WallScene::GetMouseRay()
+GM31::GE::Collision::Ray BattleScene::GetMouseRay()
 {
 	int mouseX = CInputManager::GetInstance().GetMouseX();
 	int mouseY = CInputManager::GetInstance().GetMouseY();
@@ -3110,7 +3148,7 @@ GM31::GE::Collision::Ray WallScene::GetMouseRay()
 	return ray;
 }
 
-GM31::GE::Collision::BoundingCapsule WallScene::PlayerHitCapsule() const
+GM31::GE::Collision::BoundingCapsule BattleScene::PlayerHitCapsule() const
 {
 	const auto& sphere = m_player->GetWorldBoundingSphere();
 	Vector3 center = sphere.center + Vector3(0.0f, m_spacingSettings.playerHitOffsetY, 0.0f);
@@ -3119,7 +3157,7 @@ GM31::GE::Collision::BoundingCapsule WallScene::PlayerHitCapsule() const
 		sphere.radius * m_spacingSettings.playerHitRadiusScale);
 }
 
-GM31::GE::Collision::BoundingCapsule WallScene::EnemyHitCapsule(const enemy& target) const
+GM31::GE::Collision::BoundingCapsule BattleScene::EnemyHitCapsule(const enemy& target) const
 {
 	const auto& sphere = target.GetWorldBoundingSphere();
 	Vector3 center = sphere.center + Vector3(0.0f, m_spacingSettings.enemyHitOffsetY, 0.0f);
@@ -3128,7 +3166,7 @@ GM31::GE::Collision::BoundingCapsule WallScene::EnemyHitCapsule(const enemy& tar
 		sphere.radius * m_spacingSettings.enemyHitRadiusScale);
 }
 
-enemy* WallScene::PickEnemy()
+enemy* BattleScene::PickEnemy()
 {
 	GM31::GE::Collision::Ray ray = GetMouseRay();
 
@@ -3160,7 +3198,7 @@ enemy* WallScene::PickEnemy()
 	return result;
 }
 
-void WallScene::MovePlayerWithPath(const Vector3& goal)
+void BattleScene::MovePlayerWithPath(const Vector3& goal)
 {
 	m_smoothPath.clear();
 	auto clearCurrentPath = [this]()
@@ -3215,7 +3253,7 @@ void WallScene::MovePlayerWithPath(const Vector3& goal)
 	m_player->SetPath(path);
 }
 
-std::vector<Vector3> WallScene::SmoothPath(const std::vector<Vector3>& path, const float& radius)
+std::vector<Vector3> BattleScene::SmoothPath(const std::vector<Vector3>& path, const float& radius)
 {
 	if (path.size() <= 2)
 	{
@@ -3260,7 +3298,7 @@ std::vector<Vector3> WallScene::SmoothPath(const std::vector<Vector3>& path, con
 	return smoothPath;
 }
 
-void WallScene::MoveEnemyWithPath(enemy* e)
+void BattleScene::MoveEnemyWithPath(enemy* e)
 {
 	Node* start = m_navigationGrid.GetNodeFromWorld(e->getPos());
 
@@ -3331,7 +3369,7 @@ void WallScene::MoveEnemyWithPath(enemy* e)
 	e->SetPath(path);
 }
 
-DamageTarget* WallScene::PickTarget()
+DamageTarget* BattleScene::PickTarget()
 {
 	if (enemy* opponent = PickEnemy()) return opponent;
 	if (!m_resource.IsDead())
@@ -3348,7 +3386,7 @@ DamageTarget* WallScene::PickTarget()
 	return nullptr;
 }
 
-Vector3 WallScene::ResolveMoveGoal(const Vector3& clickPos)
+Vector3 BattleScene::ResolveMoveGoal(const Vector3& clickPos)
 {
 	if (m_navigationGrid.IsWalkable(clickPos))
 	{
@@ -3371,7 +3409,7 @@ Vector3 WallScene::ResolveMoveGoal(const Vector3& clickPos)
 		clickPos);
 }
 
-void WallScene::UpdateEnemyAI(BossEnemy* boss, float dt)
+void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 {
 	if (!boss || !m_player || m_spacingMatchEnded) return;
 	const Vector3 enemyPosition = boss->getPos();
@@ -3507,7 +3545,7 @@ void WallScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 	diagnostic.playerQCooldownSeconds = observed.pokeCooldown; diagnostic.playerQWindupSeconds = observed.pokeWindup;
 	diagnostic.playerAttackCycle = playerCycle;
 	diagnostic.qReuseSeconds = m_spacingSettings.qCooldown;
-	diagnostic.autoDamage = 1; diagnostic.qDamage = m_spacingSettings.qDamage;
+	diagnostic.autoDamage = FieldCampaignState::kAttackDamage; diagnostic.qDamage = m_spacingSettings.qDamage;
 	diagnostic.territoryPenaltyEnabled = m_spacingSettings.territoryPenaltyEnabled;
 	diagnostic.territoryDamage = m_spacingSettings.territoryDamage;
 	diagnostic.territoryGraceSeconds = m_spacingSettings.territoryGraceSeconds;
@@ -3758,7 +3796,7 @@ void WallScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 		(diagnosticReevaluated ? UiUtf8(u8"通常判断：採点") : UiUtf8(u8"判断維持中")), diagnosticReevaluated);
 }
 
-AiDecisionDiagnostics::Candidates WallScene::BuildAiCandidates(const AiDecisionDiagnostics::Input& input)
+AiDecisionDiagnostics::Candidates BattleScene::BuildAiCandidates(const AiDecisionDiagnostics::Input& input)
 {
 	auto candidates = AiDecisionDiagnostics::Build(input);
 	for (auto& candidate : candidates)
@@ -3775,7 +3813,7 @@ AiDecisionDiagnostics::Candidates WallScene::BuildAiCandidates(const AiDecisionD
 	return candidates;
 }
 
-void WallScene::CaptureAiDiagnostics(const AiDecisionDiagnostics::Input& input, const char* phase, bool evaluated)
+void BattleScene::CaptureAiDiagnostics(const AiDecisionDiagnostics::Input& input, const char* phase, bool evaluated)
 {
 	/** @details （詳細）通常判断は毎回記録し、維持中の記録は0.2秒間隔に抑える。 */
 	if (!evaluated && !m_aiDiagnosticHistory.empty() && m_aiDiagnosticHistory.back().phase == phase &&
@@ -3798,7 +3836,7 @@ void WallScene::CaptureAiDiagnostics(const AiDecisionDiagnostics::Input& input, 
 	}
 }
 
-void WallScene::DrawAiDiagnostics()
+void BattleScene::DrawAiDiagnostics()
 {
 	if (!ImGui::TreeNode(UiUtf8(u8"AI判断診断（工程1～5）"))) return;
 	ImGui::TextWrapped(UiUtf8(u8"実際の行動は4種類の旧判断方式です。以下の共通評価は参考表示で、操作には使いません。両者の点数は尺度が異なります。"));
@@ -3954,7 +3992,7 @@ void WallScene::DrawAiDiagnostics()
 	ImGui::TreePop();
 }
 
-void WallScene::UpdateSpacingMatch(float dt)
+void BattleScene::UpdateSpacingMatch(float dt)
 {
 	if (!m_player) return;
 	const float step = (std::max)(0.0f, dt);
@@ -4011,9 +4049,9 @@ void WallScene::UpdateSpacingMatch(float dt)
 		}
 	};
 	advancePoke(m_playerPoke);
-	advancePoke(m_enemyPoke);
+	if (!m_debugEnemyStopped) advancePoke(m_enemyPoke);
 
-	if (boss && !boss->IsDead() && !m_spacingMatchEnded)
+	if (boss && !boss->IsDead() && !m_spacingMatchEnded && !m_debugEnemyStopped)
 	{
 		UpdateEnemyAI(boss, step);
 		/** @details （詳細）資源への通常矢は実在する同一世代だけを対象にする。確定済みの矢は既存処理が世代を検査する。 */
@@ -4043,7 +4081,8 @@ void WallScene::UpdateSpacingMatch(float dt)
         state.recoveryDuration = state.activeRecovery;
     };
     releaseQ(m_playerPoke, true);
-    releaseQ(m_enemyPoke, false);
+    /** @details （詳細）停止中はQのため時間と発射も止める。発射済みの矢と被ダメージは通常通り扱う。 */
+    if (!m_debugEnemyStopped) releaseQ(m_enemyPoke, false);
 
 	m_player->SetSpacingActionLock(
 		m_playerPoke.windingUp || m_playerPoke.recoveryTimer > 0.0f);
@@ -4055,7 +4094,7 @@ void WallScene::UpdateSpacingMatch(float dt)
 
 }
 
-void WallScene::DrawPlayerQAimTelegraph()
+void BattleScene::DrawPlayerQAimTelegraph()
 {
 	if (!m_matchStarted || m_spacingMatchEnded) return;
 	if (!m_qAimReady)
@@ -4095,7 +4134,7 @@ void WallScene::DrawPlayerQAimTelegraph()
 	Renderer::SetDepthEnable(true);
 }
 
-void WallScene::DrawSpacingMatch()
+void BattleScene::DrawSpacingMatch()
 {
 	/** @brief （概要）敵陣の残り猶予を、プレイヤーの足元の地面に沿う円弧で描く。 */
 	if (m_player && !m_player->IsDead() && m_matchStarted && !m_spacingMatchEnded &&
@@ -4542,7 +4581,7 @@ void WallScene::DrawSpacingMatch()
 	}
 }
 
-bool WallScene::LoadSpacingSettings()
+bool BattleScene::LoadSpacingSettings()
 {
 	std::ifstream input(RuntimePaths::Settings("spacing_match_settings.json"), std::ios::binary);
 	if (!input) return false;
@@ -4587,11 +4626,30 @@ bool WallScene::LoadSpacingSettings()
 			setting = std::clamp(loaded, minimum, maximum);
 	};
 	readShadowFloat("depthShadowOpacity", m_spacingSettings.depthShadowOpacity, 0.0f, 1.0f);
+	/** @details （詳細）未保存の旧設定では初期位置を使い、数値が壊れている場合も既定値を維持する。 */
+	readShadowFloat("playerGaugeOffsetX", m_spacingSettings.playerGaugeOffset.x, -50.0f, 50.0f);
+	readShadowFloat("playerGaugeOffsetY", m_spacingSettings.playerGaugeOffset.y, -50.0f, 50.0f);
+	readShadowFloat("enemyGaugeOffsetX", m_spacingSettings.enemyGaugeOffset.x, -50.0f, 50.0f);
+	readShadowFloat("enemyGaugeOffsetY", m_spacingSettings.enemyGaugeOffset.y, -50.0f, 50.0f);
+	readShadowFloat("playerGaugeWidth", m_spacingSettings.playerGaugeScale.x, 0.05f, 1.5f);
+	readShadowFloat("playerGaugeHeight", m_spacingSettings.playerGaugeScale.y, 0.05f, 1.5f);
+	readShadowFloat("enemyGaugeWidth", m_spacingSettings.enemyGaugeScale.x, 0.05f, 1.5f);
+	readShadowFloat("enemyGaugeHeight", m_spacingSettings.enemyGaugeScale.y, 0.05f, 1.5f);
 	readShadowFloat("depthShadowScale", m_spacingSettings.depthShadowScale, 0.5f, 2.0f);
 	readShadowFloat("footShadowOpacity", m_spacingSettings.footShadowOpacity, 0.0f, 1.0f);
 	readShadowFloat("footShadowRadius", m_spacingSettings.footShadowRadius, 1.0f, 60.0f);
 	readShadowFloat("shadowLightAzimuth", m_spacingSettings.shadowLightAzimuth, -180.0f, 180.0f);
 	readShadowFloat("shadowLightElevation", m_spacingSettings.shadowLightElevation, 20.0f, 90.0f);
+	/** @details （詳細）未保存の旧設定では現在のアリーナ背景を初期値として使う。 */
+	if (ReadJsonFloat(json, "arenaShowForest", value)) m_spacingSettings.arenaBackdrop.showForest = value >= 0.5f;
+	if (ReadJsonFloat(json, "arenaShowShadow", value)) m_spacingSettings.arenaBackdrop.showShadow = value >= 0.5f;
+	if (ReadJsonFloat(json, "arenaShowMist", value)) m_spacingSettings.arenaBackdrop.showMist = value >= 0.5f;
+	readShadowFloat("arenaForestBrightness", m_spacingSettings.arenaBackdrop.brightness, 0.0f, 2.0f);
+	readShadowFloat("arenaForestScale", m_spacingSettings.arenaBackdrop.forestScale, 0.25f, 4.0f);
+	readShadowFloat("arenaShadowOpacity", m_spacingSettings.arenaBackdrop.shadowOpacity, 0.0f, 1.0f);
+	readShadowFloat("arenaMistDensity", m_spacingSettings.arenaBackdrop.mistDensity, 0.0f, 2.0f);
+	readShadowFloat("arenaSlopeHeight", m_spacingSettings.arenaSlopeHeight, 1.0f, 150.0f);
+	readShadowFloat("arenaSlopeWidth", m_spacingSettings.arenaSlopeWidth, 40.0f, 400.0f);
 	ReadJsonFloat(json, "hudScale", m_spacingSettings.hudScale);
 	m_spacingSettings.hudScale = std::clamp(m_spacingSettings.hudScale, 0.5f, 1.25f);
 	const auto readHudOffset = [&](const char* key, float& offset)
@@ -4609,7 +4667,8 @@ bool WallScene::LoadSpacingSettings()
 	float savedQHudScale = m_spacingSettings.qHudScale;
 	if (ReadJsonFloat(json, "qHudScale", savedQHudScale) && std::isfinite(savedQHudScale))
 		m_spacingSettings.qHudScale = std::clamp(savedQHudScale, 0.5f, 2.0f);
-	if (ReadJsonFloat(json, "hp", value)) m_spacingSettings.hp = static_cast<int>(value);
+	/** @details （詳細）旧形式のHP設定は新しい初期値500に移行する。 */
+	if (ReadJsonFloat(json, "hp", value)) m_spacingSettings.hp = static_cast<int>(value <= 20 ? 500 : value);
 	ReadJsonFloat(json, "playerMoveSpeed", m_spacingSettings.playerMoveSpeed);
 	ReadJsonFloat(json, "enemyMoveSpeed", m_spacingSettings.enemyMoveSpeed);
 	ReadJsonFloat(json, "autoProjectileSpeed", m_spacingSettings.autoProjectileSpeed);
@@ -4750,7 +4809,7 @@ bool WallScene::LoadSpacingSettings()
 	ReadJsonFloat(json, "qHitboxDisplayLengthScale", m_spacingSettings.qHitboxDisplayLengthScale);
 	ReadJsonFloat(json, "qHitboxDisplayYawDegrees", m_spacingSettings.qHitboxDisplayYawDegrees);
 	ReadJsonFloat(json, "qHitboxDisplayPitchDegrees", m_spacingSettings.qHitboxDisplayPitchDegrees);
-	if (ReadJsonFloat(json, "qDamage", value)) m_spacingSettings.qDamage = static_cast<int>(value);
+	if (ReadJsonFloat(json, "qDamage", value)) m_spacingSettings.qDamage = static_cast<int>(value <= 5 ? 100 : value);
 	if (ReadJsonFloat(json, "showQTelegraph", value)) m_spacingSettings.showQTelegraph = value >= 0.5f;
 	if (ReadJsonFloat(json, "showQProjectile", value)) m_spacingSettings.showQProjectile = value >= 0.5f;
 	if (ReadJsonFloat(json, "showQHitbox", value)) m_spacingSettings.showQHitbox = value >= 0.5f;
@@ -4765,14 +4824,14 @@ bool WallScene::LoadSpacingSettings()
 	ReadJsonFloat(json, "aiDodgeTerritoryPenalty", m_spacingSettings.aiDodgeTerritoryPenalty);
 	ReadJsonFloat(json, "aiTerritorySafetySeconds", m_spacingSettings.aiTerritorySafetySeconds);
 	ReadJsonFloat(json, "territoryDamageInterval", m_spacingSettings.territoryDamageInterval);
-	if (ReadJsonFloat(json, "territoryDamage", value)) m_spacingSettings.territoryDamage = static_cast<int>(value);
+	if (ReadJsonFloat(json, "territoryDamage", value)) m_spacingSettings.territoryDamage = static_cast<int>(value <= 5 ? 100 : value);
 	ReadJsonFloat(json, "territoryBoundaryX", m_spacingSettings.territoryBoundaryX);
 	if (ReadJsonFloat(json, "arenaMap", value)) m_spacingSettings.arenaMap.map = value >= 0.5f ? 1 : 0;
 	ReadJsonFloat(json, "arenaLeftFraction", m_spacingSettings.arenaMap.leftFraction);
 	ReadJsonFloat(json, "arenaRightFraction", m_spacingSettings.arenaMap.rightFraction);
 	m_spacingSettings.arenaMap.leftFraction = std::clamp(m_spacingSettings.arenaMap.leftFraction, 0.0f, 0.5f);
 	m_spacingSettings.arenaMap.rightFraction = std::clamp(m_spacingSettings.arenaMap.rightFraction, 0.5f, 1.0f);
-	m_spacingSettings.hp = std::clamp(m_spacingSettings.hp, 1, 20);
+	m_spacingSettings.hp = std::clamp(m_spacingSettings.hp, 100, 2000);
 	m_spacingSettings.playerMoveSpeed = std::clamp(m_spacingSettings.playerMoveSpeed, 50.0f, 500.0f);
 	m_spacingSettings.enemyMoveSpeed = std::clamp(m_spacingSettings.enemyMoveSpeed, 50.0f, 500.0f);
 	m_spacingSettings.autoProjectileSpeed = std::clamp(m_spacingSettings.autoProjectileSpeed, 100.0f, 1800.0f);
@@ -4833,17 +4892,17 @@ bool WallScene::LoadSpacingSettings()
 		? std::clamp(m_spacingSettings.qHitboxDisplayYawDegrees, -180.0f, 180.0f) : 0.0f;
 	m_spacingSettings.qHitboxDisplayPitchDegrees = std::isfinite(m_spacingSettings.qHitboxDisplayPitchDegrees)
 		? std::clamp(m_spacingSettings.qHitboxDisplayPitchDegrees, -180.0f, 180.0f) : 0.0f;
-	m_spacingSettings.qDamage = std::clamp(m_spacingSettings.qDamage, 1, 5);
+	m_spacingSettings.qDamage = std::clamp(m_spacingSettings.qDamage, 1, 500);
 	m_spacingSettings.territoryGraceSeconds = std::clamp(m_spacingSettings.territoryGraceSeconds, 0.0f, 20.0f);
 	m_spacingSettings.aiDodgeAttackPenalty = std::clamp(m_spacingSettings.aiDodgeAttackPenalty, 0.0f, 1000.0f);
 	m_spacingSettings.aiDodgeTerritoryPenalty = std::clamp(m_spacingSettings.aiDodgeTerritoryPenalty, 0.0f, 1000.0f);
 	m_spacingSettings.aiTerritorySafetySeconds = std::clamp(m_spacingSettings.aiTerritorySafetySeconds, 0.0f, 3.0f);
 	m_spacingSettings.territoryDamageInterval = std::clamp(m_spacingSettings.territoryDamageInterval, 0.1f, 10.0f);
-	m_spacingSettings.territoryDamage = std::clamp(m_spacingSettings.territoryDamage, 1, 5);
+	m_spacingSettings.territoryDamage = std::clamp(m_spacingSettings.territoryDamage, 1, 500);
 	return true;
 }
 
-bool WallScene::SaveSpacingSettings() const
+bool BattleScene::SaveSpacingSettings() const
 {
 	const auto settingsPath = RuntimePaths::Settings("spacing_match_settings.json");
 	std::ofstream output(RuntimePaths::TemporarySettings(settingsPath), std::ios::binary | std::ios::trunc);
@@ -4859,6 +4918,23 @@ bool WallScene::SaveSpacingSettings() const
 			output << "  \"" << base << "_" << "rgba"[channel] << "\": " << line.color[channel] << ",\n";
 	}
 	output
+		<< "  \"playerGaugeOffsetX\": " << m_spacingSettings.playerGaugeOffset.x << ",\n"
+		<< "  \"playerGaugeOffsetY\": " << m_spacingSettings.playerGaugeOffset.y << ",\n"
+		<< "  \"enemyGaugeOffsetX\": " << m_spacingSettings.enemyGaugeOffset.x << ",\n"
+		<< "  \"enemyGaugeOffsetY\": " << m_spacingSettings.enemyGaugeOffset.y << ",\n"
+		<< "  \"playerGaugeWidth\": " << m_spacingSettings.playerGaugeScale.x << ",\n"
+		<< "  \"playerGaugeHeight\": " << m_spacingSettings.playerGaugeScale.y << ",\n"
+		<< "  \"enemyGaugeWidth\": " << m_spacingSettings.enemyGaugeScale.x << ",\n"
+		<< "  \"enemyGaugeHeight\": " << m_spacingSettings.enemyGaugeScale.y << ",\n"
+		<< "  \"arenaShowForest\": " << (m_spacingSettings.arenaBackdrop.showForest ? 1 : 0) << ",\n"
+		<< "  \"arenaShowShadow\": " << (m_spacingSettings.arenaBackdrop.showShadow ? 1 : 0) << ",\n"
+		<< "  \"arenaShowMist\": " << (m_spacingSettings.arenaBackdrop.showMist ? 1 : 0) << ",\n"
+		<< "  \"arenaForestBrightness\": " << m_spacingSettings.arenaBackdrop.brightness << ",\n"
+		<< "  \"arenaForestScale\": " << m_spacingSettings.arenaBackdrop.forestScale << ",\n"
+		<< "  \"arenaShadowOpacity\": " << m_spacingSettings.arenaBackdrop.shadowOpacity << ",\n"
+		<< "  \"arenaMistDensity\": " << m_spacingSettings.arenaBackdrop.mistDensity << ",\n"
+		<< "  \"arenaSlopeHeight\": " << m_spacingSettings.arenaSlopeHeight << ",\n"
+		<< "  \"arenaSlopeWidth\": " << m_spacingSettings.arenaSlopeWidth << ",\n"
 		<< "  \"showTerritoryRing\": " << (m_spacingSettings.showTerritoryRing ? 1 : 0) << ",\n"
 		<< "  \"showTerritoryEdgeWarning\": " << (m_spacingSettings.showTerritoryEdgeWarning ? 1 : 0) << ",\n"
 		<< "  \"territoryWarningR\": " << m_spacingSettings.territoryWarningColor[0] << ",\n"
@@ -5007,7 +5083,7 @@ bool WallScene::SaveSpacingSettings() const
 	return RuntimePaths::CommitSettings(output, settingsPath);
 }
 
-void WallScene::DrawAttackTargetMarkers()
+void BattleScene::DrawAttackTargetMarkers()
 {
 	if (!m_matchStarted || m_spacingMatchEnded ||
 		!m_player || m_player->IsDead()) return;
@@ -5070,7 +5146,7 @@ void WallScene::DrawAttackTargetMarkers()
 	}
 }
 
-void WallScene::DrawAttackTargetMarker(const Vector3& center, const Vector3& extent, uint32_t color, float extraPadding)
+void BattleScene::DrawAttackTargetMarker(const Vector3& center, const Vector3& extent, uint32_t color, float extraPadding)
 {
 	auto* texture = m_attackTargetMarker.GetShaderResourceView();
 	if (!texture) return;
@@ -5113,7 +5189,7 @@ void WallScene::DrawAttackTargetMarker(const Vector3& center, const Vector3& ext
 	draw->PopClipRect();
 }
 
-void WallScene::DrawMatchHUD()
+void BattleScene::DrawMatchHUD()
 {
 	if (!m_player) return;
 	const BossEnemy* opponent = nullptr;
@@ -5255,8 +5331,10 @@ void WallScene::DrawMatchHUD()
 		/** @brief （概要）最大HPの1点ごとに黒い区切り線を引く。
 		 *  @details （詳細）背景・現在HP・遅れて減る部分の上に描き、残量を読みやすくする。
 		 */
-		if (maxHealth <= 20)
-			for (int i = 1; i < maxHealth; ++i)
+		/** @details （詳細）HP500では100ダメージごとに、従来と同じ5区画を表示する。 */
+		const int divider=maxHealth<=20 ? 1 : maxHealth==500 ? 100 : 0;
+		if (divider > 0)
+			for (int i = divider; i < maxHealth; i += divider)
 				draw->AddLine(point(20 + 280.0f * i / maxHealth, 73),
 					point(20 + 280.0f * i / maxHealth, 87), IM_COL32(0, 0, 0, 245), 2.0f * scale);
 		label(20, 99, 16, UiUtf8(u8"資源"), mutedColor);
@@ -5345,11 +5423,31 @@ void WallScene::DrawMatchHUD()
 	draw->PopClipRect();
 }
 
-void WallScene::DrawMatchOverlay()
+void BattleScene::DrawMatchOverlay()
 {
 	if (m_matchStarted && !m_matchResultReady) return;
 	const ImGuiViewport* viewport = ImGui::GetMainViewport();
 	if (!viewport || viewport->Size.x < 1.0f || viewport->Size.y < 1.0f) return;
+	if (!m_matchStarted && SceneManager::Campaign().encounterPending)
+	{
+		/** @details （詳細）暗転からアリーナを見せ、入力を受け付ける前に開始を予告する。 */
+		ImDrawList* draw=ImGui::GetForegroundDrawList();
+		const ImVec2 end(viewport->Pos.x+viewport->Size.x,viewport->Pos.y+viewport->Size.y);
+		const float fade=m_campaignIntroPhase == CampaignIntroPhase::WaitForDraw ? 1.0f :
+			m_campaignIntroPhase == CampaignIntroPhase::FadeIn ?
+			(std::clamp)(1.0f-m_campaignIntroTime/0.35f,0.0f,1.0f) : 0.0f;
+		if (fade > 0.0f) draw->AddRectFilled(viewport->Pos,end,IM_COL32(0,0,0,static_cast<int>(255*fade)));
+		m_campaignIntroDrawn=true;
+		if (m_campaignIntroPhase != CampaignIntroPhase::Countdown) return;
+		const char* text=m_campaignIntroTime<1.0f ? "3" : m_campaignIntroTime<2.0f ? "2" :
+			m_campaignIntroTime<3.0f ? "1" : UiUtf8(u8"開始");
+		ImFont* font=ImGui::GetFont();
+		const float size=64.0f*(std::min)(1.0f,viewport->Size.y/650.0f);
+		const ImVec2 extent=font->CalcTextSizeA(size,FLT_MAX,0,text);
+		draw->AddText(font,size,ImVec2(viewport->Pos.x+(viewport->Size.x-extent.x)*0.5f,
+			viewport->Pos.y+(viewport->Size.y-extent.y)*0.5f),IM_COL32(255,223,150,255),text);
+		return;
+	}
 	const bool result = m_matchResultReady;
 	const float scale = (std::min)(1.0f, (std::min)(viewport->Size.x / 950.0f, viewport->Size.y / 650.0f));
 	const ImVec2 center(viewport->Pos.x + viewport->Size.x * 0.5f,
@@ -5431,6 +5529,19 @@ void WallScene::DrawMatchOverlay()
 		centered(line(WelcomeRule).text.c_str(), -17.0f, 20.0f, color(WelcomeRule));
 		centered(line(WelcomeControls).text.c_str(), 63.0f, 18.0f, color(WelcomeControls));
 	}
+	if (result && SceneManager::Campaign().encounterPending)
+	{
+		centered(UiUtf8(u8"フィールドへ戻ります"), 145.0f, 20.0f, IM_COL32(235,220,180,255));
+		ImGui::End();
+		if (m_campaignReturnFade >= 0.0f)
+		{
+			const float opacity=(std::clamp)(m_campaignReturnFade/0.45f,0.0f,1.0f);
+			ImGui::GetForegroundDrawList()->AddRectFilled(viewport->Pos,
+				ImVec2(viewport->Pos.x+viewport->Size.x,viewport->Pos.y+viewport->Size.y),
+				IM_COL32(0,0,0,static_cast<int>(opacity*255.0f)));
+		}
+		return;
+	}
 	ImGui::SetCursorScreenPos(ImVec2(center.x - 114.0f * scale, center.y + 142.0f * scale));
 	const OverlayLineId buttonLine = result ? RematchButton : StartButton;
 	ImGui::PushStyleColor(ImGuiCol_Text, color(buttonLine));
@@ -5439,14 +5550,52 @@ void WallScene::DrawMatchOverlay()
 	ImGui::PopStyleColor();
 	if (pressed)
 	{
-		if (result) RequestRematch();
+		if (result && SceneManager::Campaign().encounterPending)
+		{
+			auto& campaign = SceneManager::Campaign();
+			if (m_matchWinner == 1) campaign.WinBattle(m_player->GetHP());
+			else campaign.LoseBattle(m_spacingSettings.hp);
+			SceneManager::SetCurrentScene("FieldScene");
+		}
+		else if (result) RequestRematch();
 		else { m_matchStarted = true; m_matchOverlayTime = 0.0f; }
 	}
 	ImGui::End();
 }
 
-void WallScene::DebugSpacingMatch()
+void BattleScene::DebugSpacingMatch()
 {
+	ImGui::TextUnformatted(UiUtf8(u8"デバッグ：敵の行動"));
+	if (ImGui::Button(UiUtf8(m_debugEnemyStopped ? u8"敵の行動を再開" : u8"敵の行動を停止")))
+		m_debugEnemyStopped = !m_debugEnemyStopped;
+	ImGui::TextWrapped(UiUtf8(m_debugEnemyStopped
+		? u8"敵は停止中。移動・通常攻撃・Q・生存中のモーションを一時停止します。発射済みの矢・被ダメージ・死亡演出は継続します。"
+		: u8"敵は行動中。この停止状態は保存されません。"));
+	ImGui::Separator();
+	ImGui::TextUnformatted(UiUtf8(u8"アリーナの森・外周・斜面"));
+	ImGui::Checkbox(UiUtf8(u8"森の背景を表示"), &m_spacingSettings.arenaBackdrop.showForest);
+	ImGui::SliderFloat(UiUtf8(u8"森の明るさ倍率"), &m_spacingSettings.arenaBackdrop.brightness, 0.0f, 2.0f, "%.2f");
+	ImGui::SliderFloat(UiUtf8(u8"森の模様の大きさ倍率"), &m_spacingSettings.arenaBackdrop.forestScale, 0.25f, 4.0f, "%.2f");
+	ImGui::Checkbox(UiUtf8(u8"外周の影を表示"), &m_spacingSettings.arenaBackdrop.showShadow);
+	ImGui::SliderFloat(UiUtf8(u8"外周の影の濃さ"), &m_spacingSettings.arenaBackdrop.shadowOpacity, 0.0f, 1.0f, "%.2f");
+	ImGui::Checkbox(UiUtf8(u8"外周・遠方の霧を表示"), &m_spacingSettings.arenaBackdrop.showMist);
+	ImGui::SliderFloat(UiUtf8(u8"霧の濃さ倍率"), &m_spacingSettings.arenaBackdrop.mistDensity, 0.0f, 2.0f, "%.2f");
+	ImGui::SliderFloat(UiUtf8(u8"斜面の高低差"), &m_spacingSettings.arenaSlopeHeight, 1.0f, 150.0f, "%.1f");
+	ImGui::SliderFloat(UiUtf8(u8"斜面の広さ"), &m_spacingSettings.arenaSlopeWidth, 40.0f, 400.0f, "%.1f");
+	ImGui::TextWrapped(UiUtf8(u8"即時反映。森の大きさは木々の模様の倍率です。斜面を変えると森の高さと岩・木の接地も追従します。戦闘範囲は変わりません。"));
+	if (ImGui::Button(UiUtf8(u8"アリーナ背景設定を保存")))
+		m_spacingSettingsStatus = SaveSpacingSettings() ? UiUtf8(u8"対戦設定に背景・斜面を保存しました") : UiUtf8(u8"設定を保存できませんでした");
+	if (ImGui::Button(UiUtf8(u8"アリーナ背景・斜面を初期値に戻す")))
+	{
+		/** @details （詳細）背景だけを現在の既定値へ戻し、攻撃やAIなど他の対戦設定は維持する。 */
+		const SpacingMatchSettings defaults;
+		m_spacingSettings.arenaBackdrop = defaults.arenaBackdrop;
+		m_spacingSettings.arenaSlopeHeight = defaults.arenaSlopeHeight;
+		m_spacingSettings.arenaSlopeWidth = defaults.arenaSlopeWidth;
+		m_spacingSettingsStatus = UiUtf8(u8"アリーナ背景を初期値へ戻しました。次回起動にも使う場合は保存してください。");
+	}
+	ImGui::TextWrapped(UiUtf8(u8"初期値：表示は全てON／明るさ1.10／模様0.55／影0.38／霧0.85／高低差40／広さ210。下の「対戦設定を保存」でも保存できます。"));
+	ImGui::Separator();
 	if (ImGui::CollapsingHeader(UiUtf8(u8"キャラクターの影・光")))
 	{
 		ImGui::TextWrapped(UiUtf8(u8"自分と敵に共通。変更はすぐに反映され、下の「対戦設定を保存」で次回起動時にも使えます。"));
@@ -5463,6 +5612,17 @@ void WallScene::DebugSpacingMatch()
 	}
 	ImGui::Separator();
 	ImGui::TextUnformatted(UiUtf8(u8"対戦UI"));
+	ImGui::TextUnformatted(UiUtf8(u8"頭上HPバー：外枠に対する内側ゲージの位置"));
+	ImGui::DragFloat(UiUtf8(u8"自分のゲージ横位置"), &m_spacingSettings.playerGaugeOffset.x, 0.05f, -50.0f, 50.0f, "%.2f");
+	ImGui::DragFloat(UiUtf8(u8"自分のゲージ縦位置"), &m_spacingSettings.playerGaugeOffset.y, 0.05f, -50.0f, 50.0f, "%.2f");
+	ImGui::SliderFloat(UiUtf8(u8"自分のゲージ横幅倍率"), &m_spacingSettings.playerGaugeScale.x, 0.05f, 1.5f, "%.2f");
+	ImGui::SliderFloat(UiUtf8(u8"自分のゲージ縦幅倍率"), &m_spacingSettings.playerGaugeScale.y, 0.05f, 1.5f, "%.2f");
+	ImGui::DragFloat(UiUtf8(u8"敵のゲージ横位置"), &m_spacingSettings.enemyGaugeOffset.x, 0.05f, -50.0f, 50.0f, "%.2f");
+	ImGui::DragFloat(UiUtf8(u8"敵のゲージ縦位置"), &m_spacingSettings.enemyGaugeOffset.y, 0.05f, -50.0f, 50.0f, "%.2f");
+	ImGui::SliderFloat(UiUtf8(u8"敵のゲージ横幅倍率"), &m_spacingSettings.enemyGaugeScale.x, 0.05f, 1.5f, "%.2f");
+	ImGui::SliderFloat(UiUtf8(u8"敵のゲージ縦幅倍率"), &m_spacingSettings.enemyGaugeScale.y, 0.05f, 1.5f, "%.2f");
+	ImGui::TextWrapped(UiUtf8(u8"幅の倍率は外枠基準です。横幅0.90・縦幅0.38が従来のサイズです。"));
+	ImGui::TextWrapped(UiUtf8(u8"即時反映。横＋は右、縦＋は上。ゲージ・減少部分・黒線に共通。「対戦設定を保存」で次回起動にも使えます。"));
 	float hudPercent = m_spacingSettings.hudScale * 100.0f;
 	if (ImGui::SliderFloat(UiUtf8(u8"HP・資源UIの大きさ"), &hudPercent, 50.0f, 125.0f, "%.0f%%"))
 		m_spacingSettings.hudScale = std::clamp(hudPercent / 100.0f, 0.5f, 1.25f);
@@ -5734,7 +5894,7 @@ void WallScene::DebugSpacingMatch()
 	if (ImGui::SliderFloat(UiUtf8(u8"通常攻撃から待機・移動への補間時間"), &m_spacingSettings.attackTransitionSeconds, 0.0f, 1.0f, UiUtf8(u8"%.2f秒")))
 		m_spacingSettings.attackTransitionSeconds = std::clamp(m_spacingSettings.attackTransitionSeconds, 0.0f, 1.0f);
 	ImGui::TextWrapped(UiUtf8(u8"両者共通。0秒で即切り替え。攻撃周期や移動開始は変わりません。「対戦設定を保存」で保存します。"));
-	ImGui::SliderInt(UiUtf8(u8"初期HP"), &m_spacingSettings.hp, 1, 20);
+	ImGui::SliderInt(UiUtf8(u8"初期HP"), &m_spacingSettings.hp, 100, 2000);
 	ImGui::SliderFloat(UiUtf8(u8"射程"), &m_spacingSettings.attackRange, 50.0f, 500.0f, "%.0f");
 	ImGui::Separator();
 	ImGui::TextUnformatted(UiUtf8(u8"プレイヤー・敵の当たり判定（カプセル）"));
@@ -5809,7 +5969,7 @@ void WallScene::DebugSpacingMatch()
 	ImGui::SliderFloat(UiUtf8(u8"カプセル表示の軸の長さ"), &m_spacingSettings.qHitboxDisplayLengthScale, 0.1f, 5.0f, UiUtf8(u8"%.2f倍"));
 	ImGui::SliderFloat(UiUtf8(u8"カプセル表示の左右向き補正"), &m_spacingSettings.qHitboxDisplayYawDegrees, -180.0f, 180.0f, UiUtf8(u8"%.0f度"));
 	ImGui::SliderFloat(UiUtf8(u8"カプセル表示の上下向き補正"), &m_spacingSettings.qHitboxDisplayPitchDegrees, -180.0f, 180.0f, UiUtf8(u8"%.0f度"));
-	ImGui::SliderInt(UiUtf8(u8"Qのダメージ"), &m_spacingSettings.qDamage, 1, 5);
+	ImGui::SliderInt(UiUtf8(u8"Qのダメージ"), &m_spacingSettings.qDamage, 1, 500);
 	ImGui::Separator();
 	ImGui::Text(UiUtf8(u8"陣地"));
 	ImGui::Checkbox(UiUtf8(u8"敵陣の残り時間リングを表示"), &m_spacingSettings.showTerritoryRing);
@@ -5825,7 +5985,7 @@ void WallScene::DebugSpacingMatch()
     ImGui::SliderFloat(UiUtf8(u8"回避先の通常攻撃射程ペナルティ"), &m_spacingSettings.aiDodgeAttackPenalty, 0.0f, 1000.0f, "%.0f");
     ImGui::TextWrapped(UiUtf8(u8"初回ダメージは猶予時間ちょうど。帰還安全余裕はダメージ時刻を変えません。陣地の時間・ダメージ設定は次の侵入から反映します。"));
 	ImGui::SliderFloat(UiUtf8(u8"ダメージ間隔"), &m_spacingSettings.territoryDamageInterval, 0.1f, 10.0f, UiUtf8(u8"%.1f秒"));
-	ImGui::SliderInt(UiUtf8(u8"滞在ダメージ"), &m_spacingSettings.territoryDamage, 1, 5);
+	ImGui::SliderInt(UiUtf8(u8"滞在ダメージ"), &m_spacingSettings.territoryDamage, 1, 500);
 	/** @brief （概要）選択したマップと境界は次の再戦から適用する。 */
 	const char* mapNames[] = { UiUtf8(u8"従来マップ"), UiUtf8(u8"中立地帯マップ") };
 	ImGui::Combo(UiUtf8(u8"マップ"), &m_spacingSettings.arenaMap.map, mapNames, 2);
@@ -5847,7 +6007,7 @@ void WallScene::DebugSpacingMatch()
 	if (!m_spacingSettingsStatus.empty()) ImGui::TextUnformatted(m_spacingSettingsStatus.c_str());
 }
 
-void WallScene::DebugDrawOption()
+void BattleScene::DebugDrawOption()
 {
 
 
@@ -5864,7 +6024,7 @@ void WallScene::DebugDrawOption()
 
 }
 
-void WallScene::ApplyArcherModelScale()
+void BattleScene::ApplyArcherModelScale()
 {
 	const float scale = m_archerModelBaseScale * m_archerScaleMultiplier;
 	m_archerSrt.scale = Vector3(scale, scale, scale);
@@ -5872,7 +6032,7 @@ void WallScene::ApplyArcherModelScale()
 	m_archerGroundOffset = -m_archerModelMinY * scale;
 }
 
-bool WallScene::LoadPlayerModelSettings()
+bool BattleScene::LoadPlayerModelSettings()
 {
 	const auto settingsPath = RuntimePaths::Settings("player_model_settings.json");
 	std::ifstream input(settingsPath, std::ios::binary);
@@ -5903,7 +6063,7 @@ bool WallScene::LoadPlayerModelSettings()
 	return true;
 }
 
-bool WallScene::SavePlayerModelSettings() const
+bool BattleScene::SavePlayerModelSettings() const
 {
 	const auto settingsPath = RuntimePaths::Settings("player_model_settings.json");
 	std::ofstream output(RuntimePaths::TemporarySettings(settingsPath), std::ios::binary | std::ios::trunc);
@@ -5924,7 +6084,7 @@ bool WallScene::SavePlayerModelSettings() const
 	return RuntimePaths::CommitSettings(output, settingsPath);
 }
 
-void WallScene::DebugPlayerModelSettings()
+void BattleScene::DebugPlayerModelSettings()
 {
 	ImGui::Separator();
 	ImGui::Text(UiUtf8(u8"キャラクターと弾の見た目"));
@@ -5968,7 +6128,7 @@ void WallScene::DebugPlayerModelSettings()
 
 
 
-void WallScene::OrderPlayerAttack(DamageTarget* target)
+void BattleScene::OrderPlayerAttack(DamageTarget* target)
 {
 	if (!m_player->CanControl() || m_playerPoke.aiming || !target || target->IsDead())
 	{
@@ -5990,31 +6150,26 @@ void WallScene::OrderPlayerAttack(DamageTarget* target)
 	// 射程外の場合の経路は通常の追跡更新で作成する。
 }
 
-void WallScene::UpdateAttackMove()
+void BattleScene::UpdateAttackMove()
 {
-	if (!m_attackMoveActive || !m_player || !m_player->CanControl()) return;
+	if (!m_attackMoveActive || !m_player || !m_player->CanControl() || m_pendingMoveAfterCommit) return;
 
 	DamageTarget* nearest = nullptr;
 	float nearestDistance = FLT_MAX;
 	for (const auto& candidate : m_enemies)
 	{
 		auto* boss = dynamic_cast<BossEnemy*>(candidate.get());
-		if (!boss || boss->IsDead() || !m_player->IsTargetInAttackRange(boss)) continue;
-		const float distance = DistanceXZ(m_player->getPos(), boss->getPos());
-		if (distance < nearestDistance)
+		if (!boss || boss->IsDead()) continue;
+		if (MatchCombat::ConsiderAttackMoveTarget(m_player->getPos(), m_attackMoveClickPosition,
+			boss->getPos(), m_player->GetAttackRange(), nearestDistance))
 		{
 			nearest = boss;
-			nearestDistance = distance;
 		}
 	}
-	if (!m_resource.IsDead() && m_player->IsTargetInAttackRange(&m_resource))
+	if (!m_resource.IsDead() && MatchCombat::ConsiderAttackMoveTarget(m_player->getPos(),
+		m_attackMoveClickPosition, m_resource.getPos(), m_player->GetAttackRange(), nearestDistance))
 	{
-		const float distance = DistanceXZ(m_player->getPos(), m_resource.getPos());
-		if (distance < nearestDistance)
-		{
-			nearest = &m_resource;
-			nearestDistance = distance;
-		}
+		nearest = &m_resource;
 	}
 	if (nearest)
 	{
@@ -6027,7 +6182,7 @@ void WallScene::UpdateAttackMove()
 	}
 }
 
-void WallScene::QueueTerritoryEvents(float dt, BossEnemy* boss)
+void BattleScene::QueueTerritoryEvents(float dt, BossEnemy* boss)
 {
     const auto queue = [this, dt](const Vector3& start, const Vector3& end, bool playerVictim,
         double& elapsed, TerritoryClock& clock)
@@ -6069,7 +6224,7 @@ void WallScene::QueueTerritoryEvents(float dt, BossEnemy* boss)
     if (boss) queue(m_enemyFrameStart, boss->getPos(), false, m_enemyTerritoryTimer, m_enemyTerritoryClock);
 }
 
-void WallScene::ResolveCombatFrame(float dt)
+void BattleScene::ResolveCombatFrame(float dt)
 {
     if (dt <= 0 || m_matchWinner != 0) return;
     BossEnemy* boss = nullptr;
@@ -6201,7 +6356,7 @@ void WallScene::ResolveCombatFrame(float dt)
     m_combatTime += dt;
 }
 
-bool WallScene::TryEndMatch()
+bool BattleScene::TryEndMatch()
 {
 	if (m_spacingMatchEnded) return true;
 	if (!m_player) return false;
@@ -6213,6 +6368,7 @@ bool WallScene::TryEndMatch()
 	m_matchOverlayTime = 0.0f;
 	m_attackMoveArmed = false;
 	m_attackMoveActive = false;
+	m_pendingMoveAfterCommit = false;
 	m_hasAttackPath = false;
 	m_hoverEnemy = nullptr;
 	m_hoverResource = false;
@@ -6238,13 +6394,27 @@ bool WallScene::TryEndMatch()
 	return true;
 }
 
-void WallScene::UpdateMatchEnding(uint64_t deltatime)
+void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 {
 	const float dt = static_cast<float>(deltatime) / 1000000.0f;
 	m_projectileTrailRenderer.Advance(dt);
 	if (m_matchResultReady)
 	{
 		m_matchOverlayTime += dt;
+		/** @details （詳細）結果を一定時間表示して暗転し、勝敗と残りHPを確定して探索へ戻る。 */
+		if (SceneManager::Campaign().encounterPending && m_matchOverlayTime >= 2.5f)
+		{
+			if (m_campaignReturnFade < 0.0f) m_campaignReturnFade=0.0f;
+			else m_campaignReturnFade+=dt;
+			if (m_campaignReturnFade >= 0.45f)
+			{
+				auto& campaign=SceneManager::Campaign();
+				if (m_matchWinner==1) campaign.WinBattle(m_player->GetHP());
+				else campaign.LoseBattle(m_spacingSettings.hp);
+				campaign.fadeInOnReturn=true;
+				SceneManager::SetCurrentScene("FieldScene");
+			}
+		}
 		return;
 	}
 	UpdateArcherAnimation(dt);
@@ -6272,13 +6442,24 @@ void WallScene::UpdateMatchEnding(uint64_t deltatime)
 	}
 }
 
-void WallScene::ResetMatch()
+void BattleScene::ResetMatch()
 {
 	/** @details （詳細）描画・AI・ペナルティで同じ境界を使うため試合開始時に確定する。 */
 	m_activeArenaMap = m_spacingSettings.arenaMap;
 	m_activeArenaMap.oldBoundary = m_spacingSettings.territoryBoundaryX;
 	m_activeArenaMap.minX = m_mapMinX;
 	m_activeArenaMap.maxX = m_mapMaxX;
+	/** @details （詳細）左右それぞれの自陣中央から開始する。中立地帯や境界の調整も再戦時に反映する。 */
+	const float centerZ = (m_mapMinZ + m_mapMaxZ) * 0.5f;
+	const auto setTerritoryStart = [this, centerZ](SRT& start, float x)
+	{
+		// 地面からの従来の高さを保ち、配置先の床の高さへ合わせる。
+		const float groundOffset = start.pos.y - m_floorCollision.GetGroundHeight(start.pos.x, start.pos.z);
+		start.pos = Vector3(x, m_floorCollision.GetGroundHeight(x, centerZ) + groundOffset, centerZ);
+	};
+	setTerritoryStart(m_playerStartSrt, (m_mapMinX + std::clamp(m_activeArenaMap.Left(), m_mapMinX, m_mapMaxX)) * 0.5f);
+	setTerritoryStart(m_enemyStartSrt, (std::clamp(m_activeArenaMap.Right(), m_mapMinX, m_mapMaxX) + m_mapMaxX) * 0.5f);
+	m_playerRespawnPos = m_playerStartSrt.pos;
     m_combatEvents.clear();
     m_combatTime = 0.0;
     m_combatOrder = 0;
@@ -6312,10 +6493,14 @@ void WallScene::ResetMatch()
 	m_enemyTerritoryTimer = 0.0f;
 	m_spacingMatchEnded = false;
 	m_matchResultReady = false;
+	m_campaignReturnFade = -1.0f;
 	m_playerLethalHitDirection = Vector3::Zero;
 	m_enemyLethalHitDirection = Vector3::Zero;
 	m_matchStarted = false;
 	m_matchOverlayTime = 0.0f;
+	m_campaignIntroPhase = CampaignIntroPhase::WaitForDraw;
+	m_campaignIntroTime = 0.0f;
+	m_campaignIntroDrawn = false;
 	m_aiStateMachine.SetState(MatchIntent::Defend);
 	m_aiUtilityResult = {}; m_aiUtilityHasResult = false; m_aiLastDodgedPoke = 0;
 	/** @details （詳細）新しい試合の履歴に切り替える。手動固定した比較基準は残す。 */
@@ -6328,6 +6513,7 @@ void WallScene::ResetMatch()
 	m_attackMoveArmed = false;
 	m_attackMoveActive = false;
 	m_attackMoveGoal = Vector3::Zero;
+	m_pendingMoveAfterCommit = false;
 	m_hasAttackPath = false;
 	m_lastAttackTargetPos = Vector3::Zero;
 	m_hoverEnemy = nullptr;
@@ -6343,6 +6529,10 @@ void WallScene::ResetMatch()
 	{
 		m_player->ResetSpacingMatch(m_playerStartSrt, m_spacingSettings.hp,
 			m_spacingSettings.attackRange, m_spacingSettings.attackCycle);
+		/** @details （詳細）フィールドで受けた先制ダメージだけをHPへ反映する。 */
+		if (SceneManager::Campaign().encounterPending)
+			m_player->Damage(m_spacingSettings.hp - (std::min)(m_spacingSettings.hp,
+				SceneManager::Campaign().encounter.playerHp));
 		m_player->SetSpacingMovementSpeed(m_spacingSettings.playerMoveSpeed);
 		m_player->SetSpacingAttackPhaseRatios(m_spacingSettings.playerAttackPhases.prepare,
 			m_spacingSettings.playerAttackPhases.commit, m_spacingSettings.playerAttackPhases.recovery);
@@ -6360,6 +6550,9 @@ void WallScene::ResetMatch()
 		if (!boss) continue;
 		boss->ResetSpacingMatch(m_enemyStartSrt, m_spacingSettings.hp,
 			m_spacingSettings.attackRange, m_spacingSettings.enemyAttackCycle);
+		if (SceneManager::Campaign().encounterPending)
+			boss->Damage(m_spacingSettings.hp - (std::min)(m_spacingSettings.hp,
+				SceneManager::Campaign().encounter.enemyHp));
 		boss->SetSpacingMovementSpeed(m_spacingSettings.enemyMoveSpeed);
 		boss->SetSpacingProjectileSpeed(m_spacingSettings.autoProjectileSpeed);
 		boss->SetSpacingAttackPhaseRatios(m_spacingSettings.enemyAttackPhases.prepare,
@@ -6408,7 +6601,7 @@ void WallScene::ResetMatch()
 	m_camera.SetUP(Vector3(0.0f, 1.0f, 0.0f));
 }
 
-void WallScene::RequestRematch()
+void BattleScene::RequestRematch()
 {
 	if (m_spacingMatchEnded && !m_matchResultReady) return;
 	SaveSpacingSettings();

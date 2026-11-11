@@ -45,6 +45,8 @@ protected:
 public:
     void SetCurrentAnimation(const aiAnimation* currentanimation);
     void SetArrowVisible(bool visible) { m_ArrowVisible = visible; }
+    /** @brief （概要）前のシーンで設定した骨の付け替えを解除する。 */
+    void ClearBoneAttachments() { m_BoneAttachments.clear(); }
     void SetCurentAnimation(aiAnimation* currentanimation) { SetCurrentAnimation(currentanimation); }
     void Load(std::string filename, std::string texturedirectory = "");
     void UpdateBoneMatrix(CTreeNode<std::string>* ptree, Matrix4x4 matrix);

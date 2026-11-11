@@ -1,7 +1,7 @@
 #include	<cstdint>
 #include	<cmath>
 #include	"enemy.h"
-#include	"../scene/wallscene.h"
+#include	"../scene/BattleScene.h"
 #include	"../system/transform.h"
 #include	"../system/commontypes.h"
 
@@ -98,7 +98,7 @@ void enemy::update(uint64_t dt) {
 	UpdateSelectedOutline(dtSec);
 
 
-	WallScene* nowscene = (WallScene*)m_ownerscene;
+	BattleScene* nowscene = (BattleScene*)m_ownerscene;
 
 	SRT psrt = nowscene->getplayer()->getSRT();
 

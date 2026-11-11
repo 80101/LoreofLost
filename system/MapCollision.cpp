@@ -2,6 +2,34 @@
 #include	"SceneClassFactory.h"
 #include    "MapCollision.h"
 #include    "CStaticMesh.h"
+#include    "LineDrawer.h"
+
+void MapCollision::DrawDebug(const Vector3& center, float radius, const Color& color) const
+{
+    /** @details （詳細）近くの三角形を描き、地面と重なる線を少し上げる。 */
+    const auto draw = [&](const std::vector<Triangle>& triangles)
+    {
+        for (const auto& tri : triangles)
+        {
+            const float minX = (std::min)({tri.v0.x,tri.v1.x,tri.v2.x});
+            const float maxX = (std::max)({tri.v0.x,tri.v1.x,tri.v2.x});
+            const float minZ = (std::min)({tri.v0.z,tri.v1.z,tri.v2.z});
+            const float maxZ = (std::max)({tri.v0.z,tri.v1.z,tri.v2.z});
+            if (maxX < center.x-radius || minX > center.x+radius ||
+                maxZ < center.z-radius || minZ > center.z+radius) continue;
+            const Vector3 points[] = {tri.v0,tri.v1,tri.v2,tri.v0};
+            for (int i=0; i<3; ++i)
+            {
+                Vector3 direction = points[i+1]-points[i];
+                const float length = direction.Length();
+                if (length <= 0.001f) continue;
+                direction /= length;
+                LineDrawerDraw(length,points[i]+Vector3(0,2,0),direction,color);
+            }
+        }
+    };
+    draw(m_floorTriangles); draw(m_wallTriangles);
+}
 
 int MapCollision::GetWallGridX(float x) const
 {

@@ -7,6 +7,7 @@
 #include	"system/Inputmanager.h"
 #include "system/PlaneDrawer.h"
 #include "system/SphereDrawer.h"
+#include "system/SharedCharacterAssets.h"
 
 void gameinit() 
 {
@@ -34,11 +35,8 @@ void gameinit()
 	//　シーン選択
 	SceneManager::SetCurrentScene("TitleScene");
 
-	// カーソルをウィンドウの中に閉じ込める
-	CDirectInput::GetInstance().ClipCursorToWindow();
-
-	// Windowsカーソルを非表示
-	ShowCursor(FALSE);
+	/** @details （詳細）カーソルの表示と制限は、設定画面との前後関係を管理する処理へまとめる。 */
+	DebugUI::UpdateCursorMode();
 
 }
 
@@ -48,21 +46,9 @@ void gameupdate(uint64_t deltatime)
 
 	if (CInputManager::GetInstance().IsKeyTriggered(DIK_ESCAPE))
 	{
-		auto& input = CDirectInput::GetInstance();
-
-		if (input.IsCursorLocked())
-		{
-			input.ReleaseCursor();
-			// Windowsカーソルを表示
-			ShowCursor(TRUE);
-		}
-		else
-		{
-			input.ClipCursorToWindow();
-			// Windowsカーソルを表示
-			ShowCursor(FALSE);
-		}
+		DebugUI::ToggleCursorRelease();
 	}
+	DebugUI::UpdateCursorMode();
 
 	SceneManager::ApplySceneChange();
 
@@ -87,7 +73,7 @@ void gamedraw(uint64_t deltatime)
 	// マウスカーソル描画
 	MouseCursor* mouseCursor = SceneManager::GetMouseCursor();
 
-	if (mouseCursor)
+	if (mouseCursor && DebugUI::IsGameMouseActive())
 	{
 		mouseCursor->draw(deltatime);
 	}
@@ -98,17 +84,13 @@ void gamedraw(uint64_t deltatime)
 
 void gamedispose() 
 {
-	// ウィンドウに閉じ込めたカーソルの解放
-	CDirectInput::GetInstance().ReleaseCursor();
-
-	// Windowsカーソルを表示
-	ShowCursor(TRUE);
-
 	// デバッグUIの終了処理
 	DebugUI::DisposeUI();
 
 	// シーンマネージャの終了処理
 	SceneManager::Dispose();
+	/** @details （詳細）シーンの参照を解除してから、描画装置より先に共有モデルとモーションを解放する。 */
+	SharedCharacterAssets::Release();
 
 	// レンダラの終了処理
 	Renderer::Dispose();

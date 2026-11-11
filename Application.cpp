@@ -217,7 +217,7 @@ void Application::MainLoop()
             if (RuntimePaths::smokeTest) {
                 ++validationFrame;
                 if (validationFrame == 30 || validationFrame == 390)
-                    SceneManager::SetCurrentScene("WallScene");
+                    SceneManager::SetCurrentScene("BattleScene");
                 if (validationFrame == 360)
                     SceneManager::SetCurrentScene("TitleScene");
                 if (validationFrame == 720)

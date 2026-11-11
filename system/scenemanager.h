@@ -5,6 +5,7 @@
 #include "IScene.h"
 #include "noncopyable.h"
 #include "../gameobject/MouseCursor.h"
+#include "FieldCampaignState.h"
 
 // 前方宣言
 class IScene;
@@ -13,6 +14,8 @@ class SceneManager : NonCopyable{
 
 	// 現在のシーンだけを保持
 	static inline std::unique_ptr<IScene> m_currentScene{};
+	/** @brief （概要）対戦中に更新を止めた探索フィールドを保持する。 */
+	static inline std::unique_ptr<IScene> m_suspendedField{};
 
 	// 現在のシーン名
 	static inline std::string m_currentSceneName{};
@@ -27,6 +30,8 @@ class SceneManager : NonCopyable{
 	static std::unique_ptr<MouseCursor> m_mouseCursor;
 
 public:
+	/** @brief （概要）シーンを作り直しても残る探索の進行状態を取得する。 */
+	static FieldCampaignState& Campaign() { static FieldCampaignState state; return state; }
 	// シーン変更を予約する
 	static void SetCurrentScene(std::string sceneName);
 

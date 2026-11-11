@@ -26,6 +26,11 @@ public:
 
     Node* GetNode(int x, int z);
 
+    /** @brief （概要）指定した円を囲むグリッドの添字範囲を取得する。
+     * @return （戻り値）範囲がグリッドと重なる場合はtrue。終端の添字も範囲に含む。 */
+    bool GetBoundsInRadius(const Vector3& center, float radius,
+        int& minX, int& maxX, int& minZ, int& maxZ) const;
+
     int GetWidth() const
     {
         return m_width;

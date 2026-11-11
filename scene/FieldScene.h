@@ -1,0 +1,260 @@
+#pragma once
+#include "../system/SceneClassFactory.h"
+#include "../system/Camera.h"
+#include "../system/commontypes.h"
+#include "../system/FieldCampaignState.h"
+#include "../system/CAnimationMeshBlender.h"
+#include "../system/CAnimationObject.h"
+#include "../system/CAnimationData.h"
+#include "../system/SharedCharacterAssets.h"
+#include "../system/CStaticMeshRenderer.h"
+#include "../system/MapCollision.h"
+#include "../system/NavigationGrid.h"
+#include "../system/AStar.h"
+#include "../system/ProjectileTrailRenderer.h"
+#include "../system/CTexture.h"
+#include "../system/FieldBackdrop.h"
+#include "../gameobject/MoveIndicator.h"
+#include "../gameobject/rangeindicator.h"
+#include "../gameobject/HPBar.h"
+#include <array>
+#include <vector>
+
+/** @brief （概要）守護敵と建造物を順に攻略する探索シーン。 */
+class FieldScene final : public IScene
+{
+public:
+    void init() override;
+    void update(uint64_t delta) override;
+    void draw(uint64_t delta) override;
+    void dispose() override;
+    /** @brief （概要）対戦中はフィールドのImGui登録を解除して保持する。 */
+    void OnSuspend() override;
+    /** @brief （概要）対戦結果を反映し、一時状態を消してフィールドを再開する。 */
+    void OnResume() override;
+
+private:
+    /** @brief （概要）フィールドの通常攻撃の矢。 */
+    struct Shot
+    {
+        Vector3 position{};       ///< @brief （概要）現在位置。
+        Vector3 direction{};      ///< @brief （概要）発射方向。
+        int target = -1;          ///< @brief （概要）守護敵または建造物の番号。
+        bool fromPlayer = false;  ///< @brief （概要）プレイヤーが発射したか。
+        float life = 0.0f;        ///< @brief （概要）残り飛行時間。
+        float firstFrameTime = -1.0f; ///< @brief （概要）発射フレーム内で実際に飛んだ秒数。
+        uint64_t order = 0;       ///< @brief （概要）矢の軌道を識別する番号。
+    };
+    /** @brief （概要）対戦と同じ攻撃前・攻撃確定・後スキの進行状態。 */
+    enum class AttackPhase { Ready, Prepare, Commit, Recovery };
+    /** @brief （概要）攻撃開始時に確定した時間と対象を保持する。 */
+    struct FieldAttack
+    {
+        AttackPhase phase = AttackPhase::Ready; ///< @brief （概要）現在の攻撃段階。
+        int target = -1;                        ///< @brief （概要）攻撃開始時の対象番号。
+        float remaining = 0.0f;                 ///< @brief （概要）今の段階の残り秒数。
+        float prepare = 0.0f;                   ///< @brief （概要）攻撃前の確定秒数。
+        float commit = 0.0f;                    ///< @brief （概要）攻撃確定から発射までの秒数。
+        float recovery = 0.0f;                  ///< @brief （概要）発射後の後スキ秒数。
+    };
+    /** @brief （概要）対戦設定から読み込む攻撃周期と3段階の割合。 */
+    struct AttackTiming
+    {
+        float cycle = 0.60f;          ///< @brief （概要）一連の攻撃に使う秒数。
+        float prepare = 0.30f;        ///< @brief （概要）攻撃前の割合。
+        float commit = 0.20f;         ///< @brief （概要）攻撃確定の割合。
+        float recovery = 0.50f;       ///< @brief （概要）後スキの割合。
+    };
+    Camera m_camera;
+    FieldBackdrop m_backdrop; ///< @brief （概要）探索フィールド専用の暗い森・外周の影・霧。対戦中も保持する。
+    FieldBackdrop::Settings m_backdropSettings; ///< @brief （概要）即時反映・保存する森と影と霧の調整値。
+    bool m_backdropSaveAttempted = false; ///< @brief （概要）背景設定の保存結果を表示するか。
+    bool m_backdropSaveFailed = false; ///< @brief （概要）背景設定の保存が失敗したか。
+    std::array<CTexture, 7> m_miniMapTextures; ///< @brief （概要）統一した地図・金枠・役割別アイコン・カメラ枠の画像。
+    std::array<Vector4, 7> m_miniMapSpriteUV{}; ///< @brief （概要）各画像で使う領域。透明な外側の余白を除く左上UVと右下UV。
+    bool m_showMiniMap = true; ///< @brief （概要）フィールドのミニマップを表示するか。
+    float m_miniMapSize = 240.0f; ///< @brief （概要）ミニマップ一辺の表示ピクセル数。
+    float m_miniMapRight = 16.0f; ///< @brief （概要）画面右端からの余白。
+    float m_miniMapBottom = 16.0f; ///< @brief （概要）画面下端からの余白。
+    float m_miniMapCameraWidthScale = 1.0f; ///< @brief （概要）自動計算したカメラ枠の横幅に掛ける表示倍率。
+    float m_miniMapCameraHeightScale = 1.0f; ///< @brief （概要）自動計算したカメラ枠の縦幅に掛ける表示倍率。
+    bool m_miniMapDragging = false; ///< @brief （概要）ミニマップ上で開始したカメラドラッグを保持する。
+    bool m_miniMapSaveFailed = false; ///< @brief （概要）ミニマップの表示設定の保存結果。
+    Vector2 m_miniMapLocalMin{}; ///< @brief （概要）背景画像を生成した表示用モデルのローカルXZ最小値。
+    Vector2 m_miniMapLocalMax{}; ///< @brief （概要）背景画像を生成した表示用モデルのローカルXZ最大値。
+    Vector3 m_cameraFocus{}; ///< @brief （概要）カメラが見ているフィールド位置。
+    Vector3 m_cameraMin{}; ///< @brief （概要）カメラの移動可能範囲の最小値。
+    Vector3 m_cameraMax{}; ///< @brief （概要）カメラの移動可能範囲の最大値。
+    MoveIndicator m_clickIndicator{this}; ///< @brief （概要）地面をクリックした位置の表示。
+    Rangeindicator m_rangeIndicator{this}; ///< @brief （概要）Aキーで表示する1対1と同じ射程画像。
+    float m_playerAttackRange = 185.0f; ///< @brief （概要）フィールドのプレイヤー通常攻撃射程。
+    float m_enemyAttackRange = 185.0f; ///< @brief （概要）フィールドの守護敵通常攻撃射程。
+    bool m_rangeSaveFailed = false; ///< @brief （概要）射程設定の保存に失敗したか。
+    std::array<std::unique_ptr<HPBar>, 5> m_healthBars; ///< @brief （概要）自分・守護敵2体・建造物2つの頭上HP表示。
+    /** @brief （概要）各外枠に対するゲージの位置。Xは画面の右、Yは上方向。
+     * @details （詳細）自分・タワー前の敵・ネクサス前の敵・タワー・ネクサスの順。対戦側とは別に保存する。 */
+    std::array<Vector2, 5> m_gaugeOffsets = {{
+        Vector2(-0.25f, 3.3f), Vector2(-0.25f, 3.3f), Vector2(-0.25f, 3.3f),
+        Vector2(-0.25f, 3.3f), Vector2(-0.25f, 3.3f)}};
+    bool m_gaugeSaveFailed = false; ///< @brief （概要）ゲージ位置の保存失敗をImGuiに表示するための状態。
+    /** @brief （概要）各ゲージの横幅・縦幅倍率。対象の並びはm_gaugeOffsetsと共通。 */
+    std::array<Vector2, 5> m_gaugeScales = {{Vector2(0.9f, 0.38f), Vector2(0.9f, 0.38f),
+        Vector2(0.9f, 0.38f), Vector2(0.9f, 0.38f), Vector2(0.9f, 0.38f)}};
+    std::array<int, 2> m_guardianPreviewHp{500,500}; ///< @brief （概要）遭遇直前に表示する守護敵のHP。
+    float m_characterBarHeight = 12.0f; ///< @brief （概要）モデルの頭上からHPバーまでの距離。
+    float m_structureBarHeight = 20.0f; ///< @brief （概要）建造物の上端からHPバーまでの距離。
+    float m_characterBarWidth = 90.0f; ///< @brief （概要）キャラクターのHPバーの横幅。
+    float m_characterBarSizeY = 20.0f; ///< @brief （概要）キャラクターのHPバーの縦幅。
+    float m_structureBarWidth = 110.0f; ///< @brief （概要）建造物のHPバーの横幅。
+    float m_structureBarSizeY = 20.0f; ///< @brief （概要）建造物のHPバーの縦幅。
+    float m_encounterHold = -1.0f; ///< @brief （概要）先制HPの減少演出を見せる残り時間。
+    float m_nexusEndHold = -1.0f; ///< @brief （概要）ネクサスのHP破砕演出を見せる残り時間。
+    CStaticMesh m_mapMesh;                       ///< @brief （概要）探索用の旧MOBAフィールド。
+    CStaticMeshRenderer m_mapRenderer;           ///< @brief （概要）旧フィールドの描画担当。
+    CStaticMesh m_arrowMesh;                      ///< @brief （概要）対戦の通常攻撃と同じ矢モデル。
+    CStaticMeshRenderer m_arrowRenderer;          ///< @brief （概要）矢モデルの描画担当。
+    ProjectileTrailRenderer m_arrowTrail;         ///< @brief （概要）対戦と同じ陣営色の矢と軌道。
+    uint64_t m_nextShotOrder = 0;                  ///< @brief （概要）矢ごとに異なる識別番号。
+    std::array<CStaticMesh, 2> m_structureMeshes; ///< @brief （概要）塔とネクサスの既存モデル。
+    std::array<CStaticMeshRenderer, 2> m_structureRenderers; ///< @brief （概要）建造物の描画担当。
+    std::array<float, 2> m_structureScale{};     ///< @brief （概要）建造物をフィールドの高さに合わせる倍率。
+    std::array<float, 2> m_structureYOffset{};   ///< @brief （概要）建造物底面を床に合わせる補正。
+    MapCollision m_floorCollision;               ///< @brief （概要）探索用の床当たり判定。
+    MapCollision m_wallCollision;                ///< @brief （概要）探索用の壁当たり判定。
+    NavigationGrid m_navigationGrid;              ///< @brief （概要）床・壁から生成する歩行グリッド。
+    std::vector<bool> m_terrainWalkable;          ///< @brief （概要）建造物登録前の地形だけの歩行可否。
+    AStar m_playerPathfinder;                      ///< @brief （概要）クリック移動のA*探索。
+    std::vector<Vector3> m_path;                  ///< @brief （概要）現在の移動経路。
+    std::vector<Vector3> m_searchPath;            ///< @brief （概要）短縮する前のA*探索結果。
+    std::array<std::vector<Vector3>, 2> m_enemyPaths; ///< @brief （概要）守護敵が移動する場合の経路。
+    std::size_t m_pathIndex = 0;                   ///< @brief （概要）次に向かう経路点。
+    bool m_mapReady = false;                     ///< @brief （概要）旧マップが読み込めたか。
+    Matrix4x4 m_mapWorld = Matrix4x4::Identity;  ///< @brief （概要）旧マップを探索サイズに合わせる変換。
+    float m_mapScale = 1.0f;                    ///< @brief （概要）地形と床・壁コリジョンに共通で適用する倍率。
+    float m_editMapScale = 1.0f;                ///< @brief （概要）次回の反映に向けて編集中の倍率。
+    CAnimationMeshBlender& m_archerMesh = SharedCharacterAssets::Instance().ArcherMesh(); ///< @brief （概要）シーン間で共有する弓使いモデル。
+    std::array<CAnimationObject, 3> m_characters; ///< @brief （概要）自分と守護敵二人の再生位置。
+    const aiAnimation* m_idleClip = nullptr;
+    const aiAnimation* m_runClip = nullptr;
+    const aiAnimation* m_attackClip = nullptr;    ///< @brief （概要）探索中の通常射撃モーション。
+    const aiAnimation* m_recoilClip = nullptr;    ///< @brief （概要）対戦と同じ発射後の反動モーション。
+    std::array<FieldAttack, 3> m_attacks{};       ///< @brief （概要）自分と守護敵二人の攻撃段階。
+    std::array<AttackTiming, 2> m_attackTimings{{AttackTiming{}, AttackTiming{1.05f}}}; ///< @brief （概要）自分・守護敵の攻撃時間。
+    std::array<const aiAnimation*, 3> m_playingClips{}; ///< @brief （概要）各キャラクターの現在のモーション。
+    float m_attackEntryBlend = 0.12f;            ///< @brief （概要）通常攻撃に入る補間秒数。
+    float m_attackExitBlend = 0.16f;             ///< @brief （概要）通常攻撃から戻る補間秒数。
+    float m_locomotionBlend = 0.16f;             ///< @brief （概要）待機と移動の補間秒数。
+    bool m_archerReady = false;
+    float m_playerYaw = 0.0f;                    ///< @brief （概要）移動・射撃で更新したプレイヤーの向き。
+    float m_playerTargetYaw = 0.0f;              ///< @brief （概要）プレイヤーが滑らかに向きを変える先。
+    std::array<float, 2> m_guardianYaw{};          ///< @brief （概要）各守護敵の現在の表示方向。
+    std::array<float, 2> m_guardianTargetYaw{};    ///< @brief （概要）各守護敵が向く方向。攻撃中は開始時の値を保持する。
+    float m_archerScale = 1.0f;
+    float m_loadedModelScaleMultiplier = 1.0f; ///< @brief （概要）グリッド構築時に反映したキャラクターの倍率。
+    float m_archerGroundOffset = 0.0f;
+    float m_bodyHeight = 65.0f; ///< @brief （概要）モデルの表示サイズから求めたカプセル全高。
+    float m_bodyRadius = 13.0f; ///< @brief （概要）プレイヤーと守護敵のカプセル半径。
+    Vector3 m_player{-420.0f, 0.0f, 0.0f};
+    Vector3 m_playerStart{-420.0f, 0.0f, 0.0f}; ///< @brief （概要）フィールド開始・敗北時に戻る位置。
+    std::array<Vector3, 2> m_guardians{Vector3(-160,0,0), Vector3(280,0,0)};
+    std::array<Vector3, 2> m_structures{Vector3(0,0,0), Vector3(450,0,0)};
+    Vector3 m_editPlayerStart{};                 ///< @brief （概要）保存前のプレイヤー開始位置。
+    std::array<Vector3, 2> m_editGuardians{};    ///< @brief （概要）保存前の守護敵の位置。
+    std::array<Vector3, 2> m_editStructures{};   ///< @brief （概要）保存前の建造物の位置。
+    bool m_fieldSaveFailed = false;              ///< @brief （概要）配置設定の保存が失敗したか。
+    std::vector<Shot> m_shots;
+    float m_healProgress = 0.0f;
+    bool m_attackMoveArmed = false;                ///< @brief （概要）Aキーで次の左クリックを攻撃移動にする。
+    bool m_attackMoveActive = false; ///< @brief （概要）地面指定の攻撃移動中か。
+    Vector3 m_attackMoveClickPosition{}; ///< @brief （概要）攻撃移動で対象を選ぶ基準のクリック地点。
+    int m_orderedTarget = -1;                     ///< @brief （概要）クリックで指定した攻撃対象。
+    int m_hoverTarget = -1;                       ///< @brief （概要）マウスが重なっている攻撃可能な対象。
+    int m_selectedTarget = -1;                    ///< @brief （概要）直近のクリックで強調する対象。
+    float m_selectedOutlineRemaining = 0.0f;     ///< @brief （概要）太い赤いアウトラインの残り表示秒数。
+    int m_target = -1;
+    float m_firstImpactTime = -1.0f;
+    float m_encounterFade = -1.0f; ///< @brief （概要）遭遇確定後の暗転時間。負値は未開始。
+    float m_returnFade = 0.0f; ///< @brief （概要）対戦後にフィールドを表示するまでの残り時間。
+    bool m_playerHit = false;
+    bool m_enemyHit = false;
+    int m_encounterGuardian = -1;
+    FieldCampaignState::FirstHit m_firstHit = FieldCampaignState::FirstHit::None;
+    float m_time = 0.0f;
+    Vector3 m_mouseWorld{};                       ///< @brief （概要）マウスが指すフィールド座標。
+    Vector3 m_moveGoal{};                         ///< @brief （概要）右クリック移動の目的地。
+    bool m_hasMoveGoal = false;                   ///< @brief （概要）移動指示を保持しているか。
+    bool m_showGrid = false; ///< @brief （概要）通行可能なグリッドの表示。
+    float m_gridDisplayRadius = 250.0f; ///< @brief （概要）プレイヤーからグリッドを表示する距離。
+    bool m_showBlockedGrid = false; ///< @brief （概要）通行できないグリッドの表示。
+    bool m_showCollision = false; ///< @brief （概要）床と壁のコリジョンの表示。
+    bool m_showSearchPath = false; ///< @brief （概要）短縮前の探索経路の表示。
+    bool m_showPath = false; ///< @brief （概要）実際に使用する移動経路の表示。
+    bool m_showVision = false; ///< @brief （概要）守護敵の攻撃範囲の表示。
+    bool m_showCharacterCollision = false; ///< @brief （概要）プレイヤーと守護敵の判定を表示する。
+    bool m_showPlacementPreview = false; ///< @brief （概要）編集中の配置予定位置を表示するか。初期値はOFF。
+    bool m_showEnemyPath = false; ///< @brief （概要）守護敵の移動経路の表示。
+    bool m_enemyAttackEnabled = false; ///< @brief （概要）探索中に守護敵が通常攻撃を行うか。初期値は無効。
+    /** @brief （概要）フィールドの配置と確認用表示を調整する。 */
+    void DrawFieldSettings();
+    /** @brief （概要）配置予定位置の床と歩行グリッドの状態。 */
+    enum class PlacementStatus { Valid, NoFloor, OutsideGrid, Blocked, StructureOverlap };
+    /** @brief （概要）反映済みの地形で、編集中の配置位置と状態を調べる。
+     * @param （引数）index プレイヤー0、守護敵1〜2、建造物3〜4。
+     * @param （引数）position マーカー描画に使う位置を受け取る。
+     * @return （戻り値）床と歩行グリッドの判定結果。 */
+    PlacementStatus CheckPlacement(std::size_t index, Vector3& position);
+
+    /** @brief （概要）進行状況から攻撃できる対象を選ぶ。 */
+    int AvailableTarget() const;
+    /** @brief （概要）射撃モーションを開始し、矢の生成を予約する。 */
+    void StartAttack(bool player, int target);
+    /** @brief （概要）対戦と同じ設定ファイルから通常攻撃の時間と補間を読み込む。 */
+    void LoadAttackTiming();
+    /** @brief （概要）攻撃段階と待機・移動に応じて両陣営のモーションを進める。 */
+    void UpdateCharacterAnimations(float dt);
+    /** @brief （概要）現在の床・壁・キャラクター半径と建造物から歩行グリッドを構築する。 */
+    void RebuildNavigationGrid();
+    /** @brief （概要）発射時刻に矢を生成する。 */
+    void Fire(bool player, int target, const Vector3& direction, float firstFrameTime);
+    /** @brief （概要）対戦と同じレイ判定で、マウス下の守護敵・建造物を選ぶ。 */
+    int PickTarget() const;
+    /** @brief （概要）クリック地点までの経路をA*で作り、通れる区間をまとめる。 */
+    void SetMovePath(const Vector3& goal);
+    /** @brief （概要）建造物の射程内へ向かう、グリッド上で最短の経路を作る。
+     * @param target （引数）攻撃する建造物の位置。
+     * @return （戻り値）到達可能な射程内の地点が見つかれば true。 */
+    bool SetStructureAttackPath(const Vector3& target);
+    /** @brief （概要）開始地点から目的地へ並んだ探索結果を、描画用と移動用に設定する。
+     * @param nodes （引数）開始地点から目的地の順の歩行グリッド。 */
+    void SetPathFromNodes(const std::vector<Node*>& nodes);
+    /** @brief （概要）現在のカメラからマウスの地面位置を求める。 */
+    bool GetMouseGroundPosition(Vector3& hit) const;
+    /** @brief （概要）画面端移動、スペース追従とホイールズームを反映する。 */
+    void UpdateFieldCamera(float dt, bool uiCapturingInput);
+    /** @brief （概要）画面内に収まるミニマップの表示矩形を求める。
+     * @param minimum （引数）ゲーム画面内での左上座標。
+     * @param maximum （引数）ゲーム画面内での右下座標。 */
+    void GetMiniMapRect(Vector2& minimum, Vector2& maximum) const;
+    /** @brief （概要）金枠の内側にある地図の表示・操作範囲を求める。
+     * @param minimum （引数）地図の左上。
+     * @param maximum （引数）地図の右下。 */
+    void GetMiniMapContentRect(Vector2& minimum, Vector2& maximum) const;
+    /** @brief （概要）マップの拡大率を含むワールド範囲からミニマップ座標へ変換する。
+     * @param world （引数）ワールド座標。
+     * @return （戻り値）ゲーム画面内のミニマップ座標。 */
+    Vector2 WorldToMiniMap(const Vector3& world) const;
+    /** @brief （概要）背景画像内の位置を、拡大率と配置を反映したワールド座標へ戻す。
+     * @param uv （引数）画像左上が0、右下が1の正規化座標。
+     * @return （戻り値）表示モデルと同じ変換を適用したワールド座標。 */
+    Vector3 MiniMapToWorld(const Vector2& uv) const;
+    /** @brief （概要）左ドラッグのカメラ移動と右クリックの移動指示を処理する。
+     * @param blocked （引数）設定画面などがマウス操作を使用中か。
+     * @return （戻り値）クリックやドラッグを受け取った場合はtrue。カーソルが重なっただけならfalse。 */
+    bool UpdateMiniMapInput(bool blocked);
+    /** @brief （概要）既存素材で地図・生存中の対象・実際のカメラ範囲を描画する。 */
+    void DrawMiniMap();
+    /** @brief （概要）遭遇時の被弾と暗転、対戦後のフェードインを画面に表示する。 */
+    void DrawEncounterTransition();
+};
+
+REGISTER_CLASS(FieldScene)

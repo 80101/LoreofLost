@@ -179,7 +179,8 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="scene\ResultScene.cpp" />
     <ClCompile Include="scene\TitleScene.cpp" />
-    <ClCompile Include="scene\WallScene.cpp" />
+    <ClCompile Include="scene\BattleScene.cpp" />
+    <ClCompile Include="scene\FieldScene.cpp" />
     <ClCompile Include="system\AssimpPerse.cpp" />
     <ClCompile Include="system\AStar.cpp" />
     <ClCompile Include="system\AiStateMachine.cpp">
@@ -200,6 +201,9 @@
     <ClCompile Include="system\C3DShape.cpp" />
     <ClCompile Include="system\camera.cpp" />
     <ClCompile Include="system\CAnimationData.cpp" />
+    <ClCompile Include="system\SharedCharacterAssets.cpp" />
+    <ClCompile Include="system\FieldBackdrop.cpp" />
+    <ClCompile Include="system\ArenaSkirt.cpp" />
     <ClCompile Include="system\CAnimationMesh.cpp" />
     <ClCompile Include="system\CAnimationMeshBlender.cpp" />
     <ClCompile Include="system\CAnimationObject.cpp" />
@@ -279,7 +283,9 @@
     <ClInclude Include="main.h" />
     <ClInclude Include="scene\ResultScene.h" />
     <ClInclude Include="scene\TitleScene.h" />
-    <ClInclude Include="scene\WallScene.h" />
+    <ClInclude Include="scene\BattleScene.h" />
+    <ClInclude Include="scene\FieldScene.h" />
+    <ClInclude Include="system\FieldCampaignState.h" />
     <ClInclude Include="system\AimOrientation.h" />
     <ClInclude Include="system\AiStateMachine.h" />
     <ClInclude Include="system\ArenaMapSettings.h" />
@@ -299,6 +305,9 @@
     <ClInclude Include="system\C3DShape.h" />
     <ClInclude Include="system\camera.h" />
     <ClInclude Include="system\CAnimationData.h" />
+    <ClInclude Include="system\SharedCharacterAssets.h" />
+    <ClInclude Include="system\FieldBackdrop.h" />
+    <ClInclude Include="system\ArenaSkirt.h" />
     <ClInclude Include="system\CAnimationMesh.h" />
     <ClInclude Include="system\CAnimationMeshBlender.h" />
     <ClInclude Include="system\CAnimationObject.h" />
@@ -446,6 +455,14 @@
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="shader\fieldBackdropVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="shader\fieldBackdropPS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
     </FxCompile>
     <FxCompile Include="shader\unlitTextureVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>

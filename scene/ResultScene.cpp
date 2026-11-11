@@ -26,7 +26,8 @@ void ResultScene::update(uint64_t deltatime)
     // Enterキーでゲームをもう一度開始
     if (input.IsKeyTriggered(DIK_RETURN))
     {
-        SceneManager::SetCurrentScene("WallScene");
+        SceneManager::Campaign() = FieldCampaignState{};
+        SceneManager::SetCurrentScene("FieldScene");
     }
 
     // Tキーでタイトルへ戻る
