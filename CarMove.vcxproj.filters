@@ -195,6 +195,12 @@
     <ClCompile Include="scene\FieldScene.cpp">
       <Filter>ソース ファイル\scene</Filter>
     </ClCompile>
+    <ClCompile Include="scene\FieldSceneGuardian.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="system\FieldGuardianAi.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
     <ClCompile Include="gameobject\field.cpp">
       <Filter>ソース ファイル\gameobject</Filter>
     </ClCompile>
@@ -381,6 +387,9 @@
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\NavigationCache.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\FieldGuardianAi.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\ProjectileTrailRenderer.h">

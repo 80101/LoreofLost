@@ -181,6 +181,8 @@
     <ClCompile Include="scene\TitleScene.cpp" />
     <ClCompile Include="scene\BattleScene.cpp" />
     <ClCompile Include="scene\FieldScene.cpp" />
+    <ClCompile Include="scene\FieldSceneGuardian.cpp" />
+    <ClCompile Include="system\FieldGuardianAi.cpp" />
     <ClCompile Include="system\AssimpPerse.cpp" />
     <ClCompile Include="system\AStar.cpp" />
     <ClCompile Include="system\AiStateMachine.cpp">
@@ -297,6 +299,7 @@
     <ClInclude Include="system\HealthBarAnimation.h" />
     <ClInclude Include="system\FrameRate.h" />
     <ClInclude Include="system\NavigationCache.h" />
+    <ClInclude Include="system\FieldGuardianAi.h" />
     <ClInclude Include="system\ProjectileTrailRenderer.h" />
     <ClInclude Include="system\ShadowMap.h" />
     <ClInclude Include="system\AiTacticalEvaluator.h" />

@@ -210,6 +210,7 @@ void FieldScene::init()
         m_playerAttackRange = (std::clamp)(playerRange, 50.0f, 500.0f);
         m_enemyAttackRange = (std::clamp)(enemyRange, 50.0f, 500.0f);
     }
+    LoadGuardianSettings();
     /** @details （詳細）ゲージ位置のみ独立して読み込む。旧保存データで未設定なら従来の値を保つ。
      * 全対象の値が正常な場合だけ反映し、不完全なファイルで一部だけ変わることを防ぐ。 */
     std::ifstream gaugeSettings(RuntimePaths::Settings("field_hp_gauge_offsets.txt"));
@@ -370,6 +371,8 @@ void FieldScene::init()
     m_player.y = m_floorCollision.GetGroundHeight(m_player.x, m_player.z);
     for (auto& guardian : m_guardians)
         guardian.y = m_floorCollision.GetGroundHeight(guardian.x, guardian.z);
+    /** @details （詳細）配置座標を待機場所として一度保持する。追跡による現在位置の更新では変更しない。 */
+    m_guardianHomes=m_guardians;
     for (auto& structure : m_structures)
         structure.y = m_floorCollision.GetGroundHeight(structure.x, structure.z);
 
@@ -1210,7 +1213,7 @@ void FieldScene::BeginNavigationProbe(const Vector3& start,const Vector3& end,Na
     probe.start=start; probe.end=end; probe.previous=start;
     probe.cursor=0; probe.count=(std::max)(1,static_cast<int>(std::ceil(FlatDistance(start,end)/4.0f)));
     probe.safe=false; probe.active=true; probe.cacheNode=-1;
-    ++m_navigationMetrics.segmentChecks;
+    if (m_measuringNavigation) ++m_navigationMetrics.segmentChecks;
     Node* a=m_navigationGrid.GetNodeFromWorld(start);
     Node* b=m_navigationGrid.GetNodeFromWorld(end);
     if (a && b && start.x==a->worldPos.x && start.z==a->worldPos.z &&
@@ -1222,7 +1225,7 @@ void FieldScene::BeginNavigationProbe(const Vector3& start,const Vector3& end,Na
         const auto cached=m_safeEdgeCache[probe.cacheNode][probe.cacheDirection];
         if (cached)
         {
-            ++m_navigationMetrics.edgeCacheHits;
+            if (m_measuringNavigation) ++m_navigationMetrics.edgeCacheHits;
             probe.safe=cached==1; probe.active=false;
             if (probe.safe) probe.previous=m_groundedNodeCache[b->z*m_navigationGrid.GetWidth()+b->x];
         }
@@ -1910,7 +1913,7 @@ void FieldScene::UpdateCharacterAnimations(float dt)
         const auto& attack = m_attacks[actor];
         const bool drawing = attack.phase == AttackPhase::Prepare || attack.phase == AttackPhase::Commit;
         const bool recovering = attack.phase == AttackPhase::Recovery;
-        const bool running = actor == 0 && m_hasMoveGoal && !drawing;
+        const bool running = !drawing && (actor == 0 ? m_hasMoveGoal : m_guardianAi[actor-1].moving);
         const aiAnimation* clip = drawing && m_attackClip ? m_attackClip :
             recovering && !running && m_recoilClip ? m_recoilClip :
             running && m_runClip ? m_runClip : m_idleClip;
@@ -2030,6 +2033,8 @@ void FieldScene::update(uint64_t delta)
     const bool attackMovementLocked=m_attacks[0].phase==AttackPhase::Prepare || m_attacks[0].phase==AttackPhase::Commit;
     const int target = AvailableTarget();
     m_target = target;
+    /** @details （詳細）攻撃段階を進める前に帰還条件を評価し、攻撃前の中断と確定後の維持を区別する。 */
+    UpdateGuardians(dt);
     const Vector3 targetPos = target < 0 ? m_player :
         (target < 2 ? m_guardians[target] : m_structures[target-2]);
     /** @details （詳細）攻撃前に対象が射程を出ると不発にする。攻撃確定後は射程外でも発射する。 */
@@ -2341,21 +2346,9 @@ void FieldScene::update(uint64_t delta)
         m_attacks[0].phase!=AttackPhase::Prepare && m_attacks[0].phase!=AttackPhase::Commit)
     { m_navigationWaitMs+=dt*1000.0; m_navigationLongestWaitMs=(std::max)(m_navigationLongestWaitMs,m_navigationWaitMs); }
     else m_navigationWaitMs=0;
-    /** @details （詳細）フィールドではボスもQを使わず、射程内で通常攻撃のみ撃つ。 */
-    if (m_enemyAttackEnabled && target >= 0 && target < 2 && m_attacks[target+1].phase == AttackPhase::Ready &&
-        FlatDistance(m_player, m_guardians[target]) <= m_enemyAttackRange)
-    {
-        Vector3 direction = m_player-m_guardians[target]; direction.y = 0; direction.Normalize();
-        StartAttack(false,target);
-    }
-
-    /** @details （詳細）待機中はプレイヤーへ向きを変え、攻撃中は開始時の目標角度を保つ。 */
+    /** @details （詳細）移動中は進行方向へ、攻撃中は開始時の向きへ滑らかに回す。帰還中はプレイヤーへ向き直さない。 */
     for (std::size_t i=0; i<m_guardians.size(); ++i)
     {
-        const Vector3 direction = m_player-m_guardians[i];
-        if (m_attacks[i+1].phase == AttackPhase::Ready &&
-            direction.x*direction.x+direction.z*direction.z > 0.0001f)
-            m_guardianTargetYaw[i] = FacingYaw(direction);
         m_guardianYaw[i] = SmoothYaw(m_guardianYaw[i],m_guardianTargetYaw[i],dt);
     }
     m_playerYaw = SmoothYaw(m_playerYaw,m_playerTargetYaw,dt);
@@ -2689,20 +2682,29 @@ void FieldScene::draw(uint64_t delta)
     SetLineWidth(1.5f);
     if (m_showEnemyPath)
         for (const auto& enemyPath : m_enemyPaths) path(enemyPath,Color(1.0f,0.1f,0.1f,1.0f));
-    if (m_showVision)
+    /** @details （詳細）攻略中の敵ではなく、プルダウンで選んだ敵の範囲を表示する。
+     * 配置確認に使えるよう、攻略順待ちや撃破済みの対象も同じ保存座標を基準に表示する。 */
     {
-        const int active = AvailableTarget();
+        const int active = m_selectedGuardian;
         if (active >= 0 && active < 2)
         {
-            /** @details （詳細）守護敵の攻撃開始判定と同じ半径を使う。 */
+            const auto& visibility=m_guardianRangeVisibility[active];
+            /** @details （詳細）索敵は水色、攻撃射程は橙、建造物を中心とする守備範囲は薄い赤で描く。 */
             const Vector3 center = m_guardians[active]+Vector3(0,5,0);
             constexpr int segments = 64;
             for (int i=0; i<segments; ++i)
             {
                 const float a = 2.0f*PI*i/segments, b = 2.0f*PI*(i+1)/segments;
-                line(center+Vector3(std::cos(a)*m_enemyAttackRange,0,std::sin(a)*m_enemyAttackRange),
+                if (visibility.attack) line(center+Vector3(std::cos(a)*m_enemyAttackRange,0,std::sin(a)*m_enemyAttackRange),
                     center+Vector3(std::cos(b)*m_enemyAttackRange,0,std::sin(b)*m_enemyAttackRange),
                     Color(1.0f,0.4f,0.1f,1.0f));
+                const float vision=m_guardianSettings[active].vision;
+                if (visibility.vision) line(center+Vector3(std::cos(a)*vision,0,std::sin(a)*vision),
+                    center+Vector3(std::cos(b)*vision,0,std::sin(b)*vision),Color(0.2f,0.8f,1,1));
+                const Vector3 structure=m_structures[active]+Vector3(0,5,0);
+                const float leash=m_guardianSettings[active].leash;
+                if (visibility.leash) line(structure+Vector3(std::cos(a)*leash,0,std::sin(a)*leash),
+                    structure+Vector3(std::cos(b)*leash,0,std::sin(b)*leash),Color(1,0.3f,0.3f,0.6f));
             }
         }
     }
@@ -2904,15 +2906,8 @@ void FieldScene::DrawFieldSettings()
         m_rangeSaveFailed = !RuntimePaths::CommitSettings(out, path);
     }
     if (m_rangeSaveFailed) ImGui::TextUnformatted(label(u8"射程設定を保存できませんでした。"));
-    ImGui::Checkbox(label(u8"敵の視界・攻撃範囲（橙）"), &m_showVision);
-    ImGui::TextUnformatted(label(u8"現在は視界と攻撃範囲が同じです"));
     ImGui::Checkbox(label(u8"敵の移動経路（赤）"), &m_showEnemyPath);
-    ImGui::TextUnformatted(label(u8"守護敵は待機型のため、現在は移動経路がありません"));
-    /** @details （詳細）無効に切り替えた時は発射前の攻撃を中止する。発射済みの矢はそのまま飛ぶ。 */
-    if (ImGui::Checkbox(label(u8"敵の攻撃を有効にする"), &m_enemyAttackEnabled) && !m_enemyAttackEnabled)
-    {
-        for (std::size_t i=1; i<m_attacks.size(); ++i) m_attacks[i] = {};
-    }
+    DrawGuardianSettings();
     const auto position = [&](const char* name, Vector3& p)
     {
         ImGui::PushID(name); ImGui::TextUnformatted(name);
@@ -3052,6 +3047,15 @@ void FieldScene::OnResume()
     m_shots.clear(); m_arrowTrail.Clear(); m_nextShotOrder = 0;
     m_path.clear(); m_searchPath.clear(); m_pathIndex = 0; m_hasMoveGoal = false;
     m_attacks = {}; m_attackMoveArmed = false; m_attackMoveActive = false; m_orderedTarget = -1;
+    /** @details （詳細）復帰した生存敵は待機場所まで帰る。敗北復帰直後に追跡を再開させず、保持したマップも再生成しない。 */
+    for (size_t i=0;i<m_guardianAi.size();++i)
+    {
+        auto& ai=m_guardianAi[i];
+        ai.machine={};
+        if (!campaign.guardianDefeated[i]) ai.machine.state=FieldGuardianAi::State::Return;
+        ai.phase=GuardianRuntime::Phase::Idle; ai.probe.active=false;
+        ai.retryRemaining=0; ai.moving=false; ai.leashReached=false; ai.routeStamp.valid=false; m_enemyPaths[i].clear();
+    }
     m_hoverTarget = -1; m_selectedTarget = -1; m_selectedOutlineRemaining = 0.0f;
     m_target = AvailableTarget(); m_healProgress = 0.0f;
     m_firstImpactTime = -1.0f; m_encounterFade = -1.0f; m_time = 0.0f;

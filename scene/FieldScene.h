@@ -10,6 +10,7 @@
 #include "../system/CStaticMeshRenderer.h"
 #include "../system/MapCollision.h"
 #include "../system/NavigationGrid.h"
+#include "../system/FieldGuardianAi.h"
 #include "../system/ProjectileTrailRenderer.h"
 #include "../system/CTexture.h"
 #include "../system/FieldBackdrop.h"
@@ -227,6 +228,32 @@ private:
         TraversalStamp stamp;
         Vector3 start{},end{};
     };
+    /** @brief （概要）守備敵ごとの経路計算と行動状態。プレイヤーの探索作業を共有せず、入力による取り消しも受けない。 */
+    struct GuardianRuntime
+    {
+        enum class Phase { Idle, Seeds, Search, Connect, Trace, Finish, Failed };
+        FieldGuardianAi::Machine machine; ///< @brief （概要）遷移条件を一か所で管理するステートマシン。
+        Phase phase=Phase::Idle; ///< @brief （概要）複数フレームに分ける経路探索の進行段階。
+        NavigationJob::Probe probe; ///< @brief （概要）始点・終点の接続を4単位ずつ安全確認する作業。
+        TraversalStamp jobStamp,routeStamp; ///< @brief （概要）探索中と採用済み経路それぞれの地形・身体条件。
+        Vector3 start{},goal{},lastGoal{}; ///< @brief （概要）探索開始位置、今回の目的地、前回追跡した対象位置。
+        std::vector<float> cost; ///< @brief （概要）開始位置から各ノードへの最短距離。
+        std::vector<int> parent; ///< @brief （概要）経路復元用の親ノード。
+        std::vector<uint64_t> seen; ///< @brief （概要）世代番号で配列全体の毎回初期化を避ける。
+        std::vector<NavigationJob::Entry> open; ///< @brief （概要）A*の未探索ノードを保持するヒープ。
+        std::vector<Vector3> reversed; ///< @brief （概要）終点から逆順にたどる復元作業。
+        uint64_t epoch=0,requests=0,failures=0,expanded=0; ///< @brief （概要）探索世代と診断用累計。
+        int seed=0,pending=-1,trace=-1; ///< @brief （概要）開始接続候補と復元中のノード番号。
+        size_t pathIndex=0; ///< @brief （概要）採用済み経路で次に進む点。
+        float retryRemaining=0; ///< @brief （概要）次の経路更新・再試行までの残り時間。
+        double sliceMs=0,peakSliceMs=0; ///< @brief （概要）直近と最大の探索実処理時間。
+        bool waiting=false,returning=false,moving=false; ///< @brief （概要）接続検査待ち、帰還経路か、今回実際に移動したか。
+        bool leashReached=false; ///< @brief （概要）範囲設定変更などで次の一歩が守備範囲を出る場合、次回の遷移判断へ知らせる。
+    };
+    std::array<GuardianRuntime,2> m_guardianAi; ///< @brief （概要）タワー・ネクサスの守備AI。
+    std::array<FieldGuardianAi::Settings,2> m_guardianSettings; ///< @brief （概要）各守備敵の調整・保存値。
+    std::array<Vector3,2> m_guardianHomes; ///< @brief （概要）移動しても変えない、配置設定から決まる待機場所。
+    bool m_guardianSaveFailed=false; ///< @brief （概要）AI設定の保存失敗を表示するか。
     TraversalStamp m_routeStamp; ///< @brief （概要）採用した経路の全隣接区間を確認した際の条件。
     CertifiedSegment m_movementSegment; ///< @brief （概要）現在進んでいる接続・先行・隣接・短縮区間の保証。
     CertifiedSegment m_standingPoint; ///< @brief （概要）最後に安全を確認した停止位置。始点と終点が同じ線分として記録する。
@@ -299,13 +326,32 @@ private:
     bool m_showCollision = false; ///< @brief （概要）床と壁のコリジョンの表示。
     bool m_showSearchPath = false; ///< @brief （概要）短縮前の探索経路の表示。
     bool m_showPath = false; ///< @brief （概要）実際に使用する移動経路の表示。
-    bool m_showVision = false; ///< @brief （概要）守護敵の攻撃範囲の表示。
+    /** @brief （概要）守備敵ごとに独立して保存する、確認用の範囲表示。AIの判断には使わない。 */
+    struct GuardianRangeVisibility
+    {
+        bool vision=false; ///< @brief （概要）敵の現在位置を中心とする索敵距離を水色で表示するか。
+        bool attack=false; ///< @brief （概要）敵の現在位置を中心とする通常攻撃射程を橙色で表示するか。
+        bool leash=false; ///< @brief （概要）守っている建造物を中心とする守備範囲を赤色で表示するか。
+    };
+    std::array<GuardianRangeVisibility,2> m_guardianRangeVisibility; ///< @brief （概要）タワー・ネクサスの守備敵それぞれの表示設定。
+    int m_selectedGuardian=0; ///< @brief （概要）プルダウンで選んだ調整・可視化対象。0はタワー、1はネクサス。攻略順や行動対象は変更しない。
     bool m_showCharacterCollision = false; ///< @brief （概要）プレイヤーと守護敵の判定を表示する。
     bool m_showPlacementPreview = false; ///< @brief （概要）編集中の配置予定位置を表示するか。初期値はOFF。
     bool m_showEnemyPath = false; ///< @brief （概要）守護敵の移動経路の表示。
     bool m_enemyAttackEnabled = false; ///< @brief （概要）探索中に守護敵が通常攻撃を行うか。初期値は無効。
     /** @brief （概要）フィールドの配置と確認用表示を調整する。 */
     void DrawFieldSettings();
+    /** @brief （概要）視界・追跡制限を評価し、時間予算内の探索と確認済み経路上の歩行を進める。
+     * @param dt （引数）フレームの経過秒数。 */
+    void UpdateGuardians(float dt);
+    /** @brief （概要）敵専用の探索を予約する。前回の経路は取り消すが、プレイヤーの探索は変更しない。 */
+    void BeginGuardianRoute(size_t index,bool returning);
+    /** @brief （概要）キャッシュ済み隣接区間を使い、敵のA*と接続検査を小さな単位で進める。 */
+    void StepGuardianRoute(size_t index);
+    /** @brief （概要）状態・パラメータ・保存操作・探索計測をフィールド設定に表示する。 */
+    void DrawGuardianSettings();
+    /** @brief （概要）守備AIの有効状態と敵ごとの設定をユーザー設定から読み込む。 */
+    void LoadGuardianSettings();
     /** @brief （概要）配置予定位置の床と歩行グリッドの状態。 */
     enum class PlacementStatus { Valid, NoFloor, OutsideGrid, Blocked, StructureOverlap };
     /** @brief （概要）反映済みの地形で、編集中の配置位置と状態を調べる。
