@@ -2126,8 +2126,14 @@ void FieldScene::update(uint64_t delta)
             m_attackMoveActive = attackMoveClick;
             m_attackMoveClickPosition = m_mouseWorld;
             SetMovePath(m_mouseWorld);
-            /** @details （詳細）移動先が補正された場合も、クリックした地点だけを表示する。 */
-            m_clickIndicator.Show(m_mouseWorld,attackMoveClick);
+            /** @brief （概要）移動先の補正とは別に、クリックした場所自体の歩行可否を知らせる。
+             * @details （詳細）床なし・グリッド外・歩行不可は警告マーカーにする。移動ルールは変えず、代替地点にはマーカーを追加しない。 */
+            const Node* clickedNode=m_navigationGrid.GetNodeFromWorld(m_mouseWorld);
+            float clickedHeight=0;
+            const bool blocked=!clickedNode || !clickedNode->walkable ||
+                !m_floorCollision.GetGroundHeight(m_mouseWorld.x,m_mouseWorld.z,clickedHeight);
+            if (blocked) m_clickIndicator.ShowBlocked(m_mouseWorld,m_cameraBaseHeight);
+            else m_clickIndicator.Show(m_mouseWorld,attackMoveClick);
         }
         else m_clickReactionPending=false;
     }

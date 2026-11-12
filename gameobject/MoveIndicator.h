@@ -23,6 +23,11 @@ public:
      * @param pos （引数）ワールド位置。高さは床から求め直す。
      * @param attackMove （引数）攻撃移動なら赤金、通常なら金と緑。 */
     void Show(const Vector3& pos, bool attackMove);
+    /** @brief （概要）歩行不可地点を三角形と感嘆符の警告で知らせる。代替移動先の表示は作らない。
+     * @param pos （引数）補正する前のクリック地点。
+     * @param baseHeight （引数）クリック地点に床がない場合の固定基準平面の高さ。
+     * @details （詳細）床があれば既存の床投影を利用し、約0.45秒で消える。 */
+    void ShowBlocked(const Vector3& pos, float baseHeight);
     /** @brief （概要）再戦やシーン移動時に表示を消す。 */
     void Reset() { m_active=false; m_lifeTime=0; m_triangles.clear(); }
     bool IsActive() const { return m_active; }
@@ -36,11 +41,13 @@ private:
     size_t m_vertexCapacity=0; ///< （変数）頂点数が増えた時だけGPUバッファを拡張する。
     CMaterial m_material;
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_depth;
+    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_blockedDepth; ///< @brief （概要）壁の内側でも拒否表示を見失わない、深度書き込みなしの警告用設定。
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_raster;
     const MapCollision* m_ground=nullptr; ///< （変数）シーンが所有する投影先。
     std::vector<std::array<Vector3,3>> m_triangles; ///< （変数）クリック時に収集する近くの床。
     Vector3 m_center{};
     float m_lifeTime=0;
     bool m_attackMove=false;
+    bool m_blocked=false; ///< @brief （概要）通常の矢印の代わりに琥珀色の警告を描くか。
     bool m_active=false;
 };

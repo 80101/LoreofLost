@@ -33,6 +33,10 @@ void MoveIndicator::init()
     depth.DepthFunc=D3D11_COMPARISON_LESS_EQUAL;
     HRESULT hr=Renderer::GetDevice()->CreateDepthStencilState(&depth,m_depth.GetAddressOf());
     assert(SUCCEEDED(hr));
+    /** @details （詳細）警告は壁の中への入力結果も知らせるため、壁の深度で隠さない。通常の移動矢印は従来の深度テストを維持する。 */
+    depth.DepthEnable=FALSE;
+    hr=Renderer::GetDevice()->CreateDepthStencilState(&depth,m_blockedDepth.GetAddressOf());
+    assert(SUCCEEDED(hr));
     D3D11_RASTERIZER_DESC raster{};
     raster.FillMode=D3D11_FILL_SOLID;
     raster.CullMode=D3D11_CULL_NONE;
@@ -42,11 +46,29 @@ void MoveIndicator::init()
 }
 void MoveIndicator::Show(const Vector3& pos,bool attackMove)
 {
+    m_blocked=false;
     m_center=pos;
     m_attackMove=attackMove;
     /** @details （詳細）床全体の検索はクリック時だけ行い、描画中は近くの面だけを使う。 */
     m_triangles=m_ground ? m_ground->GetGroundTriangles(pos,kGroundRadius) : std::vector<std::array<Vector3,3>>{};
     m_lifeTime=kDuration;
+    m_active=!m_triangles.empty();
+}
+void MoveIndicator::ShowBlocked(const Vector3& pos,float baseHeight)
+{
+    Show(pos,false);
+    m_blocked=true;
+    float height=0;
+    if (!m_ground || !m_ground->GetGroundHeight(pos.x,pos.z,height))
+    {
+        /** @details （詳細）中心に床がない場合は、周囲の床断片へ吸着させず固定平面を投影先にする。 */
+        m_center.y=baseHeight;
+        const Vector3 a=m_center+Vector3(-kGroundRadius,0,-kGroundRadius);
+        const Vector3 b=m_center+Vector3(kGroundRadius,0,-kGroundRadius);
+        const Vector3 c=m_center+Vector3(kGroundRadius,0,kGroundRadius);
+        const Vector3 d=m_center+Vector3(-kGroundRadius,0,kGroundRadius);
+        m_triangles={{{a,b,c}},{{a,c,d}}};
+    }
     m_active=!m_triangles.empty();
 }
 void MoveIndicator::update(uint64_t delta)
@@ -116,6 +138,26 @@ void MoveIndicator::draw(uint64_t)
     const Color border(0.055f,0.065f,0.035f,alpha*0.95f);
     const Color gold=m_attackMove ? Color(1.0f,0.68f,0.38f,alpha) : Color(1.0f,0.96f,0.73f,alpha);
     const Color inner=m_attackMove ? Color(0.8f,0.15f,0.08f,alpha) : Color(0.43f,0.85f,0.52f,alpha);
+    if (m_blocked)
+    {
+        /** @brief （概要）移動指示の禁止ではなく、クリック地点への注意を三角形と感嘆符で知らせる。
+         * @details （詳細）暗い縁・淡い金色・琥珀色を重ね、既存の移動表示と質感をそろえる。
+         * 全ての部品を凸多角形で床へ投影し、床がない場合はShowBlockedで用意した固定平面に描く。 */
+        for (int layer=0;layer<3;++layer)
+        {
+            const float scale=layer==0 ? 1.2f : layer==1 ? 1.0f : 0.82f;
+            const Color color=layer==0 ? border : layer==1 ? Color(1.0f,0.91f,0.65f,alpha) : Color(1.0f,0.58f,0.09f,alpha);
+            Project({m_center+Vector3(0,0,14)*scale,m_center+Vector3(-13,0,-8)*scale,
+                m_center+Vector3(13,0,-8)*scale},color,vertices);
+        }
+        /** @details （詳細）小さく表示しても読める太い感嘆符を中央へ置く。 */
+        Project({m_center+Vector3(-1.8f,0,7),m_center+Vector3(1.8f,0,7),
+            m_center+Vector3(1.2f,0,-1.5f),m_center+Vector3(-1.2f,0,-1.5f)},border,vertices);
+        Project({m_center+Vector3(-1.6f,0,-3.5f),m_center+Vector3(1.6f,0,-3.5f),
+            m_center+Vector3(1.6f,0,-6),m_center+Vector3(-1.6f,0,-6)},border,vertices);
+    }
+    else
+    {
     for (int i=0;i<3;++i)
     {
         const float angle=i*6.2831853f/3.0f;
@@ -144,6 +186,7 @@ void MoveIndicator::draw(uint64_t)
     Project({m_center+borderX,m_center+borderZ,m_center-borderX,m_center-borderZ},border,vertices);
     const Vector3 x(1.6f*kMarkerScale,0,0),z(0,0,1.6f*kMarkerScale);
     Project({m_center+x,m_center+z,m_center-x,m_center-z},gold,vertices);
+    }
     if (vertices.empty()) return;
     if (vertices.size()>m_vertexCapacity)
     {
@@ -157,8 +200,8 @@ void MoveIndicator::draw(uint64_t)
     UINT oldStencil=0;
     context->OMGetDepthStencilState(oldDepth.GetAddressOf(),&oldStencil);
     context->RSGetState(oldRaster.GetAddressOf());
-    /** @details （詳細）人物の深度で隠し、自身は深度を書かない。後から描く人物も遮らない。描画後に設定を戻す。 */
-    context->OMSetDepthStencilState(m_depth.Get(),0);
+    /** @details （詳細）通常表示は人物の深度で隠す。拒否表示だけは壁内部でも見えるようにし、どちらも深度を書かず描画後に設定を戻す。 */
+    context->OMSetDepthStencilState(m_blocked ? m_blockedDepth.Get() : m_depth.Get(),0);
     context->RSSetState(m_raster.Get());
     Matrix4x4 world=Matrix4x4::Identity;
     Renderer::SetWorldMatrix(&world);
