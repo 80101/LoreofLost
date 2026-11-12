@@ -54,7 +54,8 @@ inline void Initialize(bool validation = false) {
     for (const char* name : {"spacing_match_settings.json", "player_model_settings.json"}) {
         const auto destination = Settings(name);
         if (!std::filesystem::exists(destination))
-            std::filesystem::copy_file(root / "assets/SaveDate" / name, destination);
+            /** @details （詳細）同梱の初期設定はsettingsへ集約する。既存のユーザー設定は上書きしない。 */
+            std::filesystem::copy_file(root / "assets/SaveDate/settings" / name, destination);
     }
 }
 

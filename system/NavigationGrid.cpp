@@ -4,6 +4,27 @@
 #include <algorithm>
 #include <cmath>
 
+bool NavigationGrid::RestoreStatic(MapCollision& wall,float minX,float maxX,float minZ,float maxZ,float cell,
+    const std::vector<float>& heights,const std::vector<bool>& walkable)
+{
+    if(!std::isfinite(cell) || cell<=0 || !std::isfinite(minX) || !std::isfinite(maxX) ||
+        !std::isfinite(minZ) || !std::isfinite(maxZ) || maxX<=minX || maxZ<=minZ) return false;
+    const double w=(maxX-minX)/cell,h=(maxZ-minZ)/cell;
+    if(w<1 || h<1 || w>100000 || h>100000 || w*h>4000000) return false;
+    const int width=static_cast<int>(w),height=static_cast<int>(h);
+    if(heights.size()!=static_cast<size_t>(width)*height || walkable.size()!=heights.size()) return false;
+    std::vector<Node> nodes(heights.size());
+    for(size_t i=0;i<nodes.size();++i)
+    {
+        if(!std::isfinite(heights[i])) return false;
+        auto& n=nodes[i]; n.x=static_cast<int>(i)%width;n.z=static_cast<int>(i)/width;
+        /** @details （詳細）Buildと同じ演算順にして、拡縮時も中心座標の浮動小数誤差を一致させる。 */
+        n.worldPos=Vector3(minX+n.x*cell+cell*0.5f,heights[i],minZ+n.z*cell+cell*0.5f);n.walkable=walkable[i];
+    }
+    m_nodes.swap(nodes);m_width=width;m_height=height;m_cellSize=cell;m_originX=minX;m_originZ=minZ;m_wall=&wall;++m_revision;
+    return true;
+}
+
 void NavigationGrid::Build(
     MapCollision& floor,
     MapCollision& wall,

@@ -11,6 +11,11 @@ class MapCollision;
 class NavigationGrid
 {
 public:
+    /** @brief （概要）検証済み固定地形キャッシュからグリッドを復元し、床・壁の全件再検査を省略する。
+     * @return （戻り値）寸法と全要素が正常ならtrue。不正時は現在のグリッドを変更しない。
+     * @details （詳細）建造物の障害物は復元後に別途登録する。 */
+    bool RestoreStatic(MapCollision& wall,float minX,float maxX,float minZ,float maxZ,float cell,
+        const std::vector<float>& heights,const std::vector<bool>& walkable);
     /** @brief （概要）グリッド再構築や建造物の追加・破壊で更新される番号。経路キャッシュの更新に使う。 */
     uint64_t GetRevision() const { return m_revision; }
 

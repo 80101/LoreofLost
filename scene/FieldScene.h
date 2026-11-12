@@ -141,7 +141,7 @@ private:
     /** @brief （概要）1フレームで探索を終えず、次のフレームに続きを引き継ぐ作業状態。 */
     struct NavigationJob
     {
-        enum class Phase { Idle, Lead, Goal, Seeds, Search, Edge, Trace, Reverse, Smooth, Fallback, Refine, JoinScan, Connect, Commit };
+        enum class Phase { Idle, Lead, Goal, Seeds, AuxSearch, AuxTrace, Search, Edge, Trace, Reverse, Smooth, Fallback, Refine, JoinScan, Connect, Commit };
         Phase phase=Phase::Idle;
         bool structure=false;
         bool joinViaWaypoint=false; ///< @brief （概要）歩行中の次の経由点で新経路に合流するか。
@@ -166,6 +166,14 @@ private:
         float joinDistance=0; ///< @brief （概要）完成経路への接続で、古い始点へ引き返さないための近接候補距離。
         std::vector<Vector3> raw,reversed,smooth;
         bool waiting=false;
+        /** @brief （概要）通常接続に失敗した時だけ使用する、4単位間隔・半径40単位の局所探索。
+         * @details （詳細）親を保存し、壁を避けた折れ線を本経路の先頭へ引き継ぐ。新クリックで全状態を初期化する。 */
+        static constexpr int auxWidth=21,auxCount=auxWidth*auxWidth;
+        std::array<int,auxCount> auxParent{},auxQueue{};
+        std::array<float,auxCount> auxCost{};
+        int auxHead=0,auxTail=0,auxCurrent=-1,auxNeighbor=-1,auxPending=-1,auxTrace=-1;
+        bool auxUsed=false;
+        std::vector<Vector3> auxPath;
         /** @brief （概要）長い区間の安全確認も、1点ずつ中断・再開する。 */
         struct Probe
         {
@@ -176,6 +184,11 @@ private:
         } probe,extensionProbe; ///< @brief （概要）探索用と先行延長用の検査進捗を別々に保持する。
     };
     NavigationJob m_navigationJob;
+    /** @brief （概要）開始位置接続の通常確認・補助探索・成功・範囲内失敗・中断を区別する。 */
+    enum class ConnectionStatus { Normal, Auxiliary, Connected, Exhausted, Cancelled };
+    ConnectionStatus m_connectionStatus=ConnectionStatus::Normal; ///< @brief （概要）最新指示の開始位置接続の結果。
+    uint64_t m_connectionAttempts=0,m_connectionSuccesses=0,m_auxExpanded=0,m_auxChecks=0,m_auxCancellations=0; ///< @brief （概要）接続検査の件数。中断だけはシーン保持中の累計、他は最新の指示単位。
+    double m_auxSearchMs=0; ///< @brief （概要）補助探索・接続折れ線復元の実処理時間。フレーム間の待機を含まない。
     uint64_t m_reusedNavigationRequests=0; ///< @brief （概要）ほぼ同じ連打で探索を再利用した回数。
     double m_navigationWaitMs=0,m_navigationLongestWaitMs=0; ///< @brief （概要）計算待ちの連続時間と最大時間。
     std::chrono::steady_clock::time_point m_clickReactionStart; ///< @brief （概要）最新クリックを受け付けた実時間。フレーム間の待ちも計測する。
@@ -192,6 +205,8 @@ private:
     float m_cachedBodyRadius=-1,m_cachedBodyHeight=-1;
     bool m_buildingStaticNavigation=false,m_staticNavigationReady=false;
     double m_staticNavigationBuildMs=0; ///< @brief （概要）ロード中に固定地形の通行情報を準備した時間。
+    std::string m_navigationCacheStatus; ///< @brief （概要）ファイルから復元したか、条件不一致などで再生成したか。
+    double m_navigationCacheIoMs=0; ///< @brief （概要）条件計算・キャッシュ読み込みと保存に使った時間。
     std::vector<bool> m_terrainWalkable;          ///< @brief （概要）建造物登録前の地形だけの歩行可否。
     std::vector<Vector3> m_path;                  ///< @brief （概要）現在の移動経路。
     std::vector<Vector3> m_searchPath;            ///< @brief （概要）短縮する前のA*探索結果。

@@ -1,0 +1,6 @@
+{
+  "formatVersion": 1,
+  "conditions": {"floorHash":"13020793622200331919","wallHash":"7764893494982670394","mapScale":0.800000012,"minX":-527.471252,"maxX":692.136841,"minZ":-693.366394,"maxZ":565.295959,"cellSize":20,"bodyRadius":8.93865585,"bodyHeight":44.6932793,"clearancePadding":20,"probeSpacing":4,"wallInteriors":true},
+  "cellCount": 3720,
+  "binaryChecksum": "16243421816017864758"
+}

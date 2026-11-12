@@ -97,6 +97,8 @@ private:
 public:
     /** @brief （概要）コリジョンが作り直されたか確認するための番号を返す。 */
     uint64_t GetRevision() const { return m_revision; }
+    /** @brief （概要）変換後の床・壁の頂点内容を識別する。実行ごとの更新番号と異なり、次回起動時も比較できる。 */
+    uint64_t GetContentFingerprint() const;
 
     /** @brief （概要）指定範囲の床三角形を取り出し、地形に沿う装飾の描画に使う。
      * @param center （引数）ワールド座標の中心。

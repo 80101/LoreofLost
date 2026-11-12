@@ -296,6 +296,7 @@
     <ClInclude Include="system\AiPersonalitySelector.h" />
     <ClInclude Include="system\HealthBarAnimation.h" />
     <ClInclude Include="system\FrameRate.h" />
+    <ClInclude Include="system\NavigationCache.h" />
     <ClInclude Include="system\ProjectileTrailRenderer.h" />
     <ClInclude Include="system\ShadowMap.h" />
     <ClInclude Include="system\AiTacticalEvaluator.h" />

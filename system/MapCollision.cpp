@@ -848,3 +848,18 @@ bool MapCollision::IsLineWalkable(
 
     return true;
 }
+#include <bit>
+
+uint64_t MapCollision::GetContentFingerprint() const
+{
+    uint64_t hash=14695981039346656037ull;
+    const auto word=[&](uint32_t value) { for(int i=0;i<4;++i) {hash^=(value>>(i*8))&255;hash*=1099511628211ull;} };
+    /** @details （詳細）構造体のパディングは保存せず、頂点の各成分を決まった順に集計する。 */
+    for(const auto* triangles:{&m_floorTriangles,&m_wallTriangles})
+    {
+        word(static_cast<uint32_t>(triangles->size()));
+        for(const auto& t:*triangles) for(const auto& p:{t.v0,t.v1,t.v2})
+        {word(std::bit_cast<uint32_t>(p.x));word(std::bit_cast<uint32_t>(p.y));word(std::bit_cast<uint32_t>(p.z));}
+    }
+    return hash;
+}
