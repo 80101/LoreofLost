@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <cstdint>
 #include "C3DShape.h"
 #include "Node.h"
 
@@ -10,8 +11,12 @@ class MapCollision;
 class NavigationGrid
 {
 public:
+    /** @brief （概要）グリッド再構築や建造物の追加・破壊で更新される番号。経路キャッシュの更新に使う。 */
+    uint64_t GetRevision() const { return m_revision; }
 
-    // グリッドの生成
+    /** @brief （概要）床と壁から歩行グリッドを生成する。
+     * @param fillWallInteriors （引数）trueなら閉じた壁の内部も塞ぎ、孤立した歩行不可マスの自動復元を行わない。
+     * @details （詳細）探索フィールドはtrueを指定する。他シーンは従来の設定を既定値として使う。 */
     void Build(
         MapCollision& floor,
         MapCollision& wall,
@@ -20,7 +25,8 @@ public:
         float minZ,
         float maxZ,
         float cellSize,
-        float playerradius);
+        float playerradius,
+        bool fillWallInteriors = false);
 
     void Draw();
 
@@ -68,6 +74,14 @@ public:
         const Vector3& start,
         const Vector3& goal);
 
+    /** @brief （概要）クリック方向へ直進し、最初の障害物の手前までの安全な区間を返す。
+     * @param start （引数）プレイヤーの現在位置。
+     * @param goal （引数）クリック位置。判定はXZ平面で行う。
+     * @param radius （引数）壁との接触に使う身体の半径。
+     * @return （戻り値）開始地点から停止地点までの確認済みの点列。進めなければ空。
+     * @details （詳細）斜めの角抜けとグリッド外への移動を禁止する。既存のA*探索には影響しない。 */
+    std::vector<Vector3> TraceWalkableLine(const Vector3& start, const Vector3& goal, float radius);
+
     // 壁の近くの8近傍で歩ける場所があるならそこをゴールに指定
     Node* FindAdjacentWalkableNode(Node* node);
 
@@ -100,6 +114,7 @@ public:
 
 
 private:
+    uint64_t m_revision=0; ///< @brief （概要）歩行可否が変更された回数。
 
     std::vector<Node> m_nodes;
 

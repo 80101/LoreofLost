@@ -12,8 +12,10 @@ void NavigationGrid::Build(
     float minZ,
     float maxZ,
     float cellSize,
-    float playerradius)
+    float playerradius,
+    bool fillWallInteriors)
 {
+    ++m_revision;
 
     m_wall = &wall;
 
@@ -59,9 +61,16 @@ void NavigationGrid::Build(
                 node.worldPos.y = y + 0.5f;
 
                 node.walkable = !wall.IsBlocked(node.worldPos, playerradius);
+                /** @details （詳細）表面から半径以上離れた壁の内部も塞ぐ。壁の外縁は従来の半径判定で保護する。 */
+                if (fillWallInteriors && node.walkable && wall.IsInsideWallVolume(node.worldPos))
+                    node.walkable=false;
             }
         }
     }
+
+    /** @details （詳細）フィールドでは床なし・小さな壁・壁内部の判定を優先する。
+     * 周囲が歩けるという理由だけで、これらの歩行不可マスを復活させない。 */
+    if (fillWallInteriors) return;
 
     // 完全に孤立した歩行不可ノードを補正
     std::vector<bool> restoreWalkable(m_nodes.size(), false);
@@ -385,6 +394,66 @@ Vector3 NavigationGrid::FindReachablePoint(const Vector3& start, const Vector3& 
     return start;
 }
 
+std::vector<Vector3> NavigationGrid::TraceWalkableLine(const Vector3& start, const Vector3& goal, float radius)
+{
+    std::vector<Vector3> points;
+    Vector3 direction=goal-start;
+    direction.y=0;
+    const float length=direction.Length();
+    if (length<0.01f || m_cellSize<=0) return points;
+    direction/=length;
+    /** @details （詳細）ワールド座標からノードを求める既存関数の端数処理に頼らず、範囲外は明示的に止める。 */
+    const auto inside=[&](const Vector3& p)
+    {
+        return p.x>=m_originX && p.z>=m_originZ &&
+            p.x<m_originX+m_width*m_cellSize && p.z<m_originZ+m_height*m_cellSize;
+    };
+    if (!inside(start) || !IsWalkable(start,radius)) return points;
+    Vector3 last=start;
+    points.push_back(start);
+    std::vector<Node*> neighbors;
+    const auto canAdvance=[&](Vector3& next)
+    {
+        if (!inside(next)) return false;
+        Node* from=GetNodeFromWorld(last);
+        Node* to=GetNodeFromWorld(next);
+        if (!from || !to || !to->walkable) return false;
+        next.y=to->worldPos.y;
+        if (!IsWalkable(next,radius)) return false;
+        if (from==to) return true;
+        /** @details （詳細）小刻みに進めても、斜めにセルをまたぐ瞬間にはA*と同じ角抜け禁止条件を確認する。 */
+        GetNeighbors(from,neighbors);
+        return std::find(neighbors.begin(),neighbors.end(),to)!=neighbors.end();
+    };
+    const float step=m_cellSize*0.2f;
+    float distance=0;
+    while (distance<length)
+    {
+        const float nextDistance=(std::min)(length,distance+step);
+        Vector3 next=start+direction*nextDistance;
+        if (!canAdvance(next))
+        {
+            /** @details （詳細）最初に通れない区間だけ二分探索し、壁から1ステップ分離れすぎない位置で止まる。 */
+            float low=distance,high=nextDistance;
+            for (int i=0;i<12;++i)
+            {
+                const float middle=(low+high)*0.5f;
+                Vector3 candidate=start+direction*middle;
+                if (canAdvance(candidate)) low=middle;
+                else high=middle;
+            }
+            Vector3 end=start+direction*low;
+            if (canAdvance(end)) points.push_back(end);
+            break;
+        }
+        points.push_back(next);
+        last=next;
+        distance=nextDistance;
+    }
+    if (points.size()<2 || (points.back()-points.front()).LengthSquared()<0.0001f) points.clear();
+    return points;
+}
+
 Node* NavigationGrid::FindAdjacentWalkableNode(Node* node)
 {
     if (node == nullptr)
@@ -430,6 +499,7 @@ Node* NavigationGrid::FindAdjacentWalkableNode(Node* node)
 
 void NavigationGrid::AddObstacle(const Vector3& center, float radius)
 {
+    ++m_revision;
     for (auto& node : m_nodes)
     {
         float d =
@@ -444,6 +514,7 @@ void NavigationGrid::AddObstacle(const Vector3& center, float radius)
 
 void NavigationGrid::RemoveObstacle(const Vector3& center, float radius)
 {
+    ++m_revision;
     for (auto& node : m_nodes)
     {
         float d =

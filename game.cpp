@@ -8,6 +8,17 @@
 #include "system/PlaneDrawer.h"
 #include "system/SphereDrawer.h"
 #include "system/SharedCharacterAssets.h"
+#include <chrono>
+#include <algorithm>
+
+namespace
+{
+    using FrameClock=std::chrono::steady_clock;
+    DebugUI::FrameTiming g_frameTiming; ///< @brief （概要）次フレーム開始時に全体時間を確定する計測値。
+    /** @brief （概要）2時刻の差を小数ミリ秒で取得する。 */
+    double ElapsedMs(FrameClock::time_point from,FrameClock::time_point to)
+    { return std::chrono::duration<double,std::milli>(to-from).count(); }
+}
 
 void gameinit() 
 {
@@ -61,6 +72,7 @@ void gameupdate(uint64_t deltatime)
 
 void gamedraw(uint64_t deltatime) 
 {
+    const auto drawStart=FrameClock::now();
 	// レンダリング前処理
 	Renderer::Begin();
 
@@ -79,7 +91,10 @@ void gamedraw(uint64_t deltatime)
 	}
 
 	// レンダリング後処理
+	const auto presentStart=FrameClock::now();
+	g_frameTiming.drawMs=ElapsedMs(drawStart,presentStart);
 	Renderer::End();
+	g_frameTiming.presentMs=ElapsedMs(presentStart,FrameClock::now());
 }
 
 void gamedispose() 
@@ -99,6 +114,22 @@ void gamedispose()
 
 void gameloop()
 {
+	const auto frameStart=FrameClock::now();
+	static FrameClock::time_point previousStart;
+	static bool hasPrevious=false;
+	/** @details （詳細）待機とWindowsメッセージ処理まで含めるため、前フレームを次の開始時に記録する。
+	 * 各処理時間と全体時間は同じフレームに対応させ、初回の未成立な間隔は集計しない。 */
+	if(hasPrevious)
+	{
+		g_frameTiming.frameMs=ElapsedMs(previousStart,frameStart);
+		g_frameTiming.otherMs=(std::max)(0.0,g_frameTiming.frameMs-g_frameTiming.updateMs-
+			g_frameTiming.drawMs-g_frameTiming.presentMs-g_frameTiming.limitWaitMs);
+		DebugUI::RecordFrameTiming(g_frameTiming);
+	}
+	previousStart=frameStart;
+	hasPrevious=true;
+	/** @details （詳細）フレーム途中のImGui操作では待機状態を変えず、次フレームから適用する。 */
+	g_frameTiming.limitEnabled=DebugUI::IsFrameLimitEnabled();
 	uint64_t delta_time = 0;
 
 	// フレームの待ち時間を計算する
@@ -108,10 +139,15 @@ void gameloop()
 	delta_time = fpsrate.BeginFrame();
 
 	// 更新処理、描画処理を呼び出す
+	const auto updateStart=FrameClock::now();
 	gameupdate(delta_time);
+	g_frameTiming.updateMs=ElapsedMs(updateStart,FrameClock::now());
 	gamedraw(delta_time);
 
 	// 規定時間までWAIT
-	fpsrate.EndFrame();
+	const auto waiting=fpsrate.EndFrame(g_frameTiming.limitEnabled);
+	g_frameTiming.limitWaitMs=waiting.actualMs;
+	g_frameTiming.limitPlannedMs=waiting.plannedMs;
+	g_frameTiming.limitOvershootMs=waiting.overshootMs;
 
 }

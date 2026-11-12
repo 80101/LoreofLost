@@ -22,9 +22,27 @@
 #include <iterator>
 #include <queue>
 #include <string>
+#include <chrono>
 
 namespace
 {
+    /** @brief （概要）途中でreturnしても計測を終える、スコープ単位の処理時間計測。
+     * @details （詳細）steady_clockで経過時間を測る。通常歩行中は時計を読まず、移動指示の処理だけを集計する。 */
+    struct NavigationTimer
+    {
+        using Clock=std::chrono::steady_clock;
+        double* output;
+        Clock::time_point start;
+        NavigationTimer(bool enabled,double& milliseconds) : output(enabled ? &milliseconds : nullptr)
+        { if (output) start=Clock::now(); }
+        void Stop()
+        {
+            if (!output) return;
+            *output+=std::chrono::duration<double,std::milli>(Clock::now()-start).count();
+            output=nullptr;
+        }
+        ~NavigationTimer() { Stop(); }
+    };
     constexpr float kMoveSpeed = 145.0f;
     constexpr float kTowerModelHeight = 95.0f; ///< @brief （概要）フィールドのタワーの表示上の高さ。
     constexpr float kNexusModelHeight = 90.0f; ///< @brief （概要）縮小後のネクサスの表示上の高さ。
@@ -38,6 +56,20 @@ namespace
     {
         const float x = a.x-b.x, z = a.z-b.z;
         return std::sqrt(x*x+z*z);
+    }
+    /** @brief （概要）固定地形の計算結果とは別に、建造物などによる現在の通行禁止と斜めの角抜けを確認する。 */
+    bool DynamicNeighborOpen(NavigationGrid& grid,Node* a,Node* b)
+    {
+        if (!a || !b || !a->walkable || !b->walkable) return false;
+        const int dx=b->x-a->x,dz=b->z-a->z;
+        if (std::abs(dx)>1 || std::abs(dz)>1) return false;
+        if (dx && dz)
+        {
+            Node* horizontal=grid.GetNode(a->x+dx,a->z);
+            Node* vertical=grid.GetNode(a->x,a->z+dz);
+            if (!horizontal || !vertical || !horizontal->walkable || !vertical->walkable) return false;
+        }
+        return true;
     }
     /** @brief （概要）1対1と同じ基準で水平移動方向をモデルの角度に変換する。 */
     float FacingYaw(const Vector3& direction)
@@ -425,7 +457,13 @@ void FieldScene::init()
         m_player.y = m_floorCollision.GetGroundHeight(m_player.x, m_player.z);
         SceneManager::Campaign().returnToEncounter = false;
     }
+    /** @details （詳細）初期配置は経路外からの不正な移動とは区別し、押し戻しなしで安全な足元を確定する。 */
+    m_hasSafePlayerPosition=false;
+    Vector3 initialPlacement=m_player;
+    if (TryGroundPlayerPosition(initialPlacement)) { m_player=initialPlacement; RecordSafePlayerPosition(); }
+    else RestoreSafePlayerPosition();
     m_clickIndicator.init();
+    m_clickIndicator.SetGround(&m_floorCollision);
     m_rangeIndicator.init();
     /** @details （詳細）1対1と同じ頭上HPバーを各オブジェクト用に独立して作る。 */
     for (std::size_t i=0; i<m_healthBars.size(); ++i)
@@ -469,8 +507,16 @@ bool FieldScene::GetMouseGroundPosition(Vector3& hit) const
     const Vector3 nearPoint = unproject(0.0f);
     Vector3 direction = unproject(1.0f)-nearPoint;
     direction.Normalize();
-    /** @details （詳細）床がない場所は移動指示にせず、見えない平面への誤クリックを防ぐ。 */
-    return m_floorCollision.RayCastGround(nearPoint, direction, hit);
+    /** @details （詳細）壁の高い表面を拾うと、そのXZ座標を地面に置き直す時に画面上の位置がずれる。
+     * クリック座標は床を優先し、歩けるかどうかだけを歩行グリッドで判定する。 */
+    if (m_floorCollision.RayCastGround(nearPoint,direction,hit)) return true;
+    /** @details （詳細）コリジョン自体のない場所でもクリック方向を得るため、固定の基準高さへ投影する。
+     * ここで床を追加するわけではなく、実際の移動は到達可能ノードか障害物の手前までに制限する。 */
+    if (std::abs(direction.y)<0.00001f) return false;
+    const float distance=(m_cameraBaseHeight-nearPoint.y)/direction.y;
+    if (distance<0 || !std::isfinite(distance)) return false;
+    hit=nearPoint+direction*distance;
+    return true;
 }
 
 void FieldScene::UpdateFieldCamera(float dt, bool uiCapturingInput)
@@ -788,119 +834,861 @@ int FieldScene::PickTarget() const
         ? available : -1;
 }
 
-void FieldScene::SetMovePath(const Vector3& goal)
+void FieldScene::RefreshNavigationCache()
 {
-    m_path.clear(); m_searchPath.clear(); m_pathIndex = 0; m_hasMoveGoal = false;
-    Node* start = m_navigationGrid.GetNodeFromWorld(m_player);
-    Node* end = m_navigationGrid.GetNodeFromWorld(goal);
-    if (!start || !end) return;
-    if (!start->walkable) start = m_navigationGrid.FindAdjacentWalkableNode(start);
-    if (!end->walkable) end = m_navigationGrid.FindAdjacentWalkableNode(end);
-    if (!start || !end || !m_playerPathfinder.FindPath(m_navigationGrid,start,end)) return;
-    const auto& nodes = m_playerPathfinder.GetPath();
-    std::vector<Node*> ordered(nodes.rbegin(), nodes.rend());
-    SetPathFromNodes(ordered);
+    const uint64_t grid=m_navigationGrid.GetRevision(),floor=m_floorCollision.GetRevision(),wall=m_wallCollision.GetRevision();
+    const size_t count=static_cast<size_t>(m_navigationGrid.GetWidth())*m_navigationGrid.GetHeight();
+    if (floor==m_cachedFloorRevision && wall==m_cachedWallRevision && count==m_safeNodeCache.size() &&
+        m_bodyRadius==m_cachedBodyRadius && m_bodyHeight==m_cachedBodyHeight)
+    {
+        /** @details （詳細）建造物の追加・破壊だけでは固定地形の計算を捨てない。動的な可否は利用時に別途重ねる。 */
+        if (grid!=m_cachedGridRevision)
+        {
+            m_pathShortcutFrom=m_pathShortcutTo=0; m_pathOptimizationIndex=~size_t(0);
+            m_cachedGridRevision=grid;
+        }
+        return;
+    }
+    m_staticNavigationReady=false;
+    m_safeNodeCache.assign(count,0);
+    m_clearanceCache.assign(count,0);
+    m_safePointCache.clear();
+    m_groundedNodeCache.resize(count);
+    m_safeEdgeCache.assign(count,{});
+    m_cachedGridRevision=grid; m_cachedFloorRevision=floor; m_cachedWallRevision=wall;
+    m_cachedBodyRadius=m_bodyRadius; m_cachedBodyHeight=m_bodyHeight;
+    m_pathShortcutFrom=m_pathShortcutTo=0;
+    m_pathOptimizationIndex=~size_t(0);
+    /** @details （詳細）探索用配列はロード・再構築時に確保し、クリック時は世代番号だけを進めて再利用する。 */
+    auto& job=m_navigationJob;
+    if (job.cost.size()!=count)
+    {
+        job.cost.resize(count); job.parent.resize(count); job.seen.assign(count,0); job.epoch=0;
+        job.open.reserve(count); job.raw.reserve(count); job.reversed.reserve(count); job.smooth.reserve(count);
+    }
 }
 
-void FieldScene::SetPathFromNodes(const std::vector<Node*>& nodes)
+void FieldScene::PrecomputeStaticNavigation()
 {
-    m_path.clear(); m_searchPath.clear(); m_pathIndex = 0; m_hasMoveGoal = false;
-    for (const auto* node : nodes) m_path.push_back(node->worldPos);
-    /** @details （詳細）探索結果を保存し、短縮後の移動経路と比較できるようにする。 */
-    m_searchPath = m_path;
-    /** @details （詳細）直線で歩ける中間点は飛ばすが、壁を横切る近道は作らない。 */
-    std::vector<Vector3> smooth;
-    for (std::size_t i=0; i<m_path.size();)
-    {
-        std::size_t farthest=i;
-        for (std::size_t j=i+1; j<m_path.size(); ++j)
+    const auto begin=std::chrono::steady_clock::now();
+    m_buildingStaticNavigation=true;
+    const int width=m_navigationGrid.GetWidth(),height=m_navigationGrid.GetHeight();
+    /** @details （詳細）まず全ノードの床と全身を計算する。次に区間を調べるので、両端の確認は再利用できる。 */
+    for (int z=0;z<height;++z)
+        for (int x=0;x<width;++x)
         {
-            if (!m_navigationGrid.IsLineWalkable(m_path[i],m_path[j],m_bodyRadius)) break;
-            farthest=j;
+            Vector3 point=m_navigationGrid.GetNode(x,z)->worldPos;
+            TryGroundPlayerPosition(point);
         }
-        smooth.push_back(m_path[farthest]);
-        i=farthest+1;
+    for (int z=0;z<height;++z)
+        for (int x=0;x<width;++x)
+        {
+            Node* from=m_navigationGrid.GetNode(x,z);
+            const size_t index=static_cast<size_t>(z)*width+x;
+            for (int dz=-1;dz<=1;++dz)
+                for (int dx=-1;dx<=1;++dx)
+                {
+                    const int direction=(dz+1)*3+dx+1;
+                    Node* to=m_navigationGrid.GetNode(x+dx,z+dz);
+                    if (m_safeNodeCache[index]!=1 || !DynamicNeighborOpen(m_navigationGrid,from,to) ||
+                        m_safeNodeCache[static_cast<size_t>(to->z)*width+to->x]!=1)
+                    {
+                        m_safeEdgeCache[index][direction]=2;
+                        continue;
+                    }
+                    CanTraversePlayerSegment(from->worldPos,to->worldPos);
+                }
+        }
+    /** @brief （概要）身体の周囲20単位まで壁がない領域を準備する。
+     * @details （詳細）拡張した球が壁に触れなければ、その球に包含される身体も壁に触れない。
+     * 余裕がないノードを歩行不可にはしない。そこでは従来の詳細確認を使う。 */
+    for (size_t i=0;i<m_safeNodeCache.size();++i)
+    {
+        if (m_safeNodeCache[i]!=1) continue;
+        const auto center=m_groundedNodeCache[i];
+        const float axis=(std::max)(0.0f,m_bodyHeight-2*m_bodyRadius);
+        const int intervals=(std::max)(1,static_cast<int>(std::ceil(axis/m_bodyRadius)));
+        bool clear=true;
+        for (int j=0;j<=intervals && clear;++j)
+            clear=!m_wallCollision.IsBlocked(center+Vector3(0,m_bodyRadius+axis*j/intervals,0),m_bodyRadius+20.0f);
+        m_clearanceCache[i]=clear ? 1 : 0;
     }
-    m_path.swap(smooth);
-    m_pathIndex=0;
-    m_hasMoveGoal=!m_path.empty();
-    if (m_hasMoveGoal) m_moveGoal=m_path.back();
+    m_buildingStaticNavigation=false;
+    m_staticNavigationReady=true;
+    m_staticNavigationBuildMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
 }
 
-/** @brief （概要）歩けるグリッドを移動距離順に調べ、最初に到達した建造物の射程内へ経路を作る。 */
-bool FieldScene::SetStructureAttackPath(const Vector3& target)
+FieldScene::CertifiedSegment FieldScene::MakeCertifiedSegment(const Vector3& start,const Vector3& end) const
 {
-    m_path.clear(); m_searchPath.clear(); m_pathIndex = 0; m_hasMoveGoal = false;
-    Node* start = m_navigationGrid.GetNodeFromWorld(m_player);
-    if (!start) return false;
-    if (!start->walkable) start = m_navigationGrid.FindAdjacentWalkableNode(start);
-    if (!start) return false;
-    const int width = m_navigationGrid.GetWidth(), height = m_navigationGrid.GetHeight();
-    if (width <= 0 || height <= 0) return false;
-    const auto indexOf = [width](const Node* node) { return node->z * width + node->x; };
-    const int count = width * height;
-    std::vector<float> distance(count, FLT_MAX);
-    std::vector<int> parent(count, -1);
-    using Entry = std::pair<float, int>;
-    std::priority_queue<Entry, std::vector<Entry>, std::greater<Entry>> open;
-    const int startIndex = indexOf(start);
-    distance[startIndex] = FlatDistance(m_player, start->worldPos);
-    open.emplace(distance[startIndex], startIndex);
-    std::vector<Node*> neighbors;
-    int destination = -1;
-    while (!open.empty())
+    CertifiedSegment segment;
+    segment.start=start; segment.end=end;
+    segment.stamp={m_navigationGrid.GetRevision(),m_floorCollision.GetRevision(),m_wallCollision.GetRevision(),
+        m_bodyRadius,m_bodyHeight,true};
+    return segment;
+}
+
+bool FieldScene::IsTraversalCurrent(const TraversalStamp& stamp) const
+{
+    return stamp.valid && stamp.grid==m_navigationGrid.GetRevision() &&
+        stamp.floor==m_floorCollision.GetRevision() && stamp.wall==m_wallCollision.GetRevision() &&
+        stamp.radius==m_bodyRadius && stamp.height==m_bodyHeight;
+}
+
+bool FieldScene::IsOnCertifiedSegment(const Vector3& position,const CertifiedSegment& segment) const
+{
+    if (!IsTraversalCurrent(segment.stamp) || !std::isfinite(position.x) || !std::isfinite(position.z)) return false;
+    const Vector3 delta(segment.end.x-segment.start.x,0,segment.end.z-segment.start.z);
+    const Vector3 offset(position.x-segment.start.x,0,position.z-segment.start.z);
+    constexpr float tolerance=0.001f;
+    const float lengthSquared=delta.LengthSquared();
+    if (lengthSquared<tolerance*tolerance) return offset.LengthSquared()<=tolerance*tolerance;
+    const float t=offset.Dot(delta)/lengthSquared;
+    const Vector3 closest=segment.start+delta*(std::clamp)(t,0.0f,1.0f);
+    const float dx=position.x-closest.x,dz=position.z-closest.z;
+    return dx*dx+dz*dz<=tolerance*tolerance;
+}
+
+bool FieldScene::TryCertifiedFloor(Vector3& position,const CertifiedSegment& segment)
+{
+    if (!IsOnCertifiedSegment(position,segment)) return false;
+    Node* node=m_navigationGrid.GetNodeFromWorld(position);
+    if (!node || !node->walkable) return false;
+    const size_t index=static_cast<size_t>(node->z)*m_navigationGrid.GetWidth()+node->x;
+    if (index>=m_terrainWalkable.size() || !m_terrainWalkable[index]) return false;
+    float height=0;
+    /** @details （詳細）線分の保証があっても、実際の足元の床は毎回取得する。穴・取得失敗・不正値では進ませない。 */
+    if (!m_floorCollision.GetGroundHeight(position.x,position.z,height) || !std::isfinite(height)) return false;
+    position.y=height;
+    return true;
+}
+
+void FieldScene::RecordSafePlayerPosition()
+{
+    m_standingPoint=MakeCertifiedSegment(m_player,m_player);
+    m_hasSafePlayerPosition=true;
+}
+
+bool FieldScene::RestoreSafePlayerPosition()
+{
+    const auto restore=[&](Vector3 position)
     {
-        const auto [cost, index] = open.top(); open.pop();
-        if (cost > distance[index]) continue;
-        Node* current = m_navigationGrid.GetNode(index % width, index / width);
-        /** @details （詳細）候補は足元から頭までのカプセルが壁に重ならない位置に限る。 */
-        if (FlatDistance(current->worldPos, target) <= m_playerAttackRange)
+        ++m_positionRechecks;
+        if (!TryGroundPlayerPosition(position)) return false;
+        m_player=position;
+        RecordSafePlayerPosition();
+        return true;
+    };
+    if (m_hasSafePlayerPosition)
+    {
+        Vector3 lastSafe=m_standingPoint.end;
+        /** @details （詳細）更新条件が同じなら床だけを確認する。変更済みなら全身の接触を再検査するが、壁からは押し出さない。 */
+        if (TryCertifiedFloor(lastSafe,m_standingPoint))
         {
-            const float axisLength = (std::max)(0.0f, m_bodyHeight - 2.0f * m_bodyRadius);
-            const int intervals = (std::max)(1, static_cast<int>(std::ceil(axisLength / m_bodyRadius)));
-            bool clear = true;
-            for (int i = 0; i <= intervals; ++i)
-            {
-                const Vector3 center = current->worldPos + Vector3(0, m_bodyRadius + axisLength * i / intervals, 0);
-                if (m_wallCollision.IsBlocked(center, m_bodyRadius)) { clear = false; break; }
-            }
-            if (clear) { destination = index; break; }
+            m_player=lastSafe;
+            RecordSafePlayerPosition();
+            return true;
         }
-        m_navigationGrid.GetNeighbors(current, neighbors);
-        for (Node* next : neighbors)
+        if (restore(lastSafe)) return true;
+    }
+    /** @details （詳細）地形編集などで以前の安全点も失効した場合の復旧先。開始地点自体も必ず再検査する。 */
+    return restore(m_playerStart);
+}
+
+bool FieldScene::TryGroundPlayerPosition(Vector3& position)
+{
+    /** @details （詳細）中断できない単発判定の最大時間も、早期returnを含めて測る。 */
+    struct QueryPeak
+    {
+        bool enabled; double& peak;
+        std::chrono::steady_clock::time_point begin=std::chrono::steady_clock::now();
+        ~QueryPeak() { if(enabled) peak=(std::max)(peak,std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count()); }
+    } queryPeak{m_measuringNavigation,m_navigationMetrics.peakGroundMs};
+    NavigationTimer timer(m_measuringNavigation,m_navigationMetrics.groundMs);
+    if (m_measuringNavigation) ++m_navigationMetrics.nodeChecks;
+    if (!std::isfinite(position.x) || !std::isfinite(position.z)) return false;
+    RefreshNavigationCache();
+    Node* node=m_navigationGrid.GetNodeFromWorld(position);
+    if (!node) return false;
+    const size_t nodeIndex=static_cast<size_t>(node->z)*m_navigationGrid.GetWidth()+node->x;
+    /** @details （詳細）固定ノード中心だけをキャッシュする。実際の移動中の任意位置は省略せず正確に確認する。 */
+    const bool centered=node && position.x==node->worldPos.x && position.z==node->worldPos.z;
+    const size_t index=centered ? static_cast<size_t>(node->z)*m_navigationGrid.GetWidth()+node->x : 0;
+    /** @details （詳細）動的な障害物による不可は固定キャッシュへ書かない。破壊後も地形の事前計算を再利用する。 */
+    if (!m_buildingStaticNavigation && !node->walkable) return false;
+    if (centered && m_safeNodeCache[index])
+    {
+        if (m_measuringNavigation) ++m_navigationMetrics.nodeCacheHits;
+        if (m_safeNodeCache[index]==2) return false;
+        position=m_groundedNodeCache[index];
+        return true;
+    }
+    const auto reject=[&]() { if (centered) m_safeNodeCache[index]=2; return false; };
+    if (nodeIndex>=m_terrainWalkable.size() || !m_terrainWalkable[nodeIndex]) return reject();
+    /** @details （詳細）同じ任意位置への再接続・再短縮は成功済みの判定を再利用する。
+     * 建造物による禁止は上で毎回確認済み。固定地形・身体変更ではキャッシュ全体が破棄される。 */
+    const auto pointKey=std::make_pair(position.x,position.z);
+    if (!m_buildingStaticNavigation)
+    {
+        const auto found=m_safePointCache.find(pointKey);
+        if(found!=m_safePointCache.end())
         {
-            const int nextIndex = indexOf(next);
-            const float nextCost = cost + FlatDistance(current->worldPos, next->worldPos);
-            if (nextCost < distance[nextIndex])
-            {
-                distance[nextIndex] = nextCost;
-                parent[nextIndex] = index;
-                open.emplace(nextCost, nextIndex);
-            }
+            if(m_measuringNavigation) ++m_navigationMetrics.pointHits;
+            position=found->second;
+            return true;
         }
     }
-    if (destination < 0) return false;
-    std::vector<Node*> nodes;
-    for (int index = destination; index >= 0; index = parent[index])
-        nodes.push_back(m_navigationGrid.GetNode(index % width, index / width));
-    std::reverse(nodes.begin(), nodes.end());
-    SetPathFromNodes(nodes);
-    return m_hasMoveGoal;
+    const auto remember=[&](const Vector3& point)
+    {
+        if(!m_buildingStaticNavigation)
+        {
+            /** @details （詳細）上限到達時は追加だけ止める。一括破棄の負荷をクリック中に発生させない。 */
+            if(m_safePointCache.size()<32768) m_safePointCache.emplace(pointKey,point);
+        }
+    };
+    float groundHeight=0;
+    if (m_measuringNavigation) ++m_navigationMetrics.floorQueries;
+    if (!m_floorCollision.GetGroundHeight(position.x,position.z,groundHeight) ||
+        !std::isfinite(groundHeight)) return reject();
+    Vector3 grounded(position.x,groundHeight,position.z);
+    /** @details （詳細）実際の床は毎回確認する。水平距離＋高さ差が拡張量以内なら身体の各球が事前確認した球に収まる。
+     * 壁際や高さ差の大きい地点では、この省略を使わず下の全身検査へ進む。 */
+    if (nodeIndex<m_clearanceCache.size() && m_clearanceCache[nodeIndex] &&
+        FlatDistance(grounded,m_groundedNodeCache[nodeIndex])+std::abs(groundHeight-m_groundedNodeCache[nodeIndex].y)<=20.0f)
+    {
+        if (m_measuringNavigation) ++m_navigationMetrics.clearanceHits;
+        position=grounded;
+        remember(grounded);
+        return true;
+    }
+    /** @details （詳細）足元に球を置く判定ではなく、押し戻しと同じカプセル軸の球で全身を調べる。
+     * グリッドは歩行可否だけを確認し、身体の半径は各球の中心から判定する。 */
+    const float axisLength=(std::max)(0.0f,m_bodyHeight-2.0f*m_bodyRadius);
+    const int intervals=(std::max)(1,static_cast<int>(std::ceil(axisLength/m_bodyRadius)));
+    for (int i=0;i<=intervals;++i)
+        if (m_wallCollision.IsBlocked(grounded+Vector3(0,m_bodyRadius+axisLength*i/intervals,0),m_bodyRadius))
+            return reject();
+    position=grounded;
+    remember(grounded);
+    if (centered) { m_safeNodeCache[index]=1; m_groundedNodeCache[index]=grounded; }
+    return true;
+}
+
+bool FieldScene::CanTraversePlayerSegment(const Vector3& start,const Vector3& end)
+{
+    if (m_measuringNavigation) ++m_navigationMetrics.segmentChecks;
+    RefreshNavigationCache();
+    Node* a=m_navigationGrid.GetNodeFromWorld(start);
+    Node* b=m_navigationGrid.GetNodeFromWorld(end);
+    const bool centered=a && b && start.x==a->worldPos.x && start.z==a->worldPos.z &&
+        end.x==b->worldPos.x && end.z==b->worldPos.z && std::abs(a->x-b->x)<=1 && std::abs(a->z-b->z)<=1;
+    unsigned char* cached=nullptr;
+    if (centered)
+    {
+        if (!DynamicNeighborOpen(m_navigationGrid,a,b)) return false;
+        const size_t index=static_cast<size_t>(a->z)*m_navigationGrid.GetWidth()+a->x;
+        cached=&m_safeEdgeCache[index][(b->z-a->z+1)*3+b->x-a->x+1];
+        if (*cached)
+        {
+            if (m_measuringNavigation) ++m_navigationMetrics.edgeCacheHits;
+            return *cached==1;
+        }
+    }
+    const auto evaluate=[&]()
+    {
+        Vector3 previous=start;
+        if (!TryGroundPlayerPosition(previous)) return false;
+        const int count=(std::max)(1,static_cast<int>(std::ceil(FlatDistance(start,end)/4.0f)));
+        std::vector<Node*> neighbors;
+        for (int i=1;i<=count;++i)
+        {
+            Vector3 point=i==count ? end : start+(end-start)*(static_cast<float>(i)/count);
+            /** @details （詳細）検査間隔と床・全身判定を維持する。固定の隣接区間だけ、同じ方向の検査結果を再利用する。 */
+            if (!TryGroundPlayerPosition(point)) return false;
+            Node* from=m_navigationGrid.GetNodeFromWorld(previous);
+            Node* to=m_navigationGrid.GetNodeFromWorld(point);
+            if (from!=to)
+            {
+                m_navigationGrid.GetNeighbors(from,neighbors);
+                if (std::find(neighbors.begin(),neighbors.end(),to)==neighbors.end()) return false;
+            }
+            previous=point;
+        }
+        return true;
+    };
+    const bool safe=evaluate();
+    if (cached && m_buildingStaticNavigation) *cached=safe ? 1 : 2;
+    return safe;
+}
+
+void FieldScene::CancelNavigationJob()
+{
+    m_navigationJob.phase=NavigationJob::Phase::Idle;
+    m_navigationJob.probe.active=false;
+    m_navigationJob.waiting=false;
+    m_navigationJob.leading=false;
+    m_navigationJob.extensionProbe.active=false;
+    m_navigationJob.extensionWaiting=false;
+}
+
+bool FieldScene::BeginNavigationJob(const Vector3& goal,bool structure,bool retry)
+{
+    const Vector3 requested=goal;
+    /** @details （詳細）ほぼ同じ連打は進行中の探索を利用する。対象・地形・身体が変わった指示は再利用しない。 */
+    if (!retry && HasNavigationJob() && m_navigationJob.phase!=NavigationJob::Phase::Smooth &&
+        m_navigationJob.structure==structure && m_navigationJob.target==(structure ? AvailableTarget() : m_orderedTarget) &&
+        FlatDistance(requested,m_navigationJob.goal)<0.5f &&
+        m_navigationJob.gridRevision==m_navigationGrid.GetRevision() &&
+        m_navigationJob.floorRevision==m_floorCollision.GetRevision() && m_navigationJob.wallRevision==m_wallCollision.GetRevision() &&
+        m_navigationJob.radius==m_bodyRadius && m_navigationJob.height==m_bodyHeight)
+    { ++m_reusedNavigationRequests; return true; }
+    CancelNavigationJob();
+    RefreshNavigationCache();
+    m_navigationMetrics={};
+    m_navigationFrames=0;
+    m_navigationLastSliceMs=0;
+    m_requestedMoveGoal=requested;
+    if (!retry) { m_moveRetryCount=0; m_moveRetryOrigin=m_player; m_routeMatchesClick=false; }
+    if (!std::isfinite(requested.x) || !std::isfinite(requested.z) ||
+        !m_navigationGrid.GetNodeFromWorld(m_player)) return false;
+    auto& job=m_navigationJob;
+    job.start=m_player; job.goal=requested; job.structure=structure;
+    job.target=structure ? AvailableTarget() : m_orderedTarget;
+    job.gridRevision=m_navigationGrid.GetRevision();
+    job.floorRevision=m_floorCollision.GetRevision(); job.wallRevision=m_wallCollision.GetRevision();
+    job.radius=m_bodyRadius; job.height=m_bodyHeight;
+    job.candidateCount=0; job.candidateIndex=0; job.waiting=false; job.leadRestarts=0;
+    job.leading=false; job.leadBlocked=false; job.extensionProbe.active=false; job.extensionWaiting=false;
+    job.open.clear(); job.raw.clear(); job.reversed.clear(); job.smooth.clear();
+    if (structure) job.candidateCount=1;
+    else if (Node* end=m_navigationGrid.GetNodeFromWorld(requested))
+    {
+        if (end->walkable) job.candidates[job.candidateCount++]=end;
+        else
+        {
+            for (int dz=-1;dz<=1;++dz)
+                for (int dx=-1;dx<=1;++dx)
+                {
+                    if (dx==0 && dz==0) continue;
+                    Node* node=m_navigationGrid.GetNode(end->x+dx,end->z+dz);
+                    if (node && node->walkable) job.candidates[job.candidateCount++]=node;
+                }
+            std::stable_sort(job.candidates.begin(),job.candidates.begin()+job.candidateCount,
+                [&](const Node* a,const Node* b) { return FlatDistance(a->worldPos,requested)<FlatDistance(b->worldPos,requested); });
+        }
+    }
+    /** @details （詳細）新しい指示では短い先行区間を最初に調べる。危険で止まった指示の再探索では先行を繰り返さない。 */
+    /** @details （詳細）旧区間は回り道の予備として保持するが、新規指示は必ず短い方向転換の確認を優先する。 */
+    Vector3 oldDirection=m_movementSegment.end-m_player; oldDirection.y=0;
+    Vector3 newDirection=requested-m_player; newDirection.y=0;
+    const bool retain=m_hasMoveGoal && IsTraversalCurrent(m_routeStamp) && IsOnCertifiedSegment(m_player,m_movementSegment) &&
+        oldDirection.Dot(newDirection)>0;
+    if (!retain) m_hasMoveGoal=false;
+    job.phase=retry ? NavigationJob::Phase::Goal : NavigationJob::Phase::Lead;
+    return true;
+}
+
+void FieldScene::SetMovePath(const Vector3& goal,bool retry)
+{
+    BeginNavigationJob(goal,false,retry);
+}
+
+bool FieldScene::SetStructureAttackPath(const Vector3& target,bool retry)
+{
+    return BeginNavigationJob(target,true,retry);
+}
+
+void FieldScene::BeginNavigationProbe(const Vector3& start,const Vector3& end,NavigationJob::Probe* target)
+{
+    auto& probe=target ? *target : m_navigationJob.probe;
+    probe.start=start; probe.end=end; probe.previous=start;
+    probe.cursor=0; probe.count=(std::max)(1,static_cast<int>(std::ceil(FlatDistance(start,end)/4.0f)));
+    probe.safe=false; probe.active=true; probe.cacheNode=-1;
+    ++m_navigationMetrics.segmentChecks;
+    Node* a=m_navigationGrid.GetNodeFromWorld(start);
+    Node* b=m_navigationGrid.GetNodeFromWorld(end);
+    if (a && b && start.x==a->worldPos.x && start.z==a->worldPos.z &&
+        end.x==b->worldPos.x && end.z==b->worldPos.z && std::abs(a->x-b->x)<=1 && std::abs(a->z-b->z)<=1)
+    {
+        if (!DynamicNeighborOpen(m_navigationGrid,a,b)) { probe.active=false; return; }
+        probe.cacheNode=a->z*m_navigationGrid.GetWidth()+a->x;
+        probe.cacheDirection=(b->z-a->z+1)*3+b->x-a->x+1;
+        const auto cached=m_safeEdgeCache[probe.cacheNode][probe.cacheDirection];
+        if (cached)
+        {
+            ++m_navigationMetrics.edgeCacheHits;
+            probe.safe=cached==1; probe.active=false;
+            if (probe.safe) probe.previous=m_groundedNodeCache[b->z*m_navigationGrid.GetWidth()+b->x];
+        }
+    }
+}
+
+void FieldScene::StepNavigationProbe(NavigationJob::Probe* target)
+{
+    auto& probe=target ? *target : m_navigationJob.probe;
+    /** @details （詳細）終点は補間の丸め誤差を入れず元の座標を使い、隣接区間とノード中心のキャッシュを一致させる。 */
+    Vector3 point=probe.cursor==probe.count ? probe.end :
+        probe.start+(probe.end-probe.start)*(static_cast<float>(probe.cursor)/probe.count);
+    bool valid=TryGroundPlayerPosition(point);
+    if (valid && probe.cursor>0)
+    {
+        Node* from=m_navigationGrid.GetNodeFromWorld(probe.previous);
+        Node* to=m_navigationGrid.GetNodeFromWorld(point);
+        if (from!=to)
+        {
+            std::vector<Node*> neighbors;
+            m_navigationGrid.GetNeighbors(from,neighbors);
+            valid=std::find(neighbors.begin(),neighbors.end(),to)!=neighbors.end();
+        }
+    }
+    if (valid) probe.previous=point;
+    if (!valid || probe.cursor==probe.count)
+    {
+        probe.active=false; probe.safe=valid;
+        if (probe.cacheNode>=0 && m_buildingStaticNavigation) m_safeEdgeCache[probe.cacheNode][probe.cacheDirection]=valid ? 1 : 2;
+    }
+    else ++probe.cursor;
+}
+
+bool FieldScene::StepLeadExtension()
+{
+    auto& job=m_navigationJob;
+    if (!job.leading || job.leadBlocked) return false;
+    auto& probe=job.extensionProbe;
+    if (job.extensionWaiting)
+    {
+        if (probe.active) { StepNavigationProbe(&probe); return true; }
+        job.extensionWaiting=false;
+        /** @details （詳細）元の終点から連続して確認できた分だけ延長する。途中で障害物に当たれば、それ以降は探索経路を待つ。 */
+        if (m_path.size()==1 && FlatDistance(m_moveGoal,job.extensionStart)<0.01f &&
+            FlatDistance(job.extensionStart,probe.previous)>0.1f)
+        {
+            /** @details （詳細）延長前後が同じ直線なら、安全確認済みの2区間を1本の保証へ結合する。
+             * 押し戻しなどで直線からずれていた場合は保証を作らず、移動側で再確認する。 */
+            const auto extended=MakeCertifiedSegment(m_movementSegment.start,probe.previous);
+            if (IsTraversalCurrent(m_movementSegment.stamp) &&
+                FlatDistance(m_movementSegment.end,job.extensionStart)<=0.001f &&
+                IsOnCertifiedSegment(m_movementSegment.end,extended) && IsOnCertifiedSegment(m_player,m_movementSegment))
+                m_movementSegment=extended;
+            else { job.leadBlocked=true; return true; }
+            m_path[0]=probe.previous; m_pathIndex=0;
+            m_moveGoal=probe.previous; m_hasMoveGoal=true;
+            if (m_searchPath.size()==2) m_searchPath.back()=probe.previous;
+        }
+        if (!probe.safe) job.leadBlocked=true;
+        return true;
+    }
+    /** @details （詳細）移動速度145に対して最大約0.66秒分の確認済み経路を先に確保する。
+     * 1回の延長は32単位に限定し、到着直前にまとめて重い確認を行わない。 */
+    const float room=96.0f-FlatDistance(m_player,m_moveGoal);
+    if (m_path.size()!=1 || room<0.1f) return false;
+    Vector3 direction=job.goal-m_moveGoal; direction.y=0;
+    const float distance=direction.Length();
+    const float remaining=job.target>=0 ? (std::max)(0.0f,distance-m_playerAttackRange) : distance;
+    const float advance=(std::min)({32.0f,remaining,room});
+    if (distance<0.1f || advance<0.1f) { job.leadBlocked=true; return false; }
+    job.extensionStart=m_moveGoal; job.extensionWaiting=true;
+    BeginNavigationProbe(job.extensionStart,job.extensionStart+direction*(advance/distance),&probe);
+    return true;
+}
+
+void FieldScene::UpdateNavigationJob()
+{
+    if (!HasNavigationJob())
+    {
+        if (!m_hasMoveGoal || m_pathIndex+1>=m_path.size() || m_pathOptimizationIndex==m_pathIndex) return;
+        /** @details （詳細）採用済みの経路を歩きながら、次の経由点の先だけを順次短縮する。新しい指示がある場合はここに入らない。 */
+        auto& pending=m_navigationJob;
+        pending.phase=NavigationJob::Phase::Smooth; pending.waiting=false; pending.probe.active=false;
+        pending.target=m_orderedTarget; pending.structure=m_orderedTarget>=2;
+        pending.goal=m_requestedMoveGoal;
+        pending.gridRevision=m_navigationGrid.GetRevision(); pending.floorRevision=m_floorCollision.GetRevision();
+        pending.wallRevision=m_wallCollision.GetRevision(); pending.radius=m_bodyRadius; pending.height=m_bodyHeight;
+    }
+    auto& job=m_navigationJob;
+    if (job.target>=0 && job.target!=AvailableTarget())
+    {
+        CancelNavigationJob(); m_hasMoveGoal=false; m_orderedTarget=-1;
+        return;
+    }
+    /** @details （詳細）フレームをまたぐ間に建造物・地形・身体が変われば、古い探索結果を採用せず再予約する。 */
+    if (job.gridRevision!=m_navigationGrid.GetRevision() || job.floorRevision!=m_floorCollision.GetRevision() ||
+        job.wallRevision!=m_wallCollision.GetRevision() || job.radius!=m_bodyRadius || job.height!=m_bodyHeight)
+    {
+        const Vector3 goal=job.goal;
+        const bool structure=job.structure;
+        BeginNavigationJob(goal,structure,true);
+        return;
+    }
+    using Clock=std::chrono::steady_clock;
+    const auto begin=Clock::now();
+    /** @details （詳細）安全経路が尽きそうな場合だけ最大2msを使う。通常は1ms、短縮は移動開始後の余裕で処理する。 */
+    const bool urgent=job.phase!=NavigationJob::Phase::Smooth &&
+        (!m_hasMoveGoal || FlatDistance(m_player,m_movementSegment.end)<32.0f);
+    const auto deadline=begin+std::chrono::microseconds(urgent ? 2000 : 1000);
+    m_measuringNavigation=true;
+    ++m_navigationFrames;
+    if (job.phase==NavigationJob::Phase::Smooth && job.waiting && job.smoothIndex!=m_pathIndex)
+    {
+        job.probe.active=false; job.waiting=false;
+    }
+    /** @details （詳細）先行区間の補充に最大0.25msを配分し、残りは本経路の探索に使う。両方で共通の約1ms予算を守る。 */
+    const auto extensionDeadline=begin+std::chrono::microseconds(250);
+    {
+        NavigationTimer timer(true,m_navigationMetrics.searchMs);
+        while (Clock::now()<extensionDeadline && StepLeadExtension()) {}
+    }
+    /** @details （詳細）細かな256操作制限を撤廃し、実際の経過時間で譲る。計算済みの辺なら予算内で多くのノードを進められる。
+     * 約1msは協調的な予算であり、単一の地形判定を途中で強制停止するものではない。 */
+    while (HasNavigationJob() && Clock::now()<deadline)
+    {
+        const bool smoothing=job.phase==NavigationJob::Phase::Smooth;
+        NavigationTimer timer(true,smoothing ? m_navigationMetrics.smoothingMs : m_navigationMetrics.searchMs);
+        if (job.probe.active) StepNavigationProbe();
+        else StepNavigationJob();
+    }
+    m_measuringNavigation=false;
+    m_navigationLastSliceMs=static_cast<float>(std::chrono::duration<double,std::milli>(Clock::now()-begin).count());
+    m_navigationPeakSliceMs=(std::max)(m_navigationPeakSliceMs,m_navigationLastSliceMs);
+    m_navigationMetrics.totalMs+=m_navigationLastSliceMs;
+    m_navigationPeakMs=(std::max)(m_navigationPeakMs,m_navigationMetrics.totalMs);
+}
+
+void FieldScene::StepNavigationJob()
+{
+    using Phase=NavigationJob::Phase;
+    auto& job=m_navigationJob;
+    const int width=m_navigationGrid.GetWidth();
+    const auto indexOf=[width](const Node* node) { return node->z*width+node->x; };
+    const auto nodeAt=[&](int index) { return m_navigationGrid.GetNode(index%width,index/width); };
+    const auto distanceAt=[&](int index) { return job.seen[index]==job.epoch ? job.cost[index] : FLT_MAX; };
+    const auto heuristic=[&](const Node* node)
+        { return job.structure ? 0.0f : FlatDistance(node->worldPos,job.candidates[job.candidateIndex]->worldPos); };
+    const auto push=[&](int index,float cost,int parent)
+    {
+        job.seen[index]=job.epoch; job.cost[index]=cost; job.parent[index]=parent;
+        job.open.emplace_back(cost+heuristic(nodeAt(index)),index);
+        std::push_heap(job.open.begin(),job.open.end(),std::greater<NavigationJob::Entry>());
+    };
+    const auto fail=[&]()
+    {
+        m_hasMoveGoal=false;
+        m_orderedTarget=-1;
+        m_attackMoveActive=false;
+        CancelNavigationJob();
+    };
+    const auto startRoute=[&]()
+    {
+        job.leading=false; job.extensionProbe.active=false; job.extensionWaiting=false;
+        /** @details （詳細）A*の隣接区間は既に安全確認済み。全体の短縮を待たず、現在位置との接続を確認して採用する。 */
+        /** @details （詳細）まず現在位置から直接接続し、次の経由点までの迂回を必須にしない。 */
+        job.joinViaWaypoint=false;
+        job.connectStart=m_player;
+        job.waiting=false;
+        job.joinCursor=0; job.joinBest=0; job.joinDistance=FLT_MAX;
+        job.phase=Phase::JoinScan;
+    };
+    switch (job.phase)
+    {
+    case Phase::Lead:
+        if (!job.waiting)
+        {
+            Vector3 direction=job.goal-m_player; direction.y=0;
+            const float distance=direction.Length();
+            /** @details （詳細）最初は8単位だけ確認して方向転換を優先する。残りは先行延長と本探索で補う。
+             * 直接攻撃の指示では攻撃射程の内側まで踏み込まない。 */
+            const float limit=job.target>=0 ? (std::max)(0.0f,distance-m_playerAttackRange) : distance;
+            const float advance=(std::min)(8.0f,limit);
+            if (distance<0.1f || advance<0.1f) { m_hasMoveGoal=false; job.phase=Phase::Goal; return; }
+            job.anchor=m_player; job.waiting=true;
+            BeginNavigationProbe(job.anchor,job.anchor+direction*(advance/distance));
+            return;
+        }
+        job.waiting=false;
+        if (FlatDistance(m_player,job.anchor)>0.01f)
+        {
+            if (++job.leadRestarts>=2) job.phase=Phase::Goal;
+            return;
+        }
+        /** @details （詳細）区間途中で壁を検出した場合も、その直前まで確認できた短い範囲だけを使う。
+         * 新しい指示の区間へ切り替え、古い指示の経路を後から採用しない。実際の歩行中の安全確認も継続する。 */
+        m_pathShortcutFrom=m_pathShortcutTo=0; m_pathOptimizationIndex=~size_t(0);
+        if (FlatDistance(job.anchor,job.probe.previous)>0.1f)
+        {
+            m_path.clear(); m_path.push_back(job.probe.previous); m_pathIndex=0;
+            m_moveGoal=job.probe.previous; m_hasMoveGoal=true;
+            m_pathShortcutFrom=m_pathShortcutTo=0;
+            m_searchPath.clear(); m_searchPath.push_back(job.anchor); m_searchPath.push_back(job.probe.previous);
+            job.leading=true; job.leadBlocked=!job.probe.safe;
+            m_movementSegment=MakeCertifiedSegment(job.anchor,job.probe.previous);
+            m_routeStamp=m_movementSegment.stamp;
+            m_routeMatchesClick=true;
+        }
+        job.phase=Phase::Goal;
+        return;
+    case Phase::Goal:
+        if (job.candidateIndex>=job.candidateCount)
+        {
+            if (job.structure) { fail(); return; }
+            job.rayDirection=job.goal-job.start; job.rayDirection.y=0;
+            job.rayLength=job.rayDirection.Length();
+            if (job.rayLength<0.1f) { fail(); return; }
+            job.rayDirection/=job.rayLength;
+            job.rayDistance=0; job.rayLast=job.start;
+            job.raw.clear(); job.raw.push_back(job.start); job.smooth.clear(); job.smooth.push_back(job.start);
+            job.waiting=false; job.phase=Phase::Fallback;
+            return;
+        }
+        if (!job.structure)
+        {
+            Vector3 goal=job.candidates[job.candidateIndex]->worldPos;
+            if (!TryGroundPlayerPosition(goal)) { ++job.candidateIndex; return; }
+        }
+        ++m_navigationMetrics.searches;
+        ++job.epoch;
+        job.open.clear(); job.seed=0; job.waiting=false; job.phase=Phase::Seeds;
+        return;
+    case Phase::Seeds:
+        if (job.waiting)
+        {
+            if (job.probe.safe) push(job.next,FlatDistance(job.start,nodeAt(job.next)->worldPos),-1);
+            job.waiting=false; ++job.seed;
+        }
+        if (job.seed>=9) { job.phase=Phase::Search; return; }
+        if (Node* start=m_navigationGrid.GetNodeFromWorld(job.start))
+        {
+            Node* node=m_navigationGrid.GetNode(start->x+job.seed%3-1,start->z+job.seed/3-1);
+            if (node && node->walkable)
+            {
+                job.next=indexOf(node); job.waiting=true;
+                BeginNavigationProbe(job.start,node->worldPos);
+                return;
+            }
+        }
+        ++job.seed;
+        return;
+    case Phase::Search:
+        if (job.open.empty()) { ++job.candidateIndex; job.phase=Phase::Goal; return; }
+        {
+            std::pop_heap(job.open.begin(),job.open.end(),std::greater<NavigationJob::Entry>());
+            const auto entry=job.open.back(); job.open.pop_back();
+            Node* node=nodeAt(entry.second);
+            if (entry.first>distanceAt(entry.second)+heuristic(node)+0.001f) return;
+            ++m_navigationMetrics.expandedNodes;
+            const bool destination=job.structure ? FlatDistance(node->worldPos,job.goal)<=m_playerAttackRange
+                : node==job.candidates[job.candidateIndex];
+            if (destination)
+            {
+                job.trace=entry.second; job.reversed.clear(); job.phase=Phase::Trace;
+                return;
+            }
+            job.current=entry.second;
+            m_navigationGrid.GetNeighbors(node,job.neighbors);
+            job.neighborIndex=0; job.waiting=false; job.phase=Phase::Edge;
+        }
+        return;
+    case Phase::Edge:
+        if (job.waiting)
+        {
+            const float cost=distanceAt(job.current)+FlatDistance(nodeAt(job.current)->worldPos,nodeAt(job.next)->worldPos);
+            if (job.probe.safe && cost<distanceAt(job.next)) push(job.next,cost,job.current);
+            job.waiting=false; ++job.neighborIndex;
+        }
+        if (job.neighborIndex>=job.neighbors.size()) { job.phase=Phase::Search; return; }
+        {
+            Node* next=job.neighbors[job.neighborIndex];
+            const float cost=distanceAt(job.current)+FlatDistance(nodeAt(job.current)->worldPos,next->worldPos);
+            if (cost>=distanceAt(indexOf(next))) { ++job.neighborIndex; return; }
+            job.next=indexOf(next); job.waiting=true;
+            BeginNavigationProbe(nodeAt(job.current)->worldPos,next->worldPos);
+        }
+        return;
+    case Phase::Trace:
+        if (job.trace>=0)
+        {
+            job.reversed.push_back(nodeAt(job.trace)->worldPos);
+            job.trace=job.parent[job.trace];
+        }
+        else { job.raw.clear(); job.smooth.clear(); job.reverseIndex=job.reversed.size(); job.phase=Phase::Reverse; }
+        return;
+    case Phase::Reverse:
+        if (job.reverseIndex>0)
+        {
+            const Vector3 point=job.reversed[--job.reverseIndex];
+            job.raw.push_back(point); job.smooth.push_back(point);
+        }
+        else if (job.raw.empty()) fail();
+        else startRoute();
+        return;
+    case Phase::Smooth:
+        /** @details （詳細）移動開始後は、次の経由点を始点とする短縮だけを先読みする。
+         * 安全確認中も現在の経路で歩き続け、未確認の角を切らない。全経路の短縮完了を待たない。 */
+        if (!m_hasMoveGoal || m_pathIndex+1>=m_path.size()) { CancelNavigationJob(); return; }
+        if (job.waiting && job.smoothIndex!=m_pathIndex)
+        {
+            job.waiting=false;
+        }
+        if (!job.waiting)
+        {
+            job.smoothIndex=m_pathIndex;
+            m_pathOptimizationIndex=m_pathIndex;
+            /** @details （詳細）直近の曲がり角を優先し、遠方31点分の詳細検査を繰り返さない。 */
+            job.smoothCandidate=(std::min)(m_pathIndex+7,m_path.size()-1);
+            job.waiting=true;
+            BeginNavigationProbe(m_path[job.smoothIndex],m_path[job.smoothCandidate]);
+            return;
+        }
+        if (job.probe.safe)
+        {
+            m_pathShortcutFrom=job.smoothIndex; m_pathShortcutTo=job.smoothCandidate;
+            job.waiting=false;
+            /** @details （詳細）同じ区間を毎フレーム再確認しない。経由点に着くまで次の短縮は保留する。 */
+            job.phase=Phase::Idle;
+        }
+        else if (job.smoothCandidate>job.smoothIndex+1)
+        {
+            job.smoothCandidate=job.smoothIndex+(job.smoothCandidate-job.smoothIndex)/2;
+            BeginNavigationProbe(m_path[job.smoothIndex],m_path[job.smoothCandidate]);
+        }
+        else { job.waiting=false; job.phase=Phase::Idle; }
+        return;
+    case Phase::Fallback:
+        if (job.waiting)
+        {
+            job.waiting=false;
+            if (job.probe.safe)
+            {
+                job.rayDistance=(std::min)(job.rayLength,job.rayDistance+4.0f);
+                job.rayLast=job.probe.previous; job.raw.push_back(job.rayLast); job.smooth.push_back(job.rayLast);
+                if (job.rayDistance>=job.rayLength) { startRoute(); return; }
+            }
+            else
+            {
+                job.rayLow=job.rayDistance;
+                job.rayHigh=(std::min)(job.rayLength,job.rayDistance+4.0f);
+                job.refinements=0; job.phase=Phase::Refine;
+                return;
+            }
+        }
+        job.waiting=true;
+        BeginNavigationProbe(job.rayLast,job.start+job.rayDirection*(std::min)(job.rayLength,job.rayDistance+4.0f));
+        return;
+    case Phase::Refine:
+        if (job.waiting)
+        {
+            const float middle=(job.rayLow+job.rayHigh)*0.5f;
+            if (job.probe.safe) { job.rayLow=middle; job.rayLast=job.probe.previous; }
+            else job.rayHigh=middle;
+            ++job.refinements; job.waiting=false;
+        }
+        if (job.refinements>=12)
+        {
+            if (FlatDistance(job.start,job.rayLast)<=0.1f) { fail(); return; }
+            job.raw.push_back(job.rayLast); job.smooth.push_back(job.rayLast); startRoute(); return;
+        }
+        job.waiting=true;
+        BeginNavigationProbe(job.rayLast,job.start+job.rayDirection*((job.rayLow+job.rayHigh)*0.5f));
+        return;
+    case Phase::JoinScan:
+        /** @details （詳細）先行移動前の始点へ引き返さないよう、現在位置に近い経由点を1個ずつ探す。 */
+        if (job.joinCursor<job.smooth.size())
+        {
+            const float distance=FlatDistance(job.connectStart,job.smooth[job.joinCursor]);
+            if (distance<job.joinDistance) { job.joinDistance=distance; job.joinBest=job.joinCursor; }
+            ++job.joinCursor;
+        }
+        else
+        {
+            job.connectIndex=(std::min)(job.joinBest+1,job.smooth.size()-1);
+            job.connectFallback=job.joinBest;
+            job.phase=Phase::Connect;
+        }
+        return;
+    case Phase::Connect:
+        /** @details （詳細）歩行中は次の経由点から完成経路へつなぐ。接続の確認中も旧経路で歩行する。 */
+        if (job.waiting)
+        {
+            job.waiting=false;
+            if (job.probe.safe) { job.phase=Phase::Commit; return; }
+            /** @details （詳細）近い前方点と最寄り点の両方がつながらなければ、遠い点を延々調べず現在位置から再探索する。 */
+            job.connectIndex=job.smooth.size();
+        }
+        if (job.connectIndex>=job.smooth.size())
+        {
+            if (job.connectFallback<job.smooth.size())
+            {
+                job.connectIndex=job.connectFallback; job.connectFallback=job.smooth.size();
+                job.waiting=true; BeginNavigationProbe(job.connectStart,job.smooth[job.connectIndex]);
+                return;
+            }
+            if (m_moveRetryCount>=2) { fail(); return; }
+            ++m_moveRetryCount;
+            const Vector3 goal=job.goal; const bool structure=job.structure;
+            BeginNavigationJob(goal,structure,true);
+            return;
+        }
+        job.waiting=true;
+        BeginNavigationProbe(job.connectStart,job.smooth[job.connectIndex]);
+        return;
+    case Phase::Commit:
+        /** @details （詳細）旧経路の次の点までを残して接続する。既にその点を通過した場合は現在の次の点へ合流し直す。 */
+        if (job.joinViaWaypoint && (!IsTraversalCurrent(m_routeStamp) ||
+            !IsOnCertifiedSegment(m_player,m_movementSegment) || FlatDistance(m_movementSegment.end,job.connectStart)>0.001f))
+        { startRoute(); return; }
+        if (!job.joinViaWaypoint && FlatDistance(m_player,job.connectStart)>0.01f &&
+            !IsOnCertifiedSegment(m_player,MakeCertifiedSegment(job.connectStart,job.smooth[job.connectIndex])))
+        {
+            /** @details （詳細）接続検査中に曲がった場合だけ、次の経由点を予備の合流点にする。
+             * 検査済み接続線上を進んだだけなら、その残り区間へ直ちに切り替えられる。 */
+            job.joinViaWaypoint=m_hasMoveGoal && IsTraversalCurrent(m_routeStamp) && IsOnCertifiedSegment(m_player,m_movementSegment);
+            job.connectStart=job.joinViaWaypoint ? m_movementSegment.end : m_player;
+            job.joinCursor=0; job.joinBest=0; job.joinDistance=FLT_MAX; job.waiting=false; job.phase=Phase::JoinScan;
+            return;
+        }
+        if (job.joinViaWaypoint)
+        {
+            job.smooth.insert(job.smooth.begin()+job.connectIndex,job.connectStart);
+            job.connectStart=m_player;
+        }
+        job.connectStart=m_player;
+        m_searchPath.swap(job.raw); m_path.swap(job.smooth);
+        m_pathIndex=job.connectIndex; m_hasMoveGoal=m_pathIndex<m_path.size();
+        if (m_hasMoveGoal) m_moveGoal=m_path.back();
+        if (m_hasMoveGoal)
+        {
+            /** @details （詳細）接続検査の始点と終点を移動側へ渡す。A*の残りの隣接区間も同じ条件で確認済み。 */
+            m_movementSegment=MakeCertifiedSegment(job.connectStart,m_path[m_pathIndex]);
+            m_routeStamp=m_movementSegment.stamp;
+            m_routeMatchesClick=true;
+        }
+        m_pathShortcutFrom=m_pathShortcutTo=0;
+        m_pathOptimizationIndex=~size_t(0);
+        job.waiting=false; job.phase=Phase::Smooth;
+        return;
+    case Phase::Idle: return;
+    }
 }
 
 void FieldScene::RebuildNavigationGrid()
 {
+    CancelNavigationJob();
+    m_routeStamp.valid=false; m_movementSegment.stamp.valid=false; m_standingPoint.stamp.valid=false;
     /** @details （詳細）建造物を登録する前の地形を保存し、配置確認で自分自身と重ならないようにする。 */
     if (m_cameraMin.x < m_cameraMax.x && m_cameraMin.z < m_cameraMax.z)
         m_navigationGrid.Build(m_floorCollision,m_wallCollision,m_cameraMin.x,m_cameraMax.x,
-            m_cameraMin.z,m_cameraMax.z,20.0f,m_bodyRadius);
+            m_cameraMin.z,m_cameraMax.z,20.0f,m_bodyRadius,true);
     m_terrainWalkable.clear();
     for (int z=0; z<m_navigationGrid.GetHeight(); ++z)
         for (int x=0; x<m_navigationGrid.GetWidth(); ++x)
             m_terrainWalkable.push_back(m_navigationGrid.GetNode(x,z)->walkable);
+    /** @details （詳細）建造物の通行禁止とは分離し、固定地形と身体サイズの通行情報をロード中にすべて作る。 */
+    m_cachedFloorRevision=~uint64_t(0);
+    RefreshNavigationCache();
+    PrecomputeStaticNavigation();
     for (int i=0; i<2; ++i)
         if (SceneManager::Campaign().structureHp[i] > 0)
             m_navigationGrid.AddObstacle(m_structures[i],40.0f);
+    /** @details （詳細）構築直後にキャッシュの器を用意し、最初のクリックに初期確保を集中させない。 */
+    RefreshNavigationCache();
 }
 
 int FieldScene::AvailableTarget() const
@@ -970,7 +1758,7 @@ void FieldScene::StartAttack(bool player, int target)
         if (direction.x*direction.x+direction.z*direction.z > 0.0001f)
             m_guardianTargetYaw[target] = FacingYaw(direction);
     }
-    if (player) { m_path.clear(); m_hasMoveGoal = false; }
+    if (player) { CancelNavigationJob(); m_path.clear(); m_hasMoveGoal = false; }
 }
 
 void FieldScene::UpdateCharacterAnimations(float dt)
@@ -1081,49 +1869,9 @@ void FieldScene::update(uint64_t delta)
         m_selectedOutlineRemaining = 0.0f;
     }
 
-    /** @details （詳細）クリック経路上の次の点に進み、各フレームで壁の押し戻しを適用する。 */
-    if (m_hasMoveGoal && m_pathIndex < m_path.size() &&
-        m_attacks[0].phase != AttackPhase::Prepare && m_attacks[0].phase != AttackPhase::Commit)
-    {
-        Vector3 toGoal = m_path[m_pathIndex]-m_player; toGoal.y = 0.0f;
-        const float distance = toGoal.Length();
-        /** @details （詳細）最後の地点は射程境界付近でも届くよう、ほぼ到着してから完了する。 */
-        const float arrivalDistance = m_pathIndex + 1 == m_path.size() ? 0.1f : 4.0f;
-        if (distance < arrivalDistance)
-        {
-            ++m_pathIndex;
-            if (m_pathIndex >= m_path.size()) m_hasMoveGoal = false;
-        }
-        else
-        {
-            toGoal /= distance;
-            m_playerTargetYaw = FacingYaw(toGoal);
-            m_player += toGoal*(std::min)(distance,kMoveSpeed*dt);
-        }
-    }
-    if (m_mapReady)
-    {
-        /** @details （詳細）カプセル軸上の複数の球で壁を押し戻し、足元から頭までの接触を考慮する。 */
-        const float axisLength=(std::max)(0.0f,m_bodyHeight-2.0f*m_bodyRadius);
-        const int intervals=(std::max)(1,static_cast<int>(std::ceil(axisLength/m_bodyRadius)));
-        for (int i=0; i<=intervals; ++i)
-        {
-            const float y=m_bodyRadius+axisLength*i/intervals;
-            const Vector3 center=m_player+Vector3(0,y,0);
-            const Vector3 resolved=m_wallCollision.ResolveSphere(center,m_bodyRadius);
-            m_player.x += resolved.x-center.x;
-            m_player.z += resolved.z-center.z;
-        }
-        m_player.y = m_floorCollision.GetGroundHeight(m_player.x, m_player.z);
-    }
-    /** @details （詳細）開始地点では1秒に1HP回復し、離れたら端数を消す。 */
-    if (FlatDistance(m_player, m_playerStart) < 70.0f && state.playerHp < FieldCampaignState::kCharacterMaxHp)
-    {
-        m_healProgress += dt;
-        if (m_healProgress >= 1.0f) { state.playerHp=(std::min)(FieldCampaignState::kCharacterMaxHp,state.playerHp+100); m_healProgress -= 1.0f; }
-    }
-    else m_healProgress = 0.0f;
-
+    /** @details （詳細）攻撃時間の更新→最新入力→探索→移動の順に処理する。
+     * 新規入力で用意できた区間を同じフレームで歩く。フレーム開始時に攻撃で拘束されていた場合は移動させない。 */
+    const bool attackMovementLocked=m_attacks[0].phase==AttackPhase::Prepare || m_attacks[0].phase==AttackPhase::Commit;
     const int target = AvailableTarget();
     m_target = target;
     const Vector3 targetPos = target < 0 ? m_player :
@@ -1188,10 +1936,14 @@ void FieldScene::update(uint64_t delta)
         input.IsMouseTriggered(CInputManager::MOUSE_LEFT);
     if (rightClick || attackMoveClick)
     {
+        /** @details （詳細）最新クリックで測定を開始する。移動不要の指示は下で測定対象から除く。 */
+        m_clickReactionStart=std::chrono::steady_clock::now();
+        m_clickReactionPending=true;
         m_attackMoveArmed = false;
         const int picked = m_hoverTarget;
         if (picked >= 0)
         {
+            CancelNavigationJob();
             /** @details （詳細）攻撃前の別対象への指示は中断するが、確定後の矢は発射する。 */
             if (m_attacks[0].phase == AttackPhase::Prepare && m_orderedTarget != picked)
                 m_attacks[0] = {};
@@ -1209,7 +1961,7 @@ void FieldScene::update(uint64_t delta)
                 }
                 else SetMovePath(targetPos);
             }
-            else { m_path.clear(); m_hasMoveGoal = false; }
+            else { m_path.clear(); m_hasMoveGoal = false; m_clickReactionPending=false; }
         }
         else if (hasMouseGround)
         {
@@ -1219,8 +1971,9 @@ void FieldScene::update(uint64_t delta)
             m_attackMoveClickPosition = m_mouseWorld;
             SetMovePath(m_mouseWorld);
             /** @details （詳細）移動先が補正された場合も、クリックした地点だけを表示する。 */
-            m_clickIndicator.Show(m_mouseWorld+Vector3(0,0.5f,0),false);
+            m_clickIndicator.Show(m_mouseWorld,attackMoveClick);
         }
+        else m_clickReactionPending=false;
     }
     /** @details （詳細）左クリック待ちの間は対象上でも攻撃移動カーソルを優先する。 */
     if (auto* cursor = SceneManager::GetMouseCursor())
@@ -1235,16 +1988,17 @@ void FieldScene::update(uint64_t delta)
         {
             m_attackMoveActive = false;
             m_orderedTarget = target;
+            CancelNavigationJob();
             m_path.clear();
             m_hasMoveGoal = false;
         }
-        else if (!m_hasMoveGoal) m_attackMoveActive = false;
+        else if (!m_hasMoveGoal && !HasNavigationJob()) m_attackMoveActive = false;
     }
     if (m_orderedTarget >= 0 && m_orderedTarget != target)
         m_orderedTarget = -1;
     if (m_orderedTarget == target && target >= 0)
     {
-        if (FlatDistance(m_player,targetPos) > m_playerAttackRange && !m_hasMoveGoal)
+        if (FlatDistance(m_player,targetPos) > m_playerAttackRange && !m_hasMoveGoal && !HasNavigationJob())
         {
             if (target >= 2)
             {
@@ -1255,6 +2009,7 @@ void FieldScene::update(uint64_t delta)
         }
         else if (FlatDistance(m_player,targetPos) <= m_playerAttackRange)
         {
+            CancelNavigationJob();
             m_hasMoveGoal = false;
             m_path.clear();
             Vector3 shotDirection = targetPos-m_player;
@@ -1268,6 +2023,162 @@ void FieldScene::update(uint64_t delta)
             }
         }
     }
+    /** @details （詳細）そのフレームの最新入力を処理してから、時間予算内だけ探索を進める。 */
+    UpdateNavigationJob();
+    /** @details （詳細）移動を拒否した場合も、最新の移動目的を安全な復帰位置から再探索できるようにする。 */
+    const bool hadMoveGoal=m_hasMoveGoal;
+    const bool hadPendingMove=HasNavigationJob() && m_navigationJob.phase!=NavigationJob::Phase::Smooth;
+    bool rejectedMovement=false;
+    bool usedCertifiedMovement=false;
+    const CertifiedSegment frameSegment=m_movementSegment;
+    /** @details （詳細）地形変更・身体サイズ変更・経路外への位置変更では、以前の保証を使って進めない。
+     * 新しい接続を分割探索に予約する。現在位置の安全性は下の通常判定で確認する。 */
+    if (m_mapReady && m_hasMoveGoal && m_pathIndex<m_path.size() &&
+        (!IsTraversalCurrent(m_routeStamp) || !IsOnCertifiedSegment(m_player,frameSegment) ||
+            FlatDistance(frameSegment.end,m_path[m_pathIndex])>0.001f))
+    {
+        m_hasMoveGoal=false;
+        if (!HasNavigationJob() || m_navigationJob.phase==NavigationJob::Phase::Smooth)
+        {
+            if (m_orderedTarget>=2 && m_orderedTarget==AvailableTarget()) SetStructureAttackPath(m_requestedMoveGoal,true);
+            else SetMovePath(m_requestedMoveGoal,true);
+        }
+    }
+    /** @brief （概要）1フレームの移動距離を確認済みの各区間へ順番に配分する。
+     * @details （詳細）経由点を正確に通過してから残りの距離で次へ進む。角を斜めに省略しない。
+     * 毎区間で保証と床を確認し、失敗した場合は下の共通処理で最後の安全位置へ戻す。 */
+    const Vector3 reactionPosition=m_player;
+    float remainingDistance=(std::max)(0.0f,kMoveSpeed*dt);
+    while (!rejectedMovement && m_hasMoveGoal && m_pathIndex<m_path.size() &&
+        m_navigationJob.phase!=NavigationJob::Phase::Lead && !attackMovementLocked &&
+        m_attacks[0].phase!=AttackPhase::Prepare && m_attacks[0].phase!=AttackPhase::Commit)
+    {
+        const CertifiedSegment segment=m_movementSegment;
+        if (m_mapReady && (!IsTraversalCurrent(m_routeStamp) || !IsTraversalCurrent(segment.stamp) ||
+            !IsOnCertifiedSegment(m_player,segment) || FlatDistance(segment.end,m_path[m_pathIndex])>0.001f))
+        { rejectedMovement=true; break; }
+        Vector3 toGoal=m_path[m_pathIndex]-m_player; toGoal.y=0;
+        const float distance=toGoal.Length();
+        const bool reachesWaypoint=distance<=remainingDistance;
+        if (!reachesWaypoint && remainingDistance<=0) break;
+        const float travel=(std::min)(remainingDistance,distance);
+        Vector3 candidate;
+        if (reachesWaypoint) candidate=m_path[m_pathIndex];
+        else
+        {
+            /** @details （詳細）固定線分の進行率から位置を作り、浮動小数の加算誤差で区間からずれないようにする。 */
+            Vector3 direction=segment.end-segment.start; direction.y=0;
+            const float lengthSquared=direction.LengthSquared();
+            const Vector3 offset(m_player.x-segment.start.x,0,m_player.z-segment.start.z);
+            const float progress=lengthSquared>0 ? offset.Dot(direction)/lengthSquared : 0;
+            const float next=lengthSquared>0 ? (std::clamp)(progress+travel/std::sqrt(lengthSquared),0.0f,1.0f) : 1;
+            candidate=m_mapReady ? segment.start+direction*next : m_player+toGoal*(travel/distance);
+        }
+        if (m_mapReady && !TryCertifiedFloor(candidate,segment)) { rejectedMovement=true; break; }
+        if (distance>0.0001f) m_playerTargetYaw=FacingYaw(toGoal/distance);
+        m_player=candidate;
+        usedCertifiedMovement=m_mapReady;
+        remainingDistance=(std::max)(0.0f,remainingDistance-travel);
+        if (!reachesWaypoint) break;
+        /** @details （詳細）短縮も始点への到着後だけ使う。各反復で添字が必ず増えるため、重複した経由点でも停止しない。 */
+        if (m_pathShortcutFrom==m_pathIndex && m_pathShortcutTo>m_pathIndex && m_pathShortcutTo<m_path.size())
+        {
+            m_pathIndex=m_pathShortcutTo;
+            m_pathShortcutFrom=m_pathShortcutTo=0;
+        }
+        else ++m_pathIndex;
+        if (m_pathIndex>=m_path.size()) m_hasMoveGoal=false;
+        else m_movementSegment=MakeCertifiedSegment(candidate,m_path[m_pathIndex]);
+    }
+    m_usedCertifiedPath=false;
+    m_restoredSafePosition=false;
+    m_safeRecoveryFailed=false;
+    if (m_mapReady)
+    {
+        Vector3 grounded=m_player;
+        /** @details （詳細）確認済み区間・停止点では、壁に押し戻さず床と歩行可否だけを確認する。 */
+        if (!rejectedMovement && (usedCertifiedMovement ||
+            (m_hasSafePlayerPosition && TryCertifiedFloor(grounded,m_standingPoint))))
+        {
+            m_player=grounded;
+            RecordSafePlayerPosition();
+            m_usedCertifiedPath=true;
+            ++m_certifiedMovementFrames;
+        }
+        else if (!rejectedMovement && (!m_hasSafePlayerPosition ||
+            (FlatDistance(m_player,m_standingPoint.end)<=0.001f && !IsTraversalCurrent(m_standingPoint.stamp))))
+        {
+            /** @details （詳細）初回配置と、同じ停止位置で地形・身体だけが変わった場合はその点を再検査する。
+             * 経路外へ動かされた別の位置を、新しい安全位置として無条件に採用することはしない。 */
+            ++m_positionRechecks;
+            Vector3 verified=m_player;
+            if (TryGroundPlayerPosition(verified))
+            {
+                m_player=verified;
+                RecordSafePlayerPosition();
+                m_movementSegment.stamp.valid=false;
+            }
+            else rejectedMovement=true;
+        }
+        else rejectedMovement=true;
+        if (rejectedMovement)
+        {
+            /** @details （詳細）移動を拒否し、保存済みの安全位置へ直接戻す。壁の面に沿って押し出す処理は使わない。
+             * 復帰先が更新後の条件で安全かも確認し、古い探索結果を取り消す。 */
+            m_movementSegment.stamp.valid=false;
+            m_hasMoveGoal=false;
+            CancelNavigationJob();
+            m_restoredSafePosition=RestoreSafePlayerPosition();
+            m_safeRecoveryFailed=!m_restoredSafePosition;
+            if (m_restoredSafePosition) ++m_safePositionRestores;
+        }
+    }
+    /** @details （詳細）経路が用意できた時点ではなく、新指示の区間で実際に移動した時点の応答時間を記録する。
+     * 旧経路の歩行・危険判定による復帰・攻撃中の停止は、新指示への反応として数えない。 */
+    if (m_clickReactionPending && m_routeMatchesClick && !rejectedMovement && FlatDistance(reactionPosition,m_player)>0.001f)
+    {
+        m_clickReactionLastMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-m_clickReactionStart).count();
+        m_clickReactionPeakMs=(std::max)(m_clickReactionPeakMs,m_clickReactionLastMs);
+        m_clickReactionPending=false;
+    }
+    /** @details （詳細）十分に前進できたら連続失敗回数を解除する。失敗時は同じ目的地を最大2回だけ再探索し、
+     * 到達不能な指示を毎フレーム探索し続けることを防ぐ。安全な位置への巻き戻しは維持する。 */
+    if (FlatDistance(m_player,m_moveRetryOrigin)>=32.0f)
+    {
+        m_moveRetryCount=0;
+        m_moveRetryOrigin=m_player;
+    }
+    if (rejectedMovement)
+    {
+        m_hasMoveGoal=false;
+        if (!m_safeRecoveryFailed && (hadMoveGoal || hadPendingMove) && m_moveRetryCount<2)
+        {
+            ++m_moveRetryCount;
+            m_moveRetryOrigin=m_player;
+            if (m_orderedTarget>=2 && m_orderedTarget==AvailableTarget())
+                SetStructureAttackPath(m_requestedMoveGoal,true);
+            else SetMovePath(m_requestedMoveGoal,true);
+        }
+        if (!m_hasMoveGoal && !HasNavigationJob())
+        {
+            m_orderedTarget=-1;
+            m_attackMoveActive=false;
+        }
+    }
+    /** @details （詳細）開始地点では1秒に1HP回復し、離れたら端数を消す。 */
+    if (FlatDistance(m_player, m_playerStart) < 70.0f && state.playerHp < FieldCampaignState::kCharacterMaxHp)
+    {
+        m_healProgress += dt;
+        if (m_healProgress >= 1.0f) { state.playerHp=(std::min)(FieldCampaignState::kCharacterMaxHp,state.playerHp+100); m_healProgress -= 1.0f; }
+    }
+    else m_healProgress = 0.0f;
+
+
+    /** @details （詳細）攻撃による停止を除き、経路がなく計算を待った時間を測る。 */
+    if (HasNavigationJob() && m_navigationJob.phase!=NavigationJob::Phase::Smooth && !m_hasMoveGoal &&
+        m_attacks[0].phase!=AttackPhase::Prepare && m_attacks[0].phase!=AttackPhase::Commit)
+    { m_navigationWaitMs+=dt*1000.0; m_navigationLongestWaitMs=(std::max)(m_navigationLongestWaitMs,m_navigationWaitMs); }
+    else m_navigationWaitMs=0;
     /** @details （詳細）フィールドではボスもQを使わず、射程内で通常攻撃のみ撃つ。 */
     if (m_enemyAttackEnabled && target >= 0 && target < 2 && m_attacks[target+1].phase == AttackPhase::Ready &&
         FlatDistance(m_player, m_guardians[target]) <= m_enemyAttackRange)
@@ -1601,8 +2512,14 @@ void FieldScene::draw(uint64_t delta)
         SetLineWidth(1.5f);
         const Vector3 lift(0,5.5f,0);
         const Color moveColor(0.1f,1.0f,1.0f,1.0f);
-        for (std::size_t i=1; i<m_path.size(); ++i)
-            line(m_path[i-1]+lift,m_path[i]+lift,moveColor);
+        /** @details （詳細）移動中に確定した短縮も表示へ反映し、確認用の線と実際に使う区間を一致させる。 */
+        for (std::size_t i=m_hasMoveGoal ? m_pathIndex : 0; i+1<m_path.size();)
+        {
+            const std::size_t next=m_pathShortcutFrom==i && m_pathShortcutTo>i && m_pathShortcutTo<m_path.size()
+                ? m_pathShortcutTo : i+1;
+            line(m_path[i]+lift,m_path[next]+lift,moveColor);
+            i=next;
+        }
         /** @details （詳細）経由点が一つでも、現在位置から次の地点までの予定経路を示す。 */
         if (m_hasMoveGoal && m_pathIndex < m_path.size())
             line(m_player+lift,m_path[m_pathIndex]+lift,moveColor);
@@ -1734,6 +2651,69 @@ void FieldScene::DrawFieldSettings()
     ImGui::TextUnformatted(label(u8"コリジョンはプレイヤー周辺500の範囲を表示"));
     ImGui::Checkbox(label(u8"探索経路（黄色）"), &m_showSearchPath);
     ImGui::Checkbox(label(u8"移動経路（青緑）"), &m_showPath);
+    if (ImGui::TreeNode(label(u8"経路探索の処理時間")))
+    {
+        const auto& stats=m_navigationMetrics;
+        ImGui::Text(label(u8"クリックから実移動：直近 %.2f ms / 最大 %.2f ms / %s"),m_clickReactionLastMs,m_clickReactionPeakMs,
+            m_clickReactionPending ? label(u8"最新指示の移動待ち（到達不能・攻撃中を含む）") : label(u8"計測完了"));
+        ImGui::Text(label(u8"安全領域の利用 %llu / 任意位置キャッシュ %llu / 単発安全確認の最大 %.3f ms"),
+            static_cast<unsigned long long>(stats.clearanceHits),static_cast<unsigned long long>(stats.pointHits),stats.peakGroundMs);
+        ImGui::Text(label(u8"同一指示の再利用 %llu / 計算待ち %.1f ms / 最長 %.1f ms"),
+            static_cast<unsigned long long>(m_reusedNavigationRequests),m_navigationWaitMs,m_navigationLongestWaitMs);
+        ImGui::Text(label(u8"固定地形の事前計算：%s / ロード中 %.3f ms"),
+            m_staticNavigationReady ? label(u8"完了") : label(u8"未完了"),m_staticNavigationBuildMs);
+        if (m_navigationJob.leading)
+            ImGui::Text(label(u8"先行区間の残り %.1f / 継続確認：%s"),FlatDistance(m_player,m_moveGoal),
+                m_navigationJob.leadBlocked ? label(u8"障害物または目的地で終了") : label(u8"延長中"));
+        const char* state=label(u8"完了・待機");
+        using Phase=NavigationJob::Phase;
+        switch (m_navigationJob.phase)
+        {
+        case Phase::Lead: state=label(u8"短い安全区間を先に確認"); break;
+        case Phase::Goal: state=label(u8"候補の選択"); break;
+        case Phase::Seeds: state=label(u8"探索開始位置の接続"); break;
+        case Phase::Search: case Phase::Edge: state=label(u8"経路探索"); break;
+        case Phase::Trace: case Phase::Reverse: state=label(u8"経路の復元"); break;
+        case Phase::Smooth: state=label(u8"移動しながら次の区間を短縮"); break;
+        case Phase::Fallback: case Phase::Refine: state=label(u8"障害物手前の停止位置を確認"); break;
+        case Phase::JoinScan: case Phase::Connect: case Phase::Commit: state=label(u8"現在位置と完成経路を接続"); break;
+        case Phase::Idle: break;
+        }
+        ImGui::Text(label(u8"状態：%s / 処理フレーム数 %llu"),state,static_cast<unsigned long long>(m_navigationFrames));
+        ImGui::Text(label(u8"予算 通常1ms・経路不足時2ms / 直近 %.3f ms / 最大 %.3f ms"),m_navigationLastSliceMs,m_navigationPeakSliceMs);
+        ImGui::Text(label(u8"直近の累積処理 %.3f ms / 最大累積 %.3f ms"),stats.totalMs,m_navigationPeakMs);
+        ImGui::Text(label(u8"探索・接続・復元 %.3f ms / 短縮 %.3f ms"),stats.searchMs,stats.smoothingMs);
+        ImGui::Text(label(u8"位置の安全確認（内訳） %.3f ms"),stats.groundMs);
+        ImGui::Text(label(u8"探索回数 %llu / 展開ノード %llu"),
+            static_cast<unsigned long long>(stats.searches),static_cast<unsigned long long>(stats.expandedNodes));
+        ImGui::Text(label(u8"位置確認 %llu / 中心キャッシュ利用 %llu / 床検索 %llu"),
+            static_cast<unsigned long long>(stats.nodeChecks),static_cast<unsigned long long>(stats.nodeCacheHits),
+            static_cast<unsigned long long>(stats.floorQueries));
+        ImGui::Text(label(u8"区間確認 %llu / 区間キャッシュ利用 %llu"),
+            static_cast<unsigned long long>(stats.segmentChecks),static_cast<unsigned long long>(stats.edgeCacheHits));
+        ImGui::TextWrapped(label(u8"探索は複数フレームで進めます。累積処理時間は計算に使った時間で、フレーム間の待ち時間は含みません。位置確認は各処理時間の内訳です。単一の点判定中は中断できないため約1msを少し超える場合があります。通常歩行は集計しません。"));
+        if (ImGui::Button(label(u8"処理時間の最大値をリセット")))
+        { m_navigationPeakMs=0; m_navigationPeakSliceMs=0; m_navigationMetrics.peakGroundMs=0; m_navigationLongestWaitMs=0; m_clickReactionPeakMs=0; }
+        ImGui::TreePop();
+    }
+    if (ImGui::TreeNode(label(u8"移動の安全確認")))
+    {
+        ImGui::TextUnformatted(label(u8"壁の押し戻し：廃止（危険な移動は拒否して安全位置へ復帰）"));
+        const char* state=m_safeRecoveryFailed ? label(u8"有効な復帰先なし・移動停止") :
+            m_restoredSafePosition ? label(u8"移動を拒否・安全位置へ復帰") :
+            m_usedCertifiedPath ? label(u8"確認済み区間・停止点を利用") : label(u8"位置を再確認");
+        ImGui::Text(label(u8"状態：%s"),state);
+        ImGui::Text(label(u8"保証の再利用 %llu フレーム / 安全位置への復帰 %llu 回 / 位置の再確認 %llu 回"),
+            static_cast<unsigned long long>(m_certifiedMovementFrames),
+            static_cast<unsigned long long>(m_safePositionRestores),static_cast<unsigned long long>(m_positionRechecks));
+        if (m_hasSafePlayerPosition)
+            ImGui::Text(label(u8"最後の安全位置 X %.2f / Y %.2f / Z %.2f"),
+                m_standingPoint.end.x,m_standingPoint.end.y,m_standingPoint.end.z);
+        ImGui::TextWrapped(label(u8"床の高さ取得と確認済み経路の利用は維持します。経路外や床なしへの移動は拒否します。地形・身体が変わった場合は復帰先も再検査し、失効していれば開始地点を確認します。どちらも無効なら移動を停止します。"));
+        if (ImGui::Button(label(u8"安全確認の回数をリセット")))
+        { m_certifiedMovementFrames=0; m_safePositionRestores=0; m_positionRechecks=0; }
+        ImGui::TreePop();
+    }
     ImGui::SliderFloat(label(u8"プレイヤーの通常攻撃射程"), &m_playerAttackRange, 50.0f, 500.0f, "%.0f");
     ImGui::SliderFloat(label(u8"守護敵の通常攻撃射程"), &m_enemyAttackRange, 50.0f, 500.0f, "%.0f");
     ImGui::TextUnformatted(label(u8"射程は即時反映。未保存時は1対1の保存済み射程を使用します。"));
@@ -1828,12 +2808,16 @@ void FieldScene::dispose()
 
 void FieldScene::OnSuspend()
 {
+    /** @details （詳細）対戦中の時間をフィールドのクリック応答時間へ混ぜない。 */
+    m_clickReactionPending=false;
+    CancelNavigationJob();
     /** @details （詳細）描画資源は保持し、他のシーンで呼ばれるImGuiの登録だけ解除する。 */
     DebugUI::ClearDebugFunctions();
 }
 
 void FieldScene::OnResume()
 {
+    CancelNavigationJob();
     /** @details （詳細）フィールドの設定・HUDを再登録する。モデルや床、壁、グリッドは再作成しない。 */
     DebugUI::SetFieldSettings(true);
     DebugUI::RedistDebugFunction([this]() { DrawFieldSettings(); });
@@ -1870,7 +2854,13 @@ void FieldScene::OnResume()
     {
         m_player = m_playerStart;
     }
-    m_player.y = m_floorCollision.GetGroundHeight(m_player.x,m_player.z);
+    /** @details （詳細）勝利・敗北後の正規の配置変更は、新しい安全位置として確認し直す。
+     * 古い安全位置へ巻き戻して、敗北後の開始地点への復帰を取り消さない。 */
+    m_hasSafePlayerPosition=false;
+    m_standingPoint.stamp.valid=false;
+    Vector3 returnPlacement=m_player;
+    if (TryGroundPlayerPosition(returnPlacement)) { m_player=returnPlacement; RecordSafePlayerPosition(); }
+    else RestoreSafePlayerPosition();
     campaign.returnToEncounter = false;
     m_returnFade = campaign.fadeInOnReturn ? 0.45f : 0.0f;
     campaign.fadeInOnReturn = false;

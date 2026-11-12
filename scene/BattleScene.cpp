@@ -1060,7 +1060,7 @@ void BattleScene::update(uint64_t deltatime)
 				m_pendingMoveAfterCommit = m_player->IsAttackCommitted();
 				m_pendingMoveGoal = m_attackMoveGoal;
 				if (!m_pendingMoveAfterCommit) MovePlayerWithPath(m_attackMoveGoal);
-				m_moveIndicator->Show(m_attackMoveGoal + Vector3(0.0f, 0.5f, 0.0f), false);
+				m_moveIndicator->Show(m_attackMoveClickPosition, true);
 				UpdateAttackMove();
 			}
 		}
@@ -2632,6 +2632,7 @@ void BattleScene::init()
 	// クリック位置生成
 	m_moveIndicator = std::make_unique<MoveIndicator>(this);
 	m_moveIndicator->init();
+	m_moveIndicator->SetGround(&m_floorCollision);
 
 	// プレイヤーHPバー生成
 	m_playerHPBar = std::make_unique<HPBar>(this);

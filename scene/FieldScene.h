@@ -10,7 +10,6 @@
 #include "../system/CStaticMeshRenderer.h"
 #include "../system/MapCollision.h"
 #include "../system/NavigationGrid.h"
-#include "../system/AStar.h"
 #include "../system/ProjectileTrailRenderer.h"
 #include "../system/CTexture.h"
 #include "../system/FieldBackdrop.h"
@@ -19,6 +18,8 @@
 #include "../gameobject/HPBar.h"
 #include <array>
 #include <vector>
+#include <map>
+#include <chrono>
 
 /** @brief （概要）守護敵と建造物を順に攻略する探索シーン。 */
 class FieldScene final : public IScene
@@ -126,12 +127,99 @@ private:
     MapCollision m_floorCollision;               ///< @brief （概要）探索用の床当たり判定。
     MapCollision m_wallCollision;                ///< @brief （概要）探索用の壁当たり判定。
     NavigationGrid m_navigationGrid;              ///< @brief （概要）床・壁から生成する歩行グリッド。
+    /** @brief （概要）直近の移動指示の計測値。時間はミリ秒、回数はその指示内での合計。
+     * @details （詳細）探索と短縮は別々に計測する。床判定時間はそれらの内訳なので合算しない。 */
+    struct NavigationMetrics
+    {
+        double totalMs=0,searchMs=0,smoothingMs=0,groundMs=0,peakGroundMs=0;
+        uint64_t clearanceHits=0,pointHits=0; ///< @brief （概要）安全領域と任意位置の確認結果を再利用した回数。
+        uint64_t expandedNodes=0,nodeChecks=0,nodeCacheHits=0,segmentChecks=0,edgeCacheHits=0,floorQueries=0,searches=0;
+    };
+    NavigationMetrics m_navigationMetrics{};
+    double m_navigationPeakMs=0; ///< @brief （概要）シーンを保持している間の移動指示処理の最大時間。
+    bool m_measuringNavigation=false; ///< @brief （概要）クリックまたは再探索の計測中か。通常の歩行は計測値へ混ぜない。
+    /** @brief （概要）1フレームで探索を終えず、次のフレームに続きを引き継ぐ作業状態。 */
+    struct NavigationJob
+    {
+        enum class Phase { Idle, Lead, Goal, Seeds, Search, Edge, Trace, Reverse, Smooth, Fallback, Refine, JoinScan, Connect, Commit };
+        Phase phase=Phase::Idle;
+        bool structure=false;
+        bool joinViaWaypoint=false; ///< @brief （概要）歩行中の次の経由点で新経路に合流するか。
+        int target=-1; ///< @brief （概要）直接指定した敵・建造物の番号。途中で対象が変われば採用しない。
+        Vector3 start{},goal{},anchor{},connectStart{},rayDirection{},rayLast{};
+        uint64_t gridRevision=0,floorRevision=0,wallRevision=0,epoch=0;
+        float radius=0,height=0,rayLength=0,rayDistance=0,rayLow=0,rayHigh=0;
+        int candidateCount=0,candidateIndex=0,seed=0,current=-1,next=-1,trace=-1,refinements=0;
+        int leadRestarts=0; ///< @brief （概要）先行区間の確認中に位置が変わった場合の再確認回数。
+        bool leading=false,leadBlocked=false; ///< @brief （概要）先行経路を使用中か、その先で障害物を見つけたか。
+        bool extensionWaiting=false; ///< @brief （概要）先行延長の検査結果を待っているか。
+        Vector3 extensionStart{}; ///< @brief （概要）先行区間を延長する際の検査開始位置。
+        std::array<Node*,8> candidates{};
+        std::vector<float> cost;
+        std::vector<int> parent;
+        std::vector<uint64_t> seen; ///< @brief （概要）世代番号で探索済みを管理し、クリックのたびに全配列を初期化しない。
+        using Entry=std::pair<float,int>;
+        std::vector<Entry> open; ///< @brief （概要）再利用するヒープ領域。新しいクリックで中身だけを消す。
+        std::vector<Node*> neighbors;
+        size_t neighborIndex=0,reverseIndex=0,smoothIndex=0,smoothCandidate=0,connectIndex=0;
+        size_t joinCursor=0,joinBest=0,connectFallback=0;
+        float joinDistance=0; ///< @brief （概要）完成経路への接続で、古い始点へ引き返さないための近接候補距離。
+        std::vector<Vector3> raw,reversed,smooth;
+        bool waiting=false;
+        /** @brief （概要）長い区間の安全確認も、1点ずつ中断・再開する。 */
+        struct Probe
+        {
+            Vector3 start{},end{},previous{};
+            int count=0,cursor=0;
+            bool active=false,safe=false;
+            int cacheNode=-1,cacheDirection=0;
+        } probe,extensionProbe; ///< @brief （概要）探索用と先行延長用の検査進捗を別々に保持する。
+    };
+    NavigationJob m_navigationJob;
+    uint64_t m_reusedNavigationRequests=0; ///< @brief （概要）ほぼ同じ連打で探索を再利用した回数。
+    double m_navigationWaitMs=0,m_navigationLongestWaitMs=0; ///< @brief （概要）計算待ちの連続時間と最大時間。
+    std::chrono::steady_clock::time_point m_clickReactionStart; ///< @brief （概要）最新クリックを受け付けた実時間。フレーム間の待ちも計測する。
+    bool m_clickReactionPending=false,m_routeMatchesClick=false; ///< @brief （概要）新しい指示の経路で実際に歩き始めるまで測定を続ける。
+    double m_clickReactionLastMs=0,m_clickReactionPeakMs=0; ///< @brief （概要）クリックから実移動までの直近時間と最大時間。
+    std::vector<unsigned char> m_clearanceCache; ///< @brief （概要）中心の周囲まで身体が通れると確認した領域。壁際は詳細判定を使う。
+    std::map<std::pair<float,float>,Vector3> m_safePointCache; ///< @brief （概要）任意のXZ座標で成功した全身検査。丸めず保存し、地形・身体変更で破棄する。
+    float m_navigationLastSliceMs=0,m_navigationPeakSliceMs=0;
+    uint64_t m_navigationFrames=0; ///< @brief （概要）直近の探索に使ったフレーム数。
+    std::vector<unsigned char> m_safeNodeCache; ///< @brief （概要）ノード中心の安全性。0は未確認、1は安全、2は不可。
+    std::vector<Vector3> m_groundedNodeCache; ///< @brief （概要）安全判定した中心位置の正確な床の高さ。
+    std::vector<std::array<unsigned char,9>> m_safeEdgeCache; ///< @brief （概要）ノードから周囲8方向と自身への通過可否。未確認は0。
+    uint64_t m_cachedGridRevision=~uint64_t(0),m_cachedFloorRevision=~uint64_t(0),m_cachedWallRevision=~uint64_t(0);
+    float m_cachedBodyRadius=-1,m_cachedBodyHeight=-1;
+    bool m_buildingStaticNavigation=false,m_staticNavigationReady=false;
+    double m_staticNavigationBuildMs=0; ///< @brief （概要）ロード中に固定地形の通行情報を準備した時間。
     std::vector<bool> m_terrainWalkable;          ///< @brief （概要）建造物登録前の地形だけの歩行可否。
-    AStar m_playerPathfinder;                      ///< @brief （概要）クリック移動のA*探索。
     std::vector<Vector3> m_path;                  ///< @brief （概要）現在の移動経路。
     std::vector<Vector3> m_searchPath;            ///< @brief （概要）短縮する前のA*探索結果。
     std::array<std::vector<Vector3>, 2> m_enemyPaths; ///< @brief （概要）守護敵が移動する場合の経路。
     std::size_t m_pathIndex = 0;                   ///< @brief （概要）次に向かう経路点。
+    size_t m_pathShortcutFrom=0,m_pathShortcutTo=0; ///< @brief （概要）移動中に確認済みの次の短縮区間。0→0は未設定。
+    size_t m_pathOptimizationIndex=~size_t(0); ///< @brief （概要）同じ経由点の短縮を再検査し続けないための記録。
+    /** @brief （概要）経路の安全確認が有効な地形・歩行可否・身体サイズを記録する。 */
+    struct TraversalStamp
+    {
+        uint64_t grid=0,floor=0,wall=0;
+        float radius=0,height=0;
+        bool valid=false;
+    };
+    /** @brief （概要）安全確認済みの線分。XZでこの線分から外れた場合は省略判定を使わない。 */
+    struct CertifiedSegment
+    {
+        TraversalStamp stamp;
+        Vector3 start{},end{};
+    };
+    TraversalStamp m_routeStamp; ///< @brief （概要）採用した経路の全隣接区間を確認した際の条件。
+    CertifiedSegment m_movementSegment; ///< @brief （概要）現在進んでいる接続・先行・隣接・短縮区間の保証。
+    CertifiedSegment m_standingPoint; ///< @brief （概要）最後に安全を確認した停止位置。始点と終点が同じ線分として記録する。
+    bool m_usedCertifiedPath=false; ///< @brief （概要）直近フレームは確認済みの区間・停止点を利用したか。
+    uint64_t m_certifiedMovementFrames=0; ///< @brief （概要）安全確認の結果を再利用できたフレーム数。
+    bool m_hasSafePlayerPosition=false; ///< @brief （概要）地形更新で保証が失効しても、以前の安全位置が保存されているか。
+    bool m_restoredSafePosition=false,m_safeRecoveryFailed=false;
+    uint64_t m_safePositionRestores=0,m_positionRechecks=0;
     bool m_mapReady = false;                     ///< @brief （概要）旧マップが読み込めたか。
     Matrix4x4 m_mapWorld = Matrix4x4::Identity;  ///< @brief （概要）旧マップを探索サイズに合わせる変換。
     float m_mapScale = 1.0f;                    ///< @brief （概要）地形と床・壁コリジョンに共通で適用する倍率。
@@ -187,6 +275,9 @@ private:
     Vector3 m_mouseWorld{};                       ///< @brief （概要）マウスが指すフィールド座標。
     Vector3 m_moveGoal{};                         ///< @brief （概要）右クリック移動の目的地。
     bool m_hasMoveGoal = false;                   ///< @brief （概要）移動指示を保持しているか。
+    Vector3 m_requestedMoveGoal{}; ///< @brief （概要）補正後の停止位置と区別して保持する、元の移動目的地。
+    int m_moveRetryCount=0; ///< @brief （概要）同じ指示での再探索回数。新しい指示か十分な前進でリセットする。
+    Vector3 m_moveRetryOrigin{}; ///< @brief （概要）再探索後に十分前進したか確認する基準点。
     bool m_showGrid = false; ///< @brief （概要）通行可能なグリッドの表示。
     float m_gridDisplayRadius = 250.0f; ///< @brief （概要）プレイヤーからグリッドを表示する距離。
     bool m_showBlockedGrid = false; ///< @brief （概要）通行できないグリッドの表示。
@@ -218,20 +309,80 @@ private:
     void UpdateCharacterAnimations(float dt);
     /** @brief （概要）現在の床・壁・キャラクター半径と建造物から歩行グリッドを構築する。 */
     void RebuildNavigationGrid();
+    /** @brief （概要）移動候補に床と歩行可能グリッドがある場合だけ、高さを床に合わせる。
+     * @param position （引数）確認する座標。成功した場合だけY座標を更新する。
+     * @return （戻り値）床の取得と身体半径を含む歩行判定に成功すればtrue。
+     * @details （詳細）床なしを高さ0として扱わず、移動後と壁の押し戻し後に同じ条件を使う。 */
+    bool TryGroundPlayerPosition(Vector3& position);
+    /** @brief （概要）現在の地形・身体サイズの条件を記録して、安全確認済み区間を作る。
+     * @details （詳細）この関数自体は安全確認を実行しない。検査済みの区間にだけ使う。 */
+    CertifiedSegment MakeCertifiedSegment(const Vector3& start,const Vector3& end) const;
+    /** @brief （概要）安全確認後に地形・歩行可否・身体サイズが変わっていないか確認する。 */
+    bool IsTraversalCurrent(const TraversalStamp& stamp) const;
+    /** @brief （概要）確認済みのXZ線分上にいるかを、浮動小数点の微小な誤差だけ許容して確認する。 */
+    bool IsOnCertifiedSegment(const Vector3& position,const CertifiedSegment& segment) const;
+    /** @brief （概要）確認済みの区間上では壁を調べ直さず、床の有無と現在の歩行可否を確認して接地する。
+     * @param position （引数）移動候補。成功した場合だけ床の高さへ更新する。
+     * @param segment （引数）この位置を覆う検査済みの線分。
+     * @return （戻り値）保証が有効で、実際の床もある場合にtrue。 */
+    bool TryCertifiedFloor(Vector3& position,const CertifiedSegment& segment);
+    /** @brief （概要）検査に成功した現在位置を、次に移動を拒否した場合の復帰先として保存する。
+     * @details （詳細）呼び出す前に床と全身の安全性、または有効な区間の保証を確認しておく。 */
+    void RecordSafePlayerPosition();
+    /** @brief （概要）押し戻しを使わず、最後の安全位置へ戻す。
+     * @return （戻り値）有効な復帰位置へ戻せた場合はtrue。
+     * @details （詳細）地形・身体が変わっていれば復帰先を再検査する。その点が無効になった場合だけ開始地点も確認する。
+     * どちらも無効なら位置や高さを新しく捏造せず、移動を停止する。 */
+    bool RestoreSafePlayerPosition();
+    /** @brief （概要）固定地形・グリッドの大きさ・身体サイズの変更でキャッシュを無効化する。
+     * @details （詳細）建造物による通行可否の変更だけでは固定地形の結果を捨てず、利用時に動的な禁止を確認する。 */
+    void RefreshNavigationCache();
+    /** @brief （概要）固定地形のノード中心と全隣接区間をロード中に確認し、クリック時は計算済みの結果を使う。
+     * @details （詳細）建造物の動的な通行禁止を重ねる前に実行する。地形か身体サイズが変われば再構築する。 */
+    void PrecomputeStaticNavigation();
+    /** @brief （概要）移動中に先行経路の続きを検査し、今の終点へ到着する前に次の安全区間を追加する。 */
+    bool StepLeadExtension();
+    /** @brief （概要）実際の床の高さと全身の判定を使い、直線区間を安全に進めるか確認する。
+     * @param start （引数）実際に進み始める位置。
+     * @param end （引数）次の移動先。
+     * @return （戻り値）床なし・壁・歩行不可・斜めの角抜けがなければtrue。
+     * @details （詳細）経路探索、短縮、実際の移動で同じ判定を使う。 */
+    bool CanTraversePlayerSegment(const Vector3& start,const Vector3& end);
+    /** @brief （概要）最新の移動指示を予約し、古い未完成の探索を取り消す。
+     * @param goal （引数）クリックまたは建造物の位置。
+     * @param structure （引数）建造物の射程内への最短経路ならtrue。
+     * @param retry （引数）同じ指示の安全確認失敗後の再探索か。 */
+    bool BeginNavigationJob(const Vector3& goal,bool structure,bool retry);
+    /** @brief （概要）約1msの時間予算内で探索・接続確認・短縮を進める。単一の点判定は途中で中断しない。 */
+    void UpdateNavigationJob();
+    /** @brief （概要）探索状態を小さな処理単位だけ進め、次の中断位置を保存する。 */
+    void StepNavigationJob();
+    /** @brief （概要）長い安全確認の開始位置・進捗を保存する。
+     * @param target （引数）先行延長など別の検査先を指定する。省略時は本経路用の進捗を使う。 */
+    void BeginNavigationProbe(const Vector3& start,const Vector3& end,NavigationJob::Probe* target=nullptr);
+    /** @brief （概要）床・全身・角抜けの確認を1サンプルだけ進める。
+     * @param target （引数）進める検査。省略時は本経路用の進捗を使う。 */
+    void StepNavigationProbe(NavigationJob::Probe* target=nullptr);
+    /** @brief （概要）未完成の経路を取り消す。現在採用済みの経路は変更しない。 */
+    void CancelNavigationJob();
+    bool HasNavigationJob() const { return m_navigationJob.phase!=NavigationJob::Phase::Idle; }
     /** @brief （概要）発射時刻に矢を生成する。 */
     void Fire(bool player, int target, const Vector3& direction, float firstFrameTime);
     /** @brief （概要）対戦と同じレイ判定で、マウス下の守護敵・建造物を選ぶ。 */
     int PickTarget() const;
-    /** @brief （概要）クリック地点までの経路をA*で作り、通れる区間をまとめる。 */
-    void SetMovePath(const Vector3& goal);
+    /** @brief （概要）クリック先と8近傍への到達可否を調べ、移動先と経路を決める。
+     * @param goal （引数）実際にクリックしたワールド位置。
+     * @param retry （引数）内部の再探索ならtrue。元の指示の再探索回数を維持する。
+     * @details （詳細）近傍にも到達できなければ、クリック方向の障害物の手前まで直進する。 */
+    void SetMovePath(const Vector3& goal,bool retry=false);
     /** @brief （概要）建造物の射程内へ向かう、グリッド上で最短の経路を作る。
      * @param target （引数）攻撃する建造物の位置。
-     * @return （戻り値）到達可能な射程内の地点が見つかれば true。 */
-    bool SetStructureAttackPath(const Vector3& target);
-    /** @brief （概要）開始地点から目的地へ並んだ探索結果を、描画用と移動用に設定する。
-     * @param nodes （引数）開始地点から目的地の順の歩行グリッド。 */
-    void SetPathFromNodes(const std::vector<Node*>& nodes);
-    /** @brief （概要）現在のカメラからマウスの地面位置を求める。 */
+     * @param retry （引数）安全確認失敗後の再探索ならtrue。
+     * @return （戻り値）探索の予約を受け付ければtrue。完成・到達不能の確定は後続フレームで行う。 */
+    bool SetStructureAttackPath(const Vector3& target,bool retry=false);
+    /** @brief （概要）現在のカメラからクリックした地形位置を求め、床のない場所も移動指示として受け付ける。
+     * @param hit （引数）地形、または固定基準平面に投影した指示位置。
+     * @return （戻り値）クリック方向の指示位置を求められればtrue。歩行可能かどうかは別途判定する。 */
     bool GetMouseGroundPosition(Vector3& hit) const;
     /** @brief （概要）画面端移動、スペース追従とホイールズームを反映する。 */
     void UpdateFieldCamera(float dt, bool uiCapturingInput);

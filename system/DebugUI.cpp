@@ -3,13 +3,54 @@
 #include "RuntimePaths.h"
 #include "CDirectInput.h"
 #include <algorithm>
+#include <array>
 
 namespace {
+    using TimingRow=std::array<double,8>;
+    std::array<TimingRow,120> g_timingHistory{}; ///< @brief （概要）直近120フレームの値。毎フレームの動的確保を避ける。
+    TimingRow g_timingLast{},g_timingSum{},g_timingPeak{};
+    size_t g_timingCount=0,g_timingCursor=0;
+    bool g_frameLimitEnabled=true; ///< @brief （概要）起動時は従来どおりON。比較用の一時設定で、次フレームから適用する。
+    bool g_timingLimitEnabled=true; ///< @brief （概要）現在の集計に対応する制限状態。
+    /** @brief （概要）比較時に異なる制限状態やロード時間が集計へ混ざらないよう履歴を空にする。 */
+    void ResetFrameTimings()
+    {
+        g_timingHistory={}; g_timingLast={}; g_timingSum={}; g_timingPeak={};
+        g_timingCount=0; g_timingCursor=0;
+    }
     template <typename Character>
     const char* UiUtf8(const Character* text) noexcept
     {
         return reinterpret_cast<const char*>(text);
     }
+}
+
+void DebugUI::RecordFrameTiming(const FrameTiming& timing)
+{
+    /** @details （詳細）旧状態で完了した最後のフレームまで記録した後、新状態の最初の計測で履歴を切り替える。 */
+    if(timing.limitEnabled!=g_timingLimitEnabled)
+    {
+        ResetFrameTimings();
+        g_timingLimitEnabled=timing.limitEnabled;
+    }
+    const TimingRow row{timing.updateMs,timing.drawMs,timing.presentMs,timing.limitWaitMs,timing.otherMs,timing.frameMs,
+        timing.limitPlannedMs,timing.limitOvershootMs};
+    /** @details （詳細）平均は直近120件、最大はリセット以降。ロードの最大値を消して通常時を比較できる。 */
+    for(size_t i=0;i<row.size();++i)
+    {
+        if(g_timingCount==g_timingHistory.size()) g_timingSum[i]-=g_timingHistory[g_timingCursor][i];
+        g_timingSum[i]+=row[i];
+        g_timingPeak[i]=(std::max)(g_timingPeak[i],row[i]);
+    }
+    g_timingLast=row;
+    g_timingHistory[g_timingCursor]=row;
+    g_timingCursor=(g_timingCursor+1)%g_timingHistory.size();
+    g_timingCount=(std::min)(g_timingCount+1,g_timingHistory.size());
+}
+
+bool DebugUI::IsFrameLimitEnabled()
+{
+    return g_frameLimitEnabled;
 }
 
 std::vector<std::function<void(void)>> DebugUI::m_debugfunction;
@@ -191,6 +232,40 @@ void DebugUI::Render() {
                 ImGui::SetWindowFocus();
             }
             ImGui::Text(UiUtf8(u8"平均 %.3f ms/フレーム (%.1f FPS)"), 1000.0f / io.Framerate, io.Framerate);
+            if(ImGui::CollapsingHeader(UiUtf8(u8"フレーム時間の内訳")))
+            {
+                ImGui::Checkbox(UiUtf8(u8"ソフト側の65fps制限を有効にする（次フレームから）"),&g_frameLimitEnabled);
+                ImGui::Text(UiUtf8(u8"集計中の制限：%s / Present同期：有効のまま"),g_timingLimitEnabled ? "ON" : "OFF");
+                ImGui::TextWrapped(UiUtf8(u8"ON/OFF切替後の最初のフレームで集計を自動リセットします。この切替設定は保存せず、次回起動はONです。"));
+                ImGui::TextWrapped(UiUtf8(u8"前フレームの確定値 / 平均は直近120件 / 最大はリセット以降 / 単位ms"));
+                if(g_timingCount && ImGui::BeginTable("FrameTimingTable",4,ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
+                {
+                    ImGui::TableSetupColumn(UiUtf8(u8"処理"));
+                    ImGui::TableSetupColumn(UiUtf8(u8"直近"));
+                    ImGui::TableSetupColumn(UiUtf8(u8"平均"));
+                    ImGui::TableSetupColumn(UiUtf8(u8"最大"));
+                    ImGui::TableHeadersRow();
+                    const char* labels[]={UiUtf8(u8"更新"),UiUtf8(u8"描画（CPU側）"),UiUtf8(u8"Present"),
+                        UiUtf8(u8"65fps制限の実待機"),UiUtf8(u8"その他"),UiUtf8(u8"実際のフレーム時間"),
+                        UiUtf8(u8"待機予定（内訳）"),UiUtf8(u8"待機超過（内訳）")};
+                    for(size_t i=0;i<g_timingLast.size();++i)
+                    {
+                        ImGui::TableNextRow();
+                        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted(labels[i]);
+                        ImGui::TableSetColumnIndex(1); ImGui::Text("%.3f",g_timingLast[i]);
+                        ImGui::TableSetColumnIndex(2); ImGui::Text("%.3f",g_timingSum[i]/g_timingCount);
+                        ImGui::TableSetColumnIndex(3); ImGui::Text("%.3f",g_timingPeak[i]);
+                    }
+                    ImGui::EndTable();
+                    const double average=g_timingSum[5]/g_timingCount;
+                    ImGui::Text(UiUtf8(u8"実測平均 %.2f FPS / 60fpsの目安 16.667ms"),average>0 ? 1000.0/average : 0);
+                }
+                ImGui::TextWrapped(UiUtf8(u8"描画は命令発行・ImGuiと別窓の表示を含み、メインPresentは除外します。GPU実行時間ではありません。待機予定はsleep直前の残り時間、実待機はsleepの実測、超過は実待機－予定の正の部分です。予定・超過は内訳で、全体時間へ加算しません。制限OFF・待機不要時は全て0です。その他はメッセージ処理・計測など区間外の時間です。最大値は発生フレームが異なるため合算しません。"));
+                if(ImGui::Button(UiUtf8(u8"フレーム時間の集計をリセット")))
+                {
+                    ResetFrameTimings();
+                }
+            }
             if (ImGui::Button(UiUtf8(u8"設定画面の位置・サイズを保存")))
             {
                 /** @details （詳細）設定値とは別のimgui.iniへ配置を即時保存し、次回起動時に復元する。 */
