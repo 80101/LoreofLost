@@ -1,3 +1,4 @@
+#include "../system/FrameRate.h"
 #include "BossProjectile.h"
 
 BossProjectile::BossProjectile(IScene* scene)
@@ -39,9 +40,9 @@ void BossProjectile::update(uint64_t deltatime)
         if (targetDir.LengthSquared() > 0.000001f)
         {
             targetDir.Normalize();
-            m_direction =
-                m_direction * (1.0f - m_homingPower) +
-                targetDir * m_homingPower;
+            /** @brief （概要）旧追尾弾も秒単位の追尾率を使い、高FPSほど曲がりやすくなることを防ぐ。 */
+            const float blend=FrameRate::Blend(m_homingPower,static_cast<float>(deltatime)/1000000.0f);
+            m_direction = m_direction * (1.0f-blend) + targetDir * blend;
             m_direction.Normalize();
         }
     }

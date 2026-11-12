@@ -155,13 +155,13 @@ void HPBar::init()
 
 void HPBar::update(uint64_t delta)
 {
-	// 現時点では特に処理なし
+	/** @brief （概要）演出時間は更新時に一度だけ進め、描画回数に依存させない。 */
+	m_visual.Advance(static_cast<float>(delta) / 1000000.0f);
 }
 
 
 void HPBar::draw(uint64_t delta)
 {
-	m_visual.Advance(static_cast<float>(delta) / 1000000.0f);
 	if (m_maxHP <= 0 || !IsVisualActive()) return;
 
 	const Matrix4x4 billboard = utility::CaliculateBillBoardMtx(m_viewMatrix);

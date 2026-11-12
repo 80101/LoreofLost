@@ -377,6 +377,9 @@
     <ClInclude Include="system\HealthBarAnimation.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
+    <ClInclude Include="system\FrameRate.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
     <ClInclude Include="system\ProjectileTrailRenderer.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>

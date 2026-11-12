@@ -75,6 +75,8 @@ private:
 		bool fromPlayer = true;
 		/** @brief （概要）矢が通過した位置を古い順に保持する。 */
 		std::deque<TrailPoint> points;
+		float sampleElapsed=0; ///< @brief （概要）固定間隔の次の記録までに蓄積した秒数。
+		bool hasHead=false; ///< @brief （概要）最後の点が、そのフレームだけの矢先端か。
 	};
 
 	/** @brief （概要）矢の色と発光設定をピクセルシェーダーへ渡す。
@@ -93,5 +95,7 @@ private:
 	/** @brief （概要）各軌道点を表示する時間。 */
 	static constexpr float kTrailLifetime = 0.16f;
 	/** @brief （概要）矢1本につき記録する軌道位置の上限。 */
-	static constexpr std::size_t kMaxTrailPoints = 10;
+	static constexpr std::size_t kMaxTrailPoints = 16;
+	static constexpr float kSampleInterval=1.0f/65.0f; ///< @brief （概要）軌道はFPSによらず同じ時間間隔で記録する。
+	float m_frameSeconds=0; ///< @brief （概要）Advanceで受け取った経過時間。軌道記録の時間基準。
 };

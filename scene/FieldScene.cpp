@@ -1819,6 +1819,21 @@ void FieldScene::Fire(bool player, int target, const Vector3& direction, float f
 
 void FieldScene::update(uint64_t delta)
 {
+    /** @brief （概要）HP演出は描画回数ではなく更新終了時の経過時間で進める。
+     * @details （詳細）遭遇演出などの早期returnでも、最新HPの反映後に一度だけ実行する。 */
+    const auto finishBars=[this,delta](void*)
+    {
+        const auto& campaign=SceneManager::Campaign();
+        for(size_t i=0;i<m_healthBars.size();++i)
+        {
+            if(!m_healthBars[i]) continue;
+            const int hp=i==0 ? (campaign.encounterPending ? campaign.encounter.playerHp : campaign.playerHp) :
+                i<3 ? m_guardianPreviewHp[i-1] : campaign.structureHp[i-3];
+            m_healthBars[i]->SetHP(hp);
+            m_healthBars[i]->update(delta);
+        }
+    };
+    std::unique_ptr<void,decltype(finishBars)> barUpdate(this,finishBars);
     const float dt = (std::min)(0.05f, static_cast<float>(delta)/1000000.0f);
     m_time += dt;
     auto& input = CInputManager::GetInstance();

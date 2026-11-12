@@ -10,8 +10,8 @@ namespace {
     std::array<TimingRow,120> g_timingHistory{}; ///< @brief （概要）直近120フレームの値。毎フレームの動的確保を避ける。
     TimingRow g_timingLast{},g_timingSum{},g_timingPeak{};
     size_t g_timingCount=0,g_timingCursor=0;
-    bool g_frameLimitEnabled=true; ///< @brief （概要）起動時は従来どおりON。比較用の一時設定で、次フレームから適用する。
-    bool g_timingLimitEnabled=true; ///< @brief （概要）現在の集計に対応する制限状態。
+    bool g_frameLimitEnabled=false; ///< @brief （概要）起動時はOFF。比較用の一時設定で、次フレームから適用する。
+    bool g_timingLimitEnabled=false; ///< @brief （概要）現在の集計に対応する制限状態。
     /** @brief （概要）比較時に異なる制限状態やロード時間が集計へ混ざらないよう履歴を空にする。 */
     void ResetFrameTimings()
     {
@@ -236,7 +236,7 @@ void DebugUI::Render() {
             {
                 ImGui::Checkbox(UiUtf8(u8"ソフト側の65fps制限を有効にする（次フレームから）"),&g_frameLimitEnabled);
                 ImGui::Text(UiUtf8(u8"集計中の制限：%s / Present同期：有効のまま"),g_timingLimitEnabled ? "ON" : "OFF");
-                ImGui::TextWrapped(UiUtf8(u8"ON/OFF切替後の最初のフレームで集計を自動リセットします。この切替設定は保存せず、次回起動はONです。"));
+                ImGui::TextWrapped(UiUtf8(u8"ON/OFF切替後の最初のフレームで集計を自動リセットします。この切替設定は保存せず、次回起動はOFFです。"));
                 ImGui::TextWrapped(UiUtf8(u8"前フレームの確定値 / 平均は直近120件 / 最大はリセット以降 / 単位ms"));
                 if(g_timingCount && ImGui::BeginTable("FrameTimingTable",4,ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
                 {

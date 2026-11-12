@@ -1,3 +1,4 @@
+#include "../system/FrameRate.h"
 #include "BossEnemy.h"
 #include "player.h"
 #include <algorithm>
@@ -663,21 +664,23 @@ void BossEnemy::UpdatePrototypeMatch(float dt)
     if (!m_spacingSkillLocked && m_attackPhase != AttackPhase::Windup && m_attackPhase != AttackPhase::Committed &&
         !m_path.empty() && m_pathIndex < static_cast<int>(m_path.size()))
     {
-        Vector3 direction = m_path[m_pathIndex] - getPos();
-        direction.y = 0.0f;
-        const float length = direction.Length();
-        if (length < 3.0f)
+        /** @brief （概要）経由点通過で余った距離を次へ渡し、FPSによる通過待ちをなくす。 */
+        float remaining=(std::max)(0.0f,m_moveSpeed*dt);
+        while(!m_path.empty() && m_pathIndex<static_cast<int>(m_path.size()))
         {
-            if (m_pathIndex + 1 < static_cast<int>(m_path.size())) ++m_pathIndex;
-            else m_path.clear();
-        }
-        else
-        {
-            direction *= 1.0f / length;
-            SRT transform = getSRT();
-            transform.pos += direction * (std::min)(length, m_moveSpeed * dt);
-            transform.rot.y = std::atan2(-direction.x, -direction.z);
+            SRT transform=getSRT();
+            Vector3 direction=m_path[m_pathIndex]-transform.pos;direction.y=0;
+            const float length=direction.Length();
+            if(length>0 && remaining<=0) break;
+            const float travel=(std::min)(remaining,length);
+            if(length>0) {direction/=length;transform.rot.y=std::atan2(-direction.x,-direction.z);}
+            if(length<=remaining) {transform.pos.x=m_path[m_pathIndex].x;transform.pos.z=m_path[m_pathIndex].z;}
+            else transform.pos+=direction*travel;
             setSRT(transform);
+            remaining=(std::max)(0.0f,remaining-travel);
+            if(travel<length) break;
+            if(m_pathIndex+1<static_cast<int>(m_path.size())) ++m_pathIndex;
+            else m_path.clear();
         }
     }
     if (m_attackPhase == AttackPhase::Windup || m_attackPhase == AttackPhase::Committed)

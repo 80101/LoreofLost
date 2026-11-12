@@ -1,3 +1,4 @@
+#include "../system/FrameRate.h"
 #include "../system/RuntimePaths.h"
 #include "../system/AiTacticalEvaluator.h"
 #include    <memory>
@@ -795,6 +796,15 @@ BattleScene::BattleScene()
 
 void BattleScene::update(uint64_t deltatime)
 {
+    /** @brief （概要）早期returnする歓迎・結果画面も含め、HP演出を更新終了時に一度進める。
+     * @details （詳細）ダメージ確定後の値を使用し、描画を省略・複数回実行しても演出時間を変えない。 */
+    const auto finishBars=[this,deltatime](void*)
+    {
+        if(m_playerHPBar) m_playerHPBar->update(deltatime);
+        for(auto& enemy:m_enemies) if(enemy && enemy->GetHPBar()) enemy->GetHPBar()->update(deltatime);
+        for(auto& structure:m_structures) if(structure && structure->GetHPBar()) structure->GetHPBar()->update(deltatime);
+    };
+    std::unique_ptr<void,decltype(finishBars)> barUpdate(this,finishBars);
 	if (!m_matchStarted)
 	{
 		if (SceneManager::Campaign().encounterPending)
@@ -936,7 +946,8 @@ void BattleScene::update(uint64_t deltatime)
 	else if (!uiCapturingInput)
 	{
 		const int border = 40;      // 画面端20px
-		const float speed = 10.0f;   // カメラ移動速度
+		/** @brief （概要）従来の65fpsで毎回10単位の速度を、秒単位へ換算する。 */
+        const float speed = 650.0f * static_cast<float>(deltatime) / 1000000.0f;
 
 		int mouseX = CDirectInput::GetInstance().GetMousePosX();
 		int mouseY = CDirectInput::GetInstance().GetMousePosY();
@@ -1150,7 +1161,7 @@ void BattleScene::update(uint64_t deltatime)
 				m_playerPoke.aiming = false;
 				m_playerPoke.windingUp = true;
                 m_playerPoke.activeRecovery = GetQRecoveryDuration();
-				m_playerPoke.windupFresh = true;
+				m_playerPoke.windupFresh = false;
 				++m_playerPoke.castId;
 				m_playerPoke.windupTimer = GetQWindupDuration();
 				m_playerPoke.releaseTiming = std::clamp(m_spacingSettings.qReleaseTiming, 0.0f, 1.0f);
@@ -1214,8 +1225,8 @@ void BattleScene::update(uint64_t deltatime)
 				playerSRT.pos.x,
 				playerSRT.pos.z);
 		float targetY = groundY + m_player->GetWorldBoundingSphere().radius;
-		// 20%ずつ近付く
-		playerSRT.pos.y += (targetY - playerSRT.pos.y) * 0.2f;
+		/** @brief （概要）床への接近率を経過秒数で計算し、高FPSでも補正速度を一定にする。 */
+		playerSRT.pos.y += (targetY - playerSRT.pos.y) * FrameRate::Blend(0.2f,static_cast<float>(deltatime)/1000000.0f);
 
 		// 壁補正
 		playerSRT.pos =
@@ -1344,7 +1355,7 @@ void BattleScene::update(uint64_t deltatime)
 
 			// プレイヤーと同じように滑らかに補正
 			enemySRT.pos.y +=
-				(targetY - enemySRT.pos.y) * 0.2f;
+				(targetY - enemySRT.pos.y) * FrameRate::Blend(0.2f,static_cast<float>(deltatime)/1000000.0f);
 			enemySRT.pos = m_wallCollision.ResolveWallCollision(
 				enemySRT.pos,
 				e->GetLocalBoundingSphere().radius * enemySRT.scale.x);
@@ -4056,8 +4067,9 @@ void BattleScene::UpdateSpacingMatch(float dt)
 		state.recoveryTimer = (std::max)(0.0f, state.recoveryTimer - step);
 		if (state.windingUp)
 		{
-			if (state.windupFresh) { state.windupFresh = false; state.releaseOffset = step; }
-			else {
+			/** @details （詳細）入力を受けたステップからため時間を進め、1描画フレームの余分な待ちを加えない。 */
+            if (state.windupFresh) state.windupFresh = false;
+			{
                 state.releaseOffset = (std::min)(step, state.windupTimer);
                 state.windupTimer = (std::max)(0.0f, state.windupTimer - step);
             }

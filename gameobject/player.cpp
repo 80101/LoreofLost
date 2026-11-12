@@ -1,3 +1,4 @@
+#include "../system/FrameRate.h"
 #include	<cstdint>
 #include	<cmath>
 #include	<algorithm>
@@ -160,6 +161,29 @@ void player::update(uint64_t dt) {
 
 	// ワールド座標　ビュー変換行列　プロジェクション行列　ビューポート変換行列　＝　スクリーン座標
 	// ワールド座標が欲しいなら逆行列を掛ける
+    /** @brief （概要）対戦の移動は経由点の残り距離を同じ更新内で次区間へ引き継ぐ。
+     * @details （詳細）各経由点を正確に通り、経路完了後に移動量を重ねて加算しない。 */
+    if(m_spacingMatchMode)
+    {
+        float remaining=(std::max)(0.0f,m_spacingMovementSpeed*delta);
+        m_move=Vector3::Zero;
+        while(m_isMove)
+        {
+            Vector3 direction=m_destination-m_srt.pos;direction.y=0;
+            const float length=direction.Length();
+            if(length>0 && remaining<=0) break;
+            const float travel=(std::min)(remaining,length);
+            if(length>0) { direction/=length; m_destrot.y=std::atan2(-direction.x,-direction.z); }
+            if(length<=remaining) {m_srt.pos.x=m_destination.x;m_srt.pos.z=m_destination.z;}
+            else {m_srt.pos+=direction*travel;}
+            remaining=(std::max)(0.0f,remaining-travel);
+            if(travel<length) break;
+            if(!m_path.empty() && m_pathIndex<static_cast<int>(m_path.size())-1)
+            {++m_pathIndex;SetDestination(m_path[m_pathIndex]);}
+            else {m_isMove=false;m_path.clear();m_pathIndex=0;}
+        }
+    }
+    else
 	if (m_isMove)
 	{
 		Vector3 dir = m_destination - m_srt.pos;
@@ -205,24 +229,6 @@ void player::update(uint64_t dt) {
 		}
 	}
 
-	if (!m_gameplayInputBlocked && CInputManager::GetInstance().IsKeyPressed(DIK_RIGHT))
-	{// 左回転
-		m_destrot.y = m_srt.rot.y - VALUE_ROTATE_MODEL;
-		if (m_destrot.y < -PI)
-		{
-			m_destrot.y += PI * 2.0f;
-		}
-	}
-
-	if (!m_gameplayInputBlocked && CInputManager::GetInstance().IsKeyPressed(DIK_LEFT))
-	{// 右回転
-		m_destrot.y = m_srt.rot.y + VALUE_ROTATE_MODEL;
-		if (m_destrot.y > PI)
-		{
-			m_destrot.y -= PI * 2.0f;
-		}
-	}
-
 	// 目標角度と現在角度との差分を求める
 	float diffrot = m_destrot.y - m_srt.rot.y;
 	if (diffrot > PI)
@@ -235,7 +241,8 @@ void player::update(uint64_t dt) {
 	}
 
 	// 比率計算
-	m_srt.rot.y += diffrot * RATE_ROTATE_MODEL;
+	/** @brief （概要）65fps時の振り向き速度を経過時間に変換する。 */
+    m_srt.rot.y += diffrot * FrameRate::Blend(RATE_ROTATE_MODEL,delta);
 	if (m_srt.rot.y > PI)
 	{
 		m_srt.rot.y -= PI * 2.0f;
@@ -245,6 +252,10 @@ void player::update(uint64_t dt) {
 		m_srt.rot.y += PI * 2.0f;
 	}
 
+    /** @brief （概要）キー回転も1秒あたりの角度へ換算する。目標を追い越す補間を重ねない。 */
+    const int turn=(!m_gameplayInputBlocked && CInputManager::GetInstance().IsKeyPressed(DIK_LEFT) ? 1 : 0)-
+        (!m_gameplayInputBlocked && CInputManager::GetInstance().IsKeyPressed(DIK_RIGHT) ? 1 : 0);
+    if(turn) { m_srt.rot.y=std::remainder(m_srt.rot.y+turn*VALUE_ROTATE_MODEL*RATE_ROTATE_MODEL*frameScale,2*PI); m_destrot.y=m_srt.rot.y; }
 	/// 位置移動
 	m_srt.pos += m_move * frameScale;
 

@@ -61,6 +61,7 @@ void ProjectileTrailRenderer::Advance(float deltaSeconds)
 {
 	if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f) return;
 	const float dt = (std::min)(deltaSeconds, 0.1f);
+	m_frameSeconds=dt;
 	for (Trail& trail : m_trails)
 	{
 		for (TrailPoint& point : trail.points) point.age += dt;
@@ -82,12 +83,27 @@ void ProjectileTrailRenderer::Track(uint64_t order, const Vector3& previous,
 		Trail fresh{};
 		fresh.order = order;
 		fresh.fromPlayer = fromPlayer;
-		fresh.points.push_back({ previous, 0.0f });
+		fresh.points.push_back({ previous, m_frameSeconds });
 		m_trails.push_back(std::move(fresh));
 		found = std::prev(m_trails.end());
 	}
 	found->fromPlayer = fromPlayer;
-	found->points.push_back({ current, 0.0f });
+	/** @brief （概要）固定時間間隔で位置を補間して記録し、高FPSでも履歴が短くならないようにする。
+	 * @details （詳細）矢先端だけは毎フレーム更新し、次の記録時に除去する。固定記録の密度は変えない。 */
+	if(found->hasHead && !found->points.empty()) found->points.pop_back();
+	found->hasHead=false;
+	float time=kSampleInterval-found->sampleElapsed;
+	for(; time<=m_frameSeconds; time+=kSampleInterval)
+	{
+		const float t=m_frameSeconds>0 ? time/m_frameSeconds : 1;
+		found->points.push_back({previous+(current-previous)*t,m_frameSeconds-time});
+	}
+	found->sampleElapsed=std::fmod(found->sampleElapsed+m_frameSeconds,kSampleInterval);
+	if(found->points.empty() || (found->points.back().position-current).LengthSquared()>0.000001f)
+	{
+		found->points.push_back({current,0});
+		found->hasHead=true;
+	}
 	while (found->points.size() > kMaxTrailPoints) found->points.pop_front();
 }
 

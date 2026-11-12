@@ -1,3 +1,4 @@
+#include "../system/FrameRate.h"
 #include	<cstdint>
 #include	<cmath>
 #include	"enemy.h"
@@ -321,7 +322,8 @@ void enemy::update(uint64_t dt) {
 	}
 
 	// 比率計算
-	m_srt.rot.y += diffrot * RATE_ROTATE_MODEL;
+	/** @brief （概要）旧敵処理を再利用した場合も、回転の速さを描画FPSに依存させない。 */
+	m_srt.rot.y += diffrot * FrameRate::Blend(RATE_ROTATE_MODEL,dtSec);
 	if (m_srt.rot.y > PI)
 	{
 		m_srt.rot.y -= PI * 2.0f;
