@@ -5,16 +5,28 @@
 #include "../system/IScene.h"
 #include "../system/CSprite.h"
 #include "../gameobject/MouseCursor.h"
+#include "../system/Camera.h"
+#include "../system/CAnimationObject.h"
+#include "../system/CStaticMeshRenderer.h"
+#include "../system/CVertexBuffer.h"
+#include "../system/CShader.h"
 
+/** @brief （概要）共有プレイヤーモデルが静かに待機する森のタイトル画面。
+ * @details （詳細）専用の再生状態と演出だけを動かし、戦闘・敵AI・経路探索は実行しない。 */
 class TitleScene : public IScene
 {
 public:
     explicit TitleScene() = default;
     ~TitleScene() override = default;
 
+    /** @brief （概要）待機モーション・カメラ・ボタンの強調と、予約したメニュー操作を更新する。
+     * @param deltatime （引数）前フレームからのマイクロ秒。 */
     void update(uint64_t deltatime) override;
+    /** @brief （概要）森、足元の地面・影・岩、共有プレイヤーモデルを順に描く。 */
     void draw(uint64_t deltatime) override;
+    /** @brief （概要）タイトル用素材を準備し、ゲーム画面内のメニューHUDを登録する。 */
     void init() override;
+    /** @brief （概要）HUDを解除し、共有モデルを保持したままタイトル専用資源を解放する。 */
     void dispose() override;
 
     // マウスカーソルを取得
@@ -24,7 +36,49 @@ public:
     }
 
 private:
-    std::unique_ptr<CSprite> m_titleSprite;
-
-    MouseCursor* m_mouseCursor = nullptr; // マウスカーソル
+    enum class Page { Menu, Help, Settings }; ///< @brief （概要）メイン・操作説明・タイトル演出設定。
+    enum class Action { None, Start, Help, Settings, Exit }; ///< @brief （概要）HUDで選んだ操作を次の更新へ渡す。
+    /** @brief （概要）ゲーム本編と分けて保存するタイトル専用設定。 */
+    struct Settings
+    {
+        bool cameraMotion=true,particles=true,mist=true; ///< @brief （概要）カメラの動き・光の粒・霧の有効状態。
+        float brightness=0.9f,mistOpacity=0.32f; ///< @brief （概要）背景の明るさと霧の濃さ。
+        float buttonGlow=1; ///< @brief （概要）選択したボタンの金枠の発光倍率。0で発光を消す。
+        float buttonLightSpeed=1; ///< @brief （概要）内側を流れる光の速度倍率。1倍なら約1.15秒で通過する。
+        float buttonLightOpacity=1; ///< @brief （概要）流れる光の濃さの倍率。0で帯だけを非表示にする。
+        float buttonLightPause=1.85f; ///< @brief （概要）光が流れ終わってから、次に流れ始めるまでの待機秒数。
+    } m_settings;
+    Page m_page=Page::Menu;
+    Action m_action=Action::None;
+    int m_selected=0,m_hovered=-1; ///< @brief （概要）キーボード選択とマウスホバーのボタン番号。
+    std::array<float,4> m_highlights{}; ///< @brief （概要）秒数基準で補間するボタンの強調度。
+    std::array<float,4> m_buttonEffectTime{}; ///< @brief （概要）選択開始からの秒数。内側を流れる光を最初に一度、その後は間隔を空けて再生する。
+    std::array<bool,4> m_buttonWasSelected{}; ///< @brief （概要）選択が始まった瞬間を検出し、流れる光の再生を先頭へ戻す。
+    bool m_keyboardSelection=true; ///< @brief （概要）最後に操作した入力。キーボード選択と静止したマウス位置が競合するのを防ぐ。
+    float m_time=0,m_startFade=-1; ///< @brief （概要）演出の経過秒数と開始暗転。負値は開始前。
+    float m_cameraTime=0; ///< @brief （概要）カメラ演出だけの時間。説明・設定中は現在位置で止め、復帰時も飛ばさない。
+    bool m_loadingPresented=false,m_firstHud=true,m_saveFailed=false; ///< @brief （概要）ロード案内表示済み、初回HUD、設定保存失敗の各状態。
+    Camera m_camera;
+    std::unique_ptr<CSprite> m_background; ///< @brief （概要）文字・人物を含まない森の背景。
+    CTexture m_logo,m_buttonFrame,m_groundTexture;
+    CAnimationMeshBlender* m_archer=nullptr; ///< @brief （概要）共有管理者が所有する、本編と同じプレイヤーモデル。
+    CAnimationObject m_animation; ///< @brief （概要）タイトル専用の待機モーション再生位置。
+    bool m_characterReady=false;
+    float m_characterScale=1,m_groundOffset=0; ///< @brief （概要）身長を構図へ合わせる倍率と接地補正。
+    CShader m_skinShader,m_groundShader,m_rockShader;
+    CVertexBuffer<VERTEX_3D> m_ground,m_contactShadow;
+    unsigned m_groundCount=0,m_shadowCount=0;
+    CMaterial m_groundMaterial,m_shadowMaterial,m_rockMaterial;
+    CStaticMesh m_rockMesh;
+    CStaticMeshRenderer m_rockRenderer;
+    Vector3 m_rockOrigin{},m_rockSize{1,1,1}; ///< @brief （概要）既存の岩を寸法指定で接地させる基準。
+    MouseCursor* m_mouseCursor=nullptr;
+    /** @brief （概要）足元の地面・簡易影・既存の岩を初回だけ用意する。 */
+    void InitializeStage();
+    /** @brief （概要）NewFrame後にロゴ・金枠ボタン・操作説明と設定を描く。 */
+    void DrawMenu();
+    /** @brief （概要）保存済みのタイトル演出設定を読み込む。 */
+    void LoadSettings();
+    /** @brief （概要）タイトル演出設定をユーザーデータへ保存する。 */
+    void SaveSettings();
 };

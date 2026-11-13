@@ -195,6 +195,12 @@
     <ClCompile Include="scene\FieldScene.cpp">
       <Filter>ソース ファイル\scene</Filter>
     </ClCompile>
+    <ClCompile Include="scene\FieldSceneObjective.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="system\FieldObjectiveHud.cpp">
+      <Filter>ソース ファイル\system</Filter>
+    </ClCompile>
     <ClCompile Include="scene\FieldSceneGuardian.cpp">
       <Filter>ソース ファイル\scene</Filter>
     </ClCompile>
@@ -271,6 +277,9 @@
       <Filter>ソース ファイル\gameobject\enemy\RangedMinion</Filter>
     </ClCompile>
     <ClCompile Include="scene\TitleScene.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\TitleSceneUI.cpp">
       <Filter>ソース ファイル\scene</Filter>
     </ClCompile>
     <ClCompile Include="scene\ResultScene.cpp">
@@ -423,6 +432,9 @@
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\FieldBackdrop.h">
+      <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="system\FieldObjectiveHud.h">
       <Filter>ソース ファイル\system</Filter>
     </ClInclude>
     <ClInclude Include="system\ArenaSkirt.h">

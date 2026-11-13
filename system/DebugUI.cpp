@@ -57,6 +57,7 @@ std::vector<std::function<void(void)>> DebugUI::m_debugfunction;
 std::vector<std::function<void(void)>> DebugUI::m_hudFunctions;
 namespace {
     bool g_fieldSettings = false;
+    bool g_titleScreen = false; ///< @brief （概要）タイトルのメニュー中は調整窓・ゲーム用カーソル制限を使わない。
     bool g_initialLayout = true; ///< @brief （概要）起動直後だけ配置と前後関係を整える。
     enum class FrontRequest { None, Settings, Game }; ///< @brief （概要）前面へ出すウィンドウの指定。
     FrontRequest g_frontRequest = FrontRequest::Settings; ///< @brief （概要）OSウィンドウ生成後に実行する前後切り替え。
@@ -72,7 +73,7 @@ void DebugUI::UpdateCursorMode()
 {
     /** @details （詳細）別アプリや設定画面を操作する間は解放し、ゲームへ戻った時だけ制限を復元する。 */
     const HWND gameWindow = Application::GetWindow();
-    g_gameMouseActive = !g_manualCursorRelease && GetForegroundWindow() == gameWindow &&
+    g_gameMouseActive = !g_titleScreen && !g_manualCursorRelease && GetForegroundWindow() == gameWindow &&
         IsWindow(gameWindow) && !IsIconic(gameWindow);
     auto& input = CDirectInput::GetInstance();
     if (g_gameMouseActive)
@@ -105,6 +106,17 @@ void DebugUI::ToggleCursorRelease()
 bool DebugUI::IsGameMouseActive() { return g_gameMouseActive; }
 
 void DebugUI::SetFieldSettings(bool field) { g_fieldSettings = field; }
+
+void DebugUI::SetTitleScreen(bool title)
+{
+    g_titleScreen=title; g_manualCursorRelease=false;
+    /** @details （詳細）終了時はImGuiを先に破棄するため、シーン破棄から呼ばれてもカーソル解放を取り消さない。 */
+    if (!ImGui::GetCurrentContext())
+    { g_manualCursorRelease=true; g_frontRequest=FrontRequest::None; UpdateCursorMode(); return; }
+    /** @details （詳細）起動時に別窓へフォーカスが奪われるのを防ぐ。本編へ進んだ後はF1で従来の調整窓を操作できる。 */
+    g_frontRequest=FrontRequest::Game;
+    UpdateCursorMode();
+}
 
 void DebugUI::RegisterHUD(std::function<void(void)> draw)
 {
@@ -186,7 +198,7 @@ void DebugUI::Render() {
     ImGuiIO& io = ImGui::GetIO();
 
     /** @details （詳細）表示は続けたまま、現在操作している窓ともう一方の窓の前後を切り替える。 */
-    if (ImGui::IsKeyPressed(ImGuiKey_F1, false))
+    if (!g_titleScreen && ImGui::IsKeyPressed(ImGuiKey_F1, false))
     {
         g_manualCursorRelease = false;
         g_frontRequest = GetForegroundWindow() == g_settingsWindow ? FrontRequest::Game : FrontRequest::Settings;
@@ -198,6 +210,7 @@ void DebugUI::Render() {
         draw();
     }
 
+    if (!g_titleScreen)
     {
         /** @details （詳細）ゲームと重なっても別窓を維持し、ゲームの背面にも移せるよう所有関係を外す。 */
         ImGuiWindowClass windowClass;

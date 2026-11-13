@@ -45,8 +45,6 @@ namespace
         ~NavigationTimer() { Stop(); }
     };
     constexpr float kMoveSpeed = 145.0f;
-    constexpr float kTowerModelHeight = 95.0f; ///< @brief （概要）フィールドのタワーの表示上の高さ。
-    constexpr float kNexusModelHeight = 90.0f; ///< @brief （概要）縮小後のネクサスの表示上の高さ。
     constexpr float kGuardianPickRadiusScale = 1.5f; ///< @brief （概要）敵の選択をしやすくするクリック判定の半径倍率。
     constexpr float kTurnSpeed = 14.0f; ///< @brief （概要）向きを滑らかに変える速度。
     constexpr float kSimultaneousWindow = 0.05f;
@@ -280,7 +278,8 @@ void FieldScene::init()
     m_editStructures = m_structures;
     m_player = m_playerStart;
     /** @details （詳細）HUDのImGui呼び出しはDebugUI::RenderのNewFrame後に行う。 */
-    DebugUI::RegisterHUD([this]() { DrawMiniMap(); DrawEncounterTransition(); });
+    m_objectiveHud.Load();
+    DebugUI::RegisterHUD([this]() { DrawMiniMap(); DrawObjectiveHud(); DrawEncounterTransition(); });
     if (SceneManager::Campaign().fadeInOnReturn)
     {
         m_returnFade=0.45f;
@@ -1967,6 +1966,8 @@ void FieldScene::update(uint64_t delta)
      * @details （詳細）遭遇演出などの早期returnでも、最新HPの反映後に一度だけ実行する。 */
     const auto finishBars=[this,delta](void*)
     {
+        /** @details （詳細）移動・着弾・攻略状態を反映し終えた時点で更新する。早期returnでも暗転中の案内を確実に隠す。 */
+        UpdateObjectiveHud((std::min)(0.05f,static_cast<float>(delta)/1000000.0f));
         const auto& campaign=SceneManager::Campaign();
         for(size_t i=0;i<m_healthBars.size();++i)
         {
@@ -2714,6 +2715,7 @@ void FieldScene::draw(uint64_t delta)
 void FieldScene::DrawFieldSettings()
 {
     const auto label = [](const char8_t* s) { return reinterpret_cast<const char*>(s); };
+    m_objectiveHud.DrawSettings();
     ImGui::TextUnformatted(label(u8"ミニマップ"));
     if (ImGui::Checkbox(label(u8"ミニマップを表示"), &m_showMiniMap)) m_miniMapDragging = false;
     ImGui::SliderFloat(label(u8"ミニマップの大きさ"), &m_miniMapSize, 120.0f, 500.0f, "%.0f px");
@@ -2994,7 +2996,8 @@ void FieldScene::OnResume()
     /** @details （詳細）フィールドの設定・HUDを再登録する。モデルや床、壁、グリッドは再作成しない。 */
     DebugUI::SetFieldSettings(true);
     DebugUI::RedistDebugFunction([this]() { DrawFieldSettings(); });
-    DebugUI::RegisterHUD([this]() { DrawMiniMap(); DrawEncounterTransition(); });
+    m_objectiveHud.Reset();
+    DebugUI::RegisterHUD([this]() { DrawMiniMap(); DrawObjectiveHud(); DrawEncounterTransition(); });
     m_miniMapDragging = false;
     LoadAttackTiming();
     /** @details （詳細）対戦中にモデルサイズが変更された場合だけ、判定とグリッドを新しいサイズへ合わせる。 */

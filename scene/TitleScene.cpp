@@ -1,57 +1,199 @@
 #include "TitleScene.h"
 #include "../system/scenemanager.h"
-#include "../system/Inputmanager.h"
+#include "../system/SharedCharacterAssets.h"
+#include "../system/DebugUI.h"
+#include "../system/RuntimePaths.h"
 #include "../Application.h"
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+
+namespace { const Vector3 CharacterPosition(45,0,0); }
+
+void TitleScene::LoadSettings()
+{
+    std::ifstream in(RuntimePaths::Settings("title_screen_settings.txt"));
+    int version=0,camera=1,particles=1,mist=1; Settings s;
+    if (in>>version>>camera>>particles>>mist>>s.brightness>>s.mistOpacity && (version==1 || version==2) &&
+        (camera==0 || camera==1) && (particles==0 || particles==1) && (mist==0 || mist==1) &&
+        std::isfinite(s.brightness) && std::isfinite(s.mistOpacity))
+    {
+        /** @details （詳細）旧形式ではボタン演出を既定値に保つ。新形式は全値が正常な場合だけ反映する。 */
+        if (version==2 && (!(in>>s.buttonGlow>>s.buttonLightSpeed>>s.buttonLightOpacity>>s.buttonLightPause) ||
+            !std::isfinite(s.buttonGlow) || !std::isfinite(s.buttonLightSpeed) ||
+            !std::isfinite(s.buttonLightOpacity) || !std::isfinite(s.buttonLightPause))) return;
+        s.buttonGlow=(std::clamp)(s.buttonGlow,0.0f,2.0f);
+        s.buttonLightSpeed=(std::clamp)(s.buttonLightSpeed,0.25f,3.0f);
+        s.buttonLightOpacity=(std::clamp)(s.buttonLightOpacity,0.0f,3.0f);
+        s.buttonLightPause=(std::clamp)(s.buttonLightPause,0.0f,10.0f);
+        s.cameraMotion=camera!=0; s.particles=particles!=0; s.mist=mist!=0;
+        s.brightness=(std::clamp)(s.brightness,0.35f,1.2f); s.mistOpacity=(std::clamp)(s.mistOpacity,0.0f,1.0f);
+        m_settings=s;
+    }
+}
+
+void TitleScene::SaveSettings()
+{
+    const auto path=RuntimePaths::Settings("title_screen_settings.txt");
+    std::ofstream out(RuntimePaths::TemporarySettings(path)); out.precision(9);
+    out<<2<<' '<<m_settings.cameraMotion<<' '<<m_settings.particles<<' '<<m_settings.mist<<' '
+        <<m_settings.brightness<<' '<<m_settings.mistOpacity<<' '
+        <<m_settings.buttonGlow<<' '<<m_settings.buttonLightSpeed<<' '<<m_settings.buttonLightOpacity<<' '<<m_settings.buttonLightPause<<'\n';
+    m_saveFailed=!RuntimePaths::CommitSettings(out,path);
+}
+
+void TitleScene::InitializeStage()
+{
+    m_groundTexture.Load(std::string("assets/model/PrototypeMap/arena_ground_blended.png"));
+    m_groundShader.Create("shader/unlitTextureVS.hlsl","shader/unlitTexturePS.hlsl");
+    m_rockShader.Create("shader/vertexLightingVS.hlsl","shader/vertexLightingPS.hlsl");
+    MATERIAL material{}; material.Diffuse=Color(1,1,1,1); material.TextureEnable=TRUE;
+    m_groundMaterial.Create(material);
+    material.TextureEnable=FALSE; m_shadowMaterial.Create(material);
+    material.Diffuse=Color(0.36f,0.39f,0.28f,1); material.Ambient=Color(0.35f,0.4f,0.3f,1);
+    m_rockMaterial.Create(material);
+    /** @details （詳細）縁を透過させた円盤を足元に置き、背景の地面へなじませる。床判定や歩行グリッドは作らない。 */
+    const auto disc=[](float rx,float rz,float y,bool shadow)
+    {
+        std::vector<VERTEX_3D> vertices; const float radii[]={0,0.55f,1};
+        for (int ring=0;ring<2;++ring) for (int segment=0;segment<64;++segment)
+        {
+            const float a=2*PI*segment/64,b=2*PI*(segment+1)/64;
+            const auto vertex=[&](float radius,float angle)
+            {
+                VERTEX_3D v{};
+                v.Position=CharacterPosition+Vector3(std::cos(angle)*radius*rx,y,std::sin(angle)*radius*rz);
+                v.Normal=Vector3(0,1,0); v.TexCoord=Vector2(0.5f+std::cos(angle)*radius*0.4f,0.5f+std::sin(angle)*radius*0.4f);
+                const float alpha=radius>=1 ? 0.0f : shadow ? 0.3f*(1-radius) : 0.85f;
+                v.Diffuse=shadow ? Color(0.02f,0.035f,0.025f,alpha) : Color(0.7f,0.73f,0.58f,alpha);
+                return v;
+            };
+            const auto p=vertex(radii[ring],a),q=vertex(radii[ring+1],a),r=vertex(radii[ring+1],b),s=vertex(radii[ring],b);
+            vertices.insert(vertices.end(),{p,q,r,p,r,s});
+        }
+        return vertices;
+    };
+    const auto ground=disc(72,58,0,false),shadow=disc(15,8,0.08f,true);
+    m_ground.Create(ground); m_groundCount=static_cast<unsigned>(ground.size());
+    m_contactShadow.Create(shadow); m_shadowCount=static_cast<unsigned>(shadow.size());
+    /** @details （詳細）既存の岩は元テクスチャを読まず、森に合うマテリアルで着色する。 */
+    m_rockMesh.Load("assets/model/Mesh/Rock_2.fbx","assets/model/Mesh/",false); m_rockRenderer.Init(m_rockMesh);
+    if (!m_rockMesh.GetVertices().empty())
+    {
+        Vector3 low=m_rockMesh.GetVertices().front().Position,high=low;
+        for (const auto& v:m_rockMesh.GetVertices())
+        {
+            low=Vector3((std::min)(low.x,v.Position.x),(std::min)(low.y,v.Position.y),(std::min)(low.z,v.Position.z));
+            high=Vector3((std::max)(high.x,v.Position.x),(std::max)(high.y,v.Position.y),(std::max)(high.z,v.Position.z));
+        }
+        m_rockOrigin=Vector3(-(low.x+high.x)*0.5f,-low.y,-(low.z+high.z)*0.5f);
+        m_rockSize=Vector3((std::max)(1.0f,high.x-low.x),(std::max)(1.0f,high.y-low.y),(std::max)(1.0f,high.z-low.z));
+    }
+}
 
 void TitleScene::init()
 {
-    // 画面全体にタイトル画像を表示
-    m_titleSprite = std::make_unique<CSprite>(
-        static_cast<int>(Application::GetWidth()),
-        static_cast<int>(Application::GetHeight()),
-        "assets/texture/Title.png",
-        std::array<Vector2, 4>{
-        Vector2(0.0f, 0.0f),
-            Vector2(1.0f, 0.0f),
-            Vector2(0.0f, 1.0f),
-            Vector2(1.0f, 1.0f)
+    DebugUI::ClearDebugFunctions(); DebugUI::SetTitleScreen(true); LoadSettings();
+    m_background=std::make_unique<CSprite>(1280,720,"assets/UI/Title/title_forest_background.png");
+    m_logo.Load(std::string("assets/UI/Title/logo_lore_of_last.png"));
+    m_buttonFrame.Load(std::string("assets/UI/Title/button_frame_normal.png"));
+    InitializeStage();
+    auto& shared=SharedCharacterAssets::Instance(); m_archer=&shared.ArcherMesh();
+    m_archer->ClearBoneAttachments(); m_archer->SetArrowVisible(false);
+    const aiAnimation* idle=shared.Animation("assets/motion/Archer/Unarmed Idle 01.fbx");
+    if (!m_archer->GetVertices().empty() && idle)
+    {
+        float low=m_archer->GetVertices().front().Position.y,high=low;
+        for (const auto& v:m_archer->GetVertices()) { low=(std::min)(low,v.Position.y); high=(std::max)(high,v.Position.y); }
+        m_characterScale=85.0f/(std::max)(1.0f,high-low); m_groundOffset=-low*m_characterScale;
+        m_animation.SetAnimationMesh(m_archer); m_animation.Init();
+        m_animation.PlayAnimation(idle,true,1.0f,true); m_characterReady=true;
     }
-    );
+    m_skinShader.Create("shader/vertexLightingOneSkinVS.hlsl","shader/vertexLightingPS.hlsl");
+    DebugUI::RegisterHUD([this]() { DrawMenu(); }); m_camera.Init();
 }
 
-void TitleScene::update(uint64_t deltatime)
+void TitleScene::update(uint64_t delta)
 {
-    auto& input = CInputManager::GetInstance();
-
-    // Enterキーでゲーム開始
-    if (input.IsKeyTriggered(DIK_RETURN))
+    const float dt=(std::min)(0.05f,static_cast<float>(delta)/1000000.0f); m_time+=dt;
+    if (m_mouseCursor) m_mouseCursor->SetCursorType(MouseCursor::CursorType::Normal);
+    /** @details （詳細）HUD中ではシーンを破棄せず操作をupdateへ渡す。暗転と案内を一度描画してから本編を読み込む。 */
+    switch (m_action)
     {
-        /** @details （詳細）タイトルからの開始は前回の探索状態を引き継がない。 */
-        SceneManager::Campaign() = FieldCampaignState{};
-        SceneManager::SetCurrentScene("FieldScene");
+    case Action::Start: if (m_startFade<0) m_startFade=0; break;
+    case Action::Help: m_page=Page::Help; break;
+    case Action::Settings: m_page=Page::Settings; break;
+    case Action::Exit: PostMessage(Application::GetWindow(),WM_CLOSE,0,0); break;
+    default: break;
     }
+    m_action=Action::None;
+    if (m_startFade>=0)
+    {
+        m_startFade+=dt;
+        if (m_startFade>=0.45f && m_loadingPresented)
+        { SceneManager::Campaign()=FieldCampaignState{}; SceneManager::SetCurrentScene("FieldScene"); }
+    }
+    if (m_characterReady) m_animation.Update(dt);
+    for (size_t i=0;i<m_highlights.size();++i)
+    {
+        const bool selected=m_page==Page::Menu && m_startFade<0 &&
+            (m_keyboardSelection ? m_selected==static_cast<int>(i) : m_hovered==static_cast<int>(i));
+        /** @details （詳細）選択を開始した時だけ波をリセットする。毎フレーム先頭へ戻さず、FPSによらず秒数で進める。 */
+        if (selected && !m_buttonWasSelected[i]) m_buttonEffectTime[i]=0;
+        if (selected) m_buttonEffectTime[i]+=dt;
+        m_buttonWasSelected[i]=selected;
+        const float target=selected ? 1.0f : 0.0f;
+        m_highlights[i]+=(target-m_highlights[i])*(1-std::exp(-(selected ? 16.0f : 12.0f)*dt));
+    }
+    if (m_settings.cameraMotion && m_page==Page::Menu && m_startFade<0) m_cameraTime+=dt;
+    /** @details （詳細）カメラの移動幅は小さくし、メニューとロゴは動かさない。 */
+    m_camera.SetPosition(Vector3(1.8f*std::sin(m_cameraTime*0.16f),49+std::sin(m_cameraTime*0.21f),-177));
+    m_camera.SetLookat(Vector3(0,40,0));
 }
 
-void TitleScene::draw(uint64_t deltatime)
+void TitleScene::draw(uint64_t)
 {
-    if (!m_titleSprite)
+    auto* context=Renderer::GetDeviceContext();
+    ComPtr<ID3D11DepthStencilState> depth; ComPtr<ID3D11RasterizerState> raster; ComPtr<ID3D11BlendState> blend;
+    UINT stencil=0,mask=0; float factor[4]{};
+    context->OMGetDepthStencilState(depth.GetAddressOf(),&stencil); context->RSGetState(raster.GetAddressOf());
+    context->OMGetBlendState(blend.GetAddressOf(),factor,&mask); const LIGHT oldLight=Renderer::GetLight();
+    Renderer::SetDepthEnable(false); Renderer::SetCullMode(D3D11_CULL_NONE); Renderer::SetBlendState(BS_ALPHABLEND);
+    const float width=static_cast<float>(Application::GetWidth()),height=static_cast<float>(Application::GetHeight());
+    /** @details （詳細）背景の縦横比を保ち、余分な部分を画面外へ出すことで横伸びを防ぐ。 */
+    const float cover=(std::max)(width/1280,height/720)*1.025f;
+    m_background->Draw(Matrix4x4::CreateScale(cover)*Matrix4x4::CreateTranslation(width*0.5f,height*0.5f,0));
+    m_camera.Draw();
+    LIGHT light{}; light.Enable=TRUE; light.Direction=Vector4(0.4f,-0.8f,0.55f,0); light.Direction.Normalize();
+    light.Diffuse=Color(1.25f,1.17f,0.98f,1); light.Ambient=Color(0.42f,0.46f,0.35f,1); Renderer::SetLight(light);
+    Matrix4x4 identity=Matrix4x4::Identity; Renderer::SetWorldMatrix(&identity);
+    /** @details （詳細）透過地面と簡易影は深度を書かず、岩と人物には通常の深度テストを使う。 */
+    m_groundShader.SetGPU(); m_groundMaterial.SetGPU(); m_groundTexture.SetGPU(); m_ground.SetGPU();
+    context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST); context->Draw(m_groundCount,0);
+    m_shadowMaterial.SetGPU(); m_contactShadow.SetGPU(); context->Draw(m_shadowCount,0);
+    Renderer::SetDepthEnable(true); m_rockShader.SetGPU();
+    const Vector3 rocks[]={{15,-0.8f,24},{79,-1,31},{96,-0.5f,8}};
+    for (size_t i=0;i<3 && !m_rockMesh.GetVertices().empty();++i)
     {
-        return;
+        const Vector3 size(18+static_cast<float>(i)*5,9+static_cast<float>(i)*3,17);
+        Matrix4x4 world=Matrix4x4::CreateTranslation(m_rockOrigin)*Matrix4x4::CreateScale(size.x/m_rockSize.x,size.y/m_rockSize.y,size.z/m_rockSize.z)*
+            Matrix4x4::CreateRotationY(static_cast<float>(i)*0.7f)*Matrix4x4::CreateTranslation(rocks[i]);
+        Renderer::SetWorldMatrix(&world); m_rockRenderer.DrawWithMaterial(m_rockMaterial);
     }
-
-    // 画面中央
-    Matrix4x4 world =
-        Matrix4x4::CreateTranslation(
-            Application::GetWidth() * 0.5f,
-            Application::GetHeight() * 0.5f,
-            0.0f
-        );
-
-    m_titleSprite->Draw(world);
+    if (m_characterReady)
+    {
+        SRT pose{}; pose.pos=CharacterPosition+Vector3(0,m_groundOffset,0); pose.scale=Vector3(m_characterScale); pose.rot.y=-0.35f;
+        Matrix4x4 world=pose.GetMatrix(); Renderer::SetWorldMatrix(&world); Renderer::SetCullMode(D3D11_CULL_BACK);
+        m_skinShader.SetGPU(); m_archer->SetArrowVisible(false); m_animation.RefreshPose(); m_animation.Draw();
+    }
+    Renderer::SetLight(oldLight);
+    context->OMSetDepthStencilState(depth.Get(),stencil); context->RSSetState(raster.Get()); context->OMSetBlendState(blend.Get(),factor,mask);
 }
 
 void TitleScene::dispose()
 {
+    /** @details （詳細）HUDの参照を解除する。共有モデルは解放せず、フィールドや対戦で再利用する。 */
+    DebugUI::ClearDebugFunctions(); DebugUI::SetTitleScreen(false); m_camera.Dispose(); m_background.reset();
 }
 
 REGISTER_CLASS(TitleScene)

@@ -179,8 +179,11 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="scene\ResultScene.cpp" />
     <ClCompile Include="scene\TitleScene.cpp" />
+    <ClCompile Include="scene\TitleSceneUI.cpp" />
     <ClCompile Include="scene\BattleScene.cpp" />
     <ClCompile Include="scene\FieldScene.cpp" />
+    <ClCompile Include="scene\FieldSceneObjective.cpp" />
+    <ClCompile Include="system\FieldObjectiveHud.cpp" />
     <ClCompile Include="scene\FieldSceneGuardian.cpp" />
     <ClCompile Include="system\FieldGuardianAi.cpp" />
     <ClCompile Include="system\AssimpPerse.cpp" />
@@ -312,6 +315,7 @@
     <ClInclude Include="system\CAnimationData.h" />
     <ClInclude Include="system\SharedCharacterAssets.h" />
     <ClInclude Include="system\FieldBackdrop.h" />
+    <ClInclude Include="system\FieldObjectiveHud.h" />
     <ClInclude Include="system\ArenaSkirt.h" />
     <ClInclude Include="system\CAnimationMesh.h" />
     <ClInclude Include="system\CAnimationMeshBlender.h" />

@@ -15,6 +15,8 @@ function Copy-Relative([string]$relative, [string]$target) {
 }
 foreach ($folder in @('shader','sound','assets/texture','assets/UI','assets/SaveDate','assets/motion/Archer')) { Copy-Relative $folder $runtime }
 foreach ($model in @('Archer','enemy_ball','enemy_ball2','nexus','obj','PrototypeMap','simples-arrow','tower')) { Copy-Relative "assets/model/$model" $runtime }
+# タイトルの足元に置く岩は、元テクスチャを使わずこのモデルだけを読み込む。
+Copy-Relative 'assets/model/Mesh/Rock_2.fbx' $runtime
 # Root-level models and their textures are used by the existing mesh loader.
 foreach ($file in Get-ChildItem (Join-Path $root 'assets/model') -File) { Copy-Relative ('assets/model/' + $file.Name) $runtime }
 foreach ($font in @('NotoSansJP-Regular.otf','NotoSansJP-Black.otf','NotoSansJP-Bold.otf','NotoSansJP-Medium.otf','OFL.txt')) { Copy-Relative "assets/font/$font" $runtime }

@@ -41,6 +41,8 @@ public:
     static void RegisterHUD(std::function<void(void)> draw);
     /** @brief （概要）現在のシーンに対応する設定項目の見出しを切り替える。 */
     static void SetFieldSettings(bool field);
+    /** @brief （概要）タイトルでは調整用の別窓を隠し、OSカーソルを表示して移動制限を解除する。 */
+    static void SetTitleScreen(bool title);
 
     /** @brief （概要）設定画面の配置を復元し、F1でゲームとの前後関係を切り替える。
      * @details （詳細）設定画面の位置・サイズはimgui.iniへ保存する。 */

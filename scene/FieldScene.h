@@ -11,6 +11,7 @@
 #include "../system/MapCollision.h"
 #include "../system/NavigationGrid.h"
 #include "../system/FieldGuardianAi.h"
+#include "../system/FieldObjectiveHud.h"
 #include "../system/ProjectileTrailRenderer.h"
 #include "../system/CTexture.h"
 #include "../system/FieldBackdrop.h"
@@ -36,6 +37,8 @@ public:
     void OnResume() override;
 
 private:
+    static constexpr float kTowerModelHeight=95.0f; ///< @brief （概要）タワーの表示高さ。HPバーと目標矢印でも共通の基準を使う。
+    static constexpr float kNexusModelHeight=90.0f; ///< @brief （概要）ネクサスの表示高さ。モデルと案内の位置がずれないよう共有する。
     /** @brief （概要）フィールドの通常攻撃の矢。 */
     struct Shot
     {
@@ -68,6 +71,11 @@ private:
         float recovery = 0.50f;       ///< @brief （概要）後スキの割合。
     };
     Camera m_camera;
+    FieldObjectiveHud m_objectiveHud; ///< @brief （概要）左上の現在目標と、画面内外に応じた金色の目的地矢印。
+    /** @brief （概要）攻略目標を選び、実際のカメラ行列で頭上位置と表示時間を更新する。 */
+    void UpdateObjectiveHud(float dt);
+    /** @brief （概要）ミニマップの領域を避けて目標HUDを描画する。NewFrame後に呼び出す。 */
+    void DrawObjectiveHud();
     FieldBackdrop m_backdrop; ///< @brief （概要）探索フィールド専用の暗い森・外周の影・霧。対戦中も保持する。
     FieldBackdrop::Settings m_backdropSettings; ///< @brief （概要）即時反映・保存する森と影と霧の調整値。
     bool m_backdropSaveAttempted = false; ///< @brief （概要）背景設定の保存結果を表示するか。
