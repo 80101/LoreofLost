@@ -107,6 +107,13 @@ bool DebugUI::IsGameMouseActive() { return g_gameMouseActive; }
 
 void DebugUI::SetFieldSettings(bool field) { g_fieldSettings = field; }
 
+/** @brief （概要）画面切り替え時に、設定窓よりゲーム画面を優先して操作できるようにする。 */
+void DebugUI::BringGameToFront()
+{
+    g_manualCursorRelease=false;
+    g_frontRequest=FrontRequest::Game;
+}
+
 void DebugUI::SetTitleScreen(bool title)
 {
     g_titleScreen=title; g_manualCursorRelease=false;
@@ -215,7 +222,8 @@ void DebugUI::Render() {
         /** @details （詳細）ゲームと重なっても別窓を維持し、ゲームの背面にも移せるよう所有関係を外す。 */
         ImGuiWindowClass windowClass;
         windowClass.ParentViewportId = 0;
-        windowClass.ViewportFlagsOverrideSet = ImGuiViewportFlags_NoAutoMerge;
+        /** @details （詳細）設定用のOSウィンドウを新しく表示する際に、ゲームのフォーカスを奪わない。 */
+        windowClass.ViewportFlagsOverrideSet = ImGuiViewportFlags_NoAutoMerge | ImGuiViewportFlags_NoFocusOnAppearing;
         ImGui::SetNextWindowClass(&windowClass);
         /** @details （詳細）初回のみ右上を既定位置とし、保存済みの位置・サイズは上書きしない。 */
         if (g_initialLayout)
@@ -235,11 +243,11 @@ void DebugUI::Render() {
         }
     
         // ウィンドウとデバッグ情報の描画
-        const bool expanded = ImGui::Begin(UiUtf8(u8"対戦調整 / F1で前後切替###Prototype Match Controls"));
+        const bool expanded = ImGui::Begin(UiUtf8(u8"対戦調整 / F1で前後切替###Prototype Match Controls"), nullptr, ImGuiWindowFlags_NoFocusOnAppearing);
         g_settingsViewportId = ImGui::GetWindowViewport()->ID;
         if (expanded)
         {
-            if (ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows) &&
+            if (g_frontRequest != FrontRequest::Game && ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows) &&
                 !ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
             {
                 ImGui::SetWindowFocus();
@@ -323,9 +331,20 @@ void DebugUI::Render() {
             // 初回生成フレームも、設定画面に対応するビューポートからハンドルを取得する。
             if (ImGuiViewport* viewport = ImGui::FindViewportByID(g_settingsViewportId))
                 g_settingsWindow = static_cast<HWND>(viewport->PlatformHandle);
-            const HWND front = g_frontRequest == FrontRequest::Settings ? g_settingsWindow : Application::GetWindow();
-            if (front && IsWindow(front))
+            const HWND game = Application::GetWindow();
+            const bool settingsReady = g_settingsWindow && IsWindow(g_settingsWindow) &&
+                g_settingsWindow != game && IsWindowVisible(g_settingsWindow);
+            const HWND front = g_frontRequest == FrontRequest::Settings ? g_settingsWindow : game;
+            /** @details （詳細）本編では設定窓が表示されるまで要求を保持する。
+             * 生成前に要求を消すと、後から表示された設定窓がゲームに重なる場合がある。 */
+            if (front && IsWindow(front) && (g_titleScreen || settingsReady))
             {
+                if (g_frontRequest == FrontRequest::Game && settingsReady)
+                {
+                    /** @details （詳細）ゲームを最前面に出すだけでなく、設定窓をその直後に配置する。
+                     * 最前面固定にはせず、F1や通常のウィンドウ操作は引き続き使用できる。 */
+                    SetWindowPos(g_settingsWindow, game, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                }
                 SetWindowPos(front, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                 SetForegroundWindow(front);
                 SetFocus(front);

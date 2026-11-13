@@ -72,6 +72,7 @@ private:
     };
     Camera m_camera;
     FieldObjectiveHud m_objectiveHud; ///< @brief （概要）左上の現在目標と、画面内外に応じた金色の目的地矢印。
+    CTexture m_objectiveArrowTexture; ///< @brief （概要）目標の方向を示す透過済み金色矢印の画像。
     /** @brief （概要）攻略目標を選び、実際のカメラ行列で頭上位置と表示時間を更新する。 */
     void UpdateObjectiveHud(float dt);
     /** @brief （概要）ミニマップの領域を避けて目標HUDを描画する。NewFrame後に呼び出す。 */
@@ -479,6 +480,8 @@ private:
     void DrawMiniMap();
     /** @brief （概要）遭遇時の被弾と暗転、対戦後のフェードインを画面に表示する。 */
     void DrawEncounterTransition();
+    /** @brief （概要）探索中の操作案内と、途中で案内をやめるボタンを表示する。 */
+    void DrawTutorialHud();
 };
 
 REGISTER_CLASS(FieldScene)

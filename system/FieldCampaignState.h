@@ -12,6 +12,8 @@ struct FieldCampaignState
     static constexpr int kNexusMaxHp = 600; ///< @brief （概要）ネクサスの最大HP。
     /** @brief （概要）先制した側。ほぼ同時ならプレイヤーを優先する。 */
     enum class FirstHit { None, Player, Enemy };
+    /** @brief （概要）探索から最初の対戦までの案内の進行段階。 */
+    enum class TutorialStep { Disabled, Move, Attack, BattleIntro, Done };
     /** @brief （概要）対戦へ持ち込む、命中時に確定した値。 */
     struct Encounter
     {
@@ -30,6 +32,9 @@ struct FieldCampaignState
     float returnZ = 0.0f;                 ///< @brief （概要）勝利後に戻るフィールドのZ座標。
     bool returnToEncounter = false;       ///< @brief （概要）次のフィールド開始位置に遭遇地点を使うか。
     bool fadeInOnReturn = false;          ///< @brief （概要）対戦から戻った直後に暗転から画面を戻すか。
+    TutorialStep tutorialStep = TutorialStep::Disabled; ///< @brief （概要）案内の現在位置。スキップ時は無効にする。
+    float tutorialMoveDistance = 0.0f; ///< @brief （概要）移動案内中に実際に歩いた距離。
+    bool tutorialArrowFired = false; ///< @brief （概要）守備敵に向けた矢を発射したか。
 
     /** @brief （概要）二発の着弾を一回の遭遇に確定する。 */
     void BeginEncounter(int guardian, int maxHp, bool playerHit, bool enemyHit, FirstHit first)

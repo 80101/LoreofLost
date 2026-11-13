@@ -36,7 +36,7 @@ public:
     }
 
 private:
-    enum class Page { Menu, Help, Settings }; ///< @brief （概要）メイン・操作説明・タイトル演出設定。
+    enum class Page { Menu, Help, Settings, TutorialChoice }; ///< @brief （概要）メイン・操作説明・設定・案内選択。
     enum class Action { None, Start, Help, Settings, Exit }; ///< @brief （概要）HUDで選んだ操作を次の更新へ渡す。
     /** @brief （概要）ゲーム本編と分けて保存するタイトル専用設定。 */
     struct Settings
@@ -49,6 +49,8 @@ private:
         float buttonLightPause=1.85f; ///< @brief （概要）光が流れ終わってから、次に流れ始めるまでの待機秒数。
     } m_settings;
     Page m_page=Page::Menu;
+    bool m_tutorialEnabled=false; ///< @brief （概要）今回のゲームで操作案内を使用するか。
+    int m_tutorialChoice=0; ///< @brief （概要）案内選択画面のキーボード選択位置。
     Action m_action=Action::None;
     int m_selected=0,m_hovered=-1; ///< @brief （概要）キーボード選択とマウスホバーのボタン番号。
     std::array<float,4> m_highlights{}; ///< @brief （概要）秒数基準で補間するボタンの強調度。

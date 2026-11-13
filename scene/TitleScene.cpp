@@ -120,7 +120,7 @@ void TitleScene::update(uint64_t delta)
     /** @details （詳細）HUD中ではシーンを破棄せず操作をupdateへ渡す。暗転と案内を一度描画してから本編を読み込む。 */
     switch (m_action)
     {
-    case Action::Start: if (m_startFade<0) m_startFade=0; break;
+    case Action::Start: if (m_startFade<0) { m_tutorialChoice=0; m_page=Page::TutorialChoice; } break;
     case Action::Help: m_page=Page::Help; break;
     case Action::Settings: m_page=Page::Settings; break;
     case Action::Exit: PostMessage(Application::GetWindow(),WM_CLOSE,0,0); break;
@@ -131,7 +131,11 @@ void TitleScene::update(uint64_t delta)
     {
         m_startFade+=dt;
         if (m_startFade>=0.45f && m_loadingPresented)
-        { SceneManager::Campaign()=FieldCampaignState{}; SceneManager::SetCurrentScene("FieldScene"); }
+        {
+            SceneManager::Campaign()=FieldCampaignState{};
+            SceneManager::Campaign().tutorialStep=m_tutorialEnabled ? FieldCampaignState::TutorialStep::Move : FieldCampaignState::TutorialStep::Disabled;
+            SceneManager::SetCurrentScene("FieldScene");
+        }
     }
     if (m_characterReady) m_animation.Update(dt);
     for (size_t i=0;i<m_highlights.size();++i)

@@ -790,6 +790,38 @@ void BattleScene::UpdateEnemyArcherAnimation(float dt)
 	m_enemyArcherSrt.pos = bossSrt.pos + Vector3(0.0f, m_archerGroundOffset, 0.0f);
 }
 
+/** @brief （概要）初めての対戦前に勝利条件を表示する。
+ * @details （詳細）操作待ちの間は開始カウントを進めず、案内を閉じると通常のカウントへ戻る。 */
+void BattleScene::DrawTutorialHud()
+{
+	auto& tutorial=SceneManager::Campaign();
+	if (!tutorial.encounterPending || m_matchStarted || m_campaignIntroPhase!=CampaignIntroPhase::Clear ||
+		tutorial.tutorialStep!=FieldCampaignState::TutorialStep::BattleIntro) return;
+	const ImGuiViewport* viewport=ImGui::GetMainViewport();
+	if (!viewport) return;
+	const float width=(std::min)(560.0f,viewport->Size.x*0.8f);
+	ImGui::SetNextWindowViewport(viewport->ID);
+	ImGui::SetNextWindowPos(ImVec2(viewport->Pos.x+viewport->Size.x*0.5f,viewport->Pos.y+viewport->Size.y*0.5f),ImGuiCond_Always,ImVec2(0.5f,0.5f));
+	ImGui::SetNextWindowSize(ImVec2(width,0));
+	ImGui::PushStyleColor(ImGuiCol_WindowBg,ImVec4(0.05f,0.08f,0.06f,0.97f));
+	ImGui::PushStyleColor(ImGuiCol_Border,ImVec4(0.72f,0.54f,0.25f,1));
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,2.0f);
+	ImGui::Begin("###BattleTutorial",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoBringToFrontOnFocus);
+	ImGui::TextColored(ImVec4(0.95f,0.79f,0.42f,1),"%s",UiUtf8(u8"1対1の勝利条件"));
+	ImGui::Separator();
+	ImGui::PushTextWrapPos(ImGui::GetCursorPosX()+width-35.0f);
+	ImGui::TextWrapped("%s",UiUtf8(u8"相手のHPを0にするか、資源を先に5個集めると勝利です。"));
+	ImGui::TextWrapped("%s",UiUtf8(u8"右クリックで移動・通常攻撃。Qを押して狙い、離すと牽制攻撃を放ちます。"));
+	ImGui::TextWrapped("%s",UiUtf8(u8"敵陣に長く留まるとダメージを受けます。相手との距離に気をつけましょう。"));
+	ImGui::PopTextWrapPos();
+	if (ImGui::Button(UiUtf8(u8"対戦へ進む"))) tutorial.tutorialStep=FieldCampaignState::TutorialStep::Done;
+	ImGui::SameLine();
+	if (ImGui::Button(UiUtf8(u8"案内をスキップ"))) tutorial.tutorialStep=FieldCampaignState::TutorialStep::Disabled;
+	ImGui::End();
+	ImGui::PopStyleVar();
+	ImGui::PopStyleColor(2);
+}
+
 BattleScene::BattleScene()
 {
 }
@@ -817,6 +849,8 @@ void BattleScene::update(uint64_t deltatime)
 			}
 			if (m_campaignIntroPhase == CampaignIntroPhase::Clear)
 			{
+				/** @details （詳細）案内を閉じるまで対戦とカウントを止め、暗転完了後に読める時間を確保する。 */
+				if (SceneManager::Campaign().tutorialStep==FieldCampaignState::TutorialStep::BattleIntro) return;
 				/** @details （詳細）暗転が完全に明けた画面を1フレーム表示してから「3」を出す。 */
 				m_campaignIntroPhase=CampaignIntroPhase::Countdown;
 				m_campaignIntroTime=0.0f;
@@ -2810,7 +2844,7 @@ void BattleScene::init()
 	m_hudPlayerHP.Load(std::string("assets/UI/barGreen_horizontalMid.png"));
 	m_hudEnemyHP.Load(std::string("assets/texture/HPBar_Enemy_HP.png"));
 	m_attackTargetMarker.Load(std::string("assets/UI/attack_target_marker.png"));
-	DebugUI::RegisterHUD([this]() { DrawAttackTargetMarkers(); DrawMatchHUD(); DrawMatchOverlay(); });
+	DebugUI::RegisterHUD([this]() { DrawAttackTargetMarkers(); DrawMatchHUD(); DrawMatchOverlay(); DrawTutorialHud(); });
 
 	DebugUI::RedistDebugFunction([this]()
 		{

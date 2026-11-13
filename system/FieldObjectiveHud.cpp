@@ -27,6 +27,27 @@ namespace
         }
         return point;
     }
+    /** @brief （概要）角を落とした枠の外周を距離に応じて等速で進む、2個の光と短い尾を描く。
+     * @details （詳細）それぞれの開始位置を外周の半分だけずらし、画面上の横と縦で速度が変わらないようにする。 */
+    void DrawFrameLights(ImDrawList* draw,const ImVec2& a,const ImVec2& b,float scale,float phase,float brightness)
+    {
+        const float inset=6*scale,cut=8*scale;
+        const ImVec2 p[]={ {a.x+inset+cut,a.y+inset},{b.x-inset-cut,a.y+inset},{b.x-inset,a.y+inset+cut},
+            {b.x-inset,b.y-inset-cut},{b.x-inset-cut,b.y-inset},{a.x+inset+cut,b.y-inset},
+            {a.x+inset,b.y-inset-cut},{a.x+inset,a.y+inset+cut} };
+        float lengths[8]{},perimeter=0;
+        for (int i=0;i<8;++i) { const float x=p[(i+1)%8].x-p[i].x,y=p[(i+1)%8].y-p[i].y; lengths[i]=std::sqrt(x*x+y*y); perimeter+=lengths[i]; }
+        if (perimeter<=0 || brightness<=0) return;
+        for (int light=0;light<2;++light) for (int tail=5;tail>=0;--tail)
+        {
+            float distance=std::fmod((phase+light*0.5f-tail*0.008f+2)*perimeter,perimeter);
+            int edge=0; while (edge<7 && distance>lengths[edge]) { distance-=lengths[edge]; ++edge; }
+            const float t=lengths[edge]>0 ? distance/lengths[edge] : 0;
+            const ImVec2 position(p[edge].x+(p[(edge+1)%8].x-p[edge].x)*t,p[edge].y+(p[(edge+1)%8].y-p[edge].y)*t);
+            const float strength=brightness*(1-tail/6.0f);
+            draw->AddCircleFilled(position,(tail==0 ? 3.0f : 2.0f)*scale,IM_COL32(255,221,142,static_cast<int>((std::min)(255.0f,180*strength))),10);
+        }
+    }
 }
 
 FieldObjectiveHud::Goal FieldObjectiveHud::SelectGoal(const FieldCampaignState& c)
@@ -60,8 +81,15 @@ void FieldObjectiveHud::Sanitize()
     settings.textY=clamp(settings.textY,defaults.textY,0,76);
     settings.textSize=clamp(settings.textSize,defaults.textSize,10,48);
     settings.arrowSize=clamp(settings.arrowSize,defaults.arrowSize,12,64);
+    settings.outsidePulseScale=clamp(settings.outsidePulseScale,defaults.outsidePulseScale,1,2.5f);
+    settings.outsidePulseSeconds=clamp(settings.outsidePulseSeconds,defaults.outsidePulseSeconds,0.1f,3);
+    settings.outsideGlow=clamp(settings.outsideGlow,defaults.outsideGlow,0,2);
     settings.holdSeconds=clamp(settings.holdSeconds,defaults.holdSeconds,0,15);
     settings.fadeSeconds=clamp(settings.fadeSeconds,defaults.fadeSeconds,0.1f,5);
+    settings.orbitSeconds=clamp(settings.orbitSeconds,defaults.orbitSeconds,1,30);
+    settings.orbitBrightness=clamp(settings.orbitBrightness,defaults.orbitBrightness,0,2);
+    settings.enterSeconds=clamp(settings.enterSeconds,defaults.enterSeconds,0.1f,2);
+    settings.leaveSeconds=clamp(settings.leaveSeconds,defaults.leaveSeconds,0.1f,2);
 }
 
 void FieldObjectiveHud::Load()
@@ -69,11 +97,14 @@ void FieldObjectiveHud::Load()
     std::ifstream in(RuntimePaths::Settings("field_objective_ui.txt"));
     Settings loaded; int version=0,panel=1,arrow=1;
     if (in>>version>>panel>>arrow>>loaded.x>>loaded.y>>loaded.panelScale>>loaded.arrowSize>>loaded.holdSeconds>>loaded.fadeSeconds &&
-        (version==1 || version==2 || version==3) && (panel==0 || panel==1) && (arrow==0 || arrow==1))
+        (version>=1 && version<=5) && (panel==0 || panel==1) && (arrow==0 || arrow==1))
     {
         /** @details （詳細）旧形式では文章の位置・サイズを従来値に保つ。新形式は全項目を読めた時だけ反映する。 */
         int autoFit=1;
-        const bool valid=version==1 || ((in>>loaded.textX>>loaded.textY>>loaded.textSize>>autoFit) && (autoFit==0 || autoFit==1));
+        const bool textValid=version==1 || ((in>>loaded.textX>>loaded.textY>>loaded.textSize>>autoFit) && (autoFit==0 || autoFit==1));
+        const bool frameValid=textValid && (version<4 || static_cast<bool>(in>>loaded.orbitSeconds>>loaded.orbitBrightness>>loaded.enterSeconds>>loaded.leaveSeconds));
+        /** @details （詳細）旧設定では新しい演出値だけ初期値にして、従来の表示設定は維持する。 */
+        const bool valid=frameValid && (version<5 || static_cast<bool>(in>>loaded.outsidePulseScale>>loaded.outsidePulseSeconds>>loaded.outsideGlow));
         if (valid)
         {
             /** @details （詳細）二段表示の旧設定だけ文章を拡大し、縦位置を枠の中央へ移す。
@@ -93,6 +124,46 @@ void FieldObjectiveHud::Load()
 void FieldObjectiveHud::Reset()
 {
     m_visible=false; m_inside=false; m_insideSeconds=0; m_alpha=1; m_positionReady=false;
+    m_outsidePulse=0;
+    m_phase=Phase::Hidden; m_phaseTime=0; m_goal=Goal::Complete; m_pendingGoal=Goal::Complete;
+}
+
+void FieldObjectiveHud::AdvancePresentation(float dt,Goal goal)
+{
+    /** @details （詳細）演出中は常に最新の進行状態を保存する。前の目標が消えた時点で最新だけを登場させる。 */
+    m_pendingGoal=goal;
+    if (m_phase==Phase::Hidden)
+    {
+        if (goal==Goal::Complete) return;
+        m_goal=goal; m_phase=Phase::Enter; m_phaseTime=0; m_changeSeconds=0.8f;
+        m_insideSeconds=0; m_inside=false; m_positionReady=false;
+    }
+    else if (goal!=m_goal && (m_phase==Phase::Enter || m_phase==Phase::Visible))
+    { m_phase=Phase::Achieved; m_phaseTime=0; m_positionReady=false; }
+    m_orbitTime=std::fmod(m_orbitTime+dt,settings.orbitSeconds);
+    /** @details （詳細）余った時間も次の段階へ渡し、FPSの違いで演出時間が伸びないようにする。 */
+    for (int i=0;i<4;++i)
+    {
+        float duration=0;
+        if (m_phase==Phase::Enter) duration=settings.enterSeconds;
+        else if (m_phase==Phase::Achieved) duration=0.30f;
+        else if (m_phase==Phase::Leave) duration=settings.leaveSeconds;
+        else break;
+        const float consumed=(std::min)(dt,(std::max)(0.0f,duration-m_phaseTime));
+        m_phaseTime+=consumed; dt-=consumed;
+        if (m_phaseTime<duration) break;
+        m_phaseTime=0;
+        if (m_phase==Phase::Enter) m_phase=Phase::Visible;
+        else if (m_phase==Phase::Achieved) m_phase=Phase::Leave;
+        else
+        {
+            m_goal=m_pendingGoal;
+            m_insideSeconds=0; m_inside=false; m_positionReady=false;
+            if (m_goal==Goal::Complete) { m_phase=Phase::Hidden; break; }
+            m_phase=Phase::Enter; m_changeSeconds=0.8f;
+        }
+        if (dt<=0) break;
+    }
 }
 
 void FieldObjectiveHud::PanelRect(Vector2& low,Vector2& high) const
@@ -106,26 +177,30 @@ void FieldObjectiveHud::Update(float dt,Goal goal,const Vector3& anchor,const Ma
 {
     Sanitize();
     m_screen=Vector2((std::max)(32.0f,size.x),(std::max)(32.0f,size.y));
-    const bool changed=goal!=m_goal;
-    if (changed) { m_goal=goal; Reset(); m_changeSeconds=0.8f; }
-    m_visible=visible && goal!=Goal::Complete;
-    if (!m_visible) { Reset(); return; }
+    if (!visible) { Reset(); return; }
     dt=std::isfinite(dt) ? (std::max)(0.0f,dt) : 0;
+    AdvancePresentation(dt,goal);
+    m_visible=m_phase!=Phase::Hidden;
+    if (!m_visible) return;
     m_changeSeconds=(std::max)(0.0f,m_changeSeconds-dt);
+    /** @details （詳細）退場中は新しい対象の座標を古い目標に対応させない。次の登場時に矢印を初期化する。 */
+    if (m_goal!=goal || m_phase==Phase::Achieved || m_phase==Phase::Leave) { m_positionReady=false; return; }
     const Vector4 clip=Vector4::Transform(Vector4(anchor.x,anchor.y,anchor.z,1),vp);
     if (!std::isfinite(clip.x) || !std::isfinite(clip.y) || !std::isfinite(clip.w)) { Reset(); return; }
     const float divisor=(std::max)(0.0001f,std::abs(clip.w));
     const Vector2 projected(m_screen.x*(0.5f+clip.x/divisor*0.5f),m_screen.y*(0.5f-clip.y/divisor*0.5f));
     m_projectedTarget=projected;
-    const float margin=(std::min)((std::max)(48.0f,settings.arrowSize+20),(std::min)(m_screen.x,m_screen.y)*0.25f);
+    const float margin=(std::min)((std::max)(48.0f,settings.arrowSize*settings.outsidePulseScale*1.42f+8),(std::min)(m_screen.x,m_screen.y)*0.25f);
     /** @details （詳細）表示開始は内側、表示終了は少し外側を使い、境界付近の小さな動きで点滅しないようにする。 */
     const float threshold=m_inside ? margin*0.65f : margin;
+    const bool wasInside=m_inside,hadPosition=m_positionReady;
     m_inside=clip.w>0.0001f && clip.z>=0 && clip.z<=clip.w && projected.x>=threshold && projected.x<=m_screen.x-threshold &&
         projected.y>=threshold && projected.y<=m_screen.y-threshold;
     Vector2 desired;
     float angle=Pi*0.5f;
     if (m_inside)
     {
+        m_outsidePulse=0;
         m_insideSeconds+=dt;
         desired=projected-Vector2(0,settings.arrowSize+18);
         m_alpha=1-(std::clamp)((m_insideSeconds-settings.holdSeconds)/settings.fadeSeconds,0.0f,1.0f);
@@ -136,6 +211,9 @@ void FieldObjectiveHud::Update(float dt,Goal goal,const Vector3& anchor,const Ma
     }
     else
     {
+        /** @details （詳細）初めて画面外に現れた時と画面内から出た時だけ強調し、常時拡縮はしない。 */
+        if (!hadPosition || wasInside) m_outsidePulse=settings.outsidePulseSeconds;
+        else m_outsidePulse=(std::max)(0.0f,m_outsidePulse-dt);
         m_insideSeconds=0; m_alpha=1;
         /** @details （詳細）縦横比を反映したピクセル方向を使い、横長画面でも斜めの案内がずれないようにする。 */
         Vector2 direction(clip.x*m_screen.x,-clip.y*m_screen.y);
@@ -173,7 +251,7 @@ bool FieldObjectiveHud::HideInsideArrow(const Vector2& miniMin,const Vector2& mi
     return (settings.panel && overlaps(low,high)) || overlaps(miniMin,miniMax);
 }
 
-void FieldObjectiveHud::Draw(ID3D11ShaderResourceView* frame,const Vector2& miniMin,const Vector2& miniMax) const
+void FieldObjectiveHud::Draw(ID3D11ShaderResourceView* frame,ID3D11ShaderResourceView* arrow,const Vector2& miniMin,const Vector2& miniMax) const
 {
     if (!m_visible) return;
     const ImGuiViewport* viewport=ImGui::GetMainViewport();
@@ -185,6 +263,14 @@ void FieldObjectiveHud::Draw(ID3D11ShaderResourceView* frame,const Vector2& mini
     const float scale=(std::min)((high.x-low.x)/400,(high.y-low.y)/84);
     if (settings.panel)
     {
+        /** @details （詳細）登場と退場でパネル全体を画面左へ動かす。文字の切り抜き範囲も同じだけ移動する。 */
+        float opacity=1;
+        if (m_phase==Phase::Enter) opacity=(std::clamp)(m_phaseTime/settings.enterSeconds,0.0f,1.0f);
+        else if (m_phase==Phase::Leave) opacity=1-(std::clamp)(m_phaseTime/settings.leaveSeconds,0.0f,1.0f);
+        const float smooth=opacity*opacity*(3-2*opacity);
+        const float shift=(low.x+(high.x-low.x)+16)*(1-smooth);
+        low.x-=shift; high.x-=shift;
+        const int firstVertex=draw->VtxBuffer.Size;
         const ImVec2 a=point(low),b=point(high);
         draw->AddRectFilled(ImVec2(a.x+2,a.y+3),ImVec2(b.x+2,b.y+3),IM_COL32(0,0,0,95),7*scale);
         draw->AddRectFilled(ImVec2(a.x+4*scale,a.y+4*scale),ImVec2(b.x-4*scale,b.y-4*scale),IM_COL32(17,22,17,225),6*scale);
@@ -205,6 +291,12 @@ void FieldObjectiveHud::Draw(ID3D11ShaderResourceView* frame,const Vector2& mini
         const ImVec2 diamond[]={point(center+Vector2(0,-13)*scale),point(center+Vector2(13,0)*scale),
             point(center+Vector2(0,13)*scale),point(center+Vector2(-13,0)*scale)};
         draw->AddPolyline(diamond,4,IM_COL32(221,180,91,255),ImDrawFlags_Closed,2.5f*scale);
+        if (m_phase==Phase::Achieved || m_phase==Phase::Leave)
+        {
+            /** @details （詳細）達成のチェックは既存のひし形内に描き、文章や金枠の位置を変えない。 */
+            draw->AddLine(point(center+Vector2(-5,0)*scale),point(center+Vector2(-1,4)*scale),IM_COL32(255,237,180,255),2*scale);
+            draw->AddLine(point(center+Vector2(-1,4)*scale),point(center+Vector2(7,-5)*scale),IM_COL32(255,237,180,255),2*scale);
+        }
         draw->AddLine(point(low+Vector2(64,17)*scale),point(low+Vector2(64,67)*scale),IM_COL32(137,112,59,180),scale);
         const char* text=GoalText(m_goal);
         const float textWidth=ImGui::GetFont()->CalcTextSizeA(settings.textSize*scale,FLT_MAX,0,text).x;
@@ -218,6 +310,16 @@ void FieldObjectiveHud::Draw(ID3D11ShaderResourceView* frame,const Vector2& mini
         draw->PopClipRect();
         if (m_changeSeconds>0)
             draw->AddRect(a,b,IM_COL32(255,224,143,static_cast<int>(120*m_changeSeconds/0.8f)),6*scale,0,2*scale);
+        DrawFrameLights(draw,a,b,scale,m_orbitTime/settings.orbitSeconds,settings.orbitBrightness);
+        if (m_phase==Phase::Achieved)
+            draw->AddRect(a,b,IM_COL32(255,230,165,static_cast<int>(140*(1-m_phaseTime/0.30f))),6*scale,0,2*scale);
+        /** @details （詳細）枠・文字・チェック・光の頂点をまとめてフェードし、テクスチャの透明部分も保つ。 */
+        for (int i=firstVertex;i<draw->VtxBuffer.Size;++i)
+        {
+            ImU32& color=draw->VtxBuffer[i].col;
+            const ImU32 alpha=(color>>IM_COL32_A_SHIFT)&255;
+            color=(color&~IM_COL32_A_MASK)|(static_cast<ImU32>(alpha*smooth)<<IM_COL32_A_SHIFT);
+        }
     }
     if (!settings.arrow || !m_positionReady || m_alpha<=0) return;
     if (HideInsideArrow(miniMin,miniMax)) return;
@@ -225,24 +327,35 @@ void FieldObjectiveHud::Draw(ID3D11ShaderResourceView* frame,const Vector2& mini
     /** @details （詳細）画面内は真上の位置を動かさない。画面外だけパネル・ミニマップを避けて配置する。 */
     if (!m_inside)
     {
-        if (settings.panel) position=AvoidRect(position,low,high,settings.arrowSize+8,m_screen);
-        position=AvoidRect(position,miniMin,miniMax,settings.arrowSize+8,m_screen);
+        const float radius=settings.arrowSize*settings.outsidePulseScale*1.42f+8;
+        if (settings.panel) position=AvoidRect(position,low,high,radius,m_screen);
+        position=AvoidRect(position,miniMin,miniMax,radius,m_screen);
     }
     float angle=m_angle;
     /** @details （詳細）HUDを避けて画面端の位置をずらした場合は、その位置から対象を指す角度へ補正する。 */
     if (!m_inside && (position-m_arrowPosition).LengthSquared()>0.01f)
         angle=std::atan2(m_projectedTarget.y-position.y,m_projectedTarget.x-position.x);
-    const Vector2 forward(std::cos(angle),std::sin(angle)),side(-forward.y,forward.x);
-    const auto arrowPoint=[&](float x,float y,float size)
-    { return point(position+(forward*x+side*y)*size); };
+    const Vector2 forward(std::cos(angle),std::sin(angle)),side(forward.y,-forward.x);
     const int alpha=static_cast<int>(255*m_alpha);
-    /** @brief （概要）C案の単一の金色矢印。暗い輪郭と上下の明暗で、金枠パネルと質感をそろえる。 */
-    for (int layer=0;layer<2;++layer)
+    /** @details （詳細）下向き画像を中心で回転し、画面外へ出た時だけ滑らかに拡大して元へ戻す。 */
+    if (arrow)
     {
-        const float size=settings.arrowSize*(layer==0 ? 1.13f : 1);
-        const ImVec2 tip=arrowPoint(1,0,size),upper=arrowPoint(-0.75f,-0.55f,size),notch=arrowPoint(-0.38f,0,size),lower=arrowPoint(-0.75f,0.55f,size);
-        draw->AddTriangleFilled(tip,upper,notch,layer==0 ? IM_COL32(32,25,12,alpha) : IM_COL32(255,225,147,alpha));
-        draw->AddTriangleFilled(tip,notch,lower,layer==0 ? IM_COL32(32,25,12,alpha) : IM_COL32(192,139,49,alpha));
+        const float progress=(std::clamp)(1-m_outsidePulse/settings.outsidePulseSeconds,0.0f,1.0f);
+        const float strength=!m_inside && m_outsidePulse>0 ? std::sin(Pi*progress) : 0;
+        const float size=settings.arrowSize*(1+strength*(settings.outsidePulseScale-1));
+        /** @details （詳細）画像自体の色は変えず、画面外への切り替え時だけ半透明の金色の光を背面に重ねる。
+         * 光の強さ0では追加の光を消す。画像に含まれる金色の質感はそのまま残る。 */
+        if (settings.outsideGlow>0 && strength>0)
+        {
+            for (int layer=3;layer>=1;--layer)
+            {
+                const float opacity=(std::min)(1.0f,settings.outsideGlow*strength*m_alpha);
+                draw->AddCircleFilled(point(position),size*(0.52f+0.17f*layer),IM_COL32(255,202,92,static_cast<int>(opacity*(layer==1 ? 34 : 13))),32);
+            }
+        }
+        draw->AddImageQuad(reinterpret_cast<ImTextureID>(arrow),point(position-side*size-forward*size),
+            point(position+side*size-forward*size),point(position+side*size+forward*size),
+            point(position-side*size+forward*size),ImVec2(0,0),ImVec2(1,0),ImVec2(1,1),ImVec2(0,1),IM_COL32(255,255,255,alpha));
     }
 }
 
@@ -261,8 +374,16 @@ void FieldObjectiveHud::DrawSettings()
     ImGui::Checkbox(Text(u8"目標文章をパネル幅に自動縮小"),&settings.autoFitText);
     ImGui::TextWrapped(Text(u8"UI全体の位置は画面左上が基準です。枠内の文章はXが左端、Yが上下中央の位置です。文字にもUI全体の倍率が掛かります。自動縮小をOFFにすると指定サイズをそのまま使用します。"));
     ImGui::SliderFloat(Text(u8"目的地矢印の大きさ"),&settings.arrowSize,12,64,"%.0f px");
+    ImGui::SliderFloat(Text(u8"画面外に出た時の矢印の最大倍率"),&settings.outsidePulseScale,1,2.5f,"%.2f 倍");
+    ImGui::SliderFloat(Text(u8"画面外に出た時の拡縮時間"),&settings.outsidePulseSeconds,0.1f,3,"%.2f 秒");
+    ImGui::SliderFloat(Text(u8"画面外に出た時の追加の光の強さ"),&settings.outsideGlow,0,2,"%.2f 倍");
+    ImGui::TextWrapped(Text(u8"最大倍率1.00で拡縮なし。光の強さ0で追加の光を消します。画像に元からある光は残ります。"));
     ImGui::SliderFloat(Text(u8"画面内で矢印を表示する時間"),&settings.holdSeconds,0,15,"%.1f 秒");
     ImGui::SliderFloat(Text(u8"矢印が消えるまでの時間"),&settings.fadeSeconds,0.1f,5,"%.1f 秒");
+    ImGui::SliderFloat(Text(u8"枠の光が一周する時間"),&settings.orbitSeconds,1,30,"%.1f 秒");
+    ImGui::SliderFloat(Text(u8"枠の光の明るさ"),&settings.orbitBrightness,0,2,"%.2f 倍");
+    ImGui::SliderFloat(Text(u8"目標が左から登場する時間"),&settings.enterSeconds,0.1f,2,"%.2f 秒");
+    ImGui::SliderFloat(Text(u8"達成した目標が左へ消える時間"),&settings.leaveSeconds,0.1f,2,"%.2f 秒");
     Sanitize();
     ImGui::Text(Text(u8"現在の目標：%s"),GoalText(m_goal));
     ImGui::Text(Text(u8"対象は%s / 画面内 %.1f 秒 / 矢印の不透明度 %.2f"),m_inside ? Text(u8"画面内") : Text(u8"画面外"),m_insideSeconds,m_alpha);
@@ -270,9 +391,11 @@ void FieldObjectiveHud::DrawSettings()
     {
         const auto path=RuntimePaths::Settings("field_objective_ui.txt");
         std::ofstream out(RuntimePaths::TemporarySettings(path)); out.precision(9);
-        out<<3<<' '<<settings.panel<<' '<<settings.arrow<<' '<<settings.x<<' '<<settings.y<<' '<<settings.panelScale<<' '
+        out<<5<<' '<<settings.panel<<' '<<settings.arrow<<' '<<settings.x<<' '<<settings.y<<' '<<settings.panelScale<<' '
             <<settings.arrowSize<<' '<<settings.holdSeconds<<' '<<settings.fadeSeconds<<' '
-            <<settings.textX<<' '<<settings.textY<<' '<<settings.textSize<<' '<<settings.autoFitText<<'\n';
+            <<settings.textX<<' '<<settings.textY<<' '<<settings.textSize<<' '<<settings.autoFitText<<' '
+            <<settings.orbitSeconds<<' '<<settings.orbitBrightness<<' '<<settings.enterSeconds<<' '<<settings.leaveSeconds<<' '
+            <<settings.outsidePulseScale<<' '<<settings.outsidePulseSeconds<<' '<<settings.outsideGlow<<'\n';
         m_saveFailed=!RuntimePaths::CommitSettings(out,path);
     }
     ImGui::SameLine();

@@ -240,6 +240,8 @@ void FieldScene::init()
     }
     if (validGaugeScales) m_gaugeScales = loadedGaugeScales;
     DebugUI::SetFieldSettings(true);
+    /** @details （詳細）フィールドを開くときはゲーム画面を前面にし、設定窓はF1で切り替えられる。 */
+    DebugUI::BringGameToFront();
     DebugUI::RedistDebugFunction([this]() { DrawFieldSettings(); });
     /** @details （詳細）保存した配置を読み、未保存なら既定の位置を使う。 */
     std::ifstream placement(RuntimePaths::Settings("field_positions.txt"));
@@ -279,7 +281,9 @@ void FieldScene::init()
     m_player = m_playerStart;
     /** @details （詳細）HUDのImGui呼び出しはDebugUI::RenderのNewFrame後に行う。 */
     m_objectiveHud.Load();
-    DebugUI::RegisterHUD([this]() { DrawMiniMap(); DrawObjectiveHud(); DrawEncounterTransition(); });
+    /** @details （詳細）目標矢印はフィールドの保持中も画像を共有し、毎フレーム読み直さない。 */
+    m_objectiveArrowTexture.Load("assets/UI/Objective/objective_arrow_gold.png");
+    DebugUI::RegisterHUD([this]() { DrawMiniMap(); DrawObjectiveHud(); DrawTutorialHud(); DrawEncounterTransition(); });
     if (SceneManager::Campaign().fadeInOnReturn)
     {
         m_returnFade=0.45f;
@@ -1946,9 +1950,45 @@ void FieldScene::UpdateCharacterAnimations(float dt)
     }
 }
 
+/** @brief （概要）フィールド操作を実際に試しながら読める案内を表示する。
+ * @details （詳細）小さいウィンドウだけがマウスを受け取り、その他の場所ではゲームを操作できる。 */
+void FieldScene::DrawTutorialHud()
+{
+    auto& tutorial=SceneManager::Campaign();
+    if (tutorial.tutorialStep!=FieldCampaignState::TutorialStep::Move && tutorial.tutorialStep!=FieldCampaignState::TutorialStep::Attack) return;
+    const ImGuiViewport* viewport=ImGui::GetMainViewport();
+    if (!viewport) return;
+    const auto text=[](const auto* value) { return reinterpret_cast<const char*>(value); };
+    const float width=(std::min)(460.0f,viewport->Size.x*0.60f);
+    ImGui::SetNextWindowViewport(viewport->ID);
+    ImGui::SetNextWindowPos(ImVec2(viewport->Pos.x+(viewport->Size.x-width)*0.5f,viewport->Pos.y+18.0f));
+    ImGui::SetNextWindowSize(ImVec2(width,0));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg,ImVec4(0.05f,0.08f,0.06f,0.94f));
+    ImGui::PushStyleColor(ImGuiCol_Border,ImVec4(0.72f,0.54f,0.25f,1.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,2.0f);
+    ImGui::Begin("###FieldTutorial",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoBringToFrontOnFocus);
+    ImGui::TextColored(ImVec4(0.95f,0.79f,0.42f,1),"%s",text(u8"探索の手引き"));
+    ImGui::Separator();
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX()+width-35.0f);
+    if (tutorial.tutorialStep==FieldCampaignState::TutorialStep::Move)
+        ImGui::TextWrapped("%s",text(u8"地面を右クリックして移動しましょう。画面端にカーソルを寄せるとカメラも動かせます。"));
+    else if (!tutorial.tutorialArrowFired)
+        ImGui::TextWrapped("%s",text(u8"守備敵を右クリックして通常攻撃しましょう。射程外なら近づいてから矢を放ちます。"));
+    else
+        ImGui::TextWrapped("%s",text(u8"矢が敵に当たるか、敵の矢が自分に当たると1対1が始まります。"));
+    ImGui::PopTextWrapPos();
+    if (ImGui::Button(text(u8"チュートリアルをスキップ"))) tutorial.tutorialStep=FieldCampaignState::TutorialStep::Disabled;
+    ImGui::End();
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor(2);
+}
+
 void FieldScene::Fire(bool player, int target, const Vector3& direction, float firstFrameTime)
 {
     if (target < 0) return;
+    /** @details （詳細）敵への発射を確認しても、着弾するまで案内は閉じない。 */
+    if (player && target < 2 && SceneManager::Campaign().tutorialStep==FieldCampaignState::TutorialStep::Attack)
+        SceneManager::Campaign().tutorialArrowFired=true;
     Shot shot{};
     shot.fromPlayer = player;
     shot.order = ++m_nextShotOrder;
@@ -1962,10 +2002,18 @@ void FieldScene::Fire(bool player, int target, const Vector3& direction, float f
 
 void FieldScene::update(uint64_t delta)
 {
+    const Vector3 tutorialPreviousPosition=m_player;
     /** @brief （概要）HP演出は描画回数ではなく更新終了時の経過時間で進める。
      * @details （詳細）遭遇演出などの早期returnでも、最新HPの反映後に一度だけ実行する。 */
-    const auto finishBars=[this,delta](void*)
+    const auto finishBars=[this,delta,tutorialPreviousPosition](void*)
     {
+        /** @details （詳細）クリックだけではなく、安全判定を通った実際の移動距離で次の案内へ進める。 */
+        auto& tutorial=SceneManager::Campaign();
+        if (tutorial.tutorialStep==FieldCampaignState::TutorialStep::Move)
+        {
+            tutorial.tutorialMoveDistance+=FlatDistance(tutorialPreviousPosition,m_player);
+            if (tutorial.tutorialMoveDistance>=20.0f) tutorial.tutorialStep=FieldCampaignState::TutorialStep::Attack;
+        }
         /** @details （詳細）移動・着弾・攻略状態を反映し終えた時点で更新する。早期returnでも暗転中の案内を確実に隠す。 */
         UpdateObjectiveHud((std::min)(0.05f,static_cast<float>(delta)/1000000.0f));
         const auto& campaign=SceneManager::Campaign();
@@ -1986,7 +2034,13 @@ void FieldScene::update(uint64_t delta)
     if (m_nexusEndHold >= 0.0f)
     {
         m_nexusEndHold -= dt;
-        if (m_nexusEndHold <= 0.0f) SceneManager::SetCurrentScene("ResultScene");
+        /** @details （詳細）結果画面への移動は、最後の目標が達成表示から退場するまで待つ。
+         * 演出時間を調整しても途中で切れず、パネルを非表示にした場合は待たない。 */
+        if (m_nexusEndHold <= 0.0f)
+        {
+            m_nexusEndHold=0;
+            if (m_objectiveHud.IsCompletionAnimationFinished()) SceneManager::SetCurrentScene("ResultScene");
+        }
         return;
     }
     if (m_encounterHold >= 0.0f)
@@ -2420,6 +2474,9 @@ void FieldScene::update(uint64_t delta)
     {
         state.returnX=m_player.x; state.returnZ=m_player.z;
         state.BeginEncounter(m_encounterGuardian,FieldCampaignState::kCharacterMaxHp,m_playerHit,m_enemyHit,m_firstHit);
+        /** @details （詳細）先に敵から攻撃された場合も、最初の対戦前に勝利条件を知らせる。 */
+        if (state.tutorialStep==FieldCampaignState::TutorialStep::Move || state.tutorialStep==FieldCampaignState::TutorialStep::Attack)
+            state.tutorialStep=FieldCampaignState::TutorialStep::BattleIntro;
         m_guardianPreviewHp[m_encounterGuardian]=state.encounter.enemyHp;
         m_encounterHold=0.65f;
     }
@@ -2995,9 +3052,11 @@ void FieldScene::OnResume()
     CancelNavigationJob();
     /** @details （詳細）フィールドの設定・HUDを再登録する。モデルや床、壁、グリッドは再作成しない。 */
     DebugUI::SetFieldSettings(true);
+    /** @details （詳細）対戦からフィールドへ戻る場合も、ゲーム画面を前面に戻す。 */
+    DebugUI::BringGameToFront();
     DebugUI::RedistDebugFunction([this]() { DrawFieldSettings(); });
     m_objectiveHud.Reset();
-    DebugUI::RegisterHUD([this]() { DrawMiniMap(); DrawObjectiveHud(); DrawEncounterTransition(); });
+    DebugUI::RegisterHUD([this]() { DrawMiniMap(); DrawObjectiveHud(); DrawTutorialHud(); DrawEncounterTransition(); });
     m_miniMapDragging = false;
     LoadAttackTiming();
     /** @details （詳細）対戦中にモデルサイズが変更された場合だけ、判定とグリッドを新しいサイズへ合わせる。 */

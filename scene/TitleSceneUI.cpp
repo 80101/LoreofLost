@@ -180,7 +180,7 @@ void TitleScene::DrawMenu()
         draw->AddRect(low,ImVec2(low.x+size.x,low.y+size.y),IM_COL32(177,143,72,255),8*scale,0,2*scale);
         ImGui::SetCursorScreenPos(ImVec2(low.x+28*scale,low.y+24*scale));
         ImGui::BeginChild("TitleCard",ImVec2(size.x-56*scale,size.y-48*scale),false);
-        ImGui::TextColored(ImVec4(0.9f,0.77f,0.45f,1),"%s",m_page==Page::Help ? Text(u8"操作説明") : Text(u8"タイトル画面の設定"));
+        ImGui::TextColored(ImVec4(0.9f,0.77f,0.45f,1),"%s",m_page==Page::Help ? Text(u8"操作説明") : m_page==Page::TutorialChoice ? Text(u8"チュートリアル") : Text(u8"タイトル画面の設定"));
         ImGui::Separator();
         if (m_page==Page::Help)
         {
@@ -190,6 +190,34 @@ void TitleScene::DrawMenu()
             ImGui::Spacing();
             ImGui::TextWrapped(Text(u8"1対1ではQを押して照準、離して牽制攻撃。探索中はQを使いません。相手の攻撃を避けた後や、資源を狙う隙に攻めるのが有効です。"));
             ImGui::TextWrapped(Text(u8"1対1は相手のHPを0にするか、資源を規定数集めると勝利。敵陣への長居はダメージを受けます。勝利後は残りHPを引き継ぎ、探索の開始地点で回復できます。"));
+        }
+        else if (m_page==Page::TutorialChoice)
+        {
+            /** @details （詳細）案内の有無は今回の開始時に選び、操作説明は独立して残す。 */
+            ImGui::TextWrapped(Text(u8"探索の移動・攻撃と、最初の対戦の勝利条件を案内します。途中でもスキップできます。"));
+            ImGui::Spacing();
+            if (foreground && m_startFade<0 && (ImGui::IsKeyPressed(ImGuiKey_UpArrow,false) || ImGui::IsKeyPressed(ImGuiKey_DownArrow,false))) m_tutorialChoice=1-m_tutorialChoice;
+            const bool enter=foreground && m_startFade<0 && ImGui::IsKeyPressed(ImGuiKey_Enter,false);
+            ImGui::BeginDisabled(m_startFade>=0);
+            for (int i=0;i<2;++i)
+            {
+                ImGui::PushID(i);
+                const bool chosen=ImGui::Button(i==0 ? Text(u8"案内ありで始める") : Text(u8"案内なしで始める"),ImVec2(260*scale,40*scale));
+                if (chosen || (enter && m_tutorialChoice==i)) { m_tutorialEnabled=(i==0); m_startFade=0; }
+                const ImVec2 delta=ImGui::GetIO().MouseDelta;
+                if (ImGui::IsItemHovered() && (delta.x!=0 || delta.y!=0)) m_tutorialChoice=i;
+                /** @details （詳細）選択されていない行にも同じ高さを確保し、ボタンの位置を固定する。
+                 * 選択中の矢印だけを小さく動かして、現在の選択を示す。 */
+                if (m_tutorialChoice==i)
+                {
+                    ImGui::SameLine();
+                    const ImVec2 marker=ImGui::GetCursorScreenPos();
+                    ImGui::GetWindowDrawList()->AddText(ImVec2(marker.x+std::sin(m_time*3.0f)*3.0f*scale,marker.y),IM_COL32(243,210,134,255),Text(u8"◀ 選択中"));
+                    ImGui::Dummy(ImGui::CalcTextSize(Text(u8"◀ 選択中")));
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndDisabled();
         }
         else
         {

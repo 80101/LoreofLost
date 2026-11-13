@@ -492,6 +492,8 @@ public:
 	void DrawAttackTargetMarker(const Vector3& center, const Vector3& extent, uint32_t color, float extraPadding = 0.0f);
 	void DrawMatchHUD();
 	void DrawMatchOverlay();
+	/** @brief （概要）最初の対戦前に勝利条件と案内終了ボタンを表示する。 */
+	void DrawTutorialHud();
 	CTexture m_hudPanel;
 	/** @brief （概要）Qの氷の矢を描いたスキルアイコン。 */
 	CTexture m_qSkillIcon;

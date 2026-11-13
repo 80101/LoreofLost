@@ -22,8 +22,13 @@ public:
         float textSize=28; ///< @brief （概要）見出しを省いた一段表示の文字サイズ。実際の描画時はパネル倍率も掛ける。
         bool autoFitText=true; ///< @brief （概要）長い目標文章をパネル幅に収めるため、自動で縮小するか。
         float arrowSize=28; ///< @brief （概要）矢印の中心から先端までの大きさ。
+        float outsidePulseScale=1.28f; ///< @brief （概要）画面外へ出た時の矢印の最大拡大倍率。1なら拡縮しない。
+        float outsidePulseSeconds=0.55f; ///< @brief （概要）画面外へ出た時に拡大して元へ戻るまでの秒数。
+        float outsideGlow=1.0f; ///< @brief （概要）画面外へ出た時に追加する金色の光の強さ。0なら追加の光を描かない。
         float holdSeconds=3; ///< @brief （概要）目的地が連続して画面内にある時、矢印を消し始めるまでの秒数。
         float fadeSeconds=1; ///< @brief （概要）矢印を完全に消すまでの秒数。
+        float orbitSeconds=6,orbitBrightness=1; ///< @brief （概要）枠を一周する秒数と光の明るさ倍率。
+        float enterSeconds=0.35f,leaveSeconds=0.35f; ///< @brief （概要）目標パネルの登場と退場に使う秒数。
     } settings;
     /** @brief （概要）攻略状況から目標を選ぶ。一時的な敵選択やカーソル位置には依存しない。 */
     static Goal SelectGoal(const FieldCampaignState& campaign);
@@ -43,12 +48,22 @@ public:
     void Update(float dt,Goal goal,const Vector3& anchor,const Matrix4x4& viewProjection,const Vector2& screenSize,bool visible);
     /** @brief （概要）NewFrame後のHUDコールバックで金枠と矢印を描く。
      * @param frame （引数）既存ミニマップの金枠。9分割で角の質感を保って横長に描く。
+     * @param arrow （引数）下向きの金色矢印画像。画面外では目的地方向へ回転する。
      * @param miniMin （引数）矢印を重ねないミニマップの左上。画面内座標。
      * @param miniMax （引数）ミニマップの右下。非表示ならminiMinと同じ値を渡す。 */
-    void Draw(ID3D11ShaderResourceView* frame,const Vector2& miniMin,const Vector2& miniMax) const;
+    void Draw(ID3D11ShaderResourceView* frame,ID3D11ShaderResourceView* arrow,const Vector2& miniMin,const Vector2& miniMax) const;
     /** @brief （概要）目標UIの調整、保存、初期値ボタンと表示状態を描く。 */
     void DrawSettings();
+    /** @brief （概要）最後の目標の退場が終わったか返す。パネル非表示時は演出待ちを発生させない。 */
+    bool IsCompletionAnimationFinished() const { return !settings.panel || (m_phase==Phase::Hidden && m_pendingGoal==Goal::Complete); }
 private:
+    /** @brief （概要）目標を表示、達成、退場、登場の順で見せる。目標そのものの進行処理は行わない。 */
+    enum class Phase { Hidden, Enter, Visible, Achieved, Leave };
+    Phase m_phase=Phase::Hidden; ///< @brief （概要）現在の演出段階。
+    Goal m_pendingGoal=Goal::Complete; ///< @brief （概要）演出中も更新される最新の攻略目標。
+    float m_phaseTime=0,m_orbitTime=0; ///< @brief （概要）演出段階と枠の光を秒数で進める。
+    /** @brief （概要）目標の達成と次の登場を順番に進め、途中の変化は最新の目標へまとめる。 */
+    void AdvancePresentation(float dt,Goal goal);
     /** @brief （概要）読み込みと編集に共通の値域検査。 */
     void Sanitize();
     /** @brief （概要）画面サイズを考慮してパネルの左上と右下を求める。 */
@@ -61,6 +76,7 @@ private:
     Vector2 m_projectedTarget{}; ///< @brief （概要）HUD回避で矢印をずらした場合も、元の対象へ向けるための投影位置。
     float m_angle=0; ///< @brief （概要）画面上の矢印の角度。右が0、下がπ/2。
     float m_insideSeconds=0,m_alpha=1; ///< @brief （概要）連続して画面内にある秒数と、矢印の不透明度。
+    float m_outsidePulse=0; ///< @brief （概要）画面外へ切り替わった際の拡縮演出の残り秒数。
     float m_changeSeconds=0; ///< @brief （概要）目標変更時にパネルを強調する残り秒数。
     bool m_visible=false,m_inside=false; ///< @brief （概要）HUD全体の表示許可と、余裕を持った画面内判定の結果。
     bool m_positionReady=false,m_saveFailed=false; ///< @brief （概要）矢印座標が初期化済みか、設定保存が失敗したか。
