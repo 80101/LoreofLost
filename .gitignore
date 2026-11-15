@@ -365,3 +365,26 @@ FodyWeavers.xsd
 /submission/
 /output/dependency-build/
 /output/submission-audit/
+
+# Runtime Wavefront models are assets, not compiler object files.
+!/assets/model/**/*.obj
+!/assets/model/obj/
+!/assets/model/obj/*.obj
+!/assets/model/obj/*.mtl
+!/assets/model/obj/*.png
+!/assets/model/obj/*.jpg
+
+# Keep only the dependencies used by the x64 game; build intermediates stay ignored.
+!/external/directxtk/lib/x64/
+!/external/directxtk/lib/x64/Debug/
+!/external/directxtk/lib/x64/Release/
+/external/directxtk/lib/x64/Debug/*
+/external/directxtk/lib/x64/Release/*
+!/external/directxtk/lib/x64/Debug/DirectXTK.lib
+!/external/directxtk/lib/x64/Release/DirectXTK.lib
+!/external/assimp/5.2.5-release/bin/
+/external/assimp/5.2.5-release/bin/*
+!/external/assimp/5.2.5-release/bin/assimp-vc143-mt.dll
+!/external/assimp/5.2.5/bin/
+/external/assimp/5.2.5/bin/*
+!/external/assimp/5.2.5/bin/assimp-vc143-mtd.dll

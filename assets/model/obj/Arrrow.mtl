@@ -1,0 +1,6 @@
+# Neutral fallback matching the previous untextured arrow.
+newmtl defaultMat
+Ka 1.0 1.0 1.0
+Kd 1.0 1.0 1.0
+Ks 0.0 0.0 0.0
+illum 1

@@ -1,5 +1,7 @@
 # 同梱データ
 
+- `recovery/settings/`：2026-11-15時点の実際の調整値を保存した復元用バックアップ。復元手順は `recovery/README.md` を参照してください。ゲームが自動で読み込む初期設定とは別です。
+
 - `settings/spacing_match_settings.json`：初回起動用の対戦設定。
 - `settings/player_model_settings.json`：初回起動用のキャラクターモデル設定。
 - `navigation/field_navigation.json` と `field_navigation.bin`：同じ生成時の固定地形ナビゲーションキャッシュ。
