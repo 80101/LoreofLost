@@ -235,6 +235,14 @@ public:
 		float rangeFillOpacity = 0.16f; ///< @brief （概要）攻撃指示直後の射程内の塗りの最大濃さ。
 		float rangeFillSeconds = 0.4f; ///< @brief （概要）攻撃指示時の塗りが消えるまでの秒数。
 		float enemyRangeHighlight = 1.0f; ///< @brief （概要）敵射程内にいる時の輪郭の追加強調倍率。
+		/** @brief （概要）射程の位置と半径を保ち、輪郭画像だけを回転する設定。 */
+		struct RangeRotation
+		{
+			bool enabled=true; ///< @brief （概要）輪郭画像を回転させるか。
+			bool clockwise=true; ///< @brief （概要）真上から見て時計回りに回すか。
+			float seconds=25.0f; ///< @brief （概要）1周にかかる秒数。小さいほど速く回転する。
+		};
+		std::array<RangeRotation,2> rangeRotation{{{true,true,25.0f},{true,true,35.0f}}}; ///< @brief （概要）プレイヤー・敵で独立した輪郭の回転設定。
 		float playerHitRadiusScale = 1.0f;
 		float enemyHitRadiusScale = 1.0f;
 		float playerHitAxisLength = 20.0f;
@@ -445,6 +453,7 @@ public:
 	bool m_playerRangeReady=false, m_enemyRangeReady=false, m_rangeFillReady=false; ///< @brief （概要）各画像の読み込み成功状態。
 	float m_playerRangeFlash=0; ///< @brief （概要）攻撃指示時に射程内を表示する残り秒数。
 	float m_playerRangeFlashDuration=0.4f; ///< @brief （概要）現在の塗り演出を始めた時点の表示時間。
+	std::array<float,2> m_rangeRotationAngles{}; ///< @brief （概要）秒数基準で更新する両者の輪郭の回転角。単位はラジアン。
 	/** @brief （概要）画像の射程、攻撃指示の塗り、敵射程内の方向強調を地面上に描く。 */
 	void DrawAttackRanges();
 	bool m_qAimReady = false;

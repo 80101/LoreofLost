@@ -910,6 +910,14 @@ void BattleScene::update(uint64_t deltatime)
 	}
 	/** @details （詳細）攻撃指示を示す塗りの寿命は実時間で進め、繰り返し攻撃では再点灯しない。 */
 	m_playerRangeFlash=(std::max)(0.0f,m_playerRangeFlash-static_cast<float>(deltatime)/1000000.0f);
+	/** @details （詳細）FPSによらず一定の秒数で回す。非表示中も位相を保持し、ON/OFFで角度を飛ばさない。 */
+	for (std::size_t side=0;side<m_rangeRotationAngles.size();++side)
+	{
+		const auto& rotation=m_spacingSettings.rangeRotation[side];
+		if (rotation.enabled)
+			m_rangeRotationAngles[side]=std::fmod(m_rangeRotationAngles[side]+(rotation.clockwise ? -1.0f : 1.0f)*
+				2.0f*PI*static_cast<float>(deltatime)/1000000.0f/rotation.seconds,2.0f*PI);
+	}
 
     m_combatStep = static_cast<float>(deltatime) / 1000000.0f;
     m_combatEvents.clear();
@@ -4248,11 +4256,12 @@ void BattleScene::DrawAttackRanges()
 	if (!m_matchStarted || m_spacingMatchEnded || !m_player || m_player->IsDead()) return;
 	constexpr float imageRadius=0.79f;
 	const auto ground=[this](const Vector3& p) { return Vector3(p.x,m_floorCollision.GetGroundHeight(p.x,p.z)+8.0f,p.z); };
-	const auto drawCircle=[&](CTexture& texture,const Vector3& p,float radius,float fraction,float opacity)
+	const auto drawCircle=[&](CTexture& texture,const Vector3& p,float radius,float fraction,float opacity,float angle=0.0f)
 	{
 		const Vector3 center=ground(p);
 		const float width=2.0f*radius/fraction;
-		Matrix4x4 world=Matrix4x4::CreateScale(width,width,1)*Matrix4x4::CreateRotationX(PI*0.5f)*Matrix4x4::CreateTranslation(center);
+		Matrix4x4 world=Matrix4x4::CreateScale(width,width,1)*Matrix4x4::CreateRotationX(PI*0.5f)*
+			Matrix4x4::CreateRotationY(angle)*Matrix4x4::CreateTranslation(center);
 		PlaneDrawerDrawTextured(world,texture,Color(1,1,1,opacity));
 	};
 	Renderer::SetDepthEnable(false);
@@ -4264,7 +4273,7 @@ void BattleScene::DrawAttackRanges()
 		const float radius=m_player->GetAttackRange();
 		if (m_rangeFillReady && m_playerRangeFlash>0)
 			drawCircle(m_rangeFillTexture,m_player->getPos(),radius,1.0f,m_spacingSettings.rangeFillOpacity*(m_playerRangeFlash/m_playerRangeFlashDuration));
-		if (m_playerRangeReady) drawCircle(m_playerRangeOutline,m_player->getPos(),radius,imageRadius,m_spacingSettings.playerRangeOpacity);
+		if (m_playerRangeReady) drawCircle(m_playerRangeOutline,m_player->getPos(),radius,imageRadius,m_spacingSettings.playerRangeOpacity,m_rangeRotationAngles[0]);
 	}
 	if (m_showEnemyAttackRange && m_enemyRangeReady)
 	{
@@ -4274,10 +4283,10 @@ void BattleScene::DrawAttackRanges()
 			if (!boss || boss->IsDead()) continue;
 			const Vector3 enemyPos=boss->getPos();
 			const float radius=boss->GetAttackRange();
-			drawCircle(m_enemyRangeOutline,enemyPos,radius,imageRadius,m_spacingSettings.enemyRangeOpacity);
+			drawCircle(m_enemyRangeOutline,enemyPos,radius,imageRadius,m_spacingSettings.enemyRangeOpacity,m_rangeRotationAngles[1]);
 			const Vector3 diff=m_player->getPos()-enemyPos;
 			if (diff.x*diff.x+diff.z*diff.z>radius*radius || m_spacingSettings.enemyRangeHighlight<=0.0f) continue;
-			/** @details （詳細）同じ破線画像の扇形部分を重ね、距離が射程内の時だけ自分に近い輪郭を明るくする。 */
+			/** @details （詳細）強調用の扇形には輪郭の回転角を加えず、常にプレイヤー側の輪郭を明るくする。 */
 			const float yaw=-std::atan2(diff.z,diff.x);
 			const float half=radius/imageRadius;
 			Matrix4x4 world=Matrix4x4::CreateScale(half,1,half)*Matrix4x4::CreateRotationY(yaw)*Matrix4x4::CreateTranslation(ground(enemyPos));
@@ -4868,6 +4877,17 @@ bool BattleScene::LoadSpacingSettings()
 	ReadJsonFloat(json, "rangeFillOpacity", m_spacingSettings.rangeFillOpacity);
 	ReadJsonFloat(json, "rangeFillSeconds", m_spacingSettings.rangeFillSeconds);
 	ReadJsonFloat(json, "enemyRangeHighlight", m_spacingSettings.enemyRangeHighlight);
+	/** @details （詳細）旧設定に回転項目がなければ、プレイヤー25秒・敵35秒の初期値を使う。 */
+	for (std::size_t side=0;side<m_spacingSettings.rangeRotation.size();++side)
+	{
+		auto& rotation=m_spacingSettings.rangeRotation[side];
+		const std::string prefix=side==0 ? "playerRangeRotation" : "enemyRangeRotation";
+		float enabled=rotation.enabled ? 1.0f : 0.0f,clockwise=rotation.clockwise ? 1.0f : 0.0f;
+		if (ReadJsonFloat(json,(prefix+"Enabled").c_str(),enabled) && std::isfinite(enabled)) rotation.enabled=enabled>=0.5f;
+		if (ReadJsonFloat(json,(prefix+"Clockwise").c_str(),clockwise) && std::isfinite(clockwise)) rotation.clockwise=clockwise>=0.5f;
+		ReadJsonFloat(json,(prefix+"Seconds").c_str(),rotation.seconds);
+		rotation.seconds=std::isfinite(rotation.seconds) ? std::clamp(rotation.seconds,5.0f,120.0f) : (side==0 ? 25.0f : 35.0f);
+	}
 	ReadJsonFloat(json, "playerHitRadiusScale", m_spacingSettings.playerHitRadiusScale);
 	ReadJsonFloat(json, "enemyHitRadiusScale", m_spacingSettings.enemyHitRadiusScale);
 	ReadJsonFloat(json, "playerHitAxisLength", m_spacingSettings.playerHitAxisLength);
@@ -5195,6 +5215,12 @@ bool BattleScene::SaveSpacingSettings() const
 		<< "  \"rangeFillOpacity\": " << m_spacingSettings.rangeFillOpacity << ",\n"
 		<< "  \"rangeFillSeconds\": " << m_spacingSettings.rangeFillSeconds << ",\n"
 		<< "  \"enemyRangeHighlight\": " << m_spacingSettings.enemyRangeHighlight << ",\n"
+		<< "  \"playerRangeRotationEnabled\": " << (m_spacingSettings.rangeRotation[0].enabled ? 1 : 0) << ",\n"
+		<< "  \"playerRangeRotationClockwise\": " << (m_spacingSettings.rangeRotation[0].clockwise ? 1 : 0) << ",\n"
+		<< "  \"playerRangeRotationSeconds\": " << m_spacingSettings.rangeRotation[0].seconds << ",\n"
+		<< "  \"enemyRangeRotationEnabled\": " << (m_spacingSettings.rangeRotation[1].enabled ? 1 : 0) << ",\n"
+		<< "  \"enemyRangeRotationClockwise\": " << (m_spacingSettings.rangeRotation[1].clockwise ? 1 : 0) << ",\n"
+		<< "  \"enemyRangeRotationSeconds\": " << m_spacingSettings.rangeRotation[1].seconds << ",\n"
 		<< "  \"playerHitRadiusScale\": " << m_spacingSettings.playerHitRadiusScale << ",\n"
 		<< "  \"enemyHitRadiusScale\": " << m_spacingSettings.enemyHitRadiusScale << ",\n"
 		<< "  \"playerHitAxisLength\": " << m_spacingSettings.playerHitAxisLength << ",\n"
@@ -6425,6 +6451,21 @@ void BattleScene::DebugSpacingMatch()
 	ImGui::SliderFloat(UiUtf8(u8"攻撃指示時の塗りの濃さ"),&m_spacingSettings.rangeFillOpacity,0.0f,1.0f,"%.2f");
 	ImGui::SliderFloat(UiUtf8(u8"攻撃指示時の塗りの表示時間"),&m_spacingSettings.rangeFillSeconds,0.05f,3.0f,UiUtf8(u8"%.2f 秒"));
 	ImGui::SliderFloat(UiUtf8(u8"敵射程内の輪郭強調"),&m_spacingSettings.enemyRangeHighlight,0.0f,1.0f,"%.2f");
+	/** @details （詳細）回転は輪郭だけへ即時反映する。塗りと危険方向の強調は回転させない。 */
+	for (std::size_t side=0;side<m_spacingSettings.rangeRotation.size();++side)
+	{
+		ImGui::PushID(static_cast<int>(side));
+		ImGui::TextUnformatted(side==0 ? UiUtf8(u8"プレイヤー射程の回転") : UiUtf8(u8"敵射程の回転"));
+		auto& rotation=m_spacingSettings.rangeRotation[side];
+		ImGui::Checkbox(UiUtf8(u8"輪郭を回転する"),&rotation.enabled);
+		int direction=rotation.clockwise ? 0 : 1;
+		const char* directions[]={UiUtf8(u8"時計回り"),UiUtf8(u8"反時計回り")};
+		if (ImGui::Combo(UiUtf8(u8"回転方向"),&direction,directions,IM_ARRAYSIZE(directions))) rotation.clockwise=direction==0;
+		ImGui::SliderFloat(UiUtf8(u8"1周の時間"),&rotation.seconds,5.0f,120.0f,UiUtf8(u8"%.1f 秒"));
+		if (ImGui::Button(UiUtf8(u8"回転を初期値に戻す"))) rotation={true,true,side==0 ? 25.0f : 35.0f};
+		ImGui::PopID();
+	}
+	ImGui::TextWrapped(UiUtf8(u8"1周の時間が短いほど速く回ります。OFFでは現在の角度で止まります。敵の強調は常にプレイヤー方向です。下の対戦設定を保存で引き継ぎます。"));
 	ImGui::TextWrapped(UiUtf8(u8"見た目は即時反映します。表示時間は次の攻撃指示から適用し、下の対戦設定を保存で次回にも引き継ぎます。"));
 	if (ImGui::Button(UiUtf8(u8"対戦設定を保存")))
 	{
@@ -6873,6 +6914,8 @@ void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 
 void BattleScene::ResetMatch()
 {
+	/** @details （詳細）再戦は輪郭の初期角度から始め、前の試合の回転を持ち越さない。 */
+	m_rangeRotationAngles.fill(0.0f);
 	/** @details （詳細）再戦時に前の攻撃指示の塗りを持ち越さない。 */
 	m_playerRangeFlash=0;
 	/** @details （詳細）描画・AI・ペナルティで同じ境界を使うため試合開始時に確定する。 */
