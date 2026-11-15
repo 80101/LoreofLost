@@ -28,6 +28,7 @@ struct FieldCampaignState
     std::array<int, 2> structureHp{kTowerMaxHp, kNexusMaxHp}; ///< @brief （概要）塔・ネクサスの残りHP。
     Encounter encounter{};                 ///< @brief （概要）次の一対一対戦に渡す値。
     bool encounterPending = false;         ///< @brief （概要）遭遇情報が未消費か。
+    bool directBattle = false; ///< @brief （概要）タイトルから直接始めた対戦か。探索からの遭遇とは区別する。
     float returnX = -420.0f;              ///< @brief （概要）勝利後に戻るフィールドのX座標。
     float returnZ = 0.0f;                 ///< @brief （概要）勝利後に戻るフィールドのZ座標。
     bool returnToEncounter = false;       ///< @brief （概要）次のフィールド開始位置に遭遇地点を使うか。

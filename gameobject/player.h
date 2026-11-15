@@ -58,6 +58,10 @@ public:
 	bool IsAttackRecovery() const;
 	bool IsMoving() const;
 	float GetAttackRecoveryTimeRemaining() const;    // 攻撃終了後呼び出し 攻撃可能状態をfalse
+	/** @brief （概要）通常攻撃の次の開始までの待ち時間を返す。 */
+	float GetSpacingAttackCooldown() const { return m_attackCooldownTimer; }
+	/** @brief （概要）現在の通常攻撃開始時に確定した周期を返す。 */
+	float GetSpacingAttackCycle() const { return m_currentAttackCooldown; }
 	float GetAttackRange() const; // 射程範囲取得
 	void StopAttack();            // 攻撃中止
 

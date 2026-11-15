@@ -1,5 +1,6 @@
 #include "../system/FrameRate.h"
 #include "../system/RuntimePaths.h"
+#include "../system/ControlMode.h"
 #include "../system/AiTacticalEvaluator.h"
 #include    <memory>
 #include	<string>
@@ -795,7 +796,7 @@ void BattleScene::UpdateEnemyArcherAnimation(float dt)
 void BattleScene::DrawTutorialHud()
 {
 	auto& tutorial=SceneManager::Campaign();
-	if (!tutorial.encounterPending || m_matchStarted || m_campaignIntroPhase!=CampaignIntroPhase::Clear ||
+	if ((!tutorial.encounterPending && !tutorial.directBattle) || m_matchStarted || m_campaignIntroPhase!=CampaignIntroPhase::Clear ||
 		tutorial.tutorialStep!=FieldCampaignState::TutorialStep::BattleIntro) return;
 	const ImGuiViewport* viewport=ImGui::GetMainViewport();
 	if (!viewport) return;
@@ -811,7 +812,9 @@ void BattleScene::DrawTutorialHud()
 	ImGui::Separator();
 	ImGui::PushTextWrapPos(ImGui::GetCursorPosX()+width-35.0f);
 	ImGui::TextWrapped("%s",UiUtf8(u8"相手のHPを0にするか、資源を先に5個集めると勝利です。"));
-	ImGui::TextWrapped("%s",UiUtf8(u8"右クリックで移動・通常攻撃。Qを押して狙い、離すと牽制攻撃を放ちます。"));
+	ImGui::TextWrapped("%s",ControlMode::Get()==ControlMode::Mode::Easy ?
+		UiUtf8(u8"右クリックで移動・対象を攻撃。左クリックでアタックムーブ。Qは押して狙い、離して放ちます。") :
+		UiUtf8(u8"右クリックで移動・対象を攻撃。Aキーの後に左クリックでアタックムーブ。Qは押して狙い、離して放ちます。"));
 	ImGui::TextWrapped("%s",UiUtf8(u8"敵陣に長く留まるとダメージを受けます。相手との距離に気をつけましょう。"));
 	ImGui::PopTextWrapPos();
 	if (ImGui::Button(UiUtf8(u8"対戦へ進む"))) tutorial.tutorialStep=FieldCampaignState::TutorialStep::Done;
@@ -839,7 +842,7 @@ void BattleScene::update(uint64_t deltatime)
     std::unique_ptr<void,decltype(finishBars)> barUpdate(this,finishBars);
 	if (!m_matchStarted)
 	{
-		if (SceneManager::Campaign().encounterPending)
+		if (SceneManager::Campaign().encounterPending || SceneManager::Campaign().directBattle)
 		{
 			/** @details （詳細）最初の黒画面が描かれるまで待ち、読み込みを含む最初の経過時間を捨てる。 */
 			if (m_campaignIntroPhase == CampaignIntroPhase::WaitForDraw)
@@ -905,6 +908,8 @@ void BattleScene::update(uint64_t deltatime)
 		UpdateMatchEnding(deltatime);
 		return;
 	}
+	/** @details （詳細）攻撃指示を示す塗りの寿命は実時間で進め、繰り返し攻撃では再点灯しない。 */
+	m_playerRangeFlash=(std::max)(0.0f,m_playerRangeFlash-static_cast<float>(deltatime)/1000000.0f);
 
     m_combatStep = static_cast<float>(deltatime) / 1000000.0f;
     m_combatEvents.clear();
@@ -958,8 +963,9 @@ void BattleScene::update(uint64_t deltatime)
 	// 操作
 	//----------------------------------
 
-	// SPACEを押している間だけカメラが追従
-	if (!uiCapturingInput && CInputManager::GetInstance().IsKeyPressed(DIK_SPACE))
+	/** @details （詳細）簡単操作は常に自分を中心にし、通常操作だけ画面端移動とSpace追従を使う。 */
+	const bool easyControls=ControlMode::Get()==ControlMode::Mode::Easy;
+	if (easyControls || (!uiCapturingInput && CInputManager::GetInstance().IsKeyPressed(DIK_SPACE)))
 	{
 		Vector3 playerPos = m_player->getSRT().pos;
 
@@ -1076,12 +1082,14 @@ void BattleScene::update(uint64_t deltatime)
 	//=======================================================================================
 	if (!m_hitStop.IsActive())
 	{
-		if (!uiCapturingInput && CInputManager::GetInstance().IsKeyTriggered(DIK_A))
+		if (easyControls) m_attackMoveArmed=false;
+		if (!easyControls && !uiCapturingInput && CInputManager::GetInstance().IsKeyTriggered(DIK_A))
 			m_attackMoveArmed = true;
 
-		if (!uiCapturingInput && m_attackMoveArmed &&
+		if (!uiCapturingInput && (easyControls || m_attackMoveArmed) &&
 			CInputManager::GetInstance().IsMouseTriggered(CInputManager::MOUSE_LEFT))
 		{
+			m_playerRangeFlash=m_playerRangeFlashDuration=m_spacingSettings.rangeFillSeconds;
 			m_attackMoveArmed = false;
 			DamageTarget* clickedTarget = PickTarget();
 			if (clickedTarget)
@@ -1120,6 +1128,7 @@ void BattleScene::update(uint64_t deltatime)
 
 			if (target)
 			{
+				m_playerRangeFlash=m_playerRangeFlashDuration=m_spacingSettings.rangeFillSeconds;
 				if (auto* e = dynamic_cast<enemy*>(target))
 				{
 					e->StartSelected();
@@ -1483,6 +1492,14 @@ void BattleScene::update(uint64_t deltatime)
 	}
 	/** @details （詳細）ホイールの増減後に対戦専用の下限へ戻す。画角や注視点を変更せず、拡大しすぎだけを防ぐ。 */
 	ApplyCameraZoomLimit();
+	if (easyControls && m_player)
+	{
+		/** @details （詳細）移動とホイールの更新後に位置を合わせ、1フレーム遅れやズーム反映の遅れを防ぐ。 */
+		const Vector3 playerPos=m_player->getPos();
+		const float zoom=m_camera.GetZoomRate();
+		m_camera.SetPosition(Vector3(playerPos.x,400.0f*zoom,playerPos.z-250.0f*zoom));
+		m_camera.SetLookat(Vector3(playerPos.x,0.0f,playerPos.z));
+	}
 
 	// カメラシェイク適用
 	m_camera.ApplyShake(
@@ -2195,10 +2212,7 @@ void BattleScene::draw(uint64_t deltatime)
 
 
 	// Aキーでアタックムーブの地点を選ぶ間、プレイヤーの通常攻撃射程を表示。
-	if (m_attackMoveArmed)
-	{
-		m_rangeIndicator->draw(deltatime);
-	}
+	// 射程画像はキャラクターより先にDrawSpacingMatchで描く。
 
 	// 敵の視界
 	if (m_drawEnemyView)
@@ -2844,7 +2858,11 @@ void BattleScene::init()
 	m_hudPlayerHP.Load(std::string("assets/UI/barGreen_horizontalMid.png"));
 	m_hudEnemyHP.Load(std::string("assets/texture/HPBar_Enemy_HP.png"));
 	m_attackTargetMarker.Load(std::string("assets/UI/attack_target_marker.png"));
-	DebugUI::RegisterHUD([this]() { DrawAttackTargetMarkers(); DrawMatchHUD(); DrawMatchOverlay(); DrawTutorialHud(); });
+	/** @details （詳細）頭上UIの画像は一度だけ読み、再戦時も保持する。 */
+	const char* overheadPaths[]={"frame.png","resource.png","auto_attack.png","q_skill.png"};
+	for (size_t i=0;i<m_overheadStatusTextures.size();++i)
+		m_overheadStatusTextures[i].Load(std::string("assets/UI/OverheadStatus/")+overheadPaths[i]);
+	DebugUI::RegisterHUD([this]() { DrawAttackTargetMarkers(); DrawMatchHUD(); DrawOverheadStatus(); DrawMatchOverlay(); DrawTutorialHud(); });
 
 	DebugUI::RedistDebugFunction([this]()
 		{
@@ -3008,6 +3026,31 @@ void BattleScene::init()
 			ShaderManager::Register("QAimTelegraphShader", std::move(shader));
 		}
 		m_qAimReady = m_qAimTexture.Load("assets/UI/q_aim_beams.png");
+	}
+	/** @details （詳細）射程の画像と強調用メッシュは初回だけ作り、再戦で使い回す。 */
+	m_playerRangeReady=m_playerRangeOutline.Load("assets/UI/AttackRange/player_range_outline.png");
+	m_enemyRangeReady=m_enemyRangeOutline.Load("assets/UI/AttackRange/enemy_range_outline.png");
+	m_rangeFillReady=m_rangeFillTexture.Load("assets/texture/RangeIndicator.png");
+	{
+		std::vector<VERTEX_3D> vertices;
+		constexpr int segments=32;
+		for (int i=0;i<segments;++i)
+		{
+			const auto vertex=[](float angle,float radius)
+			{
+				VERTEX_3D v{};
+				const float x=std::cos(angle)*radius,z=std::sin(angle)*radius;
+				v.Position=Vector3(x,0,z);
+				v.TexCoord=Vector2(0.5f+x*0.5f,0.5f-z*0.5f);
+				const float alpha=(std::max)(0.0f,1.0f-std::abs(angle)/0.7f);
+				v.Diffuse=Color(1,1,1,alpha*0.9f);
+				return v;
+			};
+			const float a=-0.7f+1.4f*i/segments,b=-0.7f+1.4f*(i+1)/segments;
+			vertices.push_back(vertex(a,0.66f)); vertices.push_back(vertex(a,0.92f)); vertices.push_back(vertex(b,0.92f));
+			vertices.push_back(vertex(a,0.66f)); vertices.push_back(vertex(b,0.92f)); vertices.push_back(vertex(b,0.66f));
+		}
+		m_enemyRangeHighlight.Create(vertices);
 	}
 	m_shadowMap.Init();
 	ResetMatch();
@@ -3761,6 +3804,8 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 			m_enemyPoke.releaseTiming = std::clamp(m_spacingSettings.qReleaseTiming, 0.0f, 1.0f);
 			m_enemyPoke.windupDuration = m_enemyPoke.windupTimer;
 			m_enemyPoke.cooldownTimer = (std::max)(0.0f, m_spacingSettings.qCooldown);
+			/** @details （詳細）Q開始時の周期を固定し、設定変更中も円の進行率が飛ばないようにする。 */
+			m_enemyPoke.cooldownDuration=m_enemyPoke.cooldownTimer;
 			/** @details （詳細）採点した狙いをそのまま予告・発射へ渡し、ため中は変更しない。 */
 			m_enemyPoke.direction = m_aiUtilityResult.pokeAim == AiUtility::PokeAim::Both ? bothQDirection :
 				(m_aiUtilityResult.pokeAim == AiUtility::PokeAim::Resource ? resourceQDirection : playerQDirection);
@@ -4195,8 +4240,64 @@ void BattleScene::DrawPlayerQAimTelegraph()
 	Renderer::SetDepthEnable(true);
 }
 
+/** @brief （概要）両者の射程輪郭を画像で描き、操作時と危険な距離だけを強調する。
+ * @details （詳細）画像の円周は中心から画像半幅の約0.79倍にあるため、表示倍率で実際の射程に合わせる。
+ * 床の後、キャラクターの前に描くことで、画像が人物に重ならないようにする。 */
+void BattleScene::DrawAttackRanges()
+{
+	if (!m_matchStarted || m_spacingMatchEnded || !m_player || m_player->IsDead()) return;
+	constexpr float imageRadius=0.79f;
+	const auto ground=[this](const Vector3& p) { return Vector3(p.x,m_floorCollision.GetGroundHeight(p.x,p.z)+8.0f,p.z); };
+	const auto drawCircle=[&](CTexture& texture,const Vector3& p,float radius,float fraction,float opacity)
+	{
+		const Vector3 center=ground(p);
+		const float width=2.0f*radius/fraction;
+		Matrix4x4 world=Matrix4x4::CreateScale(width,width,1)*Matrix4x4::CreateRotationX(PI*0.5f)*Matrix4x4::CreateTranslation(center);
+		PlaneDrawerDrawTextured(world,texture,Color(1,1,1,opacity));
+	};
+	Renderer::SetDepthEnable(false);
+	Renderer::SetCullMode(D3D11_CULL_NONE);
+	Renderer::SetBlendState(BS_ALPHABLEND);
+	const bool showPlayer=ControlMode::Get()==ControlMode::Mode::Easy || m_attackMoveArmed || m_playerRangeFlash>0;
+	if (showPlayer)
+	{
+		const float radius=m_player->GetAttackRange();
+		if (m_rangeFillReady && m_playerRangeFlash>0)
+			drawCircle(m_rangeFillTexture,m_player->getPos(),radius,1.0f,m_spacingSettings.rangeFillOpacity*(m_playerRangeFlash/m_playerRangeFlashDuration));
+		if (m_playerRangeReady) drawCircle(m_playerRangeOutline,m_player->getPos(),radius,imageRadius,m_spacingSettings.playerRangeOpacity);
+	}
+	if (m_showEnemyAttackRange && m_enemyRangeReady)
+	{
+		for (const auto& candidate:m_enemies)
+		{
+			const auto* boss=dynamic_cast<const BossEnemy*>(candidate.get());
+			if (!boss || boss->IsDead()) continue;
+			const Vector3 enemyPos=boss->getPos();
+			const float radius=boss->GetAttackRange();
+			drawCircle(m_enemyRangeOutline,enemyPos,radius,imageRadius,m_spacingSettings.enemyRangeOpacity);
+			const Vector3 diff=m_player->getPos()-enemyPos;
+			if (diff.x*diff.x+diff.z*diff.z>radius*radius || m_spacingSettings.enemyRangeHighlight<=0.0f) continue;
+			/** @details （詳細）同じ破線画像の扇形部分を重ね、距離が射程内の時だけ自分に近い輪郭を明るくする。 */
+			const float yaw=-std::atan2(diff.z,diff.x);
+			const float half=radius/imageRadius;
+			Matrix4x4 world=Matrix4x4::CreateScale(half,1,half)*Matrix4x4::CreateRotationY(yaw)*Matrix4x4::CreateTranslation(ground(enemyPos));
+			Renderer::SetWorldMatrix(&world);
+			ShaderManager::Get<CShader>("QAimTelegraphShader")->SetGPU();
+			/** @details （詳細）強調の不透明度だけを一時変更し、描画後はQの予告線用に白へ戻す。 */
+			m_qAimMaterial.SetDiffuse(Color(1,1,1,m_spacingSettings.enemyRangeHighlight));
+			m_qAimMaterial.Update(); m_qAimMaterial.SetGPU(); m_enemyRangeOutline.SetGPU(); m_enemyRangeHighlight.SetGPU();
+			Renderer::GetDeviceContext()->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+			Renderer::GetDeviceContext()->Draw(32*6,0);
+			m_qAimMaterial.SetDiffuse(Color(1,1,1,1)); m_qAimMaterial.Update();
+		}
+	}
+	Renderer::SetCullMode(D3D11_CULL_BACK);
+	Renderer::SetDepthEnable(true);
+}
+
 void BattleScene::DrawSpacingMatch()
 {
+	DrawAttackRanges();
 	/** @brief （概要）敵陣の残り猶予を、プレイヤーの足元の地面に沿う円弧で描く。 */
 	if (m_player && !m_player->IsDead() && m_matchStarted && !m_spacingMatchEnded &&
 		m_spacingSettings.territoryPenaltyEnabled && m_spacingSettings.showTerritoryRing &&
@@ -4235,28 +4336,6 @@ void BattleScene::DrawSpacingMatch()
 				: Color(0.12f, 0.11f, 0.09f, opacity * 0.55f));
 		}
 		SetLineWidth(3.0f);
-	}
-	if (m_showEnemyAttackRange)
-	{
-		constexpr int segments = 64;
-		for (const auto& candidate : m_enemies)
-		{
-			const auto* boss = dynamic_cast<const BossEnemy*>(candidate.get());
-			if (!boss || boss->IsDead()) continue;
-			const Vector3 center = boss->getPos();
-			const float radius = boss->GetAttackRange();
-			for (int i = 0; i < segments; ++i)
-			{
-				const float a0 = PI * 2.0f * i / segments;
-				const float a1 = PI * 2.0f * (i + 1) / segments;
-				Vector3 p0(center.x + cosf(a0) * radius, 0.0f, center.z + sinf(a0) * radius);
-				Vector3 p1(center.x + cosf(a1) * radius, 0.0f, center.z + sinf(a1) * radius);
-				p0.y = m_floorCollision.GetGroundHeight(p0.x, p0.z) + 8.0f;
-				p1.y = m_floorCollision.GetGroundHeight(p1.x, p1.z) + 8.0f;
-				Vector3 edge = p1 - p0;
-				LineDrawerDraw(edge.Length(), p0, edge, Color(1.0f, 0.45f, 0.2f, 0.9f));
-			}
-		}
 	}
 	const bool resourceReady = !m_resource.IsDead();
 	const float previewSeconds = (std::min)(m_spacingSettings.resourcePreviewSeconds,
@@ -4647,6 +4726,33 @@ bool BattleScene::LoadSpacingSettings()
 	std::ifstream input(RuntimePaths::Settings("spacing_match_settings.json"), std::ios::binary);
 	if (!input) return false;
 	const std::string json((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+	/** @details （詳細）項目のない旧設定は既定値を保ち、保存値は有限値と有効範囲を確認する。 */
+	for (int side=0;side<2;++side)
+	{
+		auto& layout=m_spacingSettings.overheadLayout[side];
+		const std::string key="overheadLayout"+std::to_string(side);
+		float x=0,y=0,origin=0,bounds=0;
+		if (ReadJsonFloat(json,(key+"X").c_str(),x) && std::isfinite(x)) layout.offset.x=std::clamp(x,-1000.0f,1000.0f);
+		if (ReadJsonFloat(json,(key+"Y").c_str(),y) && std::isfinite(y)) layout.offset.y=std::clamp(y,-1000.0f,1000.0f);
+		if (ReadJsonFloat(json,(key+"Origin").c_str(),origin) && std::isfinite(origin)) layout.showOrigin=origin>=0.5f;
+		if (ReadJsonFloat(json,(key+"Bounds").c_str(),bounds) && std::isfinite(bounds)) layout.showBounds=bounds>=0.5f;
+	}
+	for (int side=0;side<2;++side) for (int part=0;part<4;++part)
+	{
+		auto& item=m_spacingSettings.overhead[side][part];
+		const std::string key="overhead"+std::to_string(side)+"Part"+std::to_string(part);
+		float visible=item.visible ? 1.0f : 0.0f;
+		if (ReadJsonFloat(json,(key+"Visible").c_str(),visible) && std::isfinite(visible)) item.visible=visible>=0.5f;
+		const auto read=[&](const char* suffix,float& value,float fallback,float low,float high)
+		{
+			float saved=value;
+			if (ReadJsonFloat(json,(key+suffix).c_str(),saved)) value=std::isfinite(saved) ? std::clamp(saved,low,high) : fallback;
+		};
+		read("X",item.offset.x,0,-1000,1000); read("Y",item.offset.y,0,-1000,1000);
+		read("Scale",item.scale,1,0.25f,3);
+		/** @details （詳細）旧設定は縦横とも1倍。背景金枠だけで使用する値を独立して復元する。 */
+		if (part==3) { read("WidthScale",item.frameSize.x,1,0.1f,5); read("HeightScale",item.frameSize.y,1,0.1f,5); }
+	}
 	for (std::size_t i = 0; i < m_spacingSettings.overlay.size(); ++i)
 	{
 		auto& line = m_spacingSettings.overlay[i];
@@ -4756,6 +4862,12 @@ bool BattleScene::LoadSpacingSettings()
 	ReadJsonFloat(json, "playerAutoAimHeight", m_spacingSettings.playerAutoAimHeight);
 	ReadJsonFloat(json, "enemyAutoAimHeight", m_spacingSettings.enemyAutoAimHeight);
 	ReadJsonFloat(json, "attackRange", m_spacingSettings.attackRange);
+	/** @details （詳細）旧設定に項目がない場合は、構造体に定義した既定値を保持する。 */
+	ReadJsonFloat(json, "playerRangeOpacity", m_spacingSettings.playerRangeOpacity);
+	ReadJsonFloat(json, "enemyRangeOpacity", m_spacingSettings.enemyRangeOpacity);
+	ReadJsonFloat(json, "rangeFillOpacity", m_spacingSettings.rangeFillOpacity);
+	ReadJsonFloat(json, "rangeFillSeconds", m_spacingSettings.rangeFillSeconds);
+	ReadJsonFloat(json, "enemyRangeHighlight", m_spacingSettings.enemyRangeHighlight);
 	ReadJsonFloat(json, "playerHitRadiusScale", m_spacingSettings.playerHitRadiusScale);
 	ReadJsonFloat(json, "enemyHitRadiusScale", m_spacingSettings.enemyHitRadiusScale);
 	ReadJsonFloat(json, "playerHitAxisLength", m_spacingSettings.playerHitAxisLength);
@@ -4921,6 +5033,14 @@ bool BattleScene::LoadSpacingSettings()
 	m_spacingSettings.resourcePreviewScale = std::clamp(m_spacingSettings.resourcePreviewScale, 0.05f, 1.0f);
 	m_spacingSettings.resourceAppearSeconds = std::clamp(m_spacingSettings.resourceAppearSeconds, 0.0f, 3.0f);
 	m_spacingSettings.attackRange = std::clamp(m_spacingSettings.attackRange, 50.0f, 500.0f);
+	/** @details （詳細）壊れた設定値や非有限値は初期値へ戻し、時間は0除算しない範囲へ収める。 */
+	const auto validRangeSetting=[](float value,float fallback,float low,float high)
+	{ return std::isfinite(value) ? std::clamp(value,low,high) : fallback; };
+	m_spacingSettings.playerRangeOpacity=validRangeSetting(m_spacingSettings.playerRangeOpacity,0.75f,0.0f,1.0f);
+	m_spacingSettings.enemyRangeOpacity=validRangeSetting(m_spacingSettings.enemyRangeOpacity,0.45f,0.0f,1.0f);
+	m_spacingSettings.rangeFillOpacity=validRangeSetting(m_spacingSettings.rangeFillOpacity,0.16f,0.0f,1.0f);
+	m_spacingSettings.rangeFillSeconds=validRangeSetting(m_spacingSettings.rangeFillSeconds,0.4f,0.05f,3.0f);
+	m_spacingSettings.enemyRangeHighlight=validRangeSetting(m_spacingSettings.enemyRangeHighlight,1.0f,0.0f,1.0f);
 	m_spacingSettings.playerHitRadiusScale = std::clamp(m_spacingSettings.playerHitRadiusScale, 0.25f, 2.0f);
 	m_spacingSettings.enemyHitRadiusScale = std::clamp(m_spacingSettings.enemyHitRadiusScale, 0.25f, 2.0f);
 	m_spacingSettings.playerHitAxisLength = std::clamp(m_spacingSettings.playerHitAxisLength, 0.0f, 120.0f);
@@ -4969,8 +5089,30 @@ bool BattleScene::SaveSpacingSettings() const
 	const auto settingsPath = RuntimePaths::Settings("spacing_match_settings.json");
 	std::ofstream output(RuntimePaths::TemporarySettings(settingsPath), std::ios::binary | std::ios::trunc);
 	if (!output) return false;
-	output << std::fixed << std::setprecision(3)
+	/** @details （詳細）位置の小数調整を保存後も保つため、小数点以下6桁で書き出す。 */
+	output << std::fixed << std::setprecision(6)
 		<< "{\n";
+	for (int side=0;side<2;++side)
+	{
+		const auto& layout=m_spacingSettings.overheadLayout[side];
+		const std::string key="overheadLayout"+std::to_string(side);
+		output<<"  \""<<key<<"X\": "<<layout.offset.x<<",\n"
+			<<"  \""<<key<<"Y\": "<<layout.offset.y<<",\n"
+			<<"  \""<<key<<"Origin\": "<<(layout.showOrigin ? 1 : 0)<<",\n"
+			<<"  \""<<key<<"Bounds\": "<<(layout.showBounds ? 1 : 0)<<",\n";
+	}
+	for (int side=0;side<2;++side) for (int part=0;part<4;++part)
+	{
+		const auto& item=m_spacingSettings.overhead[side][part];
+		const std::string key="overhead"+std::to_string(side)+"Part"+std::to_string(part);
+		output<<"  \""<<key<<"Visible\": "<<(item.visible ? 1 : 0)<<",\n"
+			<<"  \""<<key<<"X\": "<<item.offset.x<<",\n"
+			<<"  \""<<key<<"Y\": "<<item.offset.y<<",\n"
+			<<"  \""<<key<<"Scale\": "<<item.scale<<",\n";
+		if (part==3)
+			output<<"  \""<<key<<"WidthScale\": "<<item.frameSize.x<<",\n"
+				<<"  \""<<key<<"HeightScale\": "<<item.frameSize.y<<",\n";
+	}
 	for (std::size_t i = 0; i < m_spacingSettings.overlay.size(); ++i)
 	{
 		const auto& line = m_spacingSettings.overlay[i];
@@ -5048,6 +5190,11 @@ bool BattleScene::SaveSpacingSettings() const
 		<< "  \"playerAutoAimHeight\": " << m_spacingSettings.playerAutoAimHeight << ",\n"
 		<< "  \"enemyAutoAimHeight\": " << m_spacingSettings.enemyAutoAimHeight << ",\n"
 		<< "  \"attackRange\": " << m_spacingSettings.attackRange << ",\n"
+		<< "  \"playerRangeOpacity\": " << m_spacingSettings.playerRangeOpacity << ",\n"
+		<< "  \"enemyRangeOpacity\": " << m_spacingSettings.enemyRangeOpacity << ",\n"
+		<< "  \"rangeFillOpacity\": " << m_spacingSettings.rangeFillOpacity << ",\n"
+		<< "  \"rangeFillSeconds\": " << m_spacingSettings.rangeFillSeconds << ",\n"
+		<< "  \"enemyRangeHighlight\": " << m_spacingSettings.enemyRangeHighlight << ",\n"
 		<< "  \"playerHitRadiusScale\": " << m_spacingSettings.playerHitRadiusScale << ",\n"
 		<< "  \"enemyHitRadiusScale\": " << m_spacingSettings.enemyHitRadiusScale << ",\n"
 		<< "  \"playerHitAxisLength\": " << m_spacingSettings.playerHitAxisLength << ",\n"
@@ -5144,6 +5291,132 @@ bool BattleScene::SaveSpacingSettings() const
 		<< "  \"territoryBoundaryX\": " << m_spacingSettings.territoryBoundaryX << "\n"
 		<< "}\n";
 	return RuntimePaths::CommitSettings(output, settingsPath);
+}
+
+/** @brief （概要）HPバーの真上に資源5個と通常攻撃・Qの待ち時間を一列で表示する。
+ * @details （詳細）HPバーと同じビルボード平面を投影し、カメラの移動・ズームに合わせて位置と大きさを求める。
+ * 通常攻撃は開始時に確定した周期、Qは使用開始時の待ち時間を基準に円を進める。 */
+void BattleScene::DrawOverheadStatus()
+{
+	/** @details （詳細）対戦開始前もカウントダウン中は両者の資源と待ち時間を表示する。
+	 * 暗転や開始案内の段階では隠し、戦闘の更新開始タイミングは変えない。 */
+	const bool countdown=!m_matchStarted && m_campaignIntroPhase==CampaignIntroPhase::Countdown &&
+		(SceneManager::Campaign().directBattle || SceneManager::Campaign().encounterPending);
+	if ((!m_matchStarted && !countdown) || m_spacingMatchEnded || !m_player) return;
+	const ImGuiViewport* viewport=ImGui::GetMainViewport();
+	if (!viewport || viewport->Size.x<=0 || viewport->Size.y<=0) return;
+	for (const auto& texture:m_overheadStatusTextures) if (!texture.GetShaderResourceView()) return;
+	const Matrix4x4 view=m_camera.GetViewMatrix();
+	const Matrix4x4 vp=view*m_camera.GetProjMatrix();
+	const Matrix4x4 billboard=utility::CaliculateBillBoardMtx(view);
+	const Vector3 right(billboard._11,billboard._12,billboard._13);
+	const Vector3 up(billboard._21,billboard._22,billboard._23);
+	const auto project=[&](const Vector3& p,ImVec2& result)
+	{
+		const Vector4 clip=Vector4::Transform(Vector4(p.x,p.y,p.z,1),vp);
+		if (clip.w<=0.0001f || clip.z<0 || clip.z>clip.w) return false;
+		result=ImVec2(viewport->Pos.x+(clip.x/clip.w+1)*viewport->Size.x*0.5f,
+			viewport->Pos.y+(1-clip.y/clip.w)*viewport->Size.y*0.5f);
+		return std::isfinite(result.x) && std::isfinite(result.y);
+	};
+	ImDrawList* draw=ImGui::GetForegroundDrawList();
+	draw->PushClipRect(viewport->Pos,ImVec2(viewport->Pos.x+viewport->Size.x,viewport->Pos.y+viewport->Size.y),true);
+	const auto drawStatus=[&](const HPBar* bar,int resources,float autoRemaining,float autoCycle,const PokeState& q,bool playerSide)
+	{
+		if (!bar) return;
+		const Vector3 center=bar->GetPosition();
+		ImVec2 left,rightEdge,top;
+		if (!project(center-right*(bar->GetWidth()*0.5f),left) ||
+			!project(center+right*(bar->GetWidth()*0.5f),rightEdge) ||
+			!project(center+up*(bar->GetHeight()*0.5f),top)) return;
+		const float barWidth=std::abs(rightEdge.x-left.x);
+		if (barWidth<1) return;
+		const float rowWidth=barWidth*1.12f;
+		const float iconSize=rowWidth*0.19f, gemSize=rowWidth*0.083f;
+		const float middle=(left.x+rightEdge.x)*0.5f;
+		const auto& layout=m_spacingSettings.overheadLayout[playerSide ? 0 : 1];
+		const float rowY=top.y-iconSize-2.0f+layout.offset.y;
+		const float x0=middle-rowWidth*0.5f+layout.offset.x;
+		const auto& parts=m_spacingSettings.overhead[playerSide ? 0 : 1];
+		const bool hasContents=parts[0].visible || parts[1].visible || parts[2].visible;
+		/** @details （詳細）基準はHPバーの真上。全体補正をすべてのパーツへ共通に加える。 */
+		if (layout.showOrigin)
+		{
+			const ImVec2 p(middle+layout.offset.x,top.y-2+layout.offset.y);
+			draw->AddLine(ImVec2(p.x-7,p.y),ImVec2(p.x+7,p.y),IM_COL32(255,240,100,255),2);
+			draw->AddLine(ImVec2(p.x,p.y-7),ImVec2(p.x,p.y+7),IM_COL32(255,240,100,255),2);
+		}
+		if (!hasContents && !parts[3].visible) return;
+		/** @details （詳細）画像内の透明余白をUVで除き、枠・宝石・アイコンの配置を見た目に合わせる。 */
+		const auto image=[&](int index,ImVec2 a,ImVec2 b,ImVec2 uv0,ImVec2 uv1,ImU32 color)
+		{
+			draw->AddImage(reinterpret_cast<ImTextureID>(m_overheadStatusTextures[index].GetShaderResourceView()),a,b,uv0,uv1,color);
+			if (layout.showBounds) draw->AddRect(a,b,index==0 ? IM_COL32(255,210,80,255) : IM_COL32(90,230,255,255),0.0f,ImDrawFlags_None,1.0f);
+		};
+		if (parts[3].visible)
+		{
+			/** @details （詳細）背景の基準寸法は固定する。内容の移動や非表示で背景は変化しない。 */
+			const auto& frame=parts[3];
+			const ImVec2 low(x0,rowY),high(x0+rowWidth,rowY+iconSize);
+			const ImVec2 center((low.x+high.x)*0.5f+frame.offset.x,(low.y+high.y)*0.5f+frame.offset.y);
+			/** @details （詳細）中心位置を保ち、全体倍率に横幅・縦幅の個別倍率を掛ける。 */
+			const ImVec2 half((high.x-low.x)*0.5f*frame.scale*frame.frameSize.x,(high.y-low.y)*0.5f*frame.scale*frame.frameSize.y);
+			image(0,ImVec2(center.x-half.x,center.y-half.y),ImVec2(center.x+half.x,center.y+half.y),
+				ImVec2(195.0f/2172,237.0f/724),ImVec2(1974.0f/2172,483.0f/724),IM_COL32_WHITE);
+		}
+		for (int i=0;parts[0].visible && i<5;++i)
+		{
+			const float size=gemSize*parts[0].scale;
+			const float x=x0+rowWidth*(0.09f+i*0.078f*parts[0].scale)+parts[0].offset.x;
+			const float y=rowY+(iconSize-size)*0.5f+parts[0].offset.y;
+			image(1,ImVec2(x,y),ImVec2(x+size,y+size),
+				ImVec2(618.0f/1536,357.0f/1024),ImVec2(918.0f/1536,660.0f/1024),
+				i<resources ? IM_COL32_WHITE : IM_COL32(75,68,80,220));
+		}
+		const ImU32 activeColor=playerSide ? IM_COL32(89,221,246,255) : IM_COL32(255,125,86,255);
+		const auto drawCooldown=[&](int index,float x,float remaining,float duration,bool locked,bool showNumber)
+		{
+			const auto& item=parts[index-1];
+			if (!item.visible) return;
+			const float size=iconSize*item.scale;
+			x+=item.offset.x;
+			const float y=rowY+(iconSize-size)*0.5f+item.offset.y;
+			const ImVec2 a(x,y),b(x+size,y+size),c(x+size*0.5f,y+size*0.5f);
+			const bool waiting=remaining>0.001f || locked;
+			image(index,a,b,index==2 ? ImVec2(405.0f/1536,150.0f/1024) : ImVec2(153.0f/1262,132.0f/1246),
+				index==2 ? ImVec2(1116.0f/1536,864.0f/1024) : ImVec2(1077.0f/1262,1062.0f/1246),
+				waiting ? IM_COL32(150,150,150,255) : IM_COL32_WHITE);
+			const float r=size*0.48f,thickness=(std::max)(1.0f,size*0.085f);
+			/** @details （詳細）アイコン画像に文字を焼き込まず、Qで発動するスキルだと分かるようにする。 */
+			if (index==3 && size>=12)
+			{
+				const float labelSize=(std::max)(8.0f,size*0.32f);
+				draw->AddText(ImGui::GetFont(),labelSize,ImVec2(a.x+size*0.10f,a.y),IM_COL32(255,240,201,255),"Q");
+			}
+			draw->AddCircle(c,r,IM_COL32(26,30,28,230),32,thickness);
+			const float progress=remaining>0 ? 1-std::clamp(remaining/(std::max)(0.001f,duration),0.0f,1.0f) : (locked ? 0.0f : 1.0f);
+			if (progress>=0.999f) draw->AddCircle(c,r,activeColor,32,thickness);
+			else if (progress>0) { draw->PathArcTo(c,r,-PI*0.5f,-PI*0.5f+2*PI*progress,32); draw->PathStroke(activeColor,0,thickness); }
+			if (showNumber && remaining>0.05f && size>=12)
+			{
+				const std::string text=std::to_string(static_cast<int>(std::ceil(remaining)));
+				const float fontSize=(std::max)(9.0f,size*0.49f);
+				const ImVec2 extent=ImGui::GetFont()->CalcTextSizeA(fontSize,FLT_MAX,0,text.c_str());
+				const ImVec2 p(c.x-extent.x*0.5f,c.y-extent.y*0.5f);
+				draw->AddText(ImGui::GetFont(),fontSize,ImVec2(p.x+1,p.y+1),IM_COL32(0,0,0,255),text.c_str());
+				draw->AddText(ImGui::GetFont(),fontSize,p,IM_COL32_WHITE,text.c_str());
+			}
+		};
+		drawCooldown(2,x0+rowWidth*0.58f,autoRemaining,autoCycle,false,false);
+		drawCooldown(3,x0+rowWidth*0.79f,q.cooldownTimer,q.cooldownDuration,q.aiming || q.windingUp || q.recoveryTimer>0,true);
+	};
+	if (!m_player->IsDead()) drawStatus(m_playerHPBar.get(),m_playerResources,m_player->GetSpacingAttackCooldown(),m_player->GetSpacingAttackCycle(),m_playerPoke,true);
+	for (const auto& candidate:m_enemies)
+	{
+		auto* boss=dynamic_cast<BossEnemy*>(candidate.get());
+		if (boss && !boss->IsDead()) drawStatus(boss->GetHPBar(),m_enemyResources,boss->GetSpacingAttackCooldown(),boss->GetSpacingAttackCycle(),m_enemyPoke,false);
+	}
+	draw->PopClipRect();
 }
 
 void BattleScene::DrawAttackTargetMarkers()
@@ -5491,7 +5764,7 @@ void BattleScene::DrawMatchOverlay()
 	if (m_matchStarted && !m_matchResultReady) return;
 	const ImGuiViewport* viewport = ImGui::GetMainViewport();
 	if (!viewport || viewport->Size.x < 1.0f || viewport->Size.y < 1.0f) return;
-	if (!m_matchStarted && SceneManager::Campaign().encounterPending)
+	if (!m_matchStarted && (SceneManager::Campaign().encounterPending || SceneManager::Campaign().directBattle))
 	{
 		/** @details （詳細）暗転からアリーナを見せ、入力を受け付ける前に開始を予告する。 */
 		ImDrawList* draw=ImGui::GetForegroundDrawList();
@@ -5605,12 +5878,20 @@ void BattleScene::DrawMatchOverlay()
 		}
 		return;
 	}
-	ImGui::SetCursorScreenPos(ImVec2(center.x - 114.0f * scale, center.y + 142.0f * scale));
+	/** @details （詳細）タイトルからの直接対戦は、結果を見た後に再戦かタイトルを選ぶ。探索遭遇時の復帰は従来どおり。 */
+	const bool directResult=result && SceneManager::Campaign().directBattle;
+	ImGui::SetCursorScreenPos(ImVec2(center.x - (directResult ? 230.0f : 114.0f) * scale, center.y + 142.0f * scale));
 	const OverlayLineId buttonLine = result ? RematchButton : StartButton;
 	ImGui::PushStyleColor(ImGuiCol_Text, color(buttonLine));
 	const bool pressed = ImGui::Button((line(buttonLine).text + "##arenaAction").c_str(),
 		ImVec2(228.0f * scale, 42.0f * scale));
 	ImGui::PopStyleColor();
+	bool backToTitle=false;
+	if (directResult)
+	{
+		ImGui::SameLine(0,8.0f*scale);
+		backToTitle=ImGui::Button(UiUtf8(u8"タイトルに戻る##arenaTitle"),ImVec2(228.0f*scale,42.0f*scale));
+	}
 	if (pressed)
 	{
 		if (result && SceneManager::Campaign().encounterPending)
@@ -5623,11 +5904,29 @@ void BattleScene::DrawMatchOverlay()
 		else if (result) RequestRematch();
 		else { m_matchStarted = true; m_matchOverlayTime = 0.0f; }
 	}
+	if (backToTitle)
+	{
+		/** @details （詳細）画面内の描画中はシーンを破棄せず、次の更新でタイトルへ切り替える。 */
+		SceneManager::Campaign().directBattle=false;
+		SceneManager::SetCurrentScene("TitleScene");
+	}
 	ImGui::End();
 }
 
 void BattleScene::DebugSpacingMatch()
 {
+	/** @details （詳細）タイトルと同じ操作方式を即時変更・保存する。攻撃や移動の戦闘ルールは変更しない。 */
+	ImGui::TextUnformatted(UiUtf8(u8"1対1の操作方式"));
+	int controlMode=static_cast<int>(ControlMode::Get());
+	const char* controlModes[]={UiUtf8(u8"簡単操作"),UiUtf8(u8"通常操作")};
+	if (ImGui::Combo(UiUtf8(u8"操作方式"),&controlMode,controlModes,IM_ARRAYSIZE(controlModes)))
+	{
+		ControlMode::Set(static_cast<ControlMode::Mode>(controlMode));
+		m_attackMoveArmed=false;
+	}
+	if (ControlMode::saveFailed) ImGui::TextUnformatted(UiUtf8(u8"操作方式を保存できませんでした。"));
+	ImGui::TextWrapped(UiUtf8(u8"変更は即時反映・自動保存され、タイトルの設定と共通です。"));
+	ImGui::Separator();
 	ImGui::TextUnformatted(UiUtf8(u8"1対1のカメラ"));
 	ImGui::SliderFloat(UiUtf8(u8"最小ズーム倍率"), &m_spacingSettings.minimumCameraZoom, 0.1f, 1.0f, "%.2f");
 	ImGui::TextWrapped(UiUtf8(u8"初期値0.50。大きいほど近づける距離を制限します。変更は即時反映し、下の「対戦設定を保存」で次回起動にも使えます。注視点とフィールドのカメラには影響しません。"));
@@ -5769,7 +6068,9 @@ void BattleScene::DebugSpacingMatch()
 	}
 	else if (m_spacingMatchEnded)
 		ImGui::TextUnformatted(UiUtf8(u8"死亡モーション再生中。終了後に試合結果を表示します。"));
-	ImGui::TextUnformatted(UiUtf8(u8"右クリック: 敵・資源を攻撃 / 地面を移動   A: 射程表示 → 左クリック: アタックムーブ   R: 再戦"));
+	ImGui::TextUnformatted(ControlMode::Get()==ControlMode::Mode::Easy ?
+		UiUtf8(u8"右クリック: 移動・直接攻撃   左クリック: アタックムーブ   R: 再戦") :
+		UiUtf8(u8"右クリック: 移動・直接攻撃   A → 左クリック: アタックムーブ   R: 再戦"));
 	if (m_attackMoveArmed)
 		ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.25f, 1.0f), UiUtf8(u8"アタックムーブ: 攻撃地点を左クリック"));
 	ImGui::BeginDisabled(m_spacingMatchEnded && !m_matchResultReady);
@@ -6065,6 +6366,66 @@ void BattleScene::DebugSpacingMatch()
 	}
 	ImGui::TextUnformatted(UiUtf8(u8"マップと境界は再戦時に適用されます。"));
 	ImGui::Checkbox(UiUtf8(u8"敵の射程を表示"), &m_showEnemyAttackRange);
+	/** @details （詳細）射程を常に変更せず見た目だけを即時反映し、既存の対戦設定保存ボタンへまとめる。 */
+	ImGui::TextUnformatted(UiUtf8(u8"射程表示の見た目"));
+	/** @details （詳細）自分と敵を分け、各表示の位置・大きさ・非表示を独立して調整する。 */
+	if (ImGui::TreeNode(UiUtf8(u8"頭上の資源・通常攻撃・Q")))
+	{
+		/** @brief （概要）位置を細かいドラッグと数値入力の両方で編集する。
+		 * @param label （引数）画面に出す位置項目の名前。
+		 * @param position （引数）右・下方向へのピクセル補正。
+		 * @details （詳細）ドラッグは0.05単位、数値欄のボタンは0.01単位で変更する。
+		 * 小数を直接入力でき、手入力した値も保存時の有効範囲にそろえる。 */
+		const auto editPosition=[](const char* label,Vector2& position)
+		{
+			ImGui::PushID(label);
+			ImGui::DragFloat2(label,&position.x,0.05f,-1000,1000,"%.3f px");
+			ImGui::InputFloat(UiUtf8(u8"Xを数値入力"),&position.x,0.01f,0.1f,"%.3f");
+			ImGui::InputFloat(UiUtf8(u8"Yを数値入力"),&position.y,0.01f,0.1f,"%.3f");
+			position.x=std::isfinite(position.x) ? std::clamp(position.x,-1000.0f,1000.0f) : 0.0f;
+			position.y=std::isfinite(position.y) ? std::clamp(position.y,-1000.0f,1000.0f) : 0.0f;
+			ImGui::PopID();
+		};
+		ImGui::TextWrapped(UiUtf8(u8"位置は小数3桁表示。ドラッグで微調整、数値欄の±で0.01pxずつ変更できます。直接入力も可能です。"));
+		ImGui::TextWrapped(UiUtf8(u8"位置は元の配置から右・下へのピクセル補正です。サイズは倍率。下の対戦設定を保存で引き継ぎます。"));
+		const char* names[]={UiUtf8(u8"資源5個"),UiUtf8(u8"通常攻撃"),UiUtf8(u8"Q"),UiUtf8(u8"背景の金枠")};
+		for (int side=0;side<2;++side)
+		{
+			ImGui::PushID(side);
+			ImGui::TextUnformatted(side==0 ? UiUtf8(u8"プレイヤー") : UiUtf8(u8"敵"));
+			/** @details （詳細）全体補正は背景と内容に共通、各パーツの補正はそのパーツだけへ加算する。 */
+			auto& layout=m_spacingSettings.overheadLayout[side];
+			editPosition(UiUtf8(u8"頭上UI全体の位置 X・Y"),layout.offset);
+			ImGui::Checkbox(UiUtf8(u8"配置基準の十字を表示"),&layout.showOrigin);
+			ImGui::Checkbox(UiUtf8(u8"各パーツの範囲を表示"),&layout.showBounds);
+			if (ImGui::Button(UiUtf8(u8"全体位置と確認表示を初期化"))) layout=SpacingMatchSettings::OverheadLayout{};
+			ImGui::TextWrapped(UiUtf8(u8"全体位置は全パーツを移動します。以下の個別位置は各パーツだけに反映され、背景は追従しません。"));
+			for (int part=0;part<4;++part)
+			{
+				ImGui::PushID(part);
+				auto& item=m_spacingSettings.overhead[side][part];
+				ImGui::TextUnformatted(names[part]);
+				ImGui::Checkbox(UiUtf8(u8"表示"),&item.visible);
+				editPosition(UiUtf8(u8"位置補正 X・Y"),item.offset);
+				ImGui::SliderFloat(UiUtf8(u8"大きさ"),&item.scale,0.25f,3,"%.2f");
+				if (part==3)
+				{
+					ImGui::SliderFloat(UiUtf8(u8"金枠の横幅倍率"),&item.frameSize.x,0.1f,5,"%.2f");
+					ImGui::SliderFloat(UiUtf8(u8"金枠の縦幅倍率"),&item.frameSize.y,0.1f,5,"%.2f");
+				}
+				if (ImGui::Button(UiUtf8(u8"この表示を初期値に戻す"))) item=SpacingMatchSettings::OverheadPart{};
+				ImGui::PopID();
+			}
+			ImGui::PopID();
+		}
+		ImGui::TreePop();
+	}
+	ImGui::SliderFloat(UiUtf8(u8"プレイヤー射程の濃さ"),&m_spacingSettings.playerRangeOpacity,0.0f,1.0f,"%.2f");
+	ImGui::SliderFloat(UiUtf8(u8"敵射程の濃さ"),&m_spacingSettings.enemyRangeOpacity,0.0f,1.0f,"%.2f");
+	ImGui::SliderFloat(UiUtf8(u8"攻撃指示時の塗りの濃さ"),&m_spacingSettings.rangeFillOpacity,0.0f,1.0f,"%.2f");
+	ImGui::SliderFloat(UiUtf8(u8"攻撃指示時の塗りの表示時間"),&m_spacingSettings.rangeFillSeconds,0.05f,3.0f,UiUtf8(u8"%.2f 秒"));
+	ImGui::SliderFloat(UiUtf8(u8"敵射程内の輪郭強調"),&m_spacingSettings.enemyRangeHighlight,0.0f,1.0f,"%.2f");
+	ImGui::TextWrapped(UiUtf8(u8"見た目は即時反映します。表示時間は次の攻撃指示から適用し、下の対戦設定を保存で次回にも引き継ぎます。"));
 	if (ImGui::Button(UiUtf8(u8"対戦設定を保存")))
 	{
 		m_spacingSettingsStatus = SaveSpacingSettings() ? UiUtf8(u8"設定を保存しました") : UiUtf8(u8"設定を保存できませんでした");
@@ -6432,6 +6793,7 @@ bool BattleScene::TryEndMatch()
 	// 勝敗確定と結果画面を分離する。以降は戦闘・AI・入力を更新せず演出だけ進める。
 	m_spacingMatchEnded = true;
 	m_matchResultReady = false;
+	m_playerRangeFlash=0;
 	m_matchOverlayTime = 0.0f;
 	m_attackMoveArmed = false;
 	m_attackMoveActive = false;
@@ -6511,6 +6873,8 @@ void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 
 void BattleScene::ResetMatch()
 {
+	/** @details （詳細）再戦時に前の攻撃指示の塗りを持ち越さない。 */
+	m_playerRangeFlash=0;
 	/** @details （詳細）描画・AI・ペナルティで同じ境界を使うため試合開始時に確定する。 */
 	m_activeArenaMap = m_spacingSettings.arenaMap;
 	m_activeArenaMap.oldBoundary = m_spacingSettings.territoryBoundaryX;

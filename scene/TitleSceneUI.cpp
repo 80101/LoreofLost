@@ -1,4 +1,5 @@
 #include "TitleScene.h"
+#include "../system/ControlMode.h"
 #include "../system/imgui/imgui.h"
 #include "../Application.h"
 #include <algorithm>
@@ -180,47 +181,29 @@ void TitleScene::DrawMenu()
         draw->AddRect(low,ImVec2(low.x+size.x,low.y+size.y),IM_COL32(177,143,72,255),8*scale,0,2*scale);
         ImGui::SetCursorScreenPos(ImVec2(low.x+28*scale,low.y+24*scale));
         ImGui::BeginChild("TitleCard",ImVec2(size.x-56*scale,size.y-48*scale),false);
-        ImGui::TextColored(ImVec4(0.9f,0.77f,0.45f,1),"%s",m_page==Page::Help ? Text(u8"操作説明") : m_page==Page::TutorialChoice ? Text(u8"チュートリアル") : Text(u8"タイトル画面の設定"));
+        ImGui::TextColored(ImVec4(0.9f,0.77f,0.45f,1),"%s",m_page==Page::Help ? Text(u8"操作説明") : Text(u8"タイトル画面の設定"));
         ImGui::Separator();
         if (m_page==Page::Help)
         {
-            ImGui::TextWrapped(Text(u8"探索して守備敵と戦い、タワーとネクサスを破壊しよう。守備敵への攻撃が命中するか攻撃を受けると、1対1へ移ります。"));
+            ImGui::TextWrapped(Text(u8"1対1で相手のHPを0にするか、資源を先に5個集めると勝利です。"));
             ImGui::Spacing();
-            ImGui::TextUnformatted(Text(u8"右クリック：移動 / 敵・建造物を指定して通常攻撃\nA → 左クリック：アタックムーブ\nS：停止\n画面端：カメラ移動 / ホイール：ズーム\nSpace：プレイヤーへカメラを戻す\nミニマップ：左クリック・ドラッグでカメラ移動 / 右クリックで移動"));
+            ImGui::TextUnformatted(ControlMode::Get()==ControlMode::Mode::Easy ?
+                Text(u8"右クリック：移動 / 敵・資源を指定して攻撃\n左クリック：アタックムーブ / 対象を指定して攻撃\nS：停止　ホイール：ズーム\nカメラはプレイヤーを追従し、射程を常に表示します。") :
+                Text(u8"右クリック：移動 / 敵・資源を指定して攻撃\nA → 左クリック：アタックムーブ\nS：停止　画面端：カメラ移動\nホイール：ズーム　Space：カメラを戻す"));
             ImGui::Spacing();
-            ImGui::TextWrapped(Text(u8"1対1ではQを押して照準、離して牽制攻撃。探索中はQを使いません。相手の攻撃を避けた後や、資源を狙う隙に攻めるのが有効です。"));
-            ImGui::TextWrapped(Text(u8"1対1は相手のHPを0にするか、資源を規定数集めると勝利。敵陣への長居はダメージを受けます。勝利後は残りHPを引き継ぎ、探索の開始地点で回復できます。"));
-        }
-        else if (m_page==Page::TutorialChoice)
-        {
-            /** @details （詳細）案内の有無は今回の開始時に選び、操作説明は独立して残す。 */
-            ImGui::TextWrapped(Text(u8"探索の移動・攻撃と、最初の対戦の勝利条件を案内します。途中でもスキップできます。"));
-            ImGui::Spacing();
-            if (foreground && m_startFade<0 && (ImGui::IsKeyPressed(ImGuiKey_UpArrow,false) || ImGui::IsKeyPressed(ImGuiKey_DownArrow,false))) m_tutorialChoice=1-m_tutorialChoice;
-            const bool enter=foreground && m_startFade<0 && ImGui::IsKeyPressed(ImGuiKey_Enter,false);
-            ImGui::BeginDisabled(m_startFade>=0);
-            for (int i=0;i<2;++i)
-            {
-                ImGui::PushID(i);
-                const bool chosen=ImGui::Button(i==0 ? Text(u8"案内ありで始める") : Text(u8"案内なしで始める"),ImVec2(260*scale,40*scale));
-                if (chosen || (enter && m_tutorialChoice==i)) { m_tutorialEnabled=(i==0); m_startFade=0; }
-                const ImVec2 delta=ImGui::GetIO().MouseDelta;
-                if (ImGui::IsItemHovered() && (delta.x!=0 || delta.y!=0)) m_tutorialChoice=i;
-                /** @details （詳細）選択されていない行にも同じ高さを確保し、ボタンの位置を固定する。
-                 * 選択中の矢印だけを小さく動かして、現在の選択を示す。 */
-                if (m_tutorialChoice==i)
-                {
-                    ImGui::SameLine();
-                    const ImVec2 marker=ImGui::GetCursorScreenPos();
-                    ImGui::GetWindowDrawList()->AddText(ImVec2(marker.x+std::sin(m_time*3.0f)*3.0f*scale,marker.y),IM_COL32(243,210,134,255),Text(u8"◀ 選択中"));
-                    ImGui::Dummy(ImGui::CalcTextSize(Text(u8"◀ 選択中")));
-                }
-                ImGui::PopID();
-            }
-            ImGui::EndDisabled();
+            ImGui::TextWrapped(Text(u8"Qを押して照準し、離すと牽制攻撃を放ちます。相手の攻撃を避けた後や、資源を狙う隙に攻めましょう。"));
+            ImGui::TextWrapped(Text(u8"敵陣に長く留まるとダメージを受けます。相手との距離に気をつけましょう。"));
         }
         else
         {
+            /** @details （詳細）操作方式は本編と共通の設定へ即時保存し、タイトル演出の設定とは独立させる。 */
+            ImGui::TextUnformatted(Text(u8"1対1の操作"));
+            int mode=static_cast<int>(ControlMode::Get());
+            const char* modes[]={Text(u8"簡単操作"),Text(u8"通常操作")};
+            if (ImGui::Combo(Text(u8"操作方式"),&mode,modes,IM_ARRAYSIZE(modes))) ControlMode::Set(static_cast<ControlMode::Mode>(mode));
+            if (ControlMode::saveFailed) ImGui::TextUnformatted(Text(u8"操作方式を保存できませんでした。"));
+            ImGui::TextWrapped(Text(u8"選択するとすぐに保存され、次回起動時にも適用されます。"));
+            ImGui::Separator();
             ImGui::Checkbox(Text(u8"ゆっくりしたカメラ移動"),&m_settings.cameraMotion);
             ImGui::Checkbox(Text(u8"森を漂う光の粒"),&m_settings.particles);
             ImGui::Checkbox(Text(u8"薄い霧"),&m_settings.mist);
@@ -237,7 +220,7 @@ void TitleScene::DrawMenu()
             if (ImGui::Button(Text(u8"設定を保存"))) SaveSettings();
             ImGui::SameLine(); if (ImGui::Button(Text(u8"初期値に戻す"))) m_settings={};
             if (m_saveFailed) ImGui::TextUnformatted(Text(u8"設定を保存できませんでした。"));
-            ImGui::TextWrapped(Text(u8"ここではタイトル画面の演出だけを調整します。ゲーム本編の対戦・フィールド設定は変更しません。"));
+            ImGui::TextWrapped(Text(u8"ボタンなどの演出設定はタイトル画面だけに適用されます。操作方式は1対1でも共通です。"));
         }
         ImGui::Spacing(); ImGui::Separator();
         if (ImGui::Button(Text(u8"タイトルに戻る"),ImVec2(180*scale,36*scale)) || (foreground && ImGui::IsKeyPressed(ImGuiKey_Escape,false))) m_page=Page::Menu;
@@ -252,7 +235,7 @@ void TitleScene::DrawMenu()
         foregroundDraw->AddRectFilled(origin,p(width,height),IM_COL32(3,8,5,static_cast<int>(255*alpha)));
         if (alpha>=1)
         {
-            const char* loading=Text(u8"フィールドを準備しています…");
+            const char* loading=Text(u8"対戦を準備しています…");
             const ImVec2 textSize=ImGui::CalcTextSize(loading);
             foregroundDraw->AddText(p((width-textSize.x)*0.5f,height*0.8f),IM_COL32(235,216,166,255),loading);
             m_loadingPresented=true;

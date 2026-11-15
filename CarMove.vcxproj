@@ -256,6 +256,7 @@
   <ItemGroup>
     <ClInclude Include="Application.h" />
     <ClInclude Include="system\RuntimePaths.h" />
+    <ClInclude Include="system\ControlMode.h" />
     <ClInclude Include="fpscontrol.h" />
     <ClInclude Include="game.h" />
     <ClInclude Include="gameobject\AttackSpeedEffect.h" />

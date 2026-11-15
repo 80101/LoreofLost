@@ -89,6 +89,8 @@ public:
     void ClearResourceAttackRequest() { m_resourceAttackRequest = false; }
     float GetAttackReleaseOffset() const { return m_attackReleaseOffset; }
     float GetSpacingAttackCooldown() const { return m_attackTimer; }
+    /** @brief （概要）現在の通常攻撃開始時に確定した周期を返す。 */
+    float GetSpacingAttackCycle() const { return m_activePrepareDuration+m_activeCommitDuration+m_activeRecoveryDuration; }
     bool CanStartSpacingAttack() const
     {
         return m_attackPhase == AttackPhase::Ready && m_attackTimer <= 0.0f && !m_spacingSkillLocked;

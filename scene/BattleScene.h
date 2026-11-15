@@ -135,6 +135,23 @@ public:
 	};
 	struct SpacingMatchSettings
 	{
+		/** @brief （概要）頭上の各表示を独立して配置する設定。位置は元の配置からの画面ピクセル差。 */
+		struct OverheadPart
+		{
+			bool visible=true; ///< @brief （概要）この表示を描画するか。
+			Vector2 offset=Vector2::Zero; ///< @brief （概要）右・下方向への位置補正。単位はピクセル。
+			float scale=1; ///< @brief （概要）元の表示寸法に掛ける倍率。
+			Vector2 frameSize=Vector2(1,1); ///< @brief （概要）背景金枠専用の横幅・縦幅倍率。全体倍率へ追加で掛ける。
+		};
+		std::array<std::array<OverheadPart,4>,2> overhead{}; ///< @brief （概要）自分・敵それぞれの資源、通常攻撃、Q、背景金枠の設定。
+		/** @brief （概要）HPバーに追従する共通基準と、調整用の表示設定。 */
+		struct OverheadLayout
+		{
+			Vector2 offset=Vector2::Zero; ///< @brief （概要）頭上UI全体を右・下へ移動するピクセル補正。
+			bool showOrigin=false; ///< @brief （概要）全体の配置基準を十字で表示するか。
+			bool showBounds=false; ///< @brief （概要）各画像の描画範囲を表示するか。
+		};
+		std::array<OverheadLayout,2> overheadLayout{}; ///< @brief （概要）プレイヤー・敵で独立した全体設定。
 		/** @brief （概要）1対1専用の最小ズーム倍率。注視点を変えずに、近づける距離を制限する。
 		 * @details （詳細）旧設定に項目がなければ従来の下限0.5を使う。フィールドの安全下限とは独立して保存する。 */
 		float minimumCameraZoom = 0.5f;
@@ -213,6 +230,11 @@ public:
 		float playerAutoAimHeight = 35.0f;
 		float enemyAutoAimHeight = 35.0f;
 		float attackRange = 185.0f;
+		float playerRangeOpacity = 0.75f; ///< @brief （概要）プレイヤー射程の輪郭画像の濃さ。
+		float enemyRangeOpacity = 0.45f; ///< @brief （概要）敵射程の輪郭画像の濃さ。
+		float rangeFillOpacity = 0.16f; ///< @brief （概要）攻撃指示直後の射程内の塗りの最大濃さ。
+		float rangeFillSeconds = 0.4f; ///< @brief （概要）攻撃指示時の塗りが消えるまでの秒数。
+		float enemyRangeHighlight = 1.0f; ///< @brief （概要）敵射程内にいる時の輪郭の追加強調倍率。
 		float playerHitRadiusScale = 1.0f;
 		float enemyHitRadiusScale = 1.0f;
 		float playerHitAxisLength = 20.0f;
@@ -416,6 +438,15 @@ public:
 	/** @brief （概要）回転後の台座の中心と底を原点にそろえるための移動量。 */
 	Vector3 m_resourcePedestalLocalOffset = Vector3::Zero;
 	CTexture m_qAimTexture;
+	CTexture m_playerRangeOutline; ///< @brief （概要）プレイヤー射程の水色の透過輪郭画像。
+	CTexture m_enemyRangeOutline; ///< @brief （概要）敵射程の赤橙色の透過破線画像。
+	CTexture m_rangeFillTexture; ///< @brief （概要）攻撃指示時に一瞬だけ使う円形の塗り画像。
+	CVertexBuffer<VERTEX_3D> m_enemyRangeHighlight; ///< @brief （概要）敵画像のプレイヤー方向だけを重ねる扇形頂点。
+	bool m_playerRangeReady=false, m_enemyRangeReady=false, m_rangeFillReady=false; ///< @brief （概要）各画像の読み込み成功状態。
+	float m_playerRangeFlash=0; ///< @brief （概要）攻撃指示時に射程内を表示する残り秒数。
+	float m_playerRangeFlashDuration=0.4f; ///< @brief （概要）現在の塗り演出を始めた時点の表示時間。
+	/** @brief （概要）画像の射程、攻撃指示の塗り、敵射程内の方向強調を地面上に描く。 */
+	void DrawAttackRanges();
 	bool m_qAimReady = false;
 	MatchResource m_resource;
 	float m_resourceTimer = 2.5f;
@@ -503,6 +534,9 @@ public:
 	CTexture m_arenaFrame;
 	CTexture m_hudPlayerHP;
 	CTexture m_hudEnemyHP;
+	std::array<CTexture,4> m_overheadStatusTextures; ///< @brief （概要）頭上の金枠・紫資源・通常攻撃・Qの画像。
+	/** @brief （概要）両者のHPバー上へ資源と通常攻撃・Qの待ち時間を一列に描く。 */
+	void DrawOverheadStatus();
 	/** @brief （概要）自分の対戦UIに表示するHP減少演出。 */
 	HealthBarAnimation m_playerHudHealth;
 	/** @brief （概要）敵の対戦UIに表示するHP減少演出。 */

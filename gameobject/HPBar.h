@@ -33,6 +33,11 @@ public:
 
 	// 表示位置設定
 	void SetPosition(const Vector3& position);
+	/** @brief （概要）頭上UIを同じ外枠へ追従させるため、バーの中心座標を返す。 */
+	Vector3 GetPosition() const { return m_position; }
+	/** @brief （概要）頭上UIの投影寸法に使う、外枠の幅と高さを返す。 */
+	float GetWidth() const { return m_width; }
+	float GetHeight() const { return m_height; }
 
 	// カメラのViewMatrix設定
 	void SetViewMatrix(const Matrix4x4& viewMatrix);
