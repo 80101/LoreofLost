@@ -883,7 +883,7 @@ void BattleScene::update(uint64_t deltatime)
 		}
 		return;
 	}
-	if (m_spacingMatchEnded && SceneManager::Campaign().encounterPending)
+	if (m_spacingMatchEnded && (SceneManager::Campaign().encounterPending || SceneManager::Campaign().directBattle))
 	{
 		UpdateMatchEnding(deltatime);
 		return;
@@ -5787,6 +5787,18 @@ void BattleScene::DrawMatchHUD()
 
 void BattleScene::DrawMatchOverlay()
 {
+	/** @details （詳細）直接対戦の結果操作は専用シーンで行い、ここでは決着後の暗転だけを表示する。 */
+	if (m_spacingMatchEnded && SceneManager::Campaign().directBattle)
+	{
+		if (m_campaignReturnFade>=0.0f)
+		{
+			const auto* viewport=ImGui::GetMainViewport();
+			if (viewport) ImGui::GetForegroundDrawList()->AddRectFilled(viewport->Pos,
+				ImVec2(viewport->Pos.x+viewport->Size.x,viewport->Pos.y+viewport->Size.y),
+				IM_COL32(0,0,0,static_cast<int>(255*std::clamp(m_campaignReturnFade/0.45f,0.0f,1.0f))));
+		}
+		return;
+	}
 	if (m_matchStarted && !m_matchResultReady) return;
 	const ImGuiViewport* viewport = ImGui::GetMainViewport();
 	if (!viewport || viewport->Size.x < 1.0f || viewport->Size.y < 1.0f) return;
@@ -6871,6 +6883,29 @@ void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 	if (m_matchResultReady)
 	{
 		m_matchOverlayTime += dt;
+		/** @details （詳細）直接対戦は決着後に短く間を取り、暗転完了後に値だけをリザルトへ渡す。 */
+		if (SceneManager::Campaign().directBattle)
+		{
+			if (m_matchOverlayTime<0.5f) return;
+			if (m_campaignReturnFade<0.0f) m_campaignReturnFade=0.0f;
+			else m_campaignReturnFade+=dt;
+			if (m_campaignReturnFade>=0.45f)
+			{
+				auto& result=SceneManager::Result();
+				result={};
+				result.playerWon=m_matchWinner==1;
+				result.resourceVictory=(result.playerWon ? m_playerResources : m_enemyResources)>=5;
+				result.playerHp=(std::max)(0,m_player->GetHP());
+				result.maxHp=m_player->GetMaxHP();
+				for (const auto& candidate:m_enemies)
+					if (const auto* boss=dynamic_cast<const BossEnemy*>(candidate.get())) { result.enemyHp=(std::max)(0,boss->GetHP()); break; }
+				result.playerResources=m_playerResources; result.enemyResources=m_enemyResources;
+				result.playerDamage=m_playerDamageDealt; result.enemyDamage=m_enemyDamageDealt;
+				SaveSpacingSettings();
+				SceneManager::SetCurrentScene("ResultScene");
+			}
+			return;
+		}
 		/** @details （詳細）結果を一定時間表示して暗転し、勝敗と残りHPを確定して探索へ戻る。 */
 		if (SceneManager::Campaign().encounterPending && m_matchOverlayTime >= 2.5f)
 		{
@@ -7077,6 +7112,8 @@ void BattleScene::ResetMatch()
 
 void BattleScene::RequestRematch()
 {
+	/** @details （詳細）直接対戦の決着後は、調整ボタンからも専用リザルトへの遷移を飛ばさない。 */
+	if (m_spacingMatchEnded && SceneManager::Campaign().directBattle) return;
 	if (m_spacingMatchEnded && !m_matchResultReady) return;
 	SaveSpacingSettings();
 	ResetMatch();

@@ -49,8 +49,28 @@ inline void Initialize(bool validation = false) {
         throw std::runtime_error("Cannot locate the user settings folder.");
     userData = std::filesystem::path(local) / "LoreofLost";
     CoTaskMemFree(local);
+    /** @details （詳細）提出版は同梱の識別子ごとに保存先を分け、開発中の設定や別提出版と混在させない。
+     * ZIPの展開場所は保存先に含めないため、別フォルダへ展開しても同じ提出版の設定を利用できる。 */
+    std::ifstream profile(root / "submission-profile.txt");
+    std::string profileId;
+    if (profile >> profileId) {
+        if (profileId.size()>80 || profileId.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-")!=std::string::npos)
+            throw std::runtime_error("Invalid submission profile.");
+        userData /= "Submission";
+        userData /= profileId;
+    }
     if (validation) userData /= "Validation";
     std::filesystem::create_directories(userData);
+    /** @details （詳細）同梱した調整値は初回のみコピーし、その後のユーザー操作で保存した値は上書きしない。 */
+    if (!profileId.empty()) {
+        for (const auto& entry : std::filesystem::directory_iterator(root / "assets/SaveDate/settings")) {
+            if (!entry.is_regular_file()) continue;
+            const auto extension=entry.path().extension();
+            if (extension!=".json" && extension!=".txt" && extension!=".ini") continue;
+            const auto destination=userData / entry.path().filename();
+            if (!std::filesystem::exists(destination)) std::filesystem::copy_file(entry.path(),destination);
+        }
+    }
     for (const char* name : {"spacing_match_settings.json", "player_model_settings.json"}) {
         const auto destination = Settings(name);
         if (!std::filesystem::exists(destination))

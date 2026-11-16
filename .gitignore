@@ -365,6 +365,7 @@ FodyWeavers.xsd
 /submission/
 /output/dependency-build/
 /output/submission-audit/
+/提出用/
 
 # Runtime Wavefront models are assets, not compiler object files.
 !/assets/model/**/*.obj

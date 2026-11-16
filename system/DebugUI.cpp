@@ -148,7 +148,10 @@ void DebugUI::Init(ID3D11Device* device, ID3D11DeviceContext* context)
     iniPath.assign(reinterpret_cast<const char*>(iniUtf8.data()), iniUtf8.size());
     io.IniFilename = iniPath.c_str();
 
+    /** @details （詳細）Releaseでは調整窓と独立ウィンドウを作らず、ゲーム内HUDだけを描画する。 */
+#if defined(_DEBUG) || defined(LORE_SUBMISSION_DEBUG)
     io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+#endif
     io.ConfigViewportsNoDefaultParent = true;
 
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
@@ -205,11 +208,13 @@ void DebugUI::Render() {
     ImGuiIO& io = ImGui::GetIO();
 
     /** @details （詳細）表示は続けたまま、現在操作している窓ともう一方の窓の前後を切り替える。 */
+#if defined(_DEBUG) || defined(LORE_SUBMISSION_DEBUG)
     if (!g_titleScreen && ImGui::IsKeyPressed(ImGuiKey_F1, false))
     {
         g_manualCursorRelease = false;
         g_frontRequest = GetForegroundWindow() == g_settingsWindow ? FrontRequest::Game : FrontRequest::Settings;
     }
+#endif
 
     // Gameplay HUD remains visible independently of the tuning window.
     for (auto& draw : m_hudFunctions)
@@ -217,6 +222,7 @@ void DebugUI::Render() {
         draw();
     }
 
+#if defined(_DEBUG) || defined(LORE_SUBMISSION_DEBUG)
     if (!g_titleScreen)
     {
         /** @details （詳細）ゲームと重なっても別窓を維持し、ゲームの背面にも移せるよう所有関係を外す。 */
@@ -310,6 +316,7 @@ void DebugUI::Render() {
             g_settingsWindow = static_cast<HWND>(viewport->PlatformHandle);
     }
 
+#endif
     // デバッグ関数の実行
     //for (auto& f : m_debugfunction)
     //{

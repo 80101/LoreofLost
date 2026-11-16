@@ -30,6 +30,17 @@ class SceneManager : NonCopyable{
 	static std::unique_ptr<MouseCursor> m_mouseCursor;
 
 public:
+	/** @brief （概要）戦闘オブジェクトを破棄した後もリザルトで表示する確定済みの対戦結果。 */
+	struct BattleResult
+	{
+		bool playerWon=false; ///< @brief （概要）プレイヤーが勝利したか。
+		bool resourceVictory=false; ///< @brief （概要）資源5個による決着か。
+		int playerHp=0,enemyHp=0,maxHp=500; ///< @brief （概要）決着時の両者のHPと最大HP。
+		int playerResources=0,enemyResources=0; ///< @brief （概要）決着時の資源数。
+		int playerDamage=0,enemyDamage=0; ///< @brief （概要）対戦中に与えたダメージ。
+	};
+	/** @brief （概要）リザルトへの受け渡しに使う値だけの記録を返す。 */
+	static BattleResult& Result() { static BattleResult result; return result; }
 	/** @brief （概要）シーンを作り直しても残る探索の進行状態を取得する。 */
 	static FieldCampaignState& Campaign() { static FieldCampaignState state; return state; }
 	// シーン変更を予約する

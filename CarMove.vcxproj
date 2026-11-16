@@ -148,6 +148,18 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
+  <!-- 提出用Debugは配布可能なReleaseランタイムとライブラリを使用し、調整UIだけを有効にする。 -->
+  <PropertyGroup Condition="'$(SubmissionBuild)'=='true' and '$(Configuration)|$(Platform)'=='Debug|x64'">
+    <LibraryPath>$(ProjectDir)external\directxtk\lib\x64\Release;$(ProjectDir)external\assimp\5.2.5-release\lib;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(SubmissionBuild)'=='true' and '$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <PreprocessorDefinitions>LORE_SUBMISSION_DEBUG;_CONSOLE;NOMINMAX;UNICODE;_UNICODE;_ITERATOR_DEBUG_LEVEL=0</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <Optimization>Disabled</Optimization>
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Application.cpp" />
     <ClCompile Include="game.cpp" />
@@ -506,7 +518,7 @@
     <Error Condition="'$(Platform)'!='x64'" Text="This submission supports x64. Select x64 in Configuration Manager." />
   </Target>
   <Target Name="CopyAssimpRuntime" AfterTargets="Build">
-    <Copy Condition="'$(Configuration)'=='Release'" SourceFiles="$(ProjectDir)external\assimp\5.2.5-release\bin\assimp-vc143-mt.dll" DestinationFolder="$(OutDir)" />
-    <Copy Condition="'$(Configuration)'=='Debug'" SourceFiles="$(ProjectDir)assimp-vc143-mtd.dll" DestinationFolder="$(OutDir)" />
+    <Copy Condition="'$(Configuration)'=='Release' or '$(SubmissionBuild)'=='true'" SourceFiles="$(ProjectDir)external\assimp\5.2.5-release\bin\assimp-vc143-mt.dll" DestinationFolder="$(OutDir)" />
+    <Copy Condition="'$(Configuration)'=='Debug' and '$(SubmissionBuild)'!='true'" SourceFiles="$(ProjectDir)assimp-vc143-mtd.dll" DestinationFolder="$(OutDir)" />
   </Target>
 </Project>
