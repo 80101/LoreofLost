@@ -257,6 +257,9 @@ public:
 		float aiReaction = 0.2f;
 		float aiCommitment = 0.45f;
 		int aiStyle = 0; // 0: 標準、1: キル優先、2: 資源優先、3: 改良型。
+		bool aiBehaviorEnabled=true; ///< @brief （概要）六項目の個性判断を使うか。旧AIは比較用に保持する。
+		int aiBehaviorType=0; ///< @brief （概要）調整対象の個性。追撃型・資源型・迎撃型。
+		std::array<AiUtility::Behavior,3> aiBehaviors{{AiUtility::BehaviorPreset(0),AiUtility::BehaviorPreset(1),AiUtility::BehaviorPreset(2)}}; ///< @brief （概要）個性ごとに独立して保存する六倍率。
 		int aiController = 0; ///< @brief （概要）保存互換用。実際の行動は4種類の旧判断方式で行う。
 		int aiPersonality = 0; ///< @brief （概要）共通評価に追加する個性。0は初期、1は攻撃優先、2は資源優先。
 		float aiPersonalityTolerance = AiPersonalitySelector::kDefaultTolerance; ///< @brief （概要）全個性共通の許容点差。個性で共通評価を大きく逆転させない。
@@ -422,6 +425,8 @@ public:
     SpacingMatchSettings m_spacingSettings;
 	/** @brief （概要）敵の行動を一時停止するデバッグ専用状態。起動時は解除し、設定ファイルには保存しない。 */
 	bool m_debugEnemyStopped = false;
+	Vector3 m_aiObservedVelocity=Vector3::Zero, m_aiLastObservedPosition=Vector3::Zero; ///< @brief （概要）遅延観測のみから求めた相手の速度と前回位置。
+	float m_aiLastObservedTime=-1.0f; ///< @brief （概要）速度を更新した観測時刻。新しい試合では無効化する。
 	PokeState m_playerPoke;
 	PokeState m_enemyPoke;
 	std::vector<PokeShot> m_pokeShots;

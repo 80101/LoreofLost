@@ -1,5 +1,6 @@
 /** @file AiUtility.cpp （ファイル）通常行動の採点と選択を実装する。 */
 #include "AiUtility.h"
+#include <cmath>
 
 #include <algorithm>
 #include <cmath>
@@ -248,4 +249,96 @@ AiUtility::Result AiUtility::Evaluate(const Context& context, State current, con
 
 
 	return result;
+}
+
+AiUtility::Behavior AiUtility::BehaviorPreset(int index)
+{
+	switch (index) {
+	case 0: return {1.4f,1.6f,0.7f,0.7f,0.8f,1.2f};
+	case 1: return {0.7f,0.5f,1.6f,0.9f,1.0f,1.0f};
+	case 2: return {0.6f,0.5f,1.0f,1.6f,1.2f,1.2f};
+	default: return {};
+	}
+}
+
+AiUtility::Result AiUtility::EvaluateBehavior(const Context& c, State current, const Behavior& profile)
+{
+	Behavior b=profile;
+	/** @details （詳細）外部から渡された倍率も有限な0.5～2.0に制限し、行動の全面禁止とQ消費の0除算を防ぐ。 */
+	for (float Behavior::* member : {&Behavior::engage,&Behavior::pursue,&Behavior::resource,&Behavior::intercept,&Behavior::safety,&Behavior::qUse})
+		b.*member=std::isfinite(b.*member) ? std::clamp(b.*member,0.5f,2.0f) : 1.0f;
+	Result result;
+	const Factors f=MakeFactors(c);
+	const float approach= c.playerRetreating ? b.pursue : b.engage;
+	const bool inRange=c.distance<=c.attackRange;
+	const float attackEta=(std::max)(0.0f,c.distance-c.attackRange)/(std::max)(1.0f,c.enemyMoveSpeed);
+	const float playerApproach=(std::max)(0.0f,c.distance-c.attackRange)/(std::max)(1.0f,c.playerMoveSpeed);
+	const float risk=(c.playerAttackCooldown+playerApproach<c.qExposureSeconds ? 0.22f : 0.0f)*b.safety;
+	const float qCost=0.18f/b.qUse;
+	const float matchPoint=c.enemyResources>=4 ? 0.30f : 0.0f;
+	const bool counter=CanCounter(c);
+	const bool contest=c.playerTargetsResource && c.playerAttackWindup && c.playerResourceDistance<c.attackRange+40.0f;
+	const bool nearThreat=c.distance<c.attackRange+55.0f;
+	/** @details （詳細）Qの使用積極性は消費コストだけを変える。相手・資源・両取りには各目的の価値を使う。 */
+	if (c.canPoke && c.qCanHitPlayer)
+		result.pokeScores[0]=(std::max)(0.0f,(0.48f+0.20f*(c.playerAttackWindup ? 1.0f : 0.0f)+0.15f*f.playerCooldown)*
+			(inRange ? 1.0f : approach)+((contest || c.playerPokeRecovery>0.0f) ? 0.30f*b.intercept : 0.0f)-qCost-risk);
+	if (c.canPoke && c.resourceActive && c.qCanHitResource) {
+		const float faster=Unit((c.autoResourceSeconds-c.qResourceSeconds)/0.6f);
+		const bool safeAuto=c.canAttack && c.resourceDistance<=c.attackRange &&
+			(c.distance>c.attackRange+c.playerMoveSpeed*c.autoResourceSeconds || c.playerAttackCooldown>c.autoResourceSeconds);
+		result.pokeScores[1]=(std::max)(0.0f,(0.50f+0.30f*faster+0.12f*f.resourceContest+matchPoint)*b.resource-
+			qCost-risk-(safeAuto && c.autoResourceSeconds<=c.qResourceSeconds ? 0.35f/b.qUse : 0.0f));
+		if (c.qCanHitBoth) result.pokeScores[2]=result.pokeScores[1]+0.24f+0.12f*f.punishWindow;
+	}
+	float bestQ=-1.0f;
+	for (int aim=0;aim<3;++aim) if (result.pokeScores[aim]>bestQ) {
+		bestQ=result.pokeScores[aim]; result.pokeAim=static_cast<PokeAim>(aim);
+	}
+	constexpr State states[]={State::Attack,State::Resource,State::Defend,State::Retreat,State::Poke,State::ContestResource};
+	float best=-1.0f;
+	for (std::size_t i=0;i<ActionCount;++i) {
+		auto& score=result.scores[i]; score.state=states[i];
+		switch(score.state) {
+		case State::Attack:
+			score.available=c.canAttack && attackEta<1.5f;
+			/** @details （詳細）届く通常攻撃の価値は攻め込み倍率で下げず、接近・追撃するときだけ個性を使う。 */
+			score.value=inRange ? 0.72f+0.20f*f.punishWindow : (0.42f+0.18f*f.punishWindow-0.08f*attackEta)*approach;
+			if(c.enemyInEnemyTerritory) score.value-=0.20f*b.safety;
+			if(c.playerHP<=100) score.value+=0.25f;
+			/** @details （詳細）迎撃の倍率は待機だけでなく、発射後の隙と資源取得動作への反撃にも使う。 */
+			if(counter || contest) score.value+=0.45f*b.intercept;
+			break;
+		case State::Resource:
+			score.available=c.resourceActive || c.resourceSoon;
+			score.value=((c.resourceActive ? 0.50f : 0.32f)+0.10f*f.resourceReach+0.10f*f.resourceSafety+matchPoint)*b.resource;
+			break;
+		case State::Defend:
+			score.available=true;
+			/** @details （詳細）接近していない相手を待つ価値は低くする。取得可能な資源を放置する待機を防ぐ。 */
+			score.value=(nearThreat ? 0.34f+0.16f*f.closeThreat : (c.resourceActive ? 0.08f : 0.20f))*b.intercept;
+			if(counter || contest) score.value*=0.45f;
+			break;
+		case State::Retreat:
+			score.available=c.enemyInEnemyTerritory || (c.distance<c.attackRange+120 &&
+				(c.enemyAttackCooldown>0.12f || c.playerAttackWindup || c.enemyHP<=100));
+			score.value=(0.15f+0.38f*f.enemyCooldown+0.20f*(c.playerAttackWindup ? f.closeThreat : 0.0f)+
+				(c.enemyHP<=100 ? 0.15f : 0.0f)-0.20f*f.playerCooldown)*b.safety;
+			break;
+		case State::Poke: score.available=bestQ>=0; score.value=(std::max)(0.0f,bestQ); break;
+		default: score.available=false; break;
+		}
+		if(!score.available) continue;
+		score.value=(std::max)(0.0f,score.value)+(score.state==current ? 0.03f : 0.0f);
+		if(score.value>best) { best=score.value; result.choice=score.state; }
+	}
+	return result;
+}
+
+bool AiUtility::CanCounter(const Context& c)
+{
+	if(!c.canAttack || c.playerAttackWindup) return false;
+	const float approach=(std::max)(0.0f,c.distance-c.attackRange+8.0f)/(std::max)(1.0f,c.enemyMoveSpeed);
+	const float window=(std::max)(c.playerAttackCooldown,c.playerPokeRecovery);
+	return approach+c.enemyReleaseSeconds+0.08f<window;
 }

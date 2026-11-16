@@ -12,6 +12,20 @@
 class AiUtility
 {
 public:
+	/** @brief （概要）行動の目的を調整する六項目。旧行動倍率とは重ね掛けしない。 */
+	struct Behavior
+	{
+		float engage=1.0f; ///< @brief （概要）自分から接近して攻撃機会を作る倍率。
+		float pursue=1.0f; ///< @brief （概要）下がる相手への追撃を続ける倍率。
+		float resource=1.0f; ///< @brief （概要）通常攻撃・Qを問わず資源取得と取得位置を重視する倍率。
+		float intercept=1.0f; ///< @brief （概要）射程境界で迎撃する位置取りの倍率。
+		float safety=1.0f; ///< @brief （概要）撤退と反撃リスクを重視する倍率。
+		float qUse=1.0f; ///< @brief （概要）Q消費への抵抗を下げる倍率。実行できないQは許可しない。
+	};
+	/** @brief （概要）追撃型・資源型・迎撃型の調整開始値を返す。
+	 * @param index （引数）0は追撃型、1は資源型、2は迎撃型。
+	 * @return （戻り値）選択した六項目の初期倍率。 */
+	static Behavior BehaviorPreset(int index);
 	/** @brief （概要）比較する通常行動の数。 */
 	static constexpr std::size_t ActionCount = 6;
 	/** @brief （概要）Qの狙い方。両取りは一本の進路上で資源と相手の両方に当たる候補。 */
@@ -80,6 +94,9 @@ public:
 		bool playerNearNeutralResource = false; ///< @brief （概要）相手が中立地帯の資源を争える距離にいる。
 		bool qCanHitResource = false; ///< @brief （概要）取得可能な資源がQの進路・射程内にある。
 		bool qCanHitBoth = false; ///< @brief （概要）相手か資源を狙う進路で両方に当たる見込みがある。
+		bool qCanHitPlayer = false; ///< @brief （概要）プレイヤー方向のQが観測した当たり判定へ届くか。
+		bool playerRetreating = false; ///< @brief （概要）遅延観測した相手の移動がAIから離れる方向か。
+		float enemyReleaseSeconds=0.2f; ///< @brief （概要）通常攻撃の開始から発射までに必要な秒数。
 		float autoResourceSeconds = 0.0f; ///< @brief （概要）通常攻撃で資源を取得するまでの予測時間。
 		float qResourceSeconds = 0.0f; ///< @brief （概要）Qで資源を取得するまでの予測時間。
 		float qExposureSeconds = 0.0f; ///< @brief （概要）Qのためと硬直を合計した反撃され得る時間。
@@ -113,4 +130,14 @@ public:
 	 * @return （戻り値）選んだ行動と、各候補の点数。
 	 */
 	static Result Evaluate(const Context& context, AiStateMachine::State current, const Weights& weights);
+	/** @brief （概要）六項目だけで目的を比較し、通常攻撃・Qの実行可能性と消費を評価する。
+	 * @param context （引数）反応遅延を適用済みの状況。
+	 * @param current （引数）継続中の行動。
+	 * @param behavior （引数）選択中の個性の六倍率。
+	 * @return （戻り値）選択した行動と、Qの狙い別点数を含む評価結果。 */
+	static Result EvaluateBehavior(const Context& context, AiStateMachine::State current, const Behavior& behavior);
+	/** @brief （概要）相手の発射後の隙へ接近し、一発返す時間があるか調べる。
+	 * @param context （引数）反応遅延を適用済みの状況。
+	 * @return （戻り値）攻撃準備中を除き、接近と発射が相手の硬直内に収まる場合true。 */
+	static bool CanCounter(const Context& context);
 };
