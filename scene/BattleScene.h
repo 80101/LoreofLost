@@ -310,6 +310,9 @@ public:
 		float qHitboxDisplayPitchDegrees = 0.0f;
 		int qDamage = 100;
 		bool showQTelegraph = true;
+		float qAimOpacity=0.78f; ///< @brief （概要）Qの方向表示本体の不透明度。0で透明、1で最大。
+		float qAimFlowSpeed=1.0f; ///< @brief （概要）照準内の光の速度倍率。1で1.8秒周期、0で停止する。
+		float qAimFlowOpacity=0.22f; ///< @brief （概要）照準内を流れる光の最大不透明度。
 		bool showQProjectile = true;
 		/** @brief （概要）飛行中Qの移動区間当たり判定を表示するかどうか。 */
 		bool showQHitbox = false;
@@ -451,6 +454,10 @@ public:
 	/** @brief （概要）回転後の台座の中心と底を原点にそろえるための移動量。 */
 	Vector3 m_resourcePedestalLocalOffset = Vector3::Zero;
 	CTexture m_qAimTexture;
+	CTexture m_qAimFlowTexture; ///< @brief （概要）照準の内側へ重ねる青白い魔力の光。
+	CVertexBuffer<VERTEX_3D> m_qAimFlowVertices; ///< @brief （概要）光画像の透明余白を除いた描画用頂点。
+	bool m_qAimFlowReady=false; ///< @brief （概要）内側の光画像を読み込めたか。
+	float m_qAimFlowPhase=0.0f; ///< @brief （概要）根元から先端へ流れる光の周期。0以上1未満。
 	CTexture m_playerRangeOutline; ///< @brief （概要）プレイヤー射程の水色の透過輪郭画像。
 	CTexture m_enemyRangeOutline; ///< @brief （概要）敵射程の赤橙色の透過破線画像。
 	CTexture m_rangeFillTexture; ///< @brief （概要）攻撃指示時に一瞬だけ使う円形の塗り画像。

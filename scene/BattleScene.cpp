@@ -914,6 +914,9 @@ void BattleScene::update(uint64_t deltatime)
 	}
 	/** @details （詳細）攻撃指示を示す塗りの寿命は実時間で進め、繰り返し攻撃では再点灯しない。 */
 	m_playerRangeFlash=(std::max)(0.0f,m_playerRangeFlash-static_cast<float>(deltatime)/1000000.0f);
+	/** @details （詳細）照準中だけ1.8秒周期で光を進める。FPSに依存せず、照準を閉じると根元へ戻す。 */
+	m_qAimFlowPhase=(m_playerPoke.aiming || m_playerPoke.windingUp) ?
+		std::fmod(m_qAimFlowPhase+static_cast<float>(deltatime)*m_spacingSettings.qAimFlowSpeed/1800000.0f,1.0f) : 0.0f;
 	/** @details （詳細）FPSによらず一定の秒数で回す。非表示中も位相を保持し、ON/OFFで角度を飛ばさない。 */
 	for (std::size_t side=0;side<m_rangeRotationAngles.size();++side)
 	{
@@ -3007,25 +3010,32 @@ void BattleScene::init()
 	// パーティクルにブラーを掛けたあとに保存するレンダーターゲット
 	m_postProcess.Init();
 
-	// The atlas is CC0; only its cyan beam's UV rectangle is sampled.
-	// Local X spans the collision capsule's diameter and local Z spans Q range.
+	/** @details （詳細）横長の画像を、長手方向がローカルZの照準へ貼る。
+	 * 透明余白をUVで除き、先端を射程の終端へ、矢じりの幅をQ判定の直径へ対応させる。 */
 	{
-		constexpr float u0 = 138.0f / 490.0f;
-		constexpr float u1 = 185.0f / 490.0f;
-		constexpr float v0 = 310.0f / 446.0f;
-		constexpr float v1 = 400.0f / 446.0f;
+		constexpr float u0 = 120.0f / 2172.0f;
+		constexpr float u1 = 2084.0f / 2172.0f;
+		constexpr float v0 = 244.0f / 724.0f;
+		constexpr float v1 = 480.0f / 724.0f;
 		std::vector<VERTEX_3D> vertices(4);
 		vertices[0].Position = Vector3(-1.0f, 0.0f, 0.0f);
 		vertices[1].Position = Vector3( 1.0f, 0.0f, 0.0f);
 		vertices[2].Position = Vector3(-1.0f, 0.0f, 1.0f);
 		vertices[3].Position = Vector3( 1.0f, 0.0f, 1.0f);
-		vertices[0].TexCoord = Vector2(u0, v1);
-		vertices[1].TexCoord = Vector2(u1, v1);
-		vertices[2].TexCoord = Vector2(u0, v0);
-		vertices[3].TexCoord = Vector2(u1, v0);
+		vertices[0].TexCoord = Vector2(u0, v0);
+		vertices[1].TexCoord = Vector2(u0, v1);
+		vertices[2].TexCoord = Vector2(u1, v0);
+		vertices[3].TexCoord = Vector2(u1, v1);
 		for (auto& vertex : vertices)
-			vertex.Diffuse = Color(0.55f, 0.85f, 1.0f, 0.48f);
+			vertex.Diffuse = Color(1,1,1,1);
 		m_qAimVertices.Create(vertices);
+		/** @details （詳細）内側の光は別頂点・別画像で重ねる。初回だけ作り、毎フレームの作成や書き換えを避ける。 */
+		vertices[0].TexCoord=Vector2(376.0f/1774.0f,356.0f/887.0f);
+		vertices[1].TexCoord=Vector2(376.0f/1774.0f,524.0f/887.0f);
+		vertices[2].TexCoord=Vector2(1484.0f/1774.0f,356.0f/887.0f);
+		vertices[3].TexCoord=Vector2(1484.0f/1774.0f,524.0f/887.0f);
+		for(auto& vertex:vertices) vertex.Diffuse=Color(1,1,1,1);
+		m_qAimFlowVertices.Create(vertices);
 		m_qAimIndices.Create({0, 1, 2, 3});
 		MATERIAL material{};
 		material.Diffuse = Color(1, 1, 1, 1);
@@ -3037,7 +3047,8 @@ void BattleScene::init()
 			shader->Create("shader/unlitTextureVS.hlsl", "shader/unlitTexturePS.hlsl");
 			ShaderManager::Register("QAimTelegraphShader", std::move(shader));
 		}
-		m_qAimReady = m_qAimTexture.Load("assets/UI/q_aim_beams.png");
+		m_qAimReady = m_qAimTexture.Load("assets/UI/QAim/q_aim_ice_base.png");
+		m_qAimFlowReady = m_qAimFlowTexture.Load("assets/UI/QAim/q_aim_ice_flow.png");
 	}
 	/** @details （詳細）射程の画像と強調用メッシュは初回だけ作り、再戦で使い回す。 */
 	m_playerRangeReady=m_playerRangeOutline.Load("assets/UI/AttackRange/player_range_outline.png");
@@ -4252,7 +4263,7 @@ void BattleScene::DrawPlayerQAimTelegraph()
 		// Keep aiming readable if the optional texture cannot be loaded.
 		SetLineWidth(m_spacingSettings.qWidth * 2.0f);
 		LineDrawerDraw(m_spacingSettings.qRange, m_playerPoke.start,
-			m_playerPoke.direction, Color(0.38f, 0.82f, 1.0f, 0.48f));
+			m_playerPoke.direction, Color(0.38f, 0.82f, 1.0f, m_spacingSettings.qAimOpacity*0.615f));
 		SetLineWidth(3.0f);
 		return;
 	}
@@ -4277,9 +4288,28 @@ void BattleScene::DrawPlayerQAimTelegraph()
 	ShaderManager::Get<CShader>("QAimTelegraphShader")->SetGPU();
 	m_qAimVertices.SetGPU();
 	m_qAimIndices.SetGPU();
+	/** @details （詳細）本体の濃さだけを描画時に反映し、内側の光の濃さとは独立させる。 */
+	m_qAimMaterial.SetDiffuse(Color(1,1,1,m_spacingSettings.qAimOpacity)); m_qAimMaterial.Update();
 	m_qAimMaterial.SetGPU();
 	m_qAimTexture.SetGPU();
 	Renderer::GetDeviceContext()->DrawIndexed(4, 0, 0);
+	if(m_qAimFlowReady)
+	{
+		/** @details （詳細）光は根元5%から先端手前まで内側を移動し、周期の前後で薄く消す。
+		 * 外枠や矢じりは動かさず、表示射程・攻撃判定・予告方向は変更しない。 */
+		const float travel=0.05f+0.70f*m_qAimFlowPhase;
+		const Vector3 start=m_playerPoke.start+direction*(m_spacingSettings.qRange*travel);
+		Matrix4x4 flowWorld=Matrix4x4::CreateScale(m_spacingSettings.qWidth*0.24f,1.0f,m_spacingSettings.qRange*0.22f)*
+			Matrix4x4::CreateRotationY(yaw)*Matrix4x4::CreateTranslation(start.x,groundY,start.z);
+		Renderer::SetWorldMatrix(&flowWorld);
+		m_qAimFlowVertices.SetGPU(); m_qAimFlowTexture.SetGPU();
+		m_qAimMaterial.SetDiffuse(Color(1,1,1,m_spacingSettings.qAimFlowOpacity*std::sin(PI*m_qAimFlowPhase)));
+		m_qAimMaterial.Update(); m_qAimMaterial.SetGPU();
+		Renderer::GetDeviceContext()->DrawIndexed(4,0,0);
+		m_qAimMaterial.SetDiffuse(Color(1,1,1,1)); m_qAimMaterial.Update();
+	}
+	/** @details （詳細）光画像が未読込の場合も共用マテリアルの不透明度を白へ戻す。 */
+	m_qAimMaterial.SetDiffuse(Color(1,1,1,1)); m_qAimMaterial.Update();
 	Renderer::SetCullMode(D3D11_CULL_BACK);
 	Renderer::SetDepthEnable(true);
 }
@@ -5052,6 +5082,10 @@ bool BattleScene::LoadSpacingSettings()
 	ReadJsonFloat(json, "qHitboxDisplayPitchDegrees", m_spacingSettings.qHitboxDisplayPitchDegrees);
 	if (ReadJsonFloat(json, "qDamage", value)) m_spacingSettings.qDamage = static_cast<int>(value <= 5 ? 100 : value);
 	if (ReadJsonFloat(json, "showQTelegraph", value)) m_spacingSettings.showQTelegraph = value >= 0.5f;
+	/** @details （詳細）保存項目がない旧設定では、従来の照準画像と光の見た目を初期値として使う。 */
+	ReadJsonFloat(json,"qAimOpacity",m_spacingSettings.qAimOpacity);
+	ReadJsonFloat(json,"qAimFlowSpeed",m_spacingSettings.qAimFlowSpeed);
+	ReadJsonFloat(json,"qAimFlowOpacity",m_spacingSettings.qAimFlowOpacity);
 	if (ReadJsonFloat(json, "showQProjectile", value)) m_spacingSettings.showQProjectile = value >= 0.5f;
 	if (ReadJsonFloat(json, "showQHitbox", value)) m_spacingSettings.showQHitbox = value >= 0.5f;
 	if (ReadJsonFloat(json, "showAutoProjectileHitbox", value)) m_spacingSettings.showAutoProjectileHitbox = value >= 0.5f;
@@ -5108,6 +5142,10 @@ bool BattleScene::LoadSpacingSettings()
 	m_spacingSettings.rangeFillOpacity=validRangeSetting(m_spacingSettings.rangeFillOpacity,0.16f,0.0f,1.0f);
 	m_spacingSettings.rangeFillSeconds=validRangeSetting(m_spacingSettings.rangeFillSeconds,0.4f,0.05f,3.0f);
 	m_spacingSettings.enemyRangeHighlight=validRangeSetting(m_spacingSettings.enemyRangeHighlight,1.0f,0.0f,1.0f);
+	/** @details （詳細）非有限値を初期値へ戻し、不透明度と速度をUIと同じ範囲へ制限する。 */
+	m_spacingSettings.qAimOpacity=validRangeSetting(m_spacingSettings.qAimOpacity,0.78f,0.0f,1.0f);
+	m_spacingSettings.qAimFlowSpeed=validRangeSetting(m_spacingSettings.qAimFlowSpeed,1.0f,0.0f,4.0f);
+	m_spacingSettings.qAimFlowOpacity=validRangeSetting(m_spacingSettings.qAimFlowOpacity,0.22f,0.0f,1.0f);
 	m_spacingSettings.playerHitRadiusScale = std::clamp(m_spacingSettings.playerHitRadiusScale, 0.25f, 2.0f);
 	m_spacingSettings.enemyHitRadiusScale = std::clamp(m_spacingSettings.enemyHitRadiusScale, 0.25f, 2.0f);
 	m_spacingSettings.playerHitAxisLength = std::clamp(m_spacingSettings.playerHitAxisLength, 0.0f, 120.0f);
@@ -5348,6 +5386,9 @@ bool BattleScene::SaveSpacingSettings() const
 		<< "  \"qHitboxDisplayPitchDegrees\": " << m_spacingSettings.qHitboxDisplayPitchDegrees << ",\n"
 		<< "  \"qDamage\": " << m_spacingSettings.qDamage << ",\n"
 		<< "  \"showQTelegraph\": " << (m_spacingSettings.showQTelegraph ? 1 : 0) << ",\n"
+		<< "  \"qAimOpacity\": " << m_spacingSettings.qAimOpacity << ",\n"
+		<< "  \"qAimFlowSpeed\": " << m_spacingSettings.qAimFlowSpeed << ",\n"
+		<< "  \"qAimFlowOpacity\": " << m_spacingSettings.qAimFlowOpacity << ",\n"
 		<< "  \"showQProjectile\": " << (m_spacingSettings.showQProjectile ? 1 : 0) << ",\n"
 		<< "  \"showQHitbox\": " << (m_spacingSettings.showQHitbox ? 1 : 0) << ",\n"
 		<< "  \"showAutoProjectileHitbox\": " << (m_spacingSettings.showAutoProjectileHitbox ? 1 : 0) << ",\n"
@@ -6433,6 +6474,17 @@ void BattleScene::DebugSpacingMatch()
 	blendSlider(UiUtf8(u8"待機・移動からQへの補間時間"), m_spacingSettings.qEntryTransitionSeconds);
 	ImGui::TextWrapped(UiUtf8(u8"プレイヤーはQを押している間、移動しながら狙い画像の方向を更新できます。離すと方向が確定し、ためモーション後に矢を発射します。"));
 	ImGui::Checkbox(UiUtf8(u8"プレイヤーのQ狙い画像を表示"), &m_spacingSettings.showQTelegraph);
+	/** @details （詳細）表示設定は照準中にも即時反映する。速度の変更では現在の位相を保持し、光を飛ばさない。 */
+	ImGui::SliderFloat(UiUtf8(u8"Q方向画像の濃さ"),&m_spacingSettings.qAimOpacity,0.0f,1.0f,"%.2f");
+	ImGui::SliderFloat(UiUtf8(u8"Q照準の光の速さ"),&m_spacingSettings.qAimFlowSpeed,0.0f,4.0f,UiUtf8(u8"%.2f倍"));
+	ImGui::SliderFloat(UiUtf8(u8"Q照準の光の濃さ"),&m_spacingSettings.qAimFlowOpacity,0.0f,1.0f,"%.2f");
+	ImGui::TextWrapped(UiUtf8(u8"光の速さ1.00倍で約1.8秒周期、0で停止します。本体と光の濃さは独立です。下の「対戦設定を保存」で次回にも反映します。"));
+	if(ImGui::Button(UiUtf8(u8"Q照準の見た目を初期値に戻す")))
+	{
+		m_spacingSettings.qAimOpacity=0.78f;
+		m_spacingSettings.qAimFlowSpeed=1.0f;
+		m_spacingSettings.qAimFlowOpacity=0.22f;
+	}
 	ImGui::Checkbox(UiUtf8(u8"Qの弾を表示"), &m_spacingSettings.showQProjectile);
 	ImGui::Checkbox(UiUtf8(u8"Qの当たり判定を白いカプセルで表示"), &m_spacingSettings.showQHitbox);
 	ImGui::SliderFloat(UiUtf8(u8"Qの基準ため時間（モーション全体）"), &m_spacingSettings.qWindup, 0.0f, 2.5f, UiUtf8(u8"%.2f秒"));
@@ -7036,6 +7088,7 @@ void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 
 void BattleScene::ResetMatch()
 {
+	m_qAimFlowPhase=0.0f;
 	m_aiLastObservedTime=-1.0f; m_aiObservedVelocity=Vector3::Zero;
 	/** @details （詳細）再戦は輪郭の初期角度から始め、前の試合の回転を持ち越さない。 */
 	m_rangeRotationAngles.fill(0.0f);
