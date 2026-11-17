@@ -3538,6 +3538,11 @@ Vector3 BattleScene::ResolveMoveGoal(const Vector3& clickPos)
 void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 {
 	if (!boss || !m_player || m_spacingMatchEnded) return;
+	/** @details （詳細）開始前の選択は実行時だけ優先し、保存済みのAI切替や倍率には代入しない。 */
+	const int selectedType=SceneManager::Opponent().type;
+	const bool selectedOpponent=SceneManager::Campaign().directBattle && selectedType>=0 && selectedType<3;
+	const bool behaviorEnabled=selectedOpponent || m_spacingSettings.aiBehaviorEnabled;
+	const int behaviorType=selectedOpponent ? selectedType : m_spacingSettings.aiBehaviorType;
 	const Vector3 enemyPosition = boss->getPos();
 	m_aiTime += dt;
 	m_aiIntentRemaining = (std::max)(0.0f, m_aiIntentRemaining - dt);
@@ -3808,10 +3813,10 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 			// 緊急条件がない時だけ、通常行動を点数で比較する。
 			const int aiStyle = std::clamp(m_spacingSettings.aiStyle, 0, 3);
 			const AiUtility::Weights& weights = m_spacingSettings.aiUtilityWeights[aiStyle];
-			m_aiUtilityResult = m_spacingSettings.aiBehaviorEnabled ?
-				AiUtility::EvaluateBehavior(utilityContext,m_aiStateMachine.GetState(),m_spacingSettings.aiBehaviors[m_spacingSettings.aiBehaviorType]) :
+			m_aiUtilityResult = behaviorEnabled ?
+				AiUtility::EvaluateBehavior(utilityContext,m_aiStateMachine.GetState(),m_spacingSettings.aiBehaviors[behaviorType]) :
 				AiUtility::Evaluate(utilityContext, m_aiStateMachine.GetState(), weights);
-			if (!m_spacingSettings.aiBehaviorEnabled && aiStyle == 3)
+			if (!behaviorEnabled && aiStyle == 3)
 			{
 				AiTacticalEvaluator::Context tactical;
 				tactical.enemyMoveSpeed = m_spacingSettings.enemyMoveSpeed;
@@ -3859,12 +3864,12 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 			return;
 		}
 		// 標準AIの間隔は維持し、追加した2タイプだけ判断時刻を少しずらす。
-		const float timingVariation = m_spacingSettings.aiBehaviorEnabled || m_spacingSettings.aiStyle == 0 ? 1.0f :
+		const float timingVariation = behaviorEnabled || m_spacingSettings.aiStyle == 0 ? 1.0f :
 			0.88f + 0.24f * (0.5f + 0.5f *
 				std::sin(m_aiTime * 2.37f + static_cast<float>(m_spacingSettings.aiStyle)));
 		m_aiIntentRemaining = (std::max)(0.0f, m_spacingSettings.aiCommitment * timingVariation);
 		/** @details （詳細）六項目の個性では射程境界の変化を短い間隔で見直す。確定済みの動作は前段で保護する。 */
-		if (m_spacingSettings.aiBehaviorEnabled) m_aiIntentRemaining=(std::min)(m_aiIntentRemaining,0.20f);
+		if (behaviorEnabled) m_aiIntentRemaining=(std::min)(m_aiIntentRemaining,0.20f);
 		const Vector3 away = UnitXZ(enemyPosition - observed.playerPosition);
 		/** @details （詳細）相手の攻撃が使える間は射程の外へ、待ち時間中は資源に近い位置へ動く。 */
 		const bool playerThreatReady = observed.playerAttackCooldown <= 0.12f;
@@ -3901,7 +3906,7 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 		}
 		else
 		{
-			if (m_spacingSettings.aiBehaviorEnabled)
+			if (behaviorEnabled)
 			{
 				/** @details （詳細）遠い相手は追わず資源を撃てる位置へ戻る。接近中の相手には射程外で構え、反撃は攻撃状態で踏み込む。 */
 				if(m_aiStateMachine.GetState()==MatchIntent::Defend)
@@ -3928,7 +3933,7 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 					m_aiDestination.x);
 			}
 		}
-		if (!m_spacingSettings.aiBehaviorEnabled && neutralMap && !territoryDanger &&
+		if (!behaviorEnabled && neutralMap && !territoryDanger &&
 			(m_aiStateMachine.GetState() == MatchIntent::Defend ||
 			 m_aiStateMachine.GetState() == MatchIntent::ContestResource ||
 			 m_aiStateMachine.GetState() == MatchIntent::Resource))
@@ -3949,7 +3954,7 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 	const bool attackPlayer = m_aiStateMachine.GetState() == MatchIntent::Attack ||
 		(m_aiStateMachine.GetState() == MatchIntent::ContestResource && distance <= m_spacingSettings.attackRange + 10.0f) ||
 		(m_aiStateMachine.GetState() == MatchIntent::Defend && !inEnemyTerritory &&
-		 (!m_spacingSettings.aiBehaviorEnabled || AiUtility::CanCounter(utilityContext) || distance<m_spacingSettings.attackRange*0.65f));
+		 (!behaviorEnabled || AiUtility::CanCounter(utilityContext) || distance<m_spacingSettings.attackRange*0.65f));
 	// 行動の意図と攻撃許可を渡し、移動・射程・発射はBoss側で処理する。
 	boss->SetPrototypePlan(m_aiDestination, attackPlayer);
 	CaptureAiDiagnostics(diagnostic, territoryDanger ? UiUtf8(u8"陣地から緊急帰還") :
@@ -6210,8 +6215,11 @@ void BattleScene::DebugSpacingMatch()
 	ImGui::Text(UiUtf8(u8"移動・AI"));
 	/** @details （詳細）普段の調整は六項目へ集約する。個性の選択は保存済みの値を復元し、適用ボタンだけがプリセットで上書きする。 */
 	const char* behaviorNames[]={UiUtf8(u8"追撃型"),UiUtf8(u8"資源型"),UiUtf8(u8"迎撃型")};
-	bool behaviorChanged=ImGui::Combo(UiUtf8(u8"敵の個性"),&m_spacingSettings.aiBehaviorType,behaviorNames,3);
-	auto& behavior=m_spacingSettings.aiBehaviors[m_spacingSettings.aiBehaviorType];
+	/** @details （詳細）直接対戦のタイプ切替は対戦相手の記録だけを変え、保存用のタイプを上書きしない。 */
+	const bool selectedOpponent=SceneManager::Campaign().directBattle && SceneManager::Opponent().type>=0 && SceneManager::Opponent().type<3;
+	int& behaviorType=selectedOpponent ? SceneManager::Opponent().type : m_spacingSettings.aiBehaviorType;
+	bool behaviorChanged=ImGui::Combo(UiUtf8(u8"敵の個性"),&behaviorType,behaviorNames,3);
+	auto& behavior=m_spacingSettings.aiBehaviors[behaviorType];
 	static int behaviorPresetSelection=0;
 	ImGui::Combo(UiUtf8(u8"個性プリセット"),&behaviorPresetSelection,behaviorNames,3);
 	if(ImGui::Button(UiUtf8(u8"個性プリセットを適用"))) { behavior=AiUtility::BehaviorPreset(behaviorPresetSelection); behaviorChanged=true; }
@@ -6233,14 +6241,17 @@ void BattleScene::DebugSpacingMatch()
 		if(matches) matchedBehavior=preset;
 	}
 	ImGui::Text(UiUtf8(u8"現在の設定：%s"),matchedBehavior<0 ? UiUtf8(u8"カスタム") : behaviorNames[matchedBehavior]);
-	if(ImGui::Button(UiUtf8(u8"この個性を初期値に戻す"))) { behavior=AiUtility::BehaviorPreset(m_spacingSettings.aiBehaviorType); behaviorChanged=true; }
+	if(ImGui::Button(UiUtf8(u8"この個性を初期値に戻す"))) { behavior=AiUtility::BehaviorPreset(behaviorType); behaviorChanged=true; }
 	if(behaviorChanged) { m_aiIntentRemaining=0; m_aiUtilityHasResult=false; }
 	ImGui::TextWrapped(UiUtf8(u8"1.00倍が基準です。個性ごとに保存されます。下の「対戦設定を保存」で次回起動へ引き継ぎます。"));
-	if(!m_spacingSettings.aiBehaviorEnabled) ImGui::TextUnformatted(UiUtf8(u8"現在は旧AIで比較中です。六項目を使うには下の比較設定を切り替えてください。"));
+	if(!selectedOpponent && !m_spacingSettings.aiBehaviorEnabled) ImGui::TextUnformatted(UiUtf8(u8"現在は旧AIで比較中です。六項目を使うには下の比較設定を切り替えてください。"));
 	if(ImGui::TreeNode(UiUtf8(u8"比較・検証用：旧AI")))
 	{
+		ImGui::BeginDisabled(selectedOpponent);
 		bool legacy=!m_spacingSettings.aiBehaviorEnabled;
 		if(ImGui::Checkbox(UiUtf8(u8"旧AIで動かす"),&legacy)) { m_spacingSettings.aiBehaviorEnabled=!legacy; m_aiIntentRemaining=0; m_aiUtilityHasResult=false; }
+		ImGui::EndDisabled();
+		if(selectedOpponent) ImGui::TextUnformatted(UiUtf8(u8"開始前に選んだ3タイプのAIで対戦中です。"));
 		ImGui::TextWrapped(UiUtf8(u8"以下の旧倍率は六項目の個性には影響しません。旧AIで動かす時だけ使用します。"));
 	/** @details （詳細）旧AIの4タイプと各倍率を復元する。変更は攻撃動作を保護したうえで次の判断へ反映する。 */
 	static const char* aiStyleNames[] = {
@@ -7032,6 +7043,7 @@ void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 			{
 				auto& result=SceneManager::Result();
 				result={};
+				result.enemyType=SceneManager::Opponent().type>=0 ? SceneManager::Opponent().type : m_spacingSettings.aiBehaviorType;
 				result.playerWon=m_matchWinner==1;
 				result.resourceVictory=(result.playerWon ? m_playerResources : m_enemyResources)>=5;
 				result.playerHp=(std::max)(0,m_player->GetHP());

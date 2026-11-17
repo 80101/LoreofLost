@@ -36,8 +36,15 @@ public:
     }
 
 private:
-    enum class Page { Menu, Help, Settings }; ///< @brief （概要）メイン・操作説明・タイトル演出設定。
-    enum class Action { None, Start, Help, Settings, Exit }; ///< @brief （概要）HUDで選んだ操作を次の更新へ渡す。
+    enum class Page { Menu, Help, Settings, EnemySelection }; ///< @brief （概要）敵選択・抽選・結果確認は同じページに表示する。
+    enum class Action { None, Start, Help, Settings, Exit, RollOpponent, SkipDraw, ConfirmOpponent }; ///< @brief （概要）HUDで選んだ操作を次の更新へ渡す。
+    enum class DrawState { None, Spinning, Result }; ///< @brief （概要）手動選択・抽選中・抽選結果の表示状態。
+    DrawState m_drawState=DrawState::None;
+    int m_enemyChoice=0; ///< @brief （概要）前回選んだ項目。0～2は個性、3はカード操作でランダム抽選。
+    static constexpr float EnemyDrawDuration=1.8f; ///< @brief （概要）カードの点灯を減速して抽選結果へ到達する秒数。
+    int m_drawResult=0; ///< @brief （概要）手動選択または抽選済みのタイプ。負値は未抽選。スキップや表示更新では変更しない。
+    float m_drawTime=0; ///< @brief （概要）抽選画面を表示してからの秒数。停止後の発光にも使用する。
+    bool m_drawPresented=false; ///< @brief （概要）初回描画前の時間と入力を抽選演出へ持ち込まないためのフラグ。
     /** @brief （概要）ゲーム本編と分けて保存するタイトル専用設定。 */
     struct Settings
     {
@@ -77,6 +84,12 @@ private:
     void InitializeStage();
     /** @brief （概要）NewFrame後にロゴ・金枠ボタン・操作説明と設定を描く。 */
     void DrawMenu();
+    /** @brief （概要）4枚のカードで選択・抽選・結果確認を行い、金枠のボタンで進む。
+     * @param scale （引数）画面サイズに合わせた表示倍率。
+     * @param foreground （引数）ゲーム画面が入力を受け取れる状態か。 */
+    void DrawOpponentSelection(float scale,bool foreground);
+    /** @brief （概要）前回の選択項目だけを保存し、AI倍率の保存ファイルは変更しない。 */
+    void SaveEnemyChoice();
     /** @brief （概要）保存済みのタイトル演出設定を読み込む。 */
     void LoadSettings();
     /** @brief （概要）タイトル演出設定をユーザーデータへ保存する。 */

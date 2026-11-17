@@ -15,9 +15,9 @@ public:
     /** @brief （概要）最初の画面を描いたことを記録する。 */
     void draw(uint64_t delta) override { m_drawn=true; }
 private:
-    /** @brief （概要）金枠の結果パネルと二つの選択ボタンを描画する。 */
+    /** @brief （概要）金枠の結果パネル、敵タイプ、再戦・選び直し・タイトルのボタンを描画する。 */
     void DrawHud();
     bool m_drawn=false; ///< @brief （概要）読み込み時間をフェードへ加算しないための描画済み状態。
     float m_time=0; ///< @brief （概要）画面表示後の経過秒数。
-    int m_action=0; ///< @brief （概要）次の更新で適用する操作。1は再戦、2はタイトル。
+    int m_action=0; ///< @brief （概要）次の更新で適用する操作。1は同じ敵と再戦、2はタイトル、3は敵選択。
 };

@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <random>
 
 namespace { const Vector3 CharacterPosition(45,0,0); }
 
@@ -39,6 +40,14 @@ void TitleScene::SaveSettings()
     out<<2<<' '<<m_settings.cameraMotion<<' '<<m_settings.particles<<' '<<m_settings.mist<<' '
         <<m_settings.brightness<<' '<<m_settings.mistOpacity<<' '
         <<m_settings.buttonGlow<<' '<<m_settings.buttonLightSpeed<<' '<<m_settings.buttonLightOpacity<<' '<<m_settings.buttonLightPause<<'\n';
+    m_saveFailed=!RuntimePaths::CommitSettings(out,path);
+}
+
+void TitleScene::SaveEnemyChoice()
+{
+    const auto path=RuntimePaths::Settings("battle_enemy_selection.txt");
+    std::ofstream out(RuntimePaths::TemporarySettings(path));
+    out<<m_enemyChoice<<'\n';
     m_saveFailed=!RuntimePaths::CommitSettings(out,path);
 }
 
@@ -94,6 +103,15 @@ void TitleScene::InitializeStage()
 void TitleScene::init()
 {
     DebugUI::ClearDebugFunctions(); DebugUI::SetTitleScreen(true); LoadSettings();
+    /** @details （詳細）敵選択だけを独立保存し、タイトル演出やAIの調整値を変更しない。 */
+    std::ifstream choice(RuntimePaths::Settings("battle_enemy_selection.txt"));
+    int savedChoice=0;
+    if (choice>>savedChoice && savedChoice>=0 && savedChoice<=3) m_enemyChoice=savedChoice;
+    m_drawResult=m_enemyChoice<3 ? m_enemyChoice : -1;
+    if (SceneManager::Opponent().openSelection) {
+        m_page=Page::EnemySelection;
+        SceneManager::Opponent().openSelection=false;
+    }
     m_background=std::make_unique<CSprite>(1280,720,"assets/UI/Title/title_forest_background.png");
     m_logo.Load(std::string("assets/UI/Title/logo_lore_of_last.png"));
     m_buttonFrame.Load(std::string("assets/UI/Title/button_frame_normal.png"));
@@ -116,11 +134,43 @@ void TitleScene::init()
 void TitleScene::update(uint64_t delta)
 {
     const float dt=(std::min)(0.05f,static_cast<float>(delta)/1000000.0f); m_time+=dt;
+    if (m_page==Page::EnemySelection && m_drawState!=DrawState::None && m_drawPresented && m_startFade<0) {
+        m_drawTime+=dt;
+        if (m_drawTime>=EnemyDrawDuration) m_drawState=DrawState::Result;
+    }
     if (m_mouseCursor) m_mouseCursor->SetCursorType(MouseCursor::CursorType::Normal);
     /** @details （詳細）HUD中ではシーンを破棄せず操作をupdateへ渡す。暗転と案内を一度描画してから本編を読み込む。 */
     switch (m_action)
     {
-    case Action::Start: if (m_startFade<0) m_startFade=0; break;
+    case Action::Start:
+        m_page=Page::EnemySelection;
+        m_drawState=DrawState::None;
+        m_drawResult=m_enemyChoice<3 ? m_enemyChoice : -1;
+        break;
+    case Action::RollOpponent:
+        if (m_page==Page::EnemySelection && m_startFade<0 && m_drawState!=DrawState::Spinning) {
+            /** @details （詳細）ランダムカードを押した時だけ一度抽選する。点灯・スキップ・確定では結果を変更しない。 */
+            static std::mt19937 random(std::random_device{}());
+            m_enemyChoice=3;
+            m_drawResult=std::uniform_int_distribution<int>(0,2)(random);
+            m_drawTime=0; m_drawPresented=false; m_drawState=DrawState::Spinning;
+            SaveEnemyChoice();
+        }
+        break;
+    case Action::SkipDraw:
+        if (m_page==Page::EnemySelection && m_drawState==DrawState::Spinning && m_startFade<0) {
+            m_drawTime=EnemyDrawDuration;
+            m_drawState=DrawState::Result;
+        }
+        break;
+    case Action::ConfirmOpponent:
+        if (m_page==Page::EnemySelection && m_drawState!=DrawState::Spinning && m_drawResult>=0 && m_drawResult<3 && m_startFade<0) {
+            /** @details （詳細）手動選択か抽選済みのタイプだけを渡す。再戦はこのタイプを引き継ぎ、倍率は変更しない。 */
+            SceneManager::Opponent().type=m_drawResult;
+            SaveEnemyChoice();
+            m_startFade=0;
+        }
+        break;
     case Action::Help: m_page=Page::Help; break;
     case Action::Settings: m_page=Page::Settings; break;
     case Action::Exit: PostMessage(Application::GetWindow(),WM_CLOSE,0,0); break;

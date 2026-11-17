@@ -35,9 +35,12 @@ void ResultScene::update(uint64_t delta)
         campaign.directBattle=true;
         campaign.encounterPending=false;
         campaign.tutorialStep=FieldCampaignState::TutorialStep::Done;
+        /** @details （詳細）ランダム選択でも再抽選せず、結果に記録した実際の相手を引き継ぐ。 */
+        SceneManager::Opponent().type=std::clamp(SceneManager::Result().enemyType,0,2);
         SceneManager::SetCurrentScene("BattleScene");
     } else {
         SceneManager::Campaign()=FieldCampaignState{};
+        SceneManager::Opponent().openSelection=m_action==3;
         SceneManager::SetCurrentScene("TitleScene");
     }
 }
@@ -71,6 +74,9 @@ void ResultScene::DrawHud()
         (result.playerWon ? Text(u8"資源を先に5個獲得しました") : Text(u8"敵が先に資源を5個獲得しました")) :
         (result.playerWon ? Text(u8"相手のHPを0にしました") : Text(u8"プレイヤーのHPが0になりました"));
     line(reason,-85,22,IM_COL32(219,211,186,255));
+    const char* types[]={Text(u8"追撃型"),Text(u8"資源型"),Text(u8"迎撃型")};
+    const std::string opponent=std::string(Text(u8"対戦相手："))+types[std::clamp(result.enemyType,0,2)];
+    line(opponent.c_str(),-55,18,IM_COL32(214,185,117,255));
     line(Text(u8"プレイヤー　　　　　　　敵"),-30,21,IM_COL32(200,186,151,255));
     const std::string hp="HP  "+std::to_string(result.playerHp)+" / "+std::to_string(result.maxHp)+"          "+std::to_string(result.enemyHp)+" / "+std::to_string(result.maxHp);
     line(hp.c_str(),10,23,IM_COL32(233,230,209,255));
@@ -83,10 +89,12 @@ void ResultScene::DrawHud()
     ImGui::PushStyleColor(ImGuiCol_Border,ImVec4(0.74f,0.59f,0.29f,1));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize,1.0f);
     ImGui::BeginDisabled(m_time<0.35f || m_action!=0);
-    ImGui::SetCursorScreenPos(ImVec2(center.x-270*scale,center.y+165*scale));
-    if (ImGui::Button(Text(u8"再戦"),ImVec2(260*scale,48*scale))) m_action=1;
-    ImGui::SameLine(0,20*scale);
-    if (ImGui::Button(Text(u8"タイトルに戻る"),ImVec2(260*scale,48*scale))) m_action=2;
+    ImGui::SetCursorScreenPos(ImVec2(center.x-305*scale,center.y+165*scale));
+    if (ImGui::Button(Text(u8"同じ敵と再戦"),ImVec2(195*scale,48*scale))) m_action=1;
+    ImGui::SameLine(0,12*scale);
+    if (ImGui::Button(Text(u8"敵を選び直す"),ImVec2(195*scale,48*scale))) m_action=3;
+    ImGui::SameLine(0,12*scale);
+    if (ImGui::Button(Text(u8"タイトルに戻る"),ImVec2(195*scale,48*scale))) m_action=2;
     ImGui::EndDisabled();
     ImGui::PopStyleVar(); ImGui::PopStyleColor(3);
     /** @details （詳細）リザルトの最初の描画から短く暗転を解除し、遷移直前のクリックがボタンへ届かないようにする。 */
