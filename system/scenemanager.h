@@ -62,6 +62,8 @@ public:
 	static void Init();
 	static void Update(uint64_t deltatime);
 	static void Draw(uint64_t deltatime);
+	/** @brief （概要）描画中のシーンへ、画面への提示完了を通知する。 */
+	static void OnFramePresented();
 	static IScene* GetCurrentScene() { return m_currentScene.get(); }
 
 	static MouseCursor* GetMouseCursor();

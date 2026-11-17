@@ -312,6 +312,7 @@
     <ClCompile Include="gameobject\DamageNumber.cpp">
       <Filter>ソース ファイル\gameobject\Damage Feedback</Filter>
     </ClCompile>
+    <ClCompile Include="system\UiSoftTexture.cpp" />
     <ClCompile Include="system\Sound.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
@@ -652,6 +653,8 @@
     </ClInclude>
     <ClInclude Include="system\ForestUi.h" />
     <ClInclude Include="system\CombatFeedback.h" />
+    <ClInclude Include="system\BattleEndingTimeline.h" />
+    <ClInclude Include="system\UiSoftTexture.h" />
     <ClInclude Include="system\MenuLightSettings.h" />
     <ClInclude Include="scene\ResultScene.h">
       <Filter>ソース ファイル\scene</Filter>

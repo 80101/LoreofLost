@@ -1,0 +1,32 @@
+[
+  {
+    "file": "defeat_banner.png",
+    "validation": {
+      "width": 1774,
+      "height": 887,
+      "minAlpha": 0,
+      "maxAlpha": 255,
+      "left": 43,
+      "top": 95,
+      "right": 1731,
+      "bottom": 788,
+      "transparentPixels": 423975,
+      "partialAlphaPixels": 1149278
+    }
+  },
+  {
+    "file": "victory_banner.png",
+    "validation": {
+      "width": 1774,
+      "height": 887,
+      "minAlpha": 0,
+      "maxAlpha": 255,
+      "left": 83,
+      "top": 101,
+      "right": 1689,
+      "bottom": 768,
+      "transparentPixels": 736262,
+      "partialAlphaPixels": 836997
+    }
+  }
+]

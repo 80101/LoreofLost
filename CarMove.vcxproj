@@ -260,6 +260,7 @@
     <ClCompile Include="system\renderer.cpp" />
     <ClCompile Include="system\scenemanager.cpp" />
     <ClCompile Include="system\Sound.cpp" />
+    <ClCompile Include="system\UiSoftTexture.cpp" />
     <ClCompile Include="system\SphereDrawer.cpp" />
     <ClCompile Include="system\stb.cpp" />
     <ClCompile Include="system\stbperlin.cpp" />
@@ -302,6 +303,8 @@
     <ClInclude Include="scene\ResultScene.h" />
     <ClInclude Include="system\ForestUi.h" />
     <ClInclude Include="system\CombatFeedback.h" />
+    <ClInclude Include="system\BattleEndingTimeline.h" />
+    <ClInclude Include="system\UiSoftTexture.h" />
     <ClInclude Include="system\MenuLightSettings.h" />
     <ClInclude Include="scene\TitleScene.h" />
     <ClInclude Include="scene\BattleScene.h" />

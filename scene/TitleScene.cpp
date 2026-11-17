@@ -44,12 +44,15 @@ void TitleScene::SaveSettings()
     m_saveFailed=!RuntimePaths::CommitSettings(out,path);
 }
 
-void TitleScene::SaveEnemyChoice()
+/** @brief （概要）開くたびに相手の選択と抽選演出をリセットする。
+ * @details （詳細）選択は永続化しない。再戦の相手はSceneManager側の試合記録に保持する。 */
+void TitleScene::OpenEnemySelection()
 {
-    const auto path=RuntimePaths::Settings("battle_enemy_selection.txt");
-    std::ofstream out(RuntimePaths::TemporarySettings(path));
-    out<<m_enemyChoice<<'\n';
-    m_saveFailed=!RuntimePaths::CommitSettings(out,path);
+    m_page=Page::EnemySelection;
+    m_enemyChoice=-1; m_enemyFocus=-1; m_drawResult=-1;
+    m_drawState=DrawState::None; m_drawTime=0; m_drawPresented=false;
+    m_descriptionKey=-999; m_descriptionFade=0;
+    m_selectionIntroTime=0; m_selectionEffectTime=0; m_selectionPresented=false; m_selectionEffectKey=-999;
 }
 
 void TitleScene::InitializeStage()
@@ -109,15 +112,11 @@ void TitleScene::init()
     m_highlights={}; m_buttonEffectTime={}; m_buttonWasSelected={};
     DebugUI::ClearDebugFunctions(); DebugUI::SetTitleScreen(true); LoadSettings();
     MenuLightSettings::Get(); MenuLightSettings::debugOpen=false;
-    /** @details （詳細）敵選択だけを独立保存し、タイトル演出やAIの調整値を変更しない。 */
-    std::ifstream choice(RuntimePaths::Settings("battle_enemy_selection.txt"));
-    int savedChoice=0;
-    if (choice>>savedChoice && savedChoice>=0 && savedChoice<=3) m_enemyChoice=savedChoice;
-    m_drawResult=m_enemyChoice<3 ? m_enemyChoice : -1;
-    if (SceneManager::Opponent().openSelection) {
-        m_page=Page::EnemySelection;
-        SceneManager::Opponent().openSelection=false;
-    }
+    /** @details （詳細）旧選択ファイルは読み込まず、選び直しの予約があっても未選択で開く。 */
+    const bool openSelection=SceneManager::Opponent().openSelection;
+    SceneManager::Opponent().openSelection=false;
+    OpenEnemySelection();
+    if (!openSelection) m_page=Page::Menu;
     m_background=std::make_unique<CSprite>(1280,720,"assets/UI/Title/title_forest_background.png");
     m_logo.Load(std::string("assets/UI/Title/logo_lore_of_last.png"));
     m_buttonFrame.Load(std::string("assets/UI/Title/button_frame_normal.png"));
@@ -165,10 +164,7 @@ void TitleScene::update(uint64_t delta)
     switch (m_action)
     {
     case Action::Start:
-        m_page=Page::EnemySelection;
-        m_selectionIntroTime=0; m_selectionPresented=false; m_selectionEffectKey=-999;
-        m_drawState=DrawState::None;
-        m_drawResult=m_enemyChoice<3 ? m_enemyChoice : -1;
+        OpenEnemySelection();
         break;
     case Action::RollOpponent:
         if (m_page==Page::EnemySelection && m_startFade<0 && m_drawState!=DrawState::Spinning) {
@@ -177,7 +173,6 @@ void TitleScene::update(uint64_t delta)
             m_enemyChoice=3;
             m_drawResult=std::uniform_int_distribution<int>(0,2)(random);
             m_drawTime=0; m_drawPresented=false; m_drawState=DrawState::Spinning;
-            SaveEnemyChoice();
         }
         break;
     case Action::SkipDraw:
@@ -190,7 +185,6 @@ void TitleScene::update(uint64_t delta)
         if (m_page==Page::EnemySelection && m_drawState!=DrawState::Spinning && m_drawResult>=0 && m_drawResult<3 && m_startFade<0) {
             /** @details （詳細）手動選択か抽選済みのタイプだけを渡す。再戦はこのタイプを引き継ぎ、倍率は変更しない。 */
             SceneManager::Opponent().type=m_drawResult;
-            SaveEnemyChoice();
             m_startFade=0;
         }
         break;

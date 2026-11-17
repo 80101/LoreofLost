@@ -1,0 +1,28 @@
+{
+  "created": "2026-11-17",
+  "generator": "built-in image_gen",
+  "transparent_background": true,
+  "scope": "Image creation and saving only; runtime animation and cursor switching are not integrated yet.",
+  "assets": [
+    {
+      "file": "victory_banner.png",
+      "source": "C:/Users/G8010/.codex/generated_images/01a15946-dd3d-7bf3-acca-8c29dc1c351a/exec-0ea2aa8e-0e51-4734-ad23-463365a3fdce.png",
+      "prompt": "Use case: precise-object-edit. Asset type: final transparent game victory announcement ornament. Edit the FIRST image (the existing generated victory banner) to match the clean contained layout and landscape proportions of the SECOND image (the defeat counterpart). Preserve its original gold bow-and-arrow emblem, golden laurel leaves, dark forest-green blank plate, fine gold bevels and bottom diamond ornament. Keep the entire plaque blank with NO text. Change only the composition padding and excessive blue-white glow: give the whole ornament real transparent breathing room on all four sides, particularly above the bow. Remove the clipped overexposed white cloud at the top. Replace it with restrained thin icy cyan/blue wisps behind laurel wings and a small soft blue halo behind the crest, all fading fully to alpha zero before every edge. Preserve the wide dark-green plate with tall clean central text area, as in the defeat image. Use the same 2:1 overall canvas/layout balance as that defeat counterpart; center the crest and the plate symmetrically. This should be elegant celebratory polished fantasy game UI, gold brighter than defeat but no blown-out whites. No full backdrop, no text, no opaque rectangles, no checkerboard texture, no scene, no logos other than the supplied original bow emblem. Deliver single standalone transparent PNG, not a mockup.",
+      "references": [
+        "Generated initial victory banner",
+        "Generated defeat banner"
+      ],
+      "initialPrompt": "Use case: stylized-concept. Asset type: final transparent fantasy game end-of-duel VICTORY announcement ornament, not a screen mockup. The supplied image is ONLY a style reference for Lore-of-Last's existing gold bow-and-arrow emblem, fine engraved metal, dark forest green inset, and restrained laurel leaves. Create a NEW wider and more dramatic cinematic victory crest. One centered symmetrical composition on a wide transparent canvas: an elegant small golden bow and rightward arrow crest at top center, slender gold laurel sprays extending outward to left and right, a long low octagonal dark forest green nameplate below it, fine bright gold bevel frame, subtle cool icy blue magical light spreading horizontally behind the wings and very few tiny gold motes. This should feel like a polished competitive fantasy game's battle-end announcement while matching the supplied original game's material language. Frame slimmer than reference, not a massive heavy block. Large blank central nameplate area reserved for game-rendered Japanese word and a smaller subtitle below it, absolutely NO text or letters anywhere. Central plate should occupy roughly x=22%-78%, y=44%-72% of canvas, bow crest above plate without covering its blank interior. Fully contained ornament occupies middle 85% of canvas with ample transparent padding. Soft blue-white rim glows fade smoothly into genuinely transparent alpha, no opaque backdrop. Hand-painted highly polished game UI, readable silhouette at 650px wide. Avoid copying any existing game's logos or branded shapes; no weapons other than original bow emblem, no shield, no characters, no scene, no rectangular opaque background, no checkerboard drawn into pixels, no typography, no watermark. Deliver a single standalone transparent PNG composition, not a sprite sheet.",
+      "initialReference": "assets/UI/Result/victory_ornament_thin.png"
+    },
+    {
+      "file": "defeat_banner.png",
+      "source": "C:/Users/G8010/.codex/generated_images/01a15946-dd3d-7bf3-acca-8c29dc1c351a/exec-c783882e-dba3-4180-806d-c650ab0ce955.png",
+      "prompt": "Use case: stylized-concept. Asset type: transparent fantasy game DEFEAT announcement ornament for Lore-of-Last. The first reference is the game's new victory announcement layout; use it as a layout/style reference only, and the second is the game's existing defeat emblem material reference. Create a matching defeat counterpart with the SAME broad low nameplate, centered original bow-and-arrow crest and left-right laurel silhouette, but solemn antique copper/brass bevels, desaturated bronze leaves, deep charcoal-forest-green blank inset, restrained dark crimson magical wisps behind wings and a few falling ember-like specks. Visual language: high-end hand-painted fantasy game battle-end announcement, dignified and clearly different from blue-gold victory, no shattered logo, no skulls, no melodramatic fire. IMPORTANT: ALL glow, leaves and metal shapes must be fully contained in the image with at least 8% transparent padding on EVERY edge, absolutely nothing cut off. The wide nameplate needs a generously tall clean blank interior for two lines of game-rendered Japanese text; no text baked in. Use a 2:1 landscape canvas if possible to preserve vertical padding. Central symmetrical small bow crest above plate, laurel wings sweep outward. No text, letters, watermark, scene, character, opaque background or checkerboard pattern. Real transparent alpha outside ornament and a smooth subtle crimson glow, not white bloom. This is one isolated standalone game overlay PNG, not a mockup or sheet.",
+      "references": [
+        "Generated initial victory banner",
+        "assets/UI/Result/defeat_ornament_thin.png"
+      ]
+    }
+  ]
+}

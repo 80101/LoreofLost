@@ -47,8 +47,9 @@ inline ImU32 Opacity(ImU32 color,float opacity)
  * @param progress （引数）一周の進行率。0未満と1以上では描画しない。
  * @param opacity （引数）登場率などに合わせる光の不透明度。
  * @param scale （引数）線幅の表示倍率。
- * @param color （引数）光の色。 */
-inline void PerimeterLight(ImVec2 low,ImVec2 high,float cut,float progress,float opacity,float scale,ImU32 color=IM_COL32(255,224,141,255))
+ * @param color （引数）光の色。
+ * @param targetDraw （引数）描画先。省略時は現在のウィンドウ、決着演出では最前面リストを指定する。 */
+inline void PerimeterLight(ImVec2 low,ImVec2 high,float cut,float progress,float opacity,float scale,ImU32 color=IM_COL32(255,224,141,255),ImDrawList* targetDraw=nullptr)
 {
     if(progress<0 || progress>=1 || opacity<=0) return;
     cut=(std::min)(cut,(std::min)((high.x-low.x)*0.5f,(high.y-low.y)*0.5f));
@@ -61,7 +62,7 @@ inline void PerimeterLight(ImVec2 low,ImVec2 high,float cut,float progress,float
         starts[edge+1]=starts[edge]+lengths[edge];
     }
     const float total=starts[8],head=progress*total,trail=total*0.16f;
-    auto* draw=ImGui::GetWindowDrawList();
+    auto* draw=targetDraw ? targetDraw : ImGui::GetWindowDrawList();
     /** @details （詳細）光を24区画に分け、各辺との重なりを描く。角をまたいでも内側へ斜めに飛ばず、枠に沿わせる。 */
     for(int piece=0;piece<24;++piece) for(int wrap=-1;wrap<=0;++wrap) {
         const float begin=head-trail*(piece+1)/24-wrap*total,end=head-trail*piece/24-wrap*total;

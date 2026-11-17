@@ -58,6 +58,12 @@ public:
     /** @brief （概要）ゲーム独自のカーソルを描画する状態か調べる。
      * @return （戻り値）ゲームが前面で、カーソルを制限している場合はtrue。 */
     static bool IsGameMouseActive();
+    /** @brief （概要）決着演出・ロード中のゲーム画面で両カーソルを隠す。
+     * @param hidden （引数）両方を隠す場合にtrue。別アプリの操作には影響しない。 */
+    static void SetCursorsHidden(bool hidden);
+    /** @brief （概要）画像カーソルの描画を止める状態か取得する。
+     * @return （戻り値）決着演出などで非表示を指定している場合はtrue。 */
+    static bool AreCursorsHidden();
 
     static bool WantCaptureMouse();
     static bool WantCaptureKeyboard();

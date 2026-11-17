@@ -85,7 +85,7 @@ void gamedraw(uint64_t deltatime)
 	// マウスカーソル描画
 	MouseCursor* mouseCursor = SceneManager::GetMouseCursor();
 
-	if (mouseCursor && DebugUI::IsGameMouseActive())
+	if (mouseCursor && DebugUI::IsGameMouseActive() && !DebugUI::AreCursorsHidden())
 	{
 		mouseCursor->draw(deltatime);
 	}
@@ -95,6 +95,8 @@ void gamedraw(uint64_t deltatime)
 	g_frameTiming.drawMs=ElapsedMs(drawStart,presentStart);
 	Renderer::End();
 	g_frameTiming.presentMs=ElapsedMs(presentStart,FrameClock::now());
+	/** @details （詳細）暗転待ちとカーソル切り替えは、描画命令ではなくPresent完了後に進める。 */
+	SceneManager::OnFramePresented();
 }
 
 void gamedispose() 

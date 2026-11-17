@@ -116,6 +116,12 @@ void SceneManager::Update(uint64_t deltatime)
     }
 }
 
+/** @brief （概要）描画処理の呼び出しと、実際の画面提示を区別する。 */
+void SceneManager::OnFramePresented()
+{
+    if (m_currentScene) m_currentScene->OnFramePresented();
+}
+
 MouseCursor* SceneManager::GetMouseCursor()
 {
     return m_mouseCursor.get();

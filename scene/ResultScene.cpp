@@ -18,6 +18,9 @@ namespace {
 
 void ResultScene::init()
 {
+    /** @details （詳細）読み込み中の古い画面にOSカーソルが重ならないよう、素材準備より先に両方を隠す。 */
+    DebugUI::SetCursorsHidden(true);
+    m_cursorReadyDrawn=false; m_cursorRevealed=false;
     m_time=0; m_drawn=false; m_action=0; m_selected=0;
     m_lightTime=0; MenuLightSettings::Get(); MenuLightSettings::debugOpen=false;
     DebugUI::ClearDebugFunctions();
@@ -35,6 +38,7 @@ void ResultScene::init()
 
 void ResultScene::dispose()
 {
+    DebugUI::SetCursorsHidden(false);
     DebugUI::ClearDebugFunctions();
     DebugUI::SetTitleScreen(false);
 }
@@ -59,6 +63,16 @@ void ResultScene::update(uint64_t delta)
         SceneManager::Campaign()=FieldCampaignState{};
         SceneManager::Opponent().openSelection=m_action==3;
         SceneManager::SetCurrentScene("TitleScene");
+    }
+}
+
+/** @brief （概要）表示済みのリザルトでだけOSカーソルを復帰し、画像カーソルの残像との重複を防ぐ。 */
+void ResultScene::OnFramePresented()
+{
+    if (m_cursorReadyDrawn && !m_cursorRevealed)
+    {
+        m_cursorRevealed=true;
+        DebugUI::SetCursorsHidden(false);
     }
 }
 
@@ -166,6 +180,7 @@ void ResultScene::DrawHud()
         cell(enemy[row].c_str(),2,row+1,24,color);
     }
     const bool enabled=m_time>=0.68f && m_action==0;
+    if (enabled) m_cursorReadyDrawn=true;
     const bool foreground=GetForegroundWindow()==Application::GetWindow() && !MenuLightSettings::debugOpen;
     if (enabled && foreground) {
         if(ImGui::IsKeyPressed(ImGuiKey_RightArrow,false)) m_selected=(m_selected+1)%3;

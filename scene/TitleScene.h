@@ -40,9 +40,10 @@ private:
     enum class Action { None, Start, Help, Settings, Exit, RollOpponent, SkipDraw, ConfirmOpponent }; ///< @brief （概要）HUDで選んだ操作を次の更新へ渡す。
     enum class DrawState { None, Spinning, Result }; ///< @brief （概要）手動選択・抽選中・抽選結果の表示状態。
     DrawState m_drawState=DrawState::None;
-    int m_enemyChoice=0; ///< @brief （概要）前回選んだ項目。0～2は個性、3はカード操作でランダム抽選。
+    int m_enemyChoice=-1; ///< @brief （概要）今回確定した項目。-1は未選択、0～2は個性、3はランダム。保存しない。
+    int m_enemyFocus=-1; ///< @brief （概要）左右キーの移動先。確定した選択とは分け、Enterを押すまで相手を変えない。
     static constexpr float EnemyDrawDuration=1.8f; ///< @brief （概要）カードの点灯を減速して抽選結果へ到達する秒数。
-    int m_drawResult=0; ///< @brief （概要）手動選択または抽選済みのタイプ。負値は未抽選。スキップや表示更新では変更しない。
+    int m_drawResult=-1; ///< @brief （概要）手動選択または抽選済みのタイプ。負値は未選択・未抽選。スキップや表示更新では変更しない。
     float m_drawTime=0; ///< @brief （概要）抽選画面を表示してからの秒数。停止後の発光にも使用する。
     bool m_drawPresented=false; ///< @brief （概要）初回描画前の時間と入力を抽選演出へ持ち込まないためのフラグ。
     int m_descriptionKey=-999; ///< @brief （概要）表示中の説明を識別するタイプ番号。未選択と抽選中は負値で区別する。
@@ -98,8 +99,9 @@ private:
      * @param scale （引数）画面サイズに合わせた表示倍率。
      * @param foreground （引数）ゲーム画面が入力を受け取れる状態か。 */
     void DrawOpponentSelection(float scale,bool foreground);
-    /** @brief （概要）前回の選択項目だけを保存し、AI倍率の保存ファイルは変更しない。 */
-    void SaveEnemyChoice();
+    /** @brief （概要）敵選択画面を未選択から開き、前回のカード・抽選・演出状態を引き継がない。
+     * @details （詳細）同じ敵との再戦用の記録と、保存済みのAI調整値には触れない。 */
+    void OpenEnemySelection();
     /** @brief （概要）保存済みのタイトル演出設定を読み込む。 */
     void LoadSettings();
     /** @brief （概要）タイトル演出設定をユーザーデータへ保存する。 */

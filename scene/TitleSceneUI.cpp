@@ -83,19 +83,24 @@ void TitleScene::DrawOpponentSelection(float scale,bool foreground)
     const float cardHeight=cardWidth*1372.0f/920.0f,cardTop=14*scale,cardBottom=cardTop+cardHeight;
     auto* draw=ImGui::GetWindowDrawList();
     const bool spinning=m_drawState==DrawState::Spinning;
+    const bool enter=foreground && m_startFade<0 && ImGui::IsKeyPressed(ImGuiKey_Enter,false);
+    bool cardEnterHandled=false;
     /** @details （詳細）登場演出中でも新しい操作を優先する。クリックや決定キーで残りの登場を完了し、選択を待たせない。 */
     if(m_selectionPresented && foreground && m_startFade<0 &&
         (ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsKeyPressed(ImGuiKey_Enter,false) ||
          ImGui::IsKeyPressed(ImGuiKey_LeftArrow,false) || ImGui::IsKeyPressed(ImGuiKey_RightArrow,false)))
         m_selectionIntroTime=(std::max)(m_selectionIntroTime,0.50f);
-    /** @details （詳細）左右キーでカードを選び、ランダムはEnterで抽選する。抽選中は再選択を禁止してスキップだけを受け付ける。 */
+    /** @details （詳細）左右キーは移動先だけを変え、Enterでカードを確定する。移動先も未指定のEnterでは何も開始しない。 */
     if (foreground && m_startFade<0 && !spinning) {
-        int next=m_enemyChoice;
-        if (ImGui::IsKeyPressed(ImGuiKey_RightArrow)) next=(next+1)%4;
-        if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) next=(next+3)%4;
-        if (next!=m_enemyChoice) {
-            m_enemyChoice=next; m_drawState=DrawState::None;
-            m_drawResult=next<3 ? next : -1;
+        if (ImGui::IsKeyPressed(ImGuiKey_RightArrow)) m_enemyFocus=m_enemyFocus<0 ? 0 : (m_enemyFocus+1)%4;
+        if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) m_enemyFocus=m_enemyFocus<0 ? 3 : (m_enemyFocus+3)%4;
+        if (enter && m_enemyFocus>=0 && m_enemyFocus!=m_enemyChoice) {
+            cardEnterHandled=true;
+            if (m_enemyFocus==3) m_action=Action::RollOpponent;
+            else {
+                m_enemyChoice=m_enemyFocus; m_drawResult=m_enemyFocus;
+                m_drawState=DrawState::None; m_selectionEffectKey=-999;
+            }
         }
     }
     std::array<bool,4> hovered{};
@@ -107,6 +112,7 @@ void TitleScene::DrawOpponentSelection(float scale,bool foreground)
         ImGui::SetCursorScreenPos(ImVec2(origin.x+i*(cardWidth+gap),origin.y+cardTop+lift));
         ImGui::BeginDisabled(entrance<0.05f);
         if (ImGui::InvisibleButton("opponent-card",ImVec2(cardWidth,cardHeight))) {
+            m_enemyFocus=i;
             if (i==3) m_action=Action::RollOpponent;
             else { m_enemyChoice=i; m_drawResult=i; m_drawState=DrawState::None; m_selectionEffectKey=-999; }
         }
@@ -149,6 +155,9 @@ void TitleScene::DrawOpponentSelection(float scale,bool foreground)
         const int brightness=selected ? 255 : hovered[i] ? 240 : 215;
         /** @details （詳細）細枠画像で生じた余白の差だけをUVで補正し、カードの配置とクリック範囲は維持する。 */
         ForestUi::Image(m_enemyCard,low,high,{60.f/1024,92.f/1536},{964.f/1024,1444.f/1536},IM_COL32(brightness,brightness,brightness,alpha));
+        /** @details （詳細）キー操作の移動先は細い明色の線だけで示し、確定済みの金色発光やチェックと区別する。 */
+        if (!spinning && m_enemyFocus==i && !selected)
+            draw->AddPolyline(outline.data(),8,IM_COL32(222,232,212,static_cast<int>(190*entrance)),ImDrawFlags_Closed,1.5f*scale);
         if (selected) {
             for (int layer=3;layer>0;--layer)
                 draw->AddPolyline(outline.data(),8,IM_COL32(255,212,115,static_cast<int>((18+24*pulse)*entrance)),ImDrawFlags_Closed,(2+layer*2)*scale);
@@ -211,27 +220,36 @@ void TitleScene::DrawOpponentSelection(float scale,bool foreground)
         const float left=centerX-(labelSize.x+bodySize.x)*0.5f;
         draw->AddText(font,hintSize,{left,hintY-labelSize.y*0.5f},IM_COL32(225,194,121,textAlpha),label);
         draw->AddText(font,hintSize,{left+labelSize.x,hintY-bodySize.y*0.5f},IM_COL32(232,226,207,textAlpha),hints[m_drawResult]);
-    } else {
+    } else if (spinning || m_enemyChoice==3) {
         ForestUi::Text(spinning ? Text(u8"対戦相手を抽選しています") : Text(u8"ランダムで対戦相手を選ぶ"),{centerX,nameY},23*scale,IM_COL32(247,221,158,textAlpha),descriptionWidth-56*scale);
         ForestUi::Text(spinning ? Text(u8"光が止まったカードが対戦相手です。") : Text(u8"ランダムを押すと3タイプから抽選します。"),{centerX,bodyY},18*scale,IM_COL32(232,226,207,textAlpha),descriptionWidth-56*scale);
         ForestUi::Text(spinning ? Text(u8"クリック / Enterで結果までスキップ") : Text(u8"抽選結果を確認してから対戦へ進めます。"),{centerX,hintY},16*scale,IM_COL32(225,194,121,textAlpha),descriptionWidth-56*scale);
+    } else {
+        ForestUi::Text(Text(u8"対戦相手を選んでください"),{centerX,nameY},23*scale,IM_COL32(247,221,158,textAlpha),descriptionWidth-56*scale);
+        ForestUi::Text(Text(u8"カードをクリック、または左右キーで移動してEnterで選択。"),{centerX,bodyY},18*scale,IM_COL32(232,226,207,textAlpha),descriptionWidth-56*scale);
+        ForestUi::Text(Text(u8"ランダムのカードでは3タイプから抽選します。"),{centerX,hintY},16*scale,IM_COL32(225,194,121,textAlpha),descriptionWidth-56*scale);
     }
     const float buttonY=descriptionHigh.y+14*scale;
     ImGui::SetCursorScreenPos({origin.x+(width-260*scale)*0.5f,buttonY});
-    const bool enter=foreground && m_startFade<0 && ImGui::IsKeyPressed(ImGuiKey_Enter,false);
     if (spinning) {
         const bool skip=ForestUi::Button(m_buttonFrame,Text(u8"演出をスキップ"),ImVec2(260*scale,38*scale),scale);
         if (m_drawPresented && foreground && (skip || ImGui::IsMouseClicked(ImGuiMouseButton_Left) || enter)) m_action=Action::SkipDraw;
     } else if (hasOpponent) {
         /** @details （詳細）ボタンに確定した相手名を入れ、ホバー先ではなく実際に対戦するタイプを伝える。 */
         const std::string startLabel=std::string(names[m_drawResult])+Text(u8"と対戦する");
-        if (ForestUi::Button(m_buttonFrame,startLabel.c_str(),ImVec2(260*scale,38*scale),scale) || enter) m_action=Action::ConfirmOpponent;
+        const bool proceed=ForestUi::Button(m_buttonFrame,startLabel.c_str(),ImVec2(260*scale,38*scale),scale);
+        if (!cardEnterHandled && (proceed || enter)) m_action=Action::ConfirmOpponent;
+    } else if (m_enemyChoice==3) {
+        const bool roll=ForestUi::Button(m_buttonFrame,Text(u8"ランダムで選ぶ"),ImVec2(260*scale,38*scale),scale);
+        if (!cardEnterHandled && (roll || enter)) m_action=Action::RollOpponent;
     } else {
-        if (ForestUi::Button(m_buttonFrame,Text(u8"ランダムで選ぶ"),ImVec2(260*scale,38*scale),scale) || enter) m_action=Action::RollOpponent;
+        /** @details （詳細）未選択のままEnterを押しても、以前の相手や自動抽選で開始しない。 */
+        ImGui::BeginDisabled();
+        ForestUi::Button(m_buttonFrame,Text(u8"対戦相手を選択してください"),ImVec2(260*scale,38*scale),scale);
+        ImGui::EndDisabled();
     }
-    /** @details （詳細）開始ボタン下のキーボード案内は描かない。保存失敗の通知と既存のキー操作は残す。 */
-    if(m_saveFailed) ForestUi::Text(Text(u8"前回の選択を保存できませんでした"),{centerX,buttonY+48*scale},13*scale,IM_COL32(231,169,133,255),width);
-    ImGui::SetCursorScreenPos({origin.x,buttonY+(m_saveFailed ? 68 : 50)*scale});
+    /** @details （詳細）敵選択は保存しないため、旧保存処理に対する失敗通知も表示しない。 */
+    ImGui::SetCursorScreenPos({origin.x,buttonY+50*scale});
     ImGui::Dummy({0,0});
     m_drawPresented=true;
     m_selectionPresented=true;

@@ -15,6 +15,16 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Combat feedback test compilation failed.' }
     & .\bld\foundation\feedback-tests.exe
     if ($LASTEXITCODE -ne 0) { throw 'Combat feedback tests failed.' }
+    # @brief （概要）決着演出が暗転の画面提示を待つことを、ゲームを起動せず検証する。
+    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\BattleEndingTimelineTests.cpp /Fobld\foundation\ /Febld\foundation\ending-tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'Battle ending test compilation failed.' }
+    & .\bld\foundation\ending-tests.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Battle ending tests failed.' }
+    # @brief （概要）ゲーム画面を開かず、ぼかし用画像の透明度と奇数寸法の端を検証する。
+    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\UiSoftTextureTests.cpp system\UiSoftTexture.cpp /Fobld\foundation\ /Febld\foundation\soft-texture-tests.exe /link d3d11.lib"
+    if ($LASTEXITCODE -ne 0) { throw 'UI soft texture test compilation failed.' }
+    & .\bld\foundation\soft-texture-tests.exe
+    if ($LASTEXITCODE -ne 0) { throw 'UI soft texture tests failed.' }
     & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\RuntimePathsTests.cpp /Fobld\foundation\ /Febld\foundation\runtime-tests.exe"
     if ($LASTEXITCODE -ne 0) { throw 'Runtime path test compilation failed.' }
     & .\bld\foundation\runtime-tests.exe

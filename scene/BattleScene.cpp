@@ -47,6 +47,7 @@
 #include <algorithm>
 #include "../system/MatchCombatRules.h"
 #include "../system/AiStateMachine.h"
+#include "../system/ForestUi.h"
 
 // 無名名前空間
 namespace {
@@ -2899,6 +2900,12 @@ void BattleScene::init()
 	const char* feedbackPaths[]={"auto_hit_gold.png","q_hit_ice.png","resource_shard_violet.png"};
 	for (size_t i=0;i<m_combatFeedbackTextures.size();++i)
 		m_combatFeedbackTextures[i].Load(std::string("assets/VFX/CombatFeedback/")+feedbackPaths[i]);
+	/** @details （詳細）決着時に素材を読まずに済むよう、勝敗バナーは対戦準備時に一度読み込む。 */
+	m_battleEndingBanners[0].Load(std::string("assets/UI/BattleEnding/victory_banner.png"));
+	m_battleEndingBanners[1].Load(std::string("assets/UI/BattleEnding/defeat_banner.png"));
+	/** @details （詳細）ぼかし用の段階は対戦準備時に一度だけ生成し、決着演出中の読み戻し・画像加工を避ける。 */
+	for (size_t i=0;i<m_battleEndingSoft.size();++i)
+		m_battleEndingSoft[i].Initialize(Renderer::GetDevice(),Renderer::GetDeviceContext(),m_battleEndingBanners[i].GetShaderResourceView());
 	m_arenaFrame.Load(std::string("assets/UI/arena_frame.png"));
 	m_attackTargetMarker.Load(std::string("assets/UI/attack_target_marker.png"));
 	/** @details （詳細）頭上UIの画像は一度だけ読み、再戦時も保持する。 */
@@ -4835,6 +4842,18 @@ bool BattleScene::LoadSpacingSettings()
 	std::ifstream input(RuntimePaths::Settings("spacing_match_settings.json"), std::ios::binary);
 	if (!input) return false;
 	const std::string json((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+	/** @details （詳細）新しい項目のない旧設定では、従来の勝敗演出の見た目と時間を保つ。 */
+	for (int side=0;side<2;++side)
+	{
+		auto& settings=m_spacingSettings.battleEnding[side];
+		const std::string prefix=side==0 ? "battleEndingVictory" : "battleEndingDefeat";
+		ReadJsonFloat(json,(prefix+"BlurStrength").c_str(),settings.blurStrength);
+		ReadJsonFloat(json,(prefix+"PopScale").c_str(),settings.popScale);
+		ReadJsonFloat(json,(prefix+"EnterSeconds").c_str(),settings.enterSeconds);
+		ReadJsonFloat(json,(prefix+"HoldSeconds").c_str(),settings.holdSeconds);
+		ReadJsonFloat(json,(prefix+"ExitSeconds").c_str(),settings.exitSeconds);
+		settings=settings.Validated(side==0);
+	}
 	/** @details （詳細）操作方式別の配置を復元する。欠落項目・非有限値は既定値を保つ。 */
 	for (int mode=0;mode<2;++mode)
 	{
@@ -5271,6 +5290,17 @@ bool BattleScene::SaveSpacingSettings() const
 	/** @details （詳細）位置の小数調整を保存後も保つため、小数点以下6桁で書き出す。 */
 	output << std::fixed << std::setprecision(6)
 		<< "{\n";
+	/** @details （詳細）勝利と敗北を独立したキーで保存し、AIや他のUIの調整値も従来どおり一緒に保存する。 */
+	for (int side=0;side<2;++side)
+	{
+		const auto settings=m_spacingSettings.battleEnding[side].Validated(side==0);
+		const std::string prefix=side==0 ? "battleEndingVictory" : "battleEndingDefeat";
+		output<<"  \""<<prefix<<"BlurStrength\": "<<settings.blurStrength<<",\n"
+			<<"  \""<<prefix<<"PopScale\": "<<settings.popScale<<",\n"
+			<<"  \""<<prefix<<"EnterSeconds\": "<<settings.enterSeconds<<",\n"
+			<<"  \""<<prefix<<"HoldSeconds\": "<<settings.holdSeconds<<",\n"
+			<<"  \""<<prefix<<"ExitSeconds\": "<<settings.exitSeconds<<",\n";
+	}
 	/** @details （詳細）簡単操作・通常操作の配置を独立したキーでまとめて保存する。 */
 	for (int mode=0;mode<2;++mode)
 	{
@@ -5943,7 +5973,7 @@ void BattleScene::DrawMatchHUD()
 			draw->AddRectFilledMultiColor(ImVec2(right - width, top), ImVec2(right, bottom), inner, outer, outer, inner);
 		}
 	}
-	DrawControlGuide();
+	if (!m_spacingMatchEnded) DrawControlGuide();
 }
 
 /** @brief （概要）文字を画像に焼き込まず、操作方式と現在の入力状態に合わせてガイドを描画する。
@@ -6084,18 +6114,147 @@ void BattleScene::DebugControlGuide()
 	if (ImGui::Button(UiUtf8(u8"この操作方式のガイドを初期値に戻す"))) layout=SpacingMatchSettings::ControlGuideLayout{};
 }
 
+/** @brief （概要）勝利・敗北の演出設定を調整し、従来の保存操作へ接続する。 */
+void BattleScene::DebugBattleEnding()
+{
+	if (!ImGui::CollapsingHeader(UiUtf8(u8"勝利・敗北演出"))) return;
+	const char* names[]={UiUtf8(u8"勝利演出"),UiUtf8(u8"敗北演出")};
+	for (int side=0;side<2;++side)
+	{
+		ImGui::PushID(side);
+		if (ImGui::TreeNode(names[side]))
+		{
+			auto& settings=m_spacingSettings.battleEnding[side];
+			ImGui::SliderFloat(UiUtf8(u8"ぼかしの強さ"),&settings.blurStrength,0,2,UiUtf8(u8"%.2f倍"));
+			ImGui::SliderFloat(UiUtf8(u8"浮き出る時の拡大率"),&settings.popScale,1,2.5f,UiUtf8(u8"%.3f倍"));
+			ImGui::DragFloat(UiUtf8(u8"登場時間"),&settings.enterSeconds,.01f,.15f,5,UiUtf8(u8"%.2f秒"));
+			ImGui::DragFloat(UiUtf8(u8"表示を保持する時間"),&settings.holdSeconds,.01f,0,10,UiUtf8(u8"%.2f秒"));
+			ImGui::DragFloat(UiUtf8(u8"退場時間（暗転を含む）"),&settings.exitSeconds,.01f,.15f,3,UiUtf8(u8"%.2f秒"));
+			settings=settings.Validated(side==0);
+			ImGui::Text(UiUtf8(u8"演出の合計：%.2f秒"),settings.enterSeconds+settings.holdSeconds+settings.exitSeconds);
+			ImGui::TextWrapped(UiUtf8(u8"ぼかし0で無効、1が従来の強さです。拡大率1で拡大なし、値を上げるほど小さい姿から浮き出ます。保持時間は登場完了後の時間です。"));
+			if (ImGui::Button(UiUtf8(u8"この演出を初期値に戻す"))) settings=BattleEndingSettings::Defaults(side==0);
+			ImGui::TreePop();
+		}
+		ImGui::PopID();
+	}
+	ImGui::TextWrapped(UiUtf8(u8"変更は次の更新から反映します。死亡モーションが長い場合は暗転のまま終了を待ちます。両カーソルの非表示とリザルト提示後の復帰は維持します。"));
+	if (ImGui::Button(UiUtf8(u8"勝利・敗北演出の設定を保存")))
+		m_spacingSettingsStatus=SaveSpacingSettings() ? UiUtf8(u8"勝利・敗北演出を保存しました") : UiUtf8(u8"設定を保存できませんでした");
+}
+
+/** @brief （概要）にじんだ装飾が輪郭を取り戻して手前へ浮かび、文字・余韻から暗転へつながる勝敗演出を描く。
+ * @details （詳細）素材の2:1の縦横比を保ち、勝利は青白と金、敗北は赤銅の光で区別する。左右分割は行わない。 */
+void BattleScene::DrawBattleEnding()
+{
+	m_battleEndingBlackDrawn=false;
+	auto* viewport=ImGui::GetMainViewport();
+	if (!viewport || viewport->Size.x<1 || viewport->Size.y<1) return;
+	auto* draw=ImGui::GetForegroundDrawList(viewport);
+	const ImVec2 screenEnd(viewport->Pos.x+viewport->Size.x,viewport->Pos.y+viewport->Size.y);
+	draw->PushClipRect(viewport->Pos,screenEnd,true);
+	const bool won=m_matchWinner==1;
+	const auto settings=m_spacingSettings.battleEnding[won ? 0 : 1].Validated(won);
+	/** @details （詳細）描画と遷移を同じ登場・保持・退場の設定へ合わせ、時間調整で演出が途中切断されないようにする。 */
+	const float t=settings.VisualTime(m_battleEnding.Elapsed(),won);
+	const float scale=(std::min)(viewport->Size.x/1280.f,viewport->Size.y/720.f);
+	const float entrance=ForestUi::Reveal(t,.1f,.38f);
+	const float focus=ForestUi::Reveal(t,.14f,won ? .62f : .78f);
+	const float exit=1-ForestUi::Reveal(t,1.42f,.32f);
+	const float opacity=entrance*(.22f+.78f*focus)*exit;
+	const ImU32 accent=won ? IM_COL32(255,224,142,255) : IM_COL32(209,130,101,255);
+	draw->AddRectFilled(viewport->Pos,screenEnd,IM_COL32(3,9,8,static_cast<int>(155*ForestUi::Reveal(t,.08f,.36f))));
+	const float pulse=ForestUi::Pulse(t,won ? .62f : .8f,.3f);
+	const float startZoom=1/settings.popScale;
+	const float bounce=won ? .012f*pulse*std::clamp((settings.popScale-1)/(1/.88f-1),0.f,1.f) : 0;
+	const float zoom=startZoom+(1-startZoom)*focus+bounce;
+	const float width=900*scale*zoom,height=width*.5f;
+	const ImVec2 center(viewport->Pos.x+viewport->Size.x*.5f,
+		viewport->Pos.y+viewport->Size.y*.48f+(won ? 18.f : 12.f)*scale*(1-focus));
+	const ImVec2 low(center.x-width*.5f,center.y-height*.5f),high(center.x+width*.5f,center.y+height*.5f);
+	/** @details （詳細）勝利は短い青白い波紋、敗北は少数の赤銅の粒で、元の戦闘を背景に決着を伝える。 */
+	if (pulse>0)
+		draw->AddCircle(ImVec2(center.x,low.y+height*.34f),(70+130*ForestUi::Reveal(t,won ? .62f : .8f,.3f))*scale,
+			won ? IM_COL32(139,219,255,static_cast<int>(75*pulse)) : IM_COL32(158,77,62,static_cast<int>(40*pulse)),64,2*scale);
+	for (int i=0;i<(won ? 14 : 7);++i)
+	{
+		const float age=t-.55f-i*.025f;
+		if (age<0 || age>.9f) continue;
+		const float phase=age/.9f;
+		const ImVec2 p(center.x+(i%2 ? 1.f : -1.f)*(50+(i*37)%320)*scale,
+			low.y+height*.5f+(won ? -1.f : 1.f)*phase*(35+i*3)*scale);
+		draw->AddCircleFilled(p,(i%3==0 ? 1.7f : 1.f)*scale,
+			ForestUi::Opacity(accent,std::sin(phase*PI)*exit*.7f),8);
+	}
+	const auto& soft=m_battleEndingSoft[won ? 0 : 1];
+	if (soft.Get(0))
+	{
+		/** @details （詳細）隣り合う平滑化段階を重ねて境目をなくし、分裂や二重輪郭を作らず鮮明化する。 */
+		const float level=std::clamp(soft.MaxLevel()*settings.blurStrength*std::pow(1-focus,1.1f),0.f,static_cast<float>(soft.MaxLevel()));
+		const int sharpLevel=static_cast<int>(std::floor(level));
+		const int softLevel=(std::min)(soft.MaxLevel(),sharpLevel+1);
+		const float blend=level-sharpLevel;
+		/** @details （詳細）鮮明な前景を描いた後も背景のぼかしが残るよう、通常のアルファ合成に合わせて重みを配分する。 */
+		const float sharpAlpha=opacity*(1-blend);
+		const float softAlpha=opacity*blend/(std::max)(.001f,1-sharpAlpha);
+		/** @brief （概要）同じ中心・縦横比のまま指定段階の装飾を描く。
+		 * @param index （引数）平滑化段階。0は元画像。
+		 * @param alpha （引数）表示の不透明度。
+		 * @param expansion （引数）中心を保つ追加の拡大率。 */
+		const auto image=[&](int index,float alpha,float expansion)
+		{
+			if (alpha<=.001f) return;
+			const ImVec2 half(width*.5f*expansion,height*.5f*expansion);
+			draw->AddImage(reinterpret_cast<ImTextureID>(soft.Get(index)),ImVec2(center.x-half.x,center.y-half.y),
+				ImVec2(center.x+half.x,center.y+half.y),ImVec2(0,0),ImVec2(1,1),ForestUi::Opacity(IM_COL32_WHITE,alpha));
+		};
+		/** @details （詳細）出始めの淡いにじみだけを少し外へ広げ、輪郭がまとまると発光も収める。 */
+		image(soft.MaxLevel(),.12f*settings.blurStrength*entrance*(1-focus)*exit,1.035f);
+		image(softLevel,softAlpha,1);
+		image(sharpLevel,sharpAlpha,1);
+	}
+	else
+	{
+		draw->AddRectFilled(ImVec2(low.x,low.y+height*.51f),ImVec2(high.x,low.y+height*.76f),ForestUi::Opacity(IM_COL32(7,22,15,245),opacity),8*scale);
+	}
+	/** @details （詳細）文字の到着を枠より少し遅らせ、勝敗と決着理由をプレート内の二段へ収める。 */
+	const auto text=[&](const char* value,float y,float fontSize,ImU32 color)
+	{
+		const float reveal=ForestUi::Reveal(t,won ? .6f : .8f,.28f);
+		const float alpha=reveal*exit;
+		const float textSize=fontSize*(.96f+.04f*reveal);
+		const auto size=ImGui::GetFont()->CalcTextSizeA(textSize,FLT_MAX,0,value);
+		const ImVec2 p(center.x-size.x*.5f,y-size.y*.5f+6*scale*(1-reveal));
+		draw->AddText(ImGui::GetFont(),textSize,ImVec2(p.x+2*scale,p.y+3*scale),ForestUi::Opacity(IM_COL32(0,5,4,235),alpha),value);
+		draw->AddText(ImGui::GetFont(),textSize,p,ForestUi::Opacity(color,alpha),value);
+	};
+	text(won ? UiUtf8(u8"勝利") : UiUtf8(u8"敗北"),low.y+height*.59f,64*scale,
+		won ? IM_COL32(255,239,183,255) : IM_COL32(238,197,177,255));
+	const bool resource=(won ? m_playerResources : m_enemyResources)>=5;
+	const char* reason=won ? (resource ? UiUtf8(u8"資源勝利") : UiUtf8(u8"撃破勝利")) :
+		(resource ? UiUtf8(u8"資源敗北") : UiUtf8(u8"撃破敗北"));
+	text(reason,low.y+height*.705f,34*scale,resource ? IM_COL32(222,185,255,255) : IM_COL32(227,218,193,255));
+	const float light=(t-1.0f)/.4f;
+	ForestUi::PerimeterLight(ImVec2(low.x+width*.049f,low.y+height*.51f),ImVec2(high.x-width*.049f,low.y+height*.75f),
+		25*scale,light,opacity*.8f,scale,accent,draw);
+	const float fade=m_battleEnding.Fade();
+	if (fade>0) draw->AddRectFilled(viewport->Pos,screenEnd,IM_COL32(0,0,0,static_cast<int>(255*fade)));
+	m_battleEndingBlackDrawn=fade>=1;
+	draw->PopClipRect();
+}
+
+/** @brief （概要）最後の暗転フレームが画面へ提示されたことを、次の更新へ渡す。 */
+void BattleScene::OnFramePresented()
+{
+	if (m_spacingMatchEnded && SceneManager::Campaign().directBattle) m_battleEnding.Presented(m_battleEndingBlackDrawn);
+}
+
 void BattleScene::DrawMatchOverlay()
 {
-	/** @details （詳細）直接対戦の結果操作は専用シーンで行い、ここでは決着後の暗転だけを表示する。 */
+	/** @details （詳細）直接対戦では戦闘画面上の決着演出を完了し、リザルトの操作は専用シーンで行う。 */
 	if (m_spacingMatchEnded && SceneManager::Campaign().directBattle)
 	{
-		if (m_campaignReturnFade>=0.0f)
-		{
-			const auto* viewport=ImGui::GetMainViewport();
-			if (viewport) ImGui::GetForegroundDrawList()->AddRectFilled(viewport->Pos,
-				ImVec2(viewport->Pos.x+viewport->Size.x,viewport->Pos.y+viewport->Size.y),
-				IM_COL32(0,0,0,static_cast<int>(255*std::clamp(m_campaignReturnFade/0.45f,0.0f,1.0f))));
-		}
+		DrawBattleEnding();
 		return;
 	}
 	if (m_matchStarted && !m_matchResultReady) return;
@@ -6327,6 +6486,7 @@ void BattleScene::DebugSpacingMatch()
 	ImGui::TextWrapped(UiUtf8(u8"幅の倍率は外枠基準です。横幅0.90・縦幅0.38が従来のサイズです。"));
 	ImGui::TextWrapped(UiUtf8(u8"即時反映。横＋は右、縦＋は上。ゲージ・減少部分・黒線に共通。「対戦設定を保存」で次回起動にも使えます。"));
 	DebugControlGuide();
+	DebugBattleEnding();
 	ImGui::Separator();
 	if (ImGui::CollapsingHeader(UiUtf8(u8"歓迎・結果画面の文字と色")))
 	{
@@ -7199,6 +7359,9 @@ bool BattleScene::TryEndMatch()
 	m_matchResultReady = false;
 	m_playerRangeFlash=0;
 	m_matchOverlayTime = 0.0f;
+	m_battleEnding.Reset(); m_battleEndingBlackDrawn=false;
+	m_battleEnding.Configure(m_spacingSettings.battleEnding[m_matchWinner==1 ? 0 : 1],m_matchWinner==1);
+	if (SceneManager::Campaign().directBattle) DebugUI::SetCursorsHidden(true);
 	m_attackMoveArmed = false;
 	m_attackMoveActive = false;
 	m_pendingMoveAfterCommit = false;
@@ -7230,16 +7393,19 @@ void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 {
 	const float dt = static_cast<float>(deltatime) / 1000000.0f;
 	m_projectileTrailRenderer.Advance(dt);
+	/** @details （詳細）死亡モーションを待つ間にも決着演出を進め、二つの待ち時間を足し合わせない。 */
+	if (SceneManager::Campaign().directBattle)
+	{
+		m_battleEnding.Configure(m_spacingSettings.battleEnding[m_matchWinner==1 ? 0 : 1],m_matchWinner==1);
+		m_battleEnding.Advance(dt);
+	}
 	if (m_matchResultReady)
 	{
 		m_matchOverlayTime += dt;
-		/** @details （詳細）直接対戦は決着後に短く間を取り、暗転完了後に値だけをリザルトへ渡す。 */
+		/** @details （詳細）直接対戦は、死亡モーション・演出時間・暗転の画面提示をすべて確認してからロードする。 */
 		if (SceneManager::Campaign().directBattle)
 		{
-			if (m_matchOverlayTime<0.5f) return;
-			if (m_campaignReturnFade<0.0f) m_campaignReturnFade=0.0f;
-			else m_campaignReturnFade+=dt;
-			if (m_campaignReturnFade>=0.45f)
+			if (m_battleEnding.CanLeave(m_matchResultReady))
 			{
 				auto& result=SceneManager::Result();
 				result={};
@@ -7300,6 +7466,8 @@ void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 
 void BattleScene::ResetMatch()
 {
+	m_battleEnding.Reset(); m_battleEndingBlackDrawn=false;
+	DebugUI::SetCursorsHidden(false);
 	/** @details （詳細）前の試合の命中・取得・Q通知を再戦へ持ち越さない。GPU素材は保持する。 */
 	m_qOutcomes.Clear(); m_feedbackSprites.clear(); m_hitFeedback={}; m_resourceFeedback={};
 	m_qUnavailableFeedback=m_qMissFeedback=0;

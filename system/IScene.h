@@ -12,6 +12,8 @@ public:
 	virtual void draw(uint64_t delta) = 0;
 	virtual void init() = 0;
 	virtual void dispose() = 0;
+	/** @brief （概要）このシーンの描画をPresentで画面へ提示した後に通知する。 */
+	virtual void OnFramePresented() {}
 	/** @brief （概要）シーンを破棄せず一時停止する時、外部に登録した処理を解除する。 */
 	virtual void OnSuspend() {}
 	/** @brief （概要）保持したシーンを再び有効にする。 */

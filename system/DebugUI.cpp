@@ -67,6 +67,7 @@ namespace {
     bool g_gameMouseActive = false; ///< @brief （概要）ゲームが前面でマウスを制限しているか。
     bool g_cursorVisibilityKnown = false; ///< @brief （概要）OSカーソルの表示状態を設定済みか。
     bool g_systemCursorVisible = true; ///< @brief （概要）直前に指定したOSカーソルの表示状態。
+    bool g_cursorsHidden = false; ///< @brief （概要）決着演出からリザルト提示まで、ゲーム画面内の両カーソルを隠す指定。
 }
 
 void DebugUI::UpdateCursorMode()
@@ -81,7 +82,8 @@ void DebugUI::UpdateCursorMode()
     else
         input.ReleaseCursor();
 
-    const bool visible = !g_gameMouseActive;
+    const bool suppressSystem=g_cursorsHidden && GetForegroundWindow()==gameWindow && !IsIconic(gameWindow);
+    const bool visible = !g_gameMouseActive && !suppressSystem;
     if (!g_cursorVisibilityKnown || visible != g_systemCursorVisible)
     {
         /** @details （詳細）ShowCursorはカウンタ式なので、切り替え時だけ目的の表示状態まで調整する。 */
@@ -104,6 +106,11 @@ void DebugUI::ToggleCursorRelease()
 }
 
 bool DebugUI::IsGameMouseActive() { return g_gameMouseActive; }
+
+/** @brief （概要）カーソルの種類と独立した非表示指定を反映する。
+ * @param hidden （引数）決着演出やリザルトの初回表示待ちでtrue。 */
+void DebugUI::SetCursorsHidden(bool hidden) {g_cursorsHidden=hidden; UpdateCursorMode();}
+bool DebugUI::AreCursorsHidden() {return g_cursorsHidden;}
 
 void DebugUI::SetFieldSettings(bool field) { g_fieldSettings = field; }
 
@@ -142,6 +149,7 @@ void DebugUI::Init(ID3D11Device* device, ID3D11DeviceContext* context)
     g_manualCursorRelease = false;
     g_gameMouseActive = false;
     g_cursorVisibilityKnown = false;
+    g_cursorsHidden = false;
     ImGuiIO& io = ImGui::GetIO();
     static std::string iniPath;
     const auto iniUtf8 = RuntimePaths::Settings("imgui.ini").u8string();
@@ -178,6 +186,7 @@ void DebugUI::Init(ID3D11Device* device, ID3D11DeviceContext* context)
 }
 
 void DebugUI::DisposeUI() {
+    g_cursorsHidden=false;
     /** @details （詳細）終了時は設定画面の前後に関係なく、カーソルを表示して移動制限を解除する。 */
     g_manualCursorRelease = true;
     UpdateCursorMode();
