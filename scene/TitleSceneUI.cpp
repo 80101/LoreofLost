@@ -2,6 +2,8 @@
 #include "../system/ControlMode.h"
 #include "../system/imgui/imgui.h"
 #include "../Application.h"
+#include "../system/ForestUi.h"
+#include "../system/MenuLightSettings.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -69,40 +71,23 @@ namespace
     }
 }
 
-/** @brief （概要）四隅を落とした金枠と暗緑の塗りで、敵選択画面の操作ボタンを統一する。
- * @param label （引数）表示する文字と操作の識別子。
- * @param size （引数）ボタンの表示寸法。
- * @param scale （引数）枠と文字の表示倍率。
- * @return （戻り値）有効なボタンが押されたか。 */
-static bool GoldSelectionButton(const char* label,ImVec2 size,float scale)
-{
-    const ImVec2 low=ImGui::GetCursorScreenPos(),high(low.x+size.x,low.y+size.y);
-    const bool clicked=ImGui::InvisibleButton(label,size);
-    const bool hovered=ImGui::IsItemHovered(),pressed=ImGui::IsItemActive();
-    auto* draw=ImGui::GetWindowDrawList();
-    const auto shape=ButtonShape(low,high,8*scale);
-    draw->AddConvexPolyFilled(shape.data(),8,pressed ? IM_COL32(43,53,30,255) : hovered ? IM_COL32(35,49,31,255) : IM_COL32(15,29,21,255));
-    if (hovered) draw->AddPolyline(shape.data(),8,IM_COL32(255,212,115,35),ImDrawFlags_Closed,7*scale);
-    draw->AddPolyline(shape.data(),8,hovered ? IM_COL32(255,222,145,255) : IM_COL32(184,145,69,255),ImDrawFlags_Closed,1.5f*scale);
-    const auto inside=ButtonShape(ImVec2(low.x+3*scale,low.y+3*scale),ImVec2(high.x-3*scale,high.y-3*scale),6*scale);
-    draw->AddPolyline(inside.data(),8,IM_COL32(142,112,54,140),ImDrawFlags_Closed,scale);
-    const float fontSize=20*scale;
-    const ImVec2 textSize=ImGui::GetFont()->CalcTextSizeA(fontSize,FLT_MAX,0,label);
-    draw->AddText(ImGui::GetFont(),fontSize,ImVec2((low.x+high.x-textSize.x)*0.5f,(low.y+high.y-textSize.y)*0.5f),IM_COL32(240,222,177,255),label);
-    if (hovered) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-    return clicked;
-}
-
 void TitleScene::DrawOpponentSelection(float scale,bool foreground)
 {
     const char* names[]={Text(u8"追撃型"),Text(u8"資源型"),Text(u8"迎撃型"),Text(u8"ランダム")};
     const char* roles[]={Text(u8"追い詰める"),Text(u8"資源を奪う"),Text(u8"隙に反撃する"),Text(u8"3タイプから抽選")};
     const char* descriptions[]={Text(u8"距離を詰め、逃げる相手を追います。"),Text(u8"資源の獲得を重視します。"),Text(u8"間合いを保ち、攻撃の隙に反撃します。")};
-    const char* hints[]={Text(u8"攻略のヒント：追わせて攻撃の空振りを狙う。"),Text(u8"攻略のヒント：資源を取る隙を攻める。"),Text(u8"攻略のヒント：反撃を誘い、待ち時間に攻める。")};
+    const char* hints[]={Text(u8"追わせて攻撃の空振りを狙う。"),Text(u8"資源を取る隙を攻める。"),Text(u8"反撃を誘い、待ち時間に攻める。")};
     const ImVec2 origin=ImGui::GetCursorScreenPos();
     const float width=ImGui::GetContentRegionAvail().x,gap=16*scale,cardWidth=(width-3*gap)/4;
+    /** @details （詳細）画像内の金枠の縦横比に合わせてカード高さを求め、クリック範囲も同じ矩形を使う。 */
+    const float cardHeight=cardWidth*1372.0f/920.0f,cardTop=14*scale,cardBottom=cardTop+cardHeight;
     auto* draw=ImGui::GetWindowDrawList();
     const bool spinning=m_drawState==DrawState::Spinning;
+    /** @details （詳細）登場演出中でも新しい操作を優先する。クリックや決定キーで残りの登場を完了し、選択を待たせない。 */
+    if(m_selectionPresented && foreground && m_startFade<0 &&
+        (ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsKeyPressed(ImGuiKey_Enter,false) ||
+         ImGui::IsKeyPressed(ImGuiKey_LeftArrow,false) || ImGui::IsKeyPressed(ImGuiKey_RightArrow,false)))
+        m_selectionIntroTime=(std::max)(m_selectionIntroTime,0.50f);
     /** @details （詳細）左右キーでカードを選び、ランダムはEnterで抽選する。抽選中は再選択を禁止してスキップだけを受け付ける。 */
     if (foreground && m_startFade<0 && !spinning) {
         int next=m_enemyChoice;
@@ -117,17 +102,24 @@ void TitleScene::DrawOpponentSelection(float scale,bool foreground)
     ImGui::BeginDisabled(spinning);
     for (int i=0;i<4;++i) {
         ImGui::PushID(i);
-        ImGui::SetCursorScreenPos(ImVec2(origin.x+i*(cardWidth+gap),origin.y+46*scale));
-        if (ImGui::InvisibleButton("opponent-card",ImVec2(cardWidth,172*scale))) {
+        const float entrance=ForestUi::Reveal(m_selectionIntroTime,i*0.07f,0.28f);
+        const float lift=14*scale*(1-entrance);
+        ImGui::SetCursorScreenPos(ImVec2(origin.x+i*(cardWidth+gap),origin.y+cardTop+lift));
+        ImGui::BeginDisabled(entrance<0.05f);
+        if (ImGui::InvisibleButton("opponent-card",ImVec2(cardWidth,cardHeight))) {
             if (i==3) m_action=Action::RollOpponent;
-            else { m_enemyChoice=i; m_drawResult=i; m_drawState=DrawState::None; }
+            else { m_enemyChoice=i; m_drawResult=i; m_drawState=DrawState::None; m_selectionEffectKey=-999; }
         }
         hovered[i]=ImGui::IsItemHovered();
         if (hovered[i]) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        ImGui::EndDisabled();
         ImGui::PopID();
     }
     ImGui::EndDisabled();
     const bool result=m_drawState==DrawState::Result;
+    /** @details （詳細）確定したカードが変わった時だけ光とチェックを再生する。抽選中の一時的な点灯やホバーでは再生しない。 */
+    const int effectKey=spinning ? -1 : m_drawResult;
+    if(m_selectionEffectKey!=effectKey) { m_selectionEffectKey=effectKey; m_selectionEffectTime=0; }
     const float progress=(std::clamp)(m_drawTime/EnemyDrawDuration,0.0f,1.0f);
     /** @details （詳細）点灯は確定済みの3タイプだけを巡り、二次曲線で減速する。4枚目のランダム自体が結果になることはない。 */
     const int steps=15+(std::max)(0,m_drawResult);
@@ -139,67 +131,110 @@ void TitleScene::DrawOpponentSelection(float scale,bool foreground)
         const ImVec2 extent=ImGui::GetFont()->CalcTextSizeA(fontSize,FLT_MAX,0,text);
         draw->AddText(ImGui::GetFont(),fontSize,ImVec2(x-extent.x*0.5f,y),color,text);
     };
-    centered(spinning ? Text(u8"対戦相手を抽選しています…") : result ? Text(u8"対戦相手が決まりました") : Text(u8"カードを選び、対戦へ進みましょう"),origin.x+width*0.5f,origin.y,20,IM_COL32(236,211,151,255));
+
     for (int i=0;i<4;++i) {
+        /** @details （詳細）左から0.07秒ずつずらして浮き上がり、最後のカードも約0.49秒で表示を完了する。 */
+        const float entrance=ForestUi::Reveal(m_selectionIntroTime,i*0.07f,0.28f);
+        const float lift=14*scale*(1-entrance);
         const bool selected=i==lit;
         const bool confirmed=selected && !spinning;
         const float grow=selected && result ? 1+0.035f*reveal+0.02f*pulse : 1.0f;
-        const float x=origin.x+i*(cardWidth+gap)+cardWidth*0.5f,y=origin.y+132*scale;
-        const ImVec2 low(x-cardWidth*0.5f*grow,y-86*scale*grow),high(x+cardWidth*0.5f*grow,y+86*scale*grow);
-        const auto outline=ButtonShape(low,high,12*scale);
-        /** @details （詳細）選択・抽選の点灯だけが背景と発光を変える。ホバーは細い枠の色だけを変え、ランダムの選択履歴では強調しない。 */
-        draw->AddConvexPolyFilled(outline.data(),8,selected ? IM_COL32(36,43,25,255) : IM_COL32(13,23,19,255));
-        const int alpha=result && !selected ? 135 : 230;
+        const float x=origin.x+i*(cardWidth+gap)+cardWidth*0.5f,y=origin.y+cardTop+cardHeight*0.5f+lift;
+        const ImVec2 low(x-cardWidth*0.5f*grow,y-cardHeight*0.5f*grow),high(x+cardWidth*0.5f*grow,y+cardHeight*0.5f*grow);
+        /** @details （詳細）画像の約95画素の斜め角を切り出し幅904画素から換算し、光の軌道を可視の金枠へ合わせる。 */
+        const float cardCut=cardWidth*grow*(95.0f/904.0f);
+        const auto outline=ButtonShape(low,high,cardCut);
+        /** @details （詳細）金枠と葉飾りはカード画像を使用する。ホバーは弱い色補正だけ、選択・抽選の点灯だけに発光を加える。 */
+        const int alpha=static_cast<int>((result && !selected ? 175 : 255)*entrance);
+        const int brightness=selected ? 255 : hovered[i] ? 240 : 215;
+        /** @details （詳細）細枠画像で生じた余白の差だけをUVで補正し、カードの配置とクリック範囲は維持する。 */
+        ForestUi::Image(m_enemyCard,low,high,{60.f/1024,92.f/1536},{964.f/1024,1444.f/1536},IM_COL32(brightness,brightness,brightness,alpha));
         if (selected) {
             for (int layer=3;layer>0;--layer)
-                draw->AddPolyline(outline.data(),8,IM_COL32(255,212,115,static_cast<int>(18+24*pulse)),ImDrawFlags_Closed,(2+layer*2)*scale);
+                draw->AddPolyline(outline.data(),8,IM_COL32(255,212,115,static_cast<int>((18+24*pulse)*entrance)),ImDrawFlags_Closed,(2+layer*2)*scale);
         }
-        const ImU32 border=selected ? IM_COL32(235,192,96,alpha) : hovered[i] ? IM_COL32(204,178,117,230) : IM_COL32(150,126,76,alpha);
-        draw->AddPolyline(outline.data(),8,border,ImDrawFlags_Closed,(selected ? 2.3f : 1.2f)*scale);
-        const auto inner=ButtonShape(ImVec2(low.x+6*scale,low.y+6*scale),ImVec2(high.x-6*scale,high.y-6*scale),9*scale);
-        draw->AddPolyline(inner.data(),8,IM_COL32(183,144,67,alpha/2),ImDrawFlags_Closed,scale);
+        if(confirmed) {
+            /** @details （詳細）選択直後の一周の後は休止を入れ、弱い光だけを繰り返す。抽選中と未選択カードは再生しない。 */
+            const auto light=MenuLightSettings::Evaluate(m_selectionEffectTime,0.65f,MenuLightSettings::Get().card);
+            ForestUi::PerimeterLight(low,high,cardCut,light.progress,entrance*light.opacity,scale);
+        }
+        /** @details （詳細）2×2の画像から役割アイコンだけを取り出す。カード枠と独立させ、絵柄を変形させない。 */
+        const float iconSize=cardWidth*0.70f;
+        const float u=(i%2)*0.5f,v=(i/2)*0.5f;
+        ForestUi::Image(m_enemyIcons,{x-iconSize*0.5f,low.y+60*scale},{x+iconSize*0.5f,low.y+60*scale+iconSize},{u,v},{u+0.5f,v+0.5f},IM_COL32(255,255,255,alpha));
+        centered(names[i],x,low.y+23*scale,23*grow,IM_COL32(247,221,158,alpha));
+        centered(i==3 && result ? Text(u8"クリックで再抽選") : roles[i],x,high.y-77*scale,14,IM_COL32(211,200,168,alpha));
         if (confirmed) {
-            /** @details （詳細）選択中は色だけに頼らず文字とチェックで示す。チェックは線で描き、フォントの記号収録に依存させない。 */
-            const ImVec2 badgeLow(x-40*scale,low.y+6*scale),badgeHigh(x+40*scale,low.y+24*scale);
-            draw->AddRectFilled(badgeLow,badgeHigh,IM_COL32(231,193,110,255),3*scale);
-            const ImU32 ink=IM_COL32(20,33,22,255);
-            draw->AddLine(ImVec2(badgeLow.x+6*scale,badgeLow.y+9*scale),ImVec2(badgeLow.x+10*scale,badgeLow.y+13*scale),ink,2*scale);
-            draw->AddLine(ImVec2(badgeLow.x+10*scale,badgeLow.y+13*scale),ImVec2(badgeLow.x+17*scale,badgeLow.y+5*scale),ink,2*scale);
-            draw->AddText(ImGui::GetFont(),14*scale,ImVec2(badgeLow.x+24*scale,badgeLow.y+2*scale),ink,Text(u8"選択中"));
+            /** @details （詳細）チェック入りのバッジ画像と選択中文字を重ね、ホバーだけではこの印を出さない。 */
+            /** @details （詳細）バッジの弾みは選択直後だけに保ち、定期的な光の周期では再開しない。 */
+            const float badgeTime=static_cast<float>((std::min)(m_selectionEffectTime,2.0));
+            const float badgeScale=0.85f+0.15f*ForestUi::Reveal(badgeTime,0,0.10f)+0.12f*ForestUi::Pulse(badgeTime,0,0.32f);
+            const float badgeAlpha=entrance*ForestUi::Reveal(badgeTime,0,0.10f);
+            const float badgeY=high.y-35*scale;
+            const ImVec2 badgeLow(x-65*scale*badgeScale,badgeY-14*scale*badgeScale),badgeHigh(x+65*scale*badgeScale,badgeY+14*scale*badgeScale);
+            ForestUi::Image(m_selectedBadge,badgeLow,badgeHigh,{80.f/2172,168.f/724},{2092.f/2172,556.f/724},ForestUi::Opacity(IM_COL32_WHITE,badgeAlpha));
+            ForestUi::Text(Text(u8"選択中"),{x+17*scale*badgeScale,badgeY},15*scale*badgeScale,ForestUi::Opacity(IM_COL32(246,222,159,255),badgeAlpha),75*scale*badgeScale);
         }
-        if (i==3) centered("?",x,y-64*scale,38,IM_COL32(235,192,96,alpha));
-        else {
-            const ImVec2 diamond[]={{x,y-57*scale},{x+10*scale,y-43*scale},{x,y-29*scale},{x-10*scale,y-43*scale}};
-            draw->AddConvexPolyFilled(diamond,4,IM_COL32(235,192,96,alpha));
-        }
-        centered(names[i],x,y-9*scale,23*grow,IM_COL32(247,221,158,alpha));
-        centered(i==3 && result ? Text(u8"クリックで再抽選") : roles[i],x,y+37*scale,14,IM_COL32(211,200,168,alpha));
     }
     const bool hasOpponent=!spinning && m_drawResult>=0 && m_drawResult<3;
+    const int descriptionKey=spinning ? -2 : hasOpponent ? m_drawResult : -1;
+    /** @details （詳細）説明内容が変わった時だけフェードを先頭へ戻す。ホバーでは説明も不透明度も変更しない。 */
+    if(m_descriptionKey!=descriptionKey) { m_descriptionKey=descriptionKey; m_descriptionFade=0; }
+    const int textAlpha=static_cast<int>(255*m_descriptionFade);
+    const float descriptionWidth=(std::min)(600*scale,width-16*scale);
+    const float descriptionHeight=descriptionWidth*334.0f/1984.0f;
+    const ImVec2 descriptionLow(origin.x+(width-descriptionWidth)*0.5f,origin.y+cardBottom+18*scale);
+    const ImVec2 descriptionHigh(descriptionLow.x+descriptionWidth,descriptionLow.y+descriptionHeight);
+    /** @details （詳細）暗い背景の一枚のパネルへ説明をまとめ、画像内の区切り線の上下へ本文とヒントを分ける。 */
+    ForestUi::Image(m_selectionDescription,descriptionLow,descriptionHigh,{94.f/2172,190.f/724},{2078.f/2172,524.f/724});
+    const float centerX=origin.x+width*0.5f;
+    const float textLift=4*scale*(1-m_descriptionFade);
+    const float nameY=descriptionLow.y+descriptionHeight*0.22f+textLift;
+    const float bodyY=descriptionLow.y+descriptionHeight*0.45f+textLift;
+    const float hintY=descriptionLow.y+descriptionHeight*0.82f+textLift;
     if (hasOpponent) {
         const std::string selected=std::string(Text(u8"対戦相手："))+names[m_drawResult];
-        centered(selected.c_str(),origin.x+width*0.5f,origin.y+242*scale,27,IM_COL32(247,221,158,255));
-        centered(descriptions[m_drawResult],origin.x+width*0.5f,origin.y+282*scale,18,IM_COL32(224,216,192,255));
-        centered(hints[m_drawResult],origin.x+width*0.5f,origin.y+313*scale,16,IM_COL32(205,179,121,255));
+        ForestUi::Text(selected.c_str(),{centerX,nameY},25*scale,IM_COL32(247,221,158,textAlpha),descriptionWidth-56*scale);
+        ForestUi::Text(descriptions[m_drawResult],{centerX,bodyY},18*scale,IM_COL32(232,226,207,textAlpha),descriptionWidth-56*scale);
+        /** @details （詳細）ヒントの見出しだけを金色にし、本文をアイボリーで表示する。組全体を中央へ置き、長い場合だけ縮小する。 */
+        const char* label=Text(u8"攻略のヒント：");
+        auto* font=ImGui::GetFont();
+        float hintSize=16*scale;
+        ImVec2 labelSize=font->CalcTextSizeA(hintSize,FLT_MAX,0,label);
+        ImVec2 bodySize=font->CalcTextSizeA(hintSize,FLT_MAX,0,hints[m_drawResult]);
+        const float available=descriptionWidth-56*scale;
+        if(labelSize.x+bodySize.x>available) {
+            hintSize*=available/(labelSize.x+bodySize.x);
+            labelSize=font->CalcTextSizeA(hintSize,FLT_MAX,0,label);
+            bodySize=font->CalcTextSizeA(hintSize,FLT_MAX,0,hints[m_drawResult]);
+        }
+        const float left=centerX-(labelSize.x+bodySize.x)*0.5f;
+        draw->AddText(font,hintSize,{left,hintY-labelSize.y*0.5f},IM_COL32(225,194,121,textAlpha),label);
+        draw->AddText(font,hintSize,{left+labelSize.x,hintY-bodySize.y*0.5f},IM_COL32(232,226,207,textAlpha),hints[m_drawResult]);
     } else {
-        centered(spinning ? Text(u8"クリック / Enterで結果までスキップ") : Text(u8"ランダムを押すと3タイプから抽選します"),origin.x+width*0.5f,origin.y+270*scale,18,IM_COL32(205,194,163,255));
+        ForestUi::Text(spinning ? Text(u8"対戦相手を抽選しています") : Text(u8"ランダムで対戦相手を選ぶ"),{centerX,nameY},23*scale,IM_COL32(247,221,158,textAlpha),descriptionWidth-56*scale);
+        ForestUi::Text(spinning ? Text(u8"光が止まったカードが対戦相手です。") : Text(u8"ランダムを押すと3タイプから抽選します。"),{centerX,bodyY},18*scale,IM_COL32(232,226,207,textAlpha),descriptionWidth-56*scale);
+        ForestUi::Text(spinning ? Text(u8"クリック / Enterで結果までスキップ") : Text(u8"抽選結果を確認してから対戦へ進めます。"),{centerX,hintY},16*scale,IM_COL32(225,194,121,textAlpha),descriptionWidth-56*scale);
     }
-    ImGui::SetCursorScreenPos(ImVec2(origin.x+(width-260*scale)*0.5f,origin.y+344*scale));
+    const float buttonY=descriptionHigh.y+14*scale;
+    ImGui::SetCursorScreenPos({origin.x+(width-260*scale)*0.5f,buttonY});
     const bool enter=foreground && m_startFade<0 && ImGui::IsKeyPressed(ImGuiKey_Enter,false);
     if (spinning) {
-        const bool skip=GoldSelectionButton(Text(u8"演出をスキップ"),ImVec2(260*scale,38*scale),scale);
+        const bool skip=ForestUi::Button(m_buttonFrame,Text(u8"演出をスキップ"),ImVec2(260*scale,38*scale),scale);
         if (m_drawPresented && foreground && (skip || ImGui::IsMouseClicked(ImGuiMouseButton_Left) || enter)) m_action=Action::SkipDraw;
     } else if (hasOpponent) {
         /** @details （詳細）ボタンに確定した相手名を入れ、ホバー先ではなく実際に対戦するタイプを伝える。 */
         const std::string startLabel=std::string(names[m_drawResult])+Text(u8"と対戦する");
-        if (GoldSelectionButton(startLabel.c_str(),ImVec2(260*scale,38*scale),scale) || enter) m_action=Action::ConfirmOpponent;
+        if (ForestUi::Button(m_buttonFrame,startLabel.c_str(),ImVec2(260*scale,38*scale),scale) || enter) m_action=Action::ConfirmOpponent;
     } else {
-        if (GoldSelectionButton(Text(u8"ランダムで選ぶ"),ImVec2(260*scale,38*scale),scale) || enter) m_action=Action::RollOpponent;
+        if (ForestUi::Button(m_buttonFrame,Text(u8"ランダムで選ぶ"),ImVec2(260*scale,38*scale),scale) || enter) m_action=Action::RollOpponent;
     }
-    ImGui::SetCursorScreenPos(ImVec2(origin.x,origin.y+392*scale));
-    centered(m_saveFailed ? Text(u8"前回の選択を保存できませんでした") : Text(u8"左右キー：選択 / Enter：決定　ランダムを再度押すと再抽選"),origin.x+width*0.5f,origin.y+392*scale,13,IM_COL32(190,179,148,255));
-    ImGui::Dummy(ImVec2(width,14*scale));
+    /** @details （詳細）開始ボタン下のキーボード案内は描かない。保存失敗の通知と既存のキー操作は残す。 */
+    if(m_saveFailed) ForestUi::Text(Text(u8"前回の選択を保存できませんでした"),{centerX,buttonY+48*scale},13*scale,IM_COL32(231,169,133,255),width);
+    ImGui::SetCursorScreenPos({origin.x,buttonY+(m_saveFailed ? 68 : 50)*scale});
+    ImGui::Dummy({0,0});
     m_drawPresented=true;
+    m_selectionPresented=true;
 }
 void TitleScene::DrawMenu()
 {
@@ -241,7 +276,7 @@ void TitleScene::DrawMenu()
             draw->AddCircleFilled(p(x,y),((i%3)*0.35f+0.8f)*scale,IM_COL32(233,215,147,alpha),8);
         }
     }
-    const bool foreground=GetForegroundWindow()==Application::GetWindow();
+    const bool foreground=GetForegroundWindow()==Application::GetWindow() && !MenuLightSettings::debugOpen;
     if (m_page==Page::Menu)
     {
         const float center=width*0.22f,logoWidth=460*scale;
@@ -311,15 +346,31 @@ void TitleScene::DrawMenu()
         draw->AddRectFilled(origin,p(width,height),IM_COL32(3,8,5,120));
         /** @details （詳細）敵選択だけ横幅と高さを広げ、4枚のカードと下部ボタンをスクロールせず確認できる余白を確保する。 */
         const float panelWidth=m_page==Page::EnemySelection ? 840.0f : 720.0f;
-        const float panelHeight=m_page==Page::EnemySelection ? 580.0f : 540.0f;
+        const float panelHeight=m_page==Page::EnemySelection ? 660.0f : 540.0f;
         const ImVec2 low=p(width*0.5f-panelWidth*0.5f*scale,height*0.5f-panelHeight*0.5f*scale),size(panelWidth*scale,panelHeight*scale);
-        draw->AddRectFilled(low,ImVec2(low.x+size.x,low.y+size.y),IM_COL32(15,23,17,245),8*scale);
-        draw->AddRect(low,ImVec2(low.x+size.x,low.y+size.y),IM_COL32(177,143,72,255),8*scale,0,2*scale);
+        if (m_page==Page::EnemySelection) {
+            /** @details （詳細）四隅の葉は9分割画像で形を維持し、タイトルと同じ金属色のパネルへ統一する。 */
+            ForestUi::Panel(m_selectionPanel,low,{low.x+size.x,low.y+size.y},75*scale);
+        } else {
+            draw->AddRectFilled(low,ImVec2(low.x+size.x,low.y+size.y),IM_COL32(15,23,17,245),8*scale);
+            draw->AddRect(low,ImVec2(low.x+size.x,low.y+size.y),IM_COL32(177,143,72,255),8*scale,0,2*scale);
+        }
         ImGui::SetCursorScreenPos(ImVec2(low.x+28*scale,low.y+24*scale));
-        ImGui::BeginChild("TitleCard",ImVec2(size.x-56*scale,size.y-48*scale),false);
-        ImGui::TextColored(ImVec4(0.9f,0.77f,0.45f,1),"%s",m_page==Page::EnemySelection ? Text(u8"対戦相手を選択") :
-            m_page==Page::Help ? Text(u8"操作説明") : Text(u8"タイトル画面の設定"));
-        ImGui::Separator();
+        ImGui::BeginChild("TitleCard",ImVec2(size.x-56*scale,size.y-48*scale),false,
+            m_page==Page::EnemySelection ? ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse : ImGuiWindowFlags_None);
+        if(m_page==Page::EnemySelection) {
+            /** @details （詳細）補助文を重ねず、見出しプレートの中へ選択・抽選の状態を一行で表示する。 */
+            const ImVec2 cursor=ImGui::GetCursorScreenPos();
+            const float headingWidth=400*scale,headingHeight=headingWidth*326.0f/1996.0f;
+            const ImVec2 headingLow(low.x+(size.x-headingWidth)*0.5f,cursor.y-8*scale);
+            ForestUi::Image(m_selectionHeading,headingLow,{headingLow.x+headingWidth,headingLow.y+headingHeight},{88.f/2172,196.f/724},{2084.f/2172,522.f/724});
+            const char* heading=m_drawState==DrawState::Spinning ? Text(u8"対戦相手を抽選中…") : m_drawState==DrawState::Result ? Text(u8"対戦相手が決まりました") : Text(u8"対戦相手を選択");
+            ForestUi::Text(heading,{low.x+size.x*0.5f,headingLow.y+headingHeight*0.5f},25*scale,IM_COL32(242,217,153,255),headingWidth-48*scale);
+            ImGui::Dummy({0,65*scale});
+        } else {
+            ImGui::TextColored(ImVec4(0.9f,0.77f,0.45f,1),"%s",m_page==Page::Help ? Text(u8"操作説明") : Text(u8"タイトル画面の設定"));
+            ImGui::Separator();
+        }
         ImGui::BeginDisabled(m_startFade>=0);
         if (m_page==Page::EnemySelection) DrawOpponentSelection(scale,foreground);
         else if (m_page==Page::Help)
@@ -360,10 +411,13 @@ void TitleScene::DrawMenu()
             ImGui::SameLine(); if (ImGui::Button(Text(u8"初期値に戻す"))) m_settings={};
             if (m_saveFailed) ImGui::TextUnformatted(Text(u8"設定を保存できませんでした。"));
             ImGui::TextWrapped(Text(u8"ボタンなどの演出設定はタイトル画面だけに適用されます。操作方式は1対1でも共通です。"));
+            ImGui::Separator();
+            MenuLightSettings::DrawControls();
         }
-        ImGui::Spacing(); ImGui::Separator();
+        ImGui::Spacing();
+        if(m_page!=Page::EnemySelection) ImGui::Separator();
         const bool back=m_page==Page::EnemySelection ?
-            GoldSelectionButton(Text(u8"タイトルに戻る"),ImVec2(180*scale,36*scale),scale) :
+            ForestUi::Button(m_buttonFrame,Text(u8"タイトルに戻る"),ImVec2(180*scale,36*scale),scale) :
             ImGui::Button(Text(u8"タイトルに戻る"),ImVec2(180*scale,36*scale));
         if (m_startFade<0 && (back || (foreground && ImGui::IsKeyPressed(ImGuiKey_Escape,false)))) m_page=Page::Menu;
         ImGui::EndDisabled();
@@ -384,4 +438,5 @@ void TitleScene::DrawMenu()
             m_loadingPresented=true;
         }
     }
+    if(m_startFade<0 && m_action==Action::None) MenuLightSettings::DrawDebugWindow();
 }

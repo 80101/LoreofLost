@@ -1,0 +1,25 @@
+{
+  "created": "2026-11-17",
+  "generator": "Built-in image_gen",
+  "status": "Images only; not integrated into game",
+  "assets": [
+    {
+      "key": "keycap",
+      "path": "assets/UI/ControlGuide/keycap_blank.png",
+      "prompt": "Production game HUD bitmap asset for Lore-of-Last. Reference image is STYLE REFERENCE only: use its subdued dark forest green and thin warm-gold metal finish, but REMOVE all leaf decorations and large frames. This is a small unobtrusive bottom-screen control guide, readable at32-48px, simple quiet silhouettes, not ornate menu art. Flat front/top orthographic 2D UI, no perspective scene or hands. Genuine transparent RGBA outside the artwork, no opaque black/white backdrop or checkerboard. No words, letters, numbers, captions, branding or watermark. No foliage or decorative emblems. ONE square blank keyboard keycap, centered on square1024x1024 transparent canvas, occupying about75%canvas. Dark near-black forest-green face, thin elegant slightly beveled muted GOLD rim, corners gently clipped. A small bottom bevel gives tactile key shape without deep 3D. Large entirely empty calm center for game-rendered A, Q, S glyphs later. No letter or symbol. Very thin border relative to face; do not turn into jewelry. Keep symmetric and perfectly frontal.",
+      "source": "C:\\Users\\G8010\\.codex\\generated_images\\01a15946-dd3d-7bf3-acca-8c29dc1c351a\\exec-45b2f1f2-50e7-46b2-aea5-cfcd0099c445.png"
+    },
+    {
+      "key": "mouse",
+      "path": "assets/UI/ControlGuide/mouse_buttons_atlas.png",
+      "prompt": "Production game HUD bitmap asset for Lore-of-Last. Reference image is STYLE REFERENCE only: use its subdued dark forest green and thin warm-gold metal finish, but REMOVE all leaf decorations and large frames. This is a small unobtrusive bottom-screen control guide, readable at32-48px, simple quiet silhouettes, not ornate menu art. Flat front/top orthographic 2D UI, no perspective scene or hands. Genuine transparent RGBA outside the artwork, no opaque black/white backdrop or checkerboard. No words, letters, numbers, captions, branding or watermark. No foliage or decorative emblems. ONE horizontal texture ATLAS, exact2columns1row, around1536x768 transparentcanvas. Two identical top-down MOUSE CONTROL ICONS with same shape, dimensions, vertical alignment and visual weight, each centered in its own equal half, with generous transparent gutters. Each mouse has a smooth dark-green oblong body, thin gold outline, two clearly separated upper buttons and a small central scroll wheel. FIRST icon atLEFT: ONLY viewer-left upper button filled a pale matte GOLD to indicate LEFT CLICK, right button darkgreen. SECOND icon atRIGHT: ONLY viewer-right upper button filled same pale matte GOLD to indicate RIGHT CLICK, left button darkgreen. Do not highlight lower body or both buttons. Clearly distinguish halves atsmallsize. Both silhouettes identical, no cords, hands, glow, labels or connecting elements. Transparent empty space between icons. Each mouse fits in central60%width and80%height of its own cell.",
+      "source": "C:\\Users\\G8010\\.codex\\generated_images\\01a15946-dd3d-7bf3-acca-8c29dc1c351a\\exec-52d47ba8-e516-4683-81c9-cea6243175de.png"
+    },
+    {
+      "key": "backdrop",
+      "path": "assets/UI/ControlGuide/guide_backdrop.png",
+      "prompt": "Production game HUD background texture, ONE quiet horizontal soft darkening strip for the Lore-of-Last bottom-screen controls. Around1536x512 transparent RGBA canvas. Centered long low strip, visible body approximately14:1 aspect, soft smoothly feathered all sides. Near-black charcoal with a very subtle deep forest-green tint. Center partially opaque around65% to provide contrast for ivory text, edges fade all the way to alpha0. Absolutely NO gold border, no hard rectangle edges, no leaves, ornament, texture grain, words, numbers, keys, icons or scenery. Genuine alpha transparency, not a painted black or checkerboard background. Quiet clean smooth vignette bar only, broadly stretchable behind one line of controls.",
+      "source": "C:\\Users\\G8010\\.codex\\generated_images\\01a15946-dd3d-7bf3-acca-8c29dc1c351a\\exec-9818adb3-294f-49d3-ab60-0cf706a41aa0.png"
+    }
+  ]
+}

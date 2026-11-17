@@ -1,4 +1,4 @@
-#include "../system/FrameRate.h"
+﻿#include "../system/FrameRate.h"
 #include "../system/RuntimePaths.h"
 #include "../system/ControlMode.h"
 #include "../system/AiTacticalEvaluator.h"
@@ -2866,12 +2866,11 @@ void BattleScene::init()
 
 	// プレイヤのパラメータを設定
 	m_projectileTrailRenderer.Initialize();
-	m_hudPanel.Load(std::string("assets/UI/panel_brown.png"));
-	/** @details （詳細）中央と周囲をつなぐ森林地面には、同梱済みのCC0素材を使う。 */
-	m_qSkillIcon.Load(std::string("assets/UI/q_ice_arrow.png"));
+	/** @details （詳細）操作ガイドの画像は初期化時だけ読み込み、両操作方式で共有する。 */
+	const char* guidePaths[]={"keycap_blank.png","mouse_buttons_atlas.png","guide_backdrop.png"};
+	for (size_t i=0;i<m_controlGuideTextures.size();++i)
+		m_controlGuideTextures[i].Load(std::string("assets/UI/ControlGuide/")+guidePaths[i]);
 	m_arenaFrame.Load(std::string("assets/UI/arena_frame.png"));
-	m_hudPlayerHP.Load(std::string("assets/UI/barGreen_horizontalMid.png"));
-	m_hudEnemyHP.Load(std::string("assets/texture/HPBar_Enemy_HP.png"));
 	m_attackTargetMarker.Load(std::string("assets/UI/attack_target_marker.png"));
 	/** @details （詳細）頭上UIの画像は一度だけ読み、再戦時も保持する。 */
 	const char* overheadPaths[]={"frame.png","resource.png","auto_attack.png","q_skill.png"};
@@ -4806,6 +4805,46 @@ bool BattleScene::LoadSpacingSettings()
 	std::ifstream input(RuntimePaths::Settings("spacing_match_settings.json"), std::ios::binary);
 	if (!input) return false;
 	const std::string json((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+	/** @details （詳細）操作方式別の配置を復元する。欠落項目・非有限値は既定値を保つ。 */
+	for (int mode=0;mode<2;++mode)
+	{
+		auto& layout=m_spacingSettings.controlGuides[mode];
+		const std::string prefix="controlGuide"+std::to_string(mode);
+		const auto read=[&](const std::string& suffix,float& value,float low,float high)
+		{
+			float saved=value;
+			if (ReadJsonFloat(json,(prefix+suffix).c_str(),saved) && std::isfinite(saved)) value=std::clamp(saved,low,high);
+		};
+		const auto flag=[&](const std::string& suffix,bool& value)
+		{
+			float saved=value ? 1.f : 0.f;
+			read(suffix,saved,0,1); value=saved>=0.5f;
+		};
+		flag("Visible",layout.visible);
+		read("X",layout.offset.x,-2000,2000); read("Y",layout.offset.y,-2000,2000);
+		read("Scale",layout.scale,0.25f,2.5f);
+		flag("BackgroundVisible",layout.backgroundVisible);
+		read("BackgroundX",layout.backgroundOffset.x,-2000,2000); read("BackgroundY",layout.backgroundOffset.y,-2000,2000);
+		read("BackgroundWidth",layout.backgroundSize.x,0.1f,4); read("BackgroundHeight",layout.backgroundSize.y,0.1f,4);
+		for (int i=0;i<4;++i)
+		{
+			auto& part=layout.parts[i];
+			const std::string key="Part"+std::to_string(i);
+			flag(key+"Visible",part.visible);
+			read(key+"X",part.offset.x,-2000,2000); read(key+"Y",part.offset.y,-2000,2000);
+			read(key+"Scale",part.scale,0.25f,3);
+			/** @details （詳細）旧配置は共通補正として残し、新しい個別補正がなければ見た目を維持する。 */
+			read(key+"IconX",part.iconOffset.x,-2000,2000); read(key+"IconY",part.iconOffset.y,-2000,2000);
+			read(key+"IconScale",part.iconScale,0.25f,3);
+			read(key+"TextX",part.textOffset.x,-2000,2000); read(key+"TextY",part.textOffset.y,-2000,2000);
+			read(key+"TextScale",part.textScale,0.25f,3);
+			read(key+"PlusScale",part.plusScale,0.25f,4);
+			/** @details （詳細）個別位置のない旧設定では補正ゼロを保ち、従来の並びと共通位置を引き継ぐ。 */
+			read(key+"AKeyX",part.aKeyOffset.x,-2000,2000); read(key+"AKeyY",part.aKeyOffset.y,-2000,2000);
+			read(key+"PlusX",part.plusOffset.x,-2000,2000); read(key+"PlusY",part.plusOffset.y,-2000,2000);
+			read(key+"LeftMouseX",part.leftMouseOffset.x,-2000,2000); read(key+"LeftMouseY",part.leftMouseOffset.y,-2000,2000);
+		}
+	}
 	/** @details （詳細）項目のない旧設定は既定値を保ち、保存値は有限値と有効範囲を確認する。 */
 	for (int side=0;side<2;++side)
 	{
@@ -5202,6 +5241,34 @@ bool BattleScene::SaveSpacingSettings() const
 	/** @details （詳細）位置の小数調整を保存後も保つため、小数点以下6桁で書き出す。 */
 	output << std::fixed << std::setprecision(6)
 		<< "{\n";
+	/** @details （詳細）簡単操作・通常操作の配置を独立したキーでまとめて保存する。 */
+	for (int mode=0;mode<2;++mode)
+	{
+		const auto& layout=m_spacingSettings.controlGuides[mode];
+		const std::string prefix="controlGuide"+std::to_string(mode);
+		const auto write=[&](const std::string& suffix,float value)
+		{
+			output<<"  \""<<prefix<<suffix<<"\": "<<value<<",\n";
+		};
+		write("Visible",layout.visible ? 1.f : 0.f);
+		write("X",layout.offset.x); write("Y",layout.offset.y); write("Scale",layout.scale);
+		write("BackgroundVisible",layout.backgroundVisible ? 1.f : 0.f);
+		write("BackgroundX",layout.backgroundOffset.x); write("BackgroundY",layout.backgroundOffset.y);
+		write("BackgroundWidth",layout.backgroundSize.x); write("BackgroundHeight",layout.backgroundSize.y);
+		for (int i=0;i<4;++i)
+		{
+			const auto& part=layout.parts[i];
+			const std::string key="Part"+std::to_string(i);
+			write(key+"Visible",part.visible ? 1.f : 0.f);
+			write(key+"X",part.offset.x); write(key+"Y",part.offset.y); write(key+"Scale",part.scale);
+			write(key+"IconX",part.iconOffset.x); write(key+"IconY",part.iconOffset.y); write(key+"IconScale",part.iconScale);
+			write(key+"TextX",part.textOffset.x); write(key+"TextY",part.textOffset.y); write(key+"TextScale",part.textScale);
+			write(key+"PlusScale",part.plusScale);
+			write(key+"AKeyX",part.aKeyOffset.x); write(key+"AKeyY",part.aKeyOffset.y);
+			write(key+"PlusX",part.plusOffset.x); write(key+"PlusY",part.plusOffset.y);
+			write(key+"LeftMouseX",part.leftMouseOffset.x); write(key+"LeftMouseY",part.leftMouseOffset.y);
+		}
+	}
 	for (int side=0;side<2;++side)
 	{
 		const auto& layout=m_spacingSettings.overheadLayout[side];
@@ -5651,23 +5718,10 @@ void BattleScene::DrawAttackTargetMarker(const Vector3& center, const Vector3& e
 void BattleScene::DrawMatchHUD()
 {
 	if (!m_player) return;
-	const BossEnemy* opponent = nullptr;
-	for (const auto& candidate : m_enemies)
-	{
-		if (const auto* boss = dynamic_cast<const BossEnemy*>(candidate.get()))
-		{
-			opponent = boss;
-			break;
-		}
-	}
-	if (!opponent) return;
-
 	const ImGuiViewport* viewport = ImGui::GetMainViewport();
 	if (viewport->Size.x <= 0.0f || viewport->Size.y <= 0.0f) return;
 	const float scale = (std::min)(1.25f,
 		(std::min)(viewport->Size.x / 900.0f, viewport->Size.y / 600.0f)) * m_spacingSettings.hudScale;
-	const float originX = viewport->Pos.x + (viewport->Size.x - 664.0f * scale) * 0.5f;
-	const float originY = viewport->Pos.y + 18.0f * scale;
 	ImDrawList* draw = ImGui::GetBackgroundDrawList(ImGui::GetMainViewport());
 	/** @brief （概要）敵陣の危険を、画面の四辺から内側へ薄くなる色で伝える。 */
 	if (m_spacingSettings.territoryPenaltyEnabled && m_playerTerritoryTimer > 0.0f)
@@ -5696,190 +5750,145 @@ void BattleScene::DrawMatchHUD()
 			draw->AddRectFilledMultiColor(ImVec2(right - width, top), ImVec2(right, bottom), inner, outer, outer, inner);
 		}
 	}
-	ImFont* font = ImGui::GetFont();
-	const ImU32 textColor = IM_COL32(248, 240, 218, 255);
-	const ImU32 mutedColor = IM_COL32(206, 193, 160, 255);
-	draw->PushClipRect(viewport->Pos,
-		ImVec2(viewport->Pos.x + viewport->Size.x, viewport->Pos.y + viewport->Size.y), true);
+	DrawControlGuide();
+}
 
-	auto panel = [&](float offsetX, float moveX, float moveY, const char* title, int health, int maxHealth,
-		int resources, CTexture& hpTexture, ImU32 teamColor, HealthBarAnimation& visual, bool playerSide)
+/** @brief （概要）文字を画像に焼き込まず、操作方式と現在の入力状態に合わせてガイドを描画する。
+ * @details （詳細）入力を受け取らない描画だけのUIとし、頭上のHP・クールダウン表示やゲーム操作を妨げない。 */
+void BattleScene::DrawControlGuide()
+{
+	const bool easy=(ControlMode::Get()==ControlMode::Mode::Easy);
+	const auto& layout=m_spacingSettings.controlGuides[easy ? 0 : 1];
+	if (!layout.visible) return;
+	auto* vp=ImGui::GetMainViewport();
+	const float unit=(std::min)(vp->Size.x/1280.0f,vp->Size.y/720.0f)*layout.scale;
+	if (unit<=0) return;
+	const ImVec2 root(vp->Pos.x+vp->Size.x*0.5f+layout.offset.x*unit,
+		vp->Pos.y+vp->Size.y-42*unit+layout.offset.y*unit);
+	auto* draw=ImGui::GetBackgroundDrawList(vp);
+	draw->PushClipRect(vp->Pos,ImVec2(vp->Pos.x+vp->Size.x,vp->Pos.y+vp->Size.y),true);
+	/** @brief （概要）透過余白を除いた素材を、指定した矩形と色で描く。
+	 * @param texture （引数）一度読み込んだ共有画像。
+	 * @param center （引数）画像の画面上の中心。
+	 * @param size （引数）表示寸法。
+	 * @param uv0 （引数）切り出し領域の左上。
+	 * @param uv1 （引数）切り出し領域の右下。
+	 * @param color （引数）画像へ乗算する色と透明度。 */
+	const auto image=[&](CTexture& texture,ImVec2 center,ImVec2 size,ImVec2 uv0,ImVec2 uv1,ImU32 color)
 	{
-		visual.SetHealth(health, maxHealth);
-		visual.Advance(ImGui::GetIO().DeltaTime);
-		// Store movement as a percentage of the viewport, and keep the complete panel on screen.
-		const float x = std::clamp(originX + offsetX * scale + viewport->Size.x * moveX / 100.0f,
-			viewport->Pos.x, viewport->Pos.x + (std::max)(0.0f, viewport->Size.x - 323.0f * scale));
-		const float y = std::clamp(originY + viewport->Size.y * moveY / 100.0f,
-			viewport->Pos.y, viewport->Pos.y + (std::max)(0.0f, viewport->Size.y - 137.0f * scale));
-		auto point = [&](float px, float py) { return ImVec2(x + px * scale, y + py * scale); };
-		auto label = [&](float px, float py, float size, const char* text, ImU32 color)
-		{
-			draw->AddText(font, size * scale, point(px, py), color, text);
-		};
-		draw->AddRectFilled(point(3, 5), point(323, 137), IM_COL32(0, 0, 0, 110), 8 * scale);
-		/** @brief （概要）両陣営の枠を、Qアイコンと共通の黒褐色と金色で描く。 */
-		draw->AddRectFilled(point(0, 0), point(320, 132), IM_COL32(77, 54, 29, 255), 7 * scale);
-		draw->AddRectFilled(point(4, 4), point(316, 128), IM_COL32(25, 25, 22, 250), 4 * scale);
-		draw->AddRect(point(1, 1), point(319, 131), IM_COL32(204, 160, 81, 255), 6 * scale, 0, 2 * scale);
-		draw->AddRect(point(6, 6), point(314, 126), IM_COL32(112, 82, 42, 255), 3 * scale, 0, scale);
-		draw->AddLine(point(18, 39), point(302, 39), IM_COL32(130, 96, 48, 210), scale);
-		draw->AddRectFilled(point(19, 17), point(23, 35), teamColor, 1 * scale);
-		label(32, 14, 20, title, textColor);
-		label(20, 48, 16, "HP", mutedColor);
-		char hpText[48];
-		maxHealth = (std::max)(1, maxHealth);
-		health = std::clamp(health, 0, maxHealth);
-		snprintf(hpText, sizeof(hpText), "%d / %d", health, maxHealth);
-		const float hpWidth = font->CalcTextSizeA(22 * scale, FLT_MAX, 0, hpText).x / scale;
-		label(300 - hpWidth, 43, 22, hpText, textColor);
-
-		const float ratio = visual.CurrentRatio();
-		draw->AddRectFilled(point(19, 72), point(301, 88), IM_COL32(7, 13, 10, 255));
-		// 現在HPは即座に減らす。失った部分は自分なら赤、敵なら黄色で残す。
-		if (visual.TrailingRatio() > ratio)
-		{
-			const float left = 20.0f + 280.0f * ratio;
-			const float right = 20.0f + 280.0f * visual.TrailingRatio();
-			if (playerSide)
-				draw->AddRectFilledMultiColor(point(left, 73), point(right, 87),
-					IM_COL32(255, 105, 102, 255), IM_COL32(213, 45, 57, 255),
-					IM_COL32(145, 27, 39, 255), IM_COL32(210, 48, 54, 255));
-			else
-				draw->AddRectFilledMultiColor(point(left, 73), point(right, 87),
-					IM_COL32(255, 213, 82, 255), IM_COL32(255, 161, 53, 255),
-					IM_COL32(219, 126, 36, 255), IM_COL32(239, 174, 49, 255));
-		}
-		if (ratio > 0)
-		{
-			if (auto* texture = hpTexture.GetShaderResourceView())
-				draw->AddImage(reinterpret_cast<ImTextureID>(texture), point(20, 73),
-					point(20 + 280 * ratio, 87), ImVec2(0, 0), ImVec2(ratio, 1));
-			else
-				draw->AddRectFilled(point(20, 73), point(20 + 280 * ratio, 87), teamColor);
-		}
-		if (visual.IsShattering())
-		{
-			/** @brief （概要）既存のゲージを細かい破片として散らす。新しい画像は使わない。
-			 *  @details （詳細）HP0の瞬間の幅を12分割し、破片ごとに方向と回転を変える。
-			 */
-			const float t = visual.ShatterProgress();
-			const float length = 280.0f * visual.ShatterRatio();
-			const int alpha = static_cast<int>(255.0f * (1.0f - t) * (1.0f - t));
-			for (int i = 0; i < 12; ++i)
-			{
-				const float angle = (i * 2.39996f) + 0.5f;
-				const float cx = 20.0f + length * (i + 0.5f) / 12.0f + std::cos(angle) * 54.0f * t;
-				const float cy = 80.0f + std::sin(angle) * 44.0f * t + 40.0f * t * t;
-				const float rotation = (i % 2 ? 1.0f : -1.0f) * t * 2.5f;
-				const float width = (std::max)(3.0f, length / 12.0f - 1.0f) * (1.0f - 0.45f * t);
-				const float height = 14.0f * (1.0f - 0.55f * t);
-				ImVec2 corners[4];
-				for (int corner = 0; corner < 4; ++corner)
-				{
-					const float dx = ((corner == 0 || corner == 3) ? -0.5f : 0.5f) * width;
-					const float dy = (corner < 2 ? -0.5f : 0.5f) * height;
-					corners[corner] = point(cx + dx * std::cos(rotation) - dy * std::sin(rotation),
-						cy + dx * std::sin(rotation) + dy * std::cos(rotation));
-				}
-				draw->AddConvexPolyFilled(corners, 4, playerSide
-					? (i % 3 == 0 ? IM_COL32(255, 125, 110, alpha) : IM_COL32(205, 50, 57, alpha))
-					: (i % 3 == 0 ? IM_COL32(255, 220, 115, alpha) : IM_COL32(236, 144, 77, alpha)));
-			}
-		}
-		/** @brief （概要）最大HPの1点ごとに黒い区切り線を引く。
-		 *  @details （詳細）背景・現在HP・遅れて減る部分の上に描き、残量を読みやすくする。
-		 */
-		/** @details （詳細）HP500では100ダメージごとに、従来と同じ5区画を表示する。 */
-		const int divider=maxHealth<=20 ? 1 : maxHealth==500 ? 100 : 0;
-		if (divider > 0)
-			for (int i = divider; i < maxHealth; i += divider)
-				draw->AddLine(point(20 + 280.0f * i / maxHealth, 73),
-					point(20 + 280.0f * i / maxHealth, 87), IM_COL32(0, 0, 0, 245), 2.0f * scale);
-		label(20, 99, 16, UiUtf8(u8"資源"), mutedColor);
-		for (int i = 0; i < 5; ++i)
-		{
-			const float center = 105.0f + i * 25.0f;
-			const ImVec2 diamond[] = { point(center, 99), point(center + 7, 106),
-				point(center, 113), point(center - 7, 106) };
-			draw->AddConvexPolyFilled(diamond, 4,
-				i < resources ? IM_COL32(238, 192, 88, 255) : IM_COL32(64, 72, 53, 255));
-		}
-		char resourceText[48];
-		snprintf(resourceText, sizeof(resourceText), "%d / 5", resources);
-		const float resourceWidth = font->CalcTextSizeA(18 * scale, FLT_MAX, 0, resourceText).x / scale;
-		label(300 - resourceWidth, 97, 18, resourceText, textColor);
+		if (auto* srv=texture.GetShaderResourceView()) draw->AddImage(reinterpret_cast<ImTextureID>(srv),
+			ImVec2(center.x-size.x*0.5f,center.y-size.y*0.5f),
+			ImVec2(center.x+size.x*0.5f,center.y+size.y*0.5f),uv0,uv1,color);
 	};
-	panel(0, m_spacingSettings.hudPlayerOffsetX, m_spacingSettings.hudPlayerOffsetY,
-		UiUtf8(u8"自分 / PLAYER"), m_player->GetHP(), m_player->GetMaxHP(),
-		m_playerResources, m_hudPlayerHP, IM_COL32(132, 214, 150, 255), m_playerHudHealth, true);
-	panel(344, m_spacingSettings.hudEnemyOffsetX, m_spacingSettings.hudEnemyOffsetY,
-		UiUtf8(u8"敵 / AI"), opponent->GetHP(), opponent->GetMaxHP(),
-		m_enemyResources, m_hudEnemyHP, IM_COL32(220, 59, 68, 255), m_enemyHudHealth, false);
-	/** @brief （概要）自分のQの待ち時間を、キーと秒数付きの金色のスキル枠に表示する。 */
+	if (layout.backgroundVisible) image(m_controlGuideTextures[2],
+		ImVec2(root.x+layout.backgroundOffset.x*unit,root.y+layout.backgroundOffset.y*unit),
+		ImVec2(1040*layout.backgroundSize.x*unit,76*layout.backgroundSize.y*unit),
+		ImVec2(64.f/2172,264.f/724),ImVec2(2096.f/2172,456.f/724),IM_COL32(255,255,255,175));
+	const char* labels[]={UiUtf8(u8"移動・対象を攻撃"),UiUtf8(u8"攻撃移動"),UiUtf8(u8"構える → 離して発射"),UiUtf8(u8"停止")};
+	const float starts[]={-470,-195,30,365};
+	for (int i=0;i<4;++i)
 	{
-		const float cooldown = (std::max)(0.0f, m_playerPoke.cooldownTimer);
-		const bool cooling = cooldown > 0.0f;
-		if (m_qHudWasCooling && !cooling) m_qHudReadyFlash = 0.45f;
-		m_qHudWasCooling = cooling;
-		m_qHudReadyFlash = (std::max)(0.0f, m_qHudReadyFlash - ImGui::GetIO().DeltaTime);
-		const float flash = m_qHudReadyFlash / 0.45f;
-		const float side = 76.0f * scale * m_spacingSettings.qHudScale;
-		const float playerX = std::clamp(originX + viewport->Size.x * m_spacingSettings.hudPlayerOffsetX / 100.0f,
-			viewport->Pos.x, viewport->Pos.x + (std::max)(0.0f, viewport->Size.x - 323.0f * scale));
-		const float playerY = std::clamp(originY + viewport->Size.y * m_spacingSettings.hudPlayerOffsetY / 100.0f,
-			viewport->Pos.y, viewport->Pos.y + (std::max)(0.0f, viewport->Size.y - 137.0f * scale));
-		const float x = std::clamp(playerX + viewport->Size.x * m_spacingSettings.qHudOffsetX / 100.0f,
-			viewport->Pos.x, viewport->Pos.x + (std::max)(0.0f, viewport->Size.x - side));
-		/** @details （詳細）パネルが画面下にある場合は、重ならないようアイコンを上側に置く。 */
-		const float defaultY = playerY + 140.0f * scale + side <= viewport->Pos.y + viewport->Size.y
-			? playerY + 140.0f * scale : playerY - side - 8.0f * scale;
-		const float y = std::clamp(defaultY + viewport->Size.y * m_spacingSettings.qHudOffsetY / 100.0f,
-			viewport->Pos.y, viewport->Pos.y + (std::max)(0.0f, viewport->Size.y - side));
-		const ImVec2 a(x, y), b(x + side, y + side);
-		draw->AddRectFilled(ImVec2(x + 2 * scale, y + 3 * scale), ImVec2(b.x + 2 * scale, b.y + 3 * scale), IM_COL32(0, 0, 0, 120), 4 * scale);
-		draw->AddRectFilled(a, b, IM_COL32(65, 48, 28, 255), 4 * scale);
-		const float inset = side * 0.075f;
-		const ImVec2 ia(x + inset, y + inset), ib(b.x - inset, b.y - inset);
-		if (auto* texture = m_qSkillIcon.GetShaderResourceView())
-			draw->AddImage(reinterpret_cast<ImTextureID>(texture), ia, ib);
-		else draw->AddRectFilled(ia, ib, IM_COL32(28, 75, 100, 255));
-		if (cooling)
+		const auto& part=layout.parts[i];
+		if (!part.visible) continue;
+		const float size=unit*part.scale;
+		const ImVec2 origin(root.x+(starts[i]+part.offset.x)*unit,root.y+part.offset.y*unit);
+		/** @details （詳細）アイコンと説明文を共通の項目基準から独立して配置し、アイコンの拡縮で文字を押し出さない。 */
+		const ImVec2 iconOrigin(origin.x+part.iconOffset.x*unit,origin.y+part.iconOffset.y*unit);
+		const float iconSize=size*part.iconScale;
+		const bool active=(i==1 && m_attackMoveArmed) || (i==2 && (m_playerPoke.aiming || m_playerPoke.windingUp));
+		const ImU32 tint=active ? IM_COL32(255,238,165,255) : IM_COL32(240,229,202,235);
+		float cursor=iconOrigin.x;
+		/** @brief （概要）空白キーへキー名を中央配置する。
+		 * @param name （引数）A・Q・Sのキー名。
+		 * @param offset （引数）キー枠とキー名だけへ適用する位置補正。他パーツの基準は動かさない。 */
+		const auto key=[&](const char* name,const Vector2& offset)
 		{
-			/** @details （詳細）暗い領域の扇形が、実際の待ち時間に合わせて減る。 */
-			draw->AddRectFilled(ia, ib, IM_COL32(0, 0, 0, 105));
-			const float ratio = std::clamp(cooldown / (std::max)(0.01f, m_playerPoke.cooldownDuration), 0.0f, 1.0f);
-			const ImVec2 center(x + side * 0.5f, y + side * 0.5f);
-			draw->PushClipRect(ia, ib, true);
-			for (int i = 0; i < 48; ++i)
-			{
-				const float start = (std::min)(ratio, static_cast<float>(i) / 48.0f);
-				const float end = (std::min)(ratio, static_cast<float>(i + 1) / 48.0f);
-				if (end <= start) break;
-				const float a0 = -PI * 0.5f + 2.0f * PI * start, a1 = -PI * 0.5f + 2.0f * PI * end;
-				draw->AddTriangleFilled(center, ImVec2(center.x + std::cos(a0) * side, center.y + std::sin(a0) * side),
-					ImVec2(center.x + std::cos(a1) * side, center.y + std::sin(a1) * side), IM_COL32(0, 0, 0, 110));
-			}
-			draw->PopClipRect();
-			char seconds[24];
-			if (cooldown < 1.0f) std::snprintf(seconds, sizeof(seconds), "%.1f", std::ceil(cooldown * 10.0f) / 10.0f);
-			else std::snprintf(seconds, sizeof(seconds), "%.0f", std::ceil(cooldown));
-			const float size = side * 0.34f;
-			const ImVec2 textSize = font->CalcTextSizeA(size, FLT_MAX, 0, seconds);
-			const ImVec2 at(center.x - textSize.x * 0.5f, center.y - textSize.y * 0.5f);
-			draw->AddText(font, size, ImVec2(at.x + 1, at.y + 1), IM_COL32(0, 0, 0, 230), seconds);
-			draw->AddText(font, size, at, IM_COL32(255, 249, 228, 255), seconds);
+			const ImVec2 center(cursor+16*iconSize+offset.x*unit,iconOrigin.y+offset.y*unit);
+			image(m_controlGuideTextures[0],center,ImVec2(32*iconSize,32*iconSize),
+				ImVec2(192.f/1254,192.f/1254),ImVec2(1064.f/1254,1072.f/1254),tint);
+			const float fontSize=18*iconSize;
+			const auto extent=ImGui::GetFont()->CalcTextSizeA(fontSize,FLT_MAX,0,name);
+			draw->AddText(ImGui::GetFont(),fontSize,ImVec2(center.x-extent.x*.5f,center.y-extent.y*.5f),tint,name);
+			cursor+=32*iconSize;
+		};
+		if (i==1 && !easy)
+		{
+			key("A",part.aKeyOffset);
+			/** @details （詳細）＋の従来の中心を固定して拡縮し、A・マウス・説明文の位置や寸法は変えない。 */
+			const float basePlusSize=16*iconSize;
+			const float plusSize=basePlusSize*part.plusScale;
+			const auto baseExtent=ImGui::GetFont()->CalcTextSizeA(basePlusSize,FLT_MAX,0,"+");
+			const auto plusExtent=ImGui::GetFont()->CalcTextSizeA(plusSize,FLT_MAX,0,"+");
+			draw->AddText(ImGui::GetFont(),plusSize,
+				ImVec2(cursor+4*iconSize+(baseExtent.x-plusExtent.x)*0.5f+part.plusOffset.x*unit,
+					iconOrigin.y-8*iconSize+(baseExtent.y-plusExtent.y)*0.5f+part.plusOffset.y*unit),tint,"+");
+			cursor+=20*iconSize;
 		}
-		draw->AddRect(a, b, IM_COL32(206, 164, 85, 255), 4 * scale, 0, 2 * scale);
-		if (flash > 0.0f) draw->AddRect(a, b, IM_COL32(145, 224, 255, static_cast<int>(flash * 255)), 4 * scale, 0, (2.0f + flash * 3.0f) * scale);
-		const float badge = side * 0.29f;
-		draw->AddRectFilled(a, ImVec2(x + badge, y + badge), IM_COL32(24, 22, 19, 255), 2 * scale);
-		draw->AddRect(a, ImVec2(x + badge, y + badge), IM_COL32(208, 169, 96, 255), 2 * scale, 0, scale);
-		const float keySize = badge * 0.78f;
-		const ImVec2 keyTextSize = font->CalcTextSizeA(keySize, FLT_MAX, 0, "Q");
-		draw->AddText(font, keySize, ImVec2(x + (badge - keyTextSize.x) * 0.5f, y + (badge - keyTextSize.y) * 0.5f), textColor, "Q");
+		if (i<2)
+		{
+			const float x=i==0 ? 1136.f : 248.f;
+			/** @details （詳細）通常操作の左クリックだけを個別補正し、A・＋・説明文の基準には反映しない。 */
+			const Vector2 mouseOffset=(i==1 && !easy) ? part.leftMouseOffset : Vector2::Zero;
+			image(m_controlGuideTextures[1],ImVec2(cursor+13*iconSize+mouseOffset.x*unit,iconOrigin.y+mouseOffset.y*unit),ImVec2(26*iconSize,40*iconSize),
+				ImVec2(x/1774,136.f/887),ImVec2((x+392)/1774,744.f/887),tint);
+		}
+		else key(i==2 ? "Q" : "S",Vector2::Zero);
+		const float fontSize=16*size*part.textScale;
+		const auto extent=ImGui::GetFont()->CalcTextSizeA(fontSize,FLT_MAX,0,labels[i]);
+		const float nominalIconWidth=(i==1 && !easy) ? 78.f : (i<2 ? 26.f : 32.f);
+		draw->AddText(ImGui::GetFont(),fontSize,
+			ImVec2(origin.x+(nominalIconWidth+10)*size+part.textOffset.x*unit,
+				origin.y+part.textOffset.y*unit-extent.y*.5f),tint,labels[i]);
 	}
 	draw->PopClipRect();
+}
+
+/** @brief （概要）現在選んでいる操作方式のガイドを個別に配置する。
+ * @details （詳細）位置は1280×720基準のピクセルで、横＋が右、縦＋が下。両方式の設定をまとめて保存する。 */
+void BattleScene::DebugControlGuide()
+{
+	if (!ImGui::CollapsingHeader(UiUtf8(u8"画面下の操作ガイド"))) return;
+	const int mode=(ControlMode::Get()==ControlMode::Mode::Easy) ? 0 : 1;
+	auto& layout=m_spacingSettings.controlGuides[mode];
+	ImGui::TextUnformatted(UiUtf8(mode==0 ? u8"編集中：簡単操作" : u8"編集中：通常操作"));
+	ImGui::Checkbox(UiUtf8(u8"操作ガイドを表示"),&layout.visible);
+	ImGui::DragFloat2(UiUtf8(u8"ガイド全体の位置"),&layout.offset.x,0.1f,-2000,2000,"%.2f");
+	ImGui::DragFloat(UiUtf8(u8"ガイド全体の大きさ"),&layout.scale,0.01f,0.25f,2.5f,"%.2f");
+	ImGui::Checkbox(UiUtf8(u8"ガイドの背景を表示"),&layout.backgroundVisible);
+	ImGui::DragFloat2(UiUtf8(u8"背景だけの位置"),&layout.backgroundOffset.x,0.1f,-2000,2000,"%.2f");
+	ImGui::DragFloat2(UiUtf8(u8"背景の横幅・縦幅倍率"),&layout.backgroundSize.x,0.01f,0.1f,4,"%.2f");
+	const char* names[]={UiUtf8(u8"移動・対象を攻撃"),UiUtf8(u8"攻撃移動"),UiUtf8(u8"Qスキル"),UiUtf8(u8"停止")};
+	for (int i=0;i<4;++i)
+	{
+		ImGui::PushID(i);
+		if (ImGui::TreeNode(names[i]))
+		{
+			auto& part=layout.parts[i];
+			ImGui::Checkbox(UiUtf8(u8"表示"),&part.visible);
+			ImGui::DragFloat2(UiUtf8(u8"項目全体の位置補正"),&part.offset.x,0.1f,-2000,2000,"%.2f");
+			ImGui::DragFloat(UiUtf8(u8"項目全体の大きさ"),&part.scale,0.01f,0.25f,3,"%.2f");
+			ImGui::DragFloat2(UiUtf8(u8"アイコンだけの位置"),&part.iconOffset.x,0.1f,-2000,2000,"%.2f");
+			ImGui::DragFloat(UiUtf8(u8"アイコンだけの大きさ"),&part.iconScale,0.01f,0.25f,3,"%.2f");
+			if (mode==1 && i==1)
+			{
+				ImGui::DragFloat2(UiUtf8(u8"Aキーアイコンだけの位置"),&part.aKeyOffset.x,0.1f,-2000,2000,"%.2f");
+				ImGui::DragFloat2(UiUtf8(u8"＋記号だけの位置"),&part.plusOffset.x,0.1f,-2000,2000,"%.2f");
+				ImGui::DragFloat(UiUtf8(u8"＋記号だけの大きさ"),&part.plusScale,0.01f,0.25f,4,"%.2f");
+				ImGui::DragFloat2(UiUtf8(u8"左クリックアイコンだけの位置"),&part.leftMouseOffset.x,0.1f,-2000,2000,"%.2f");
+				ImGui::TextWrapped(UiUtf8(u8"Aキー・＋・左クリックはそれぞれ独立して移動します。共通のアイコン位置補正は3つすべてに適用されます。"));
+			}
+			ImGui::DragFloat2(UiUtf8(u8"文字だけの位置"),&part.textOffset.x,0.1f,-2000,2000,"%.2f");
+			ImGui::DragFloat(UiUtf8(u8"文字だけの大きさ"),&part.textScale,0.01f,0.25f,3,"%.2f");
+			ImGui::TextWrapped(UiUtf8(u8"アイコンと説明文は独立しています。A・Q・Sのキー名と＋はアイコン側の調整に含みます。"));
+			ImGui::TreePop();
+		}
+		ImGui::PopID();
+	}
+	ImGui::TextWrapped(UiUtf8(u8"画面下中央が基準。横＋は右、縦＋は下。各項目の変更は背景や他の項目に影響しません。操作方式ごとに保存します。"));
+	if (ImGui::Button(UiUtf8(u8"操作ガイドの配置を保存")))
+		m_spacingSettingsStatus=SaveSpacingSettings() ? UiUtf8(u8"操作ガイドの配置を保存しました") : UiUtf8(u8"保存に失敗しました");
+	ImGui::SameLine();
+	if (ImGui::Button(UiUtf8(u8"この操作方式のガイドを初期値に戻す"))) layout=SpacingMatchSettings::ControlGuideLayout{};
 }
 
 void BattleScene::DrawMatchOverlay()
@@ -6124,29 +6133,7 @@ void BattleScene::DebugSpacingMatch()
 	ImGui::SliderFloat(UiUtf8(u8"敵のゲージ縦幅倍率"), &m_spacingSettings.enemyGaugeScale.y, 0.05f, 1.5f, "%.2f");
 	ImGui::TextWrapped(UiUtf8(u8"幅の倍率は外枠基準です。横幅0.90・縦幅0.38が従来のサイズです。"));
 	ImGui::TextWrapped(UiUtf8(u8"即時反映。横＋は右、縦＋は上。ゲージ・減少部分・黒線に共通。「対戦設定を保存」で次回起動にも使えます。"));
-	float hudPercent = m_spacingSettings.hudScale * 100.0f;
-	if (ImGui::SliderFloat(UiUtf8(u8"HP・資源UIの大きさ"), &hudPercent, 50.0f, 125.0f, "%.0f%%"))
-		m_spacingSettings.hudScale = std::clamp(hudPercent / 100.0f, 0.5f, 1.25f);
-	ImGui::TextUnformatted(UiUtf8(u8"初期位置からの移動量（画面に対する%）：横＋で右、縦＋で下"));
-	const auto positionSlider = [](const char* label, float& value)
-	{
-		if (ImGui::SliderFloat(label, &value, -100.0f, 100.0f, "%.1f%%"))
-			value = std::clamp(value, -100.0f, 100.0f);
-	};
-	positionSlider(UiUtf8(u8"自分UIの横位置"), m_spacingSettings.hudPlayerOffsetX);
-	positionSlider(UiUtf8(u8"自分UIの縦位置"), m_spacingSettings.hudPlayerOffsetY);
-	positionSlider(UiUtf8(u8"敵UIの横位置"), m_spacingSettings.hudEnemyOffsetX);
-	positionSlider(UiUtf8(u8"敵UIの縦位置"), m_spacingSettings.hudEnemyOffsetY);
-	ImGui::SliderFloat(UiUtf8(u8"Qアイコンの大きさ"), &m_spacingSettings.qHudScale, 0.5f, 2.0f, UiUtf8(u8"%.2f倍"));
-	positionSlider(UiUtf8(u8"Qアイコンの横位置"), m_spacingSettings.qHudOffsetX);
-	positionSlider(UiUtf8(u8"Qアイコンの縦位置"), m_spacingSettings.qHudOffsetY);
-	if (ImGui::Button(UiUtf8(u8"UIの位置を初期位置に戻す")))
-	{
-		m_spacingSettings.hudPlayerOffsetX = m_spacingSettings.hudPlayerOffsetY = 0.0f;
-		m_spacingSettings.hudEnemyOffsetX = m_spacingSettings.hudEnemyOffsetY = 0.0f;
-		m_spacingSettings.qHudOffsetX = m_spacingSettings.qHudOffsetY = 0.0f;
-	}
-	ImGui::TextUnformatted(UiUtf8(u8"即時反映 / 下の「対戦設定を保存」で次回起動にも反映"));
+	DebugControlGuide();
 	ImGui::Separator();
 	if (ImGui::CollapsingHeader(UiUtf8(u8"歓迎・結果画面の文字と色")))
 	{
@@ -7011,8 +6998,6 @@ bool BattleScene::TryEndMatch()
 	m_playerPoke = PokeState{};
 	m_enemyPoke = PokeState{};
 	/** @brief （概要）再戦時に、前の試合のQ復帰演出を持ち越さない。 */
-	m_qHudWasCooling = false;
-	m_qHudReadyFlash = 0.0f;
 	m_projectiles.clear();
 	m_enemyProjectiles.clear();
 	m_pokeShots.clear();
@@ -7203,7 +7188,6 @@ void BattleScene::ResetMatch()
 		m_playerHPBar->SetMaxHP(m_player->GetMaxHP());
 		m_playerHPBar->SetHP(m_player->GetHP());
 		m_playerHPBar->ResetVisual();
-		m_playerHudHealth.Reset(m_player->GetHP(), m_player->GetMaxHP());
 		m_playerHPBar->SetPosition(m_player->getPos() + Vector3(0.0f, 60.0f, 0.0f));
 	}
 	for (auto& candidate : m_enemies)
@@ -7222,7 +7206,6 @@ void BattleScene::ResetMatch()
 		boss->SetWorldBoundingSphere(transformBSphere(
 			boss->GetLocalBoundingSphere(), boss->getSRT()));
 		boss->GetHPBar()->ResetVisual();
-		m_enemyHudHealth.Reset(boss->GetHP(), boss->GetMaxHP());
 		m_aiDestination = boss->getPos();
 		break;
 	}

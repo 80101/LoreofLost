@@ -1,5 +1,6 @@
 #pragma once
 #include "../system/IScene.h"
+#include "../system/CTexture.h"
 
 /** @brief （概要）確定した対戦結果を表示し、再戦またはタイトルへの移動を選ぶ専用シーン。 */
 class ResultScene : public IScene
@@ -19,5 +20,8 @@ private:
     void DrawHud();
     bool m_drawn=false; ///< @brief （概要）読み込み時間をフェードへ加算しないための描画済み状態。
     float m_time=0; ///< @brief （概要）画面表示後の経過秒数。
+    double m_lightTime=0; ///< @brief （概要）定期的な光に使用する経過秒数。初回描画前の読み込み時間を含めない。
     int m_action=0; ///< @brief （概要）次の更新で適用する操作。1は同じ敵と再戦、2はタイトル、3は敵選択。
+    int m_selected=0; ///< @brief （概要）左右キーで選択している結果画面のボタン。
+    CTexture m_forest,m_panel,m_table,m_victory,m_defeat,m_buttonFrame; ///< @brief （概要）背景・共通枠・比較表・勝敗装飾・ボタンの画像。
 };

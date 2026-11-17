@@ -3,6 +3,7 @@
 #include "../system/SharedCharacterAssets.h"
 #include "../system/DebugUI.h"
 #include "../system/RuntimePaths.h"
+#include "../system/MenuLightSettings.h"
 #include "../Application.h"
 #include <algorithm>
 #include <cmath>
@@ -103,6 +104,7 @@ void TitleScene::InitializeStage()
 void TitleScene::init()
 {
     DebugUI::ClearDebugFunctions(); DebugUI::SetTitleScreen(true); LoadSettings();
+    MenuLightSettings::Get(); MenuLightSettings::debugOpen=false;
     /** @details （詳細）敵選択だけを独立保存し、タイトル演出やAIの調整値を変更しない。 */
     std::ifstream choice(RuntimePaths::Settings("battle_enemy_selection.txt"));
     int savedChoice=0;
@@ -115,6 +117,15 @@ void TitleScene::init()
     m_background=std::make_unique<CSprite>(1280,720,"assets/UI/Title/title_forest_background.png");
     m_logo.Load(std::string("assets/UI/Title/logo_lore_of_last.png"));
     m_buttonFrame.Load(std::string("assets/UI/Title/button_frame_normal.png"));
+    /** @details （詳細）選択画面の画像は初期化時だけ読み、ホバーや抽選の途中では再読み込みしない。 */
+    /** @details （詳細）外枠の金の帯だけを細くした別画像を使う。元画像は残し、表示位置とAI設定を変更しない。 */
+    m_selectionPanel.Load(std::string("assets/UI/Common/forest_gold_panel_thin.png"));
+    m_enemyCard.Load(std::string("assets/UI/EnemySelection/enemy_card_frame_thin.png"));
+    m_enemyIcons.Load(std::string("assets/UI/EnemySelection/enemy_type_icons_atlas.png"));
+    m_selectedBadge.Load(std::string("assets/UI/EnemySelection/selected_badge_thin.png"));
+    /** @details （詳細）文字を含まない見出し・説明画像を読み、動的な敵名やヒントはHUDで別に重ねる。 */
+    m_selectionHeading.Load(std::string("assets/UI/EnemySelection/selection_heading_plate.png"));
+    m_selectionDescription.Load(std::string("assets/UI/EnemySelection/selection_description_panel.png"));
     InitializeStage();
     auto& shared=SharedCharacterAssets::Instance(); m_archer=&shared.ArcherMesh();
     m_archer->ClearBoneAttachments(); m_archer->SetArrowVisible(false);
@@ -134,6 +145,13 @@ void TitleScene::init()
 void TitleScene::update(uint64_t delta)
 {
     const float dt=(std::min)(0.05f,static_cast<float>(delta)/1000000.0f); m_time+=dt;
+    /** @details （詳細）説明のフェードは秒数で進め、描画回数やホバーによって速度を変えない。 */
+    if (m_page==Page::EnemySelection) m_descriptionFade=(std::min)(1.0f,m_descriptionFade+dt/0.16f);
+    /** @details （詳細）初回表示後からだけ秒数を進め、FPSによらずカードと選択演出を再生する。 */
+    if(m_page==Page::EnemySelection && m_selectionPresented && m_startFade<0) {
+        m_selectionIntroTime=(std::min)(2.0f,m_selectionIntroTime+dt);
+        m_selectionEffectTime+=dt;
+    }
     if (m_page==Page::EnemySelection && m_drawState!=DrawState::None && m_drawPresented && m_startFade<0) {
         m_drawTime+=dt;
         if (m_drawTime>=EnemyDrawDuration) m_drawState=DrawState::Result;
@@ -144,6 +162,7 @@ void TitleScene::update(uint64_t delta)
     {
     case Action::Start:
         m_page=Page::EnemySelection;
+        m_selectionIntroTime=0; m_selectionPresented=false; m_selectionEffectKey=-999;
         m_drawState=DrawState::None;
         m_drawResult=m_enemyChoice<3 ? m_enemyChoice : -1;
         break;

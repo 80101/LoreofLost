@@ -45,6 +45,12 @@ private:
     int m_drawResult=0; ///< @brief （概要）手動選択または抽選済みのタイプ。負値は未抽選。スキップや表示更新では変更しない。
     float m_drawTime=0; ///< @brief （概要）抽選画面を表示してからの秒数。停止後の発光にも使用する。
     bool m_drawPresented=false; ///< @brief （概要）初回描画前の時間と入力を抽選演出へ持ち込まないためのフラグ。
+    int m_descriptionKey=-999; ///< @brief （概要）表示中の説明を識別するタイプ番号。未選択と抽選中は負値で区別する。
+    float m_descriptionFade=0; ///< @brief （概要）説明を変更してから約0.16秒で上げる文字の不透明度。
+    float m_selectionIntroTime=0; ///< @brief （概要）カードの順次登場の経過秒数。
+    double m_selectionEffectTime=0; ///< @brief （概要）選択確定後の経過秒数。長時間の定期再生でも精度を落としにくくする。
+    bool m_selectionPresented=false; ///< @brief （概要）選択画面を初めて描く前の読み込み時間を演出へ加算しないためのフラグ。
+    int m_selectionEffectKey=-999; ///< @brief （概要）最後に確定演出を開始したタイプ。ホバーだけでは変更しない。
     /** @brief （概要）ゲーム本編と分けて保存するタイトル専用設定。 */
     struct Settings
     {
@@ -68,6 +74,8 @@ private:
     Camera m_camera;
     std::unique_ptr<CSprite> m_background; ///< @brief （概要）文字・人物を含まない森の背景。
     CTexture m_logo,m_buttonFrame,m_groundTexture;
+    CTexture m_selectionPanel,m_enemyCard,m_enemyIcons,m_selectedBadge; ///< @brief （概要）敵選択のパネル・カード・役割アイコン・選択中バッジ画像。
+    CTexture m_selectionHeading,m_selectionDescription; ///< @brief （概要）見出しプレートと、攻略ヒントの区切りを持つ説明パネル。
     CAnimationMeshBlender* m_archer=nullptr; ///< @brief （概要）共有管理者が所有する、本編と同じプレイヤーモデル。
     CAnimationObject m_animation; ///< @brief （概要）タイトル専用の待機モーション再生位置。
     bool m_characterReady=false;

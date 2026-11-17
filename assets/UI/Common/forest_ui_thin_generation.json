@@ -1,0 +1,61 @@
+{
+  "created": "2026-11-17",
+  "generator": "Built-in image_gen",
+  "goal": "Thin gold frame bands to approximately 65%, retain layout and originals",
+  "assets": [
+    {
+      "key": "panel",
+      "original": "assets/UI/Common/forest_gold_panel.png",
+      "path": "assets/UI/Common/forest_gold_panel_thin.png",
+      "source": "C:\\Users\\G8010\\.codex\\generated_images\\01a15946-dd3d-7bf3-acca-8c29dc1c351a\\exec-69116aed-e1d8-4d38-869e-ca3c64c2fe39.png",
+      "prompt": "Use case: precise-object-edit. Edit the attached existing production game UI texture, not a new design. Preserve exact canvas 1536x1024, asset bounding box, outer-edge coordinates, transparent margins, perspective (flat frontal), color palette, dark green leather texture and all artwork. USER REQUEST: the frame is too thick. Reduce the visible broad GOLD BORDER BAND thickness to 65% of its current width along ALL sides, by extending matching dark green interior outward into the inward portion of that band. Outer silhouette must NOT shrink or move. Make it visibly thinner and more refined; maintain metallic bevel and a very fine inner border. Do not scale down the entire asset. Preserve every leaf decoration and its exact placement and size, preserve the inner fine hairline, texture and clipped-corner silhouette. Change ONLY the broad outer gold border band. Keep genuine alpha transparency outside the original silhouette, no opaque background or checkerboard, no new text or numbers. No resizing, recentering, cropping or layout changes. Deliver one edited transparent PNG, same original dimensions.",
+      "w": 1536,
+      "h": 1024
+    },
+    {
+      "key": "card",
+      "original": "assets/UI/EnemySelection/enemy_card_frame.png",
+      "path": "assets/UI/EnemySelection/enemy_card_frame_thin.png",
+      "source": "C:\\Users\\G8010\\.codex\\generated_images\\01a15946-dd3d-7bf3-acca-8c29dc1c351a\\exec-0e97d65e-7b78-48b6-a505-737c44427225.png",
+      "prompt": "Use case: precise-object-edit. Edit the attached existing production game UI texture, not a new design. Preserve exact canvas 1024x1536, asset bounding box, outer-edge coordinates, transparent margins, perspective (flat frontal), color palette, dark green leather texture and all artwork. USER REQUEST: the frame is too thick. Reduce the visible broad GOLD BORDER BAND thickness to 65% of its current width along ALL sides, by extending matching dark green interior outward into the inward portion of that band. Outer silhouette must NOT shrink or move. Make it visibly thinner and more refined; maintain metallic bevel and a very fine inner border. Do not scale down the entire asset. Preserve every leaf decoration and its exact placement and size, preserve the inner fine hairline, texture and clipped-corner silhouette. Change ONLY the broad outer gold border band. Keep genuine alpha transparency outside the original silhouette, no opaque background or checkerboard, no new text or numbers. No resizing, recentering, cropping or layout changes. Deliver one edited transparent PNG, same original dimensions.",
+      "w": 1024,
+      "h": 1536
+    },
+    {
+      "key": "badge",
+      "original": "assets/UI/EnemySelection/selected_badge.png",
+      "path": "assets/UI/EnemySelection/selected_badge_thin.png",
+      "source": "C:\\Users\\G8010\\.codex\\generated_images\\01a15946-dd3d-7bf3-acca-8c29dc1c351a\\exec-8d89f4ee-6999-46da-a862-b68bc35d6a55.png",
+      "prompt": "Use case: precise-object-edit. Edit the attached existing production game UI texture, not a new design. Preserve exact canvas 2172x724, asset bounding box, outer-edge coordinates, transparent margins, perspective (flat frontal), color palette, dark green leather texture and all artwork. USER REQUEST: the frame is too thick. Reduce the visible broad GOLD BORDER BAND thickness to 65% of its current width along ALL sides, by extending matching dark green interior outward into the inward portion of that band. Outer silhouette must NOT shrink or move. Make it visibly thinner and more refined; maintain metallic bevel and a very fine inner border. Do not scale down the entire asset. Keep the checkmark and its placement, blank text space and all four leaf ornaments identical; change only the thick outer golden border. Keep genuine alpha transparency outside the original silhouette, no opaque background or checkerboard, no new text or numbers. No resizing, recentering, cropping or layout changes. Deliver one edited transparent PNG, same original dimensions.",
+      "w": 2172,
+      "h": 724
+    },
+    {
+      "key": "table",
+      "original": "assets/UI/Result/result_comparison_panel.png",
+      "path": "assets/UI/Result/result_comparison_panel_thin.png",
+      "source": "C:\\Users\\G8010\\.codex\\generated_images\\01a15946-dd3d-7bf3-acca-8c29dc1c351a\\exec-d2c724e7-de00-4790-a083-7525e152a397.png",
+      "prompt": "Use case: precise-object-edit. Edit the attached existing production game UI texture, not a new design. Preserve exact canvas 2172x724, asset bounding box, outer-edge coordinates, transparent margins, perspective (flat frontal), color palette, dark green leather texture and all artwork. USER REQUEST: the frame is too thick. Reduce the visible broad GOLD BORDER BAND thickness to 65% of its current width along ALL sides, by extending matching dark green interior outward into the inward portion of that band. Outer silhouette must NOT shrink or move. Make it visibly thinner and more refined; maintain metallic bevel and a very fine inner border. Do not scale down the entire asset. Keep ALL table separators at exactly the same coordinates; thin ONLY the outer thick gold band. Do not add, remove or move rows or columns. Keep genuine alpha transparency outside the original silhouette, no opaque background or checkerboard, no new text or numbers. No resizing, recentering, cropping or layout changes. Deliver one edited transparent PNG, same original dimensions.",
+      "w": 2172,
+      "h": 724
+    },
+    {
+      "key": "victory",
+      "original": "assets/UI/Result/victory_ornament.png",
+      "path": "assets/UI/Result/victory_ornament_thin.png",
+      "source": "C:\\Users\\G8010\\.codex\\generated_images\\01a15946-dd3d-7bf3-acca-8c29dc1c351a\\exec-815079eb-8569-43be-ab42-c8191a4cb62b.png",
+      "prompt": "Use case: precise-object-edit. Edit the attached existing production game UI texture, not a new design. Preserve exact canvas 1774x887, asset bounding box, outer-edge coordinates, transparent margins, perspective (flat frontal), color palette, dark green leather texture and all artwork. USER REQUEST: the frame is too thick. Reduce the visible broad GOLD BORDER BAND thickness to 65% of its current width along ALL sides, by extending matching dark green interior outward into the inward portion of that band. Outer silhouette must NOT shrink or move. Make it visibly thinner and more refined; maintain metallic bevel and a very fine inner border. Do not scale down the entire asset. Keep the entire bow, arrow, circular crest, laurel leaves, all light rays or their absence, and bottom diamond decoration UNCHANGED. Thin ONLY the thick gold border surrounding the bottom blank green text plaque; do NOT thin the bow or alter its shape. Keep genuine alpha transparency outside the original silhouette, no opaque background or checkerboard, no new text or numbers. No resizing, recentering, cropping or layout changes. Deliver one edited transparent PNG, same original dimensions.",
+      "w": 1774,
+      "h": 887
+    },
+    {
+      "key": "defeat",
+      "original": "assets/UI/Result/defeat_ornament.png",
+      "path": "assets/UI/Result/defeat_ornament_thin.png",
+      "source": "C:\\Users\\G8010\\.codex\\generated_images\\01a15946-dd3d-7bf3-acca-8c29dc1c351a\\exec-0332c5d3-f56e-4ae3-8427-86e7d0035718.png",
+      "prompt": "Use case: precise-object-edit. Edit the attached existing production game UI texture, not a new design. Preserve exact canvas 1774x887, asset bounding box, outer-edge coordinates, transparent margins, perspective (flat frontal), color palette, dark green leather texture and all artwork. USER REQUEST: the frame is too thick. Reduce the visible broad GOLD BORDER BAND thickness to 65% of its current width along ALL sides, by extending matching dark green interior outward into the inward portion of that band. Outer silhouette must NOT shrink or move. Make it visibly thinner and more refined; maintain metallic bevel and a very fine inner border. Do not scale down the entire asset. Keep the entire bow, arrow, circular crest, laurel leaves, all light rays or their absence, and bottom diamond decoration UNCHANGED. Thin ONLY the thick gold border surrounding the bottom blank green text plaque; do NOT thin the bow or alter its shape. Keep genuine alpha transparency outside the original silhouette, no opaque background or checkerboard, no new text or numbers. No resizing, recentering, cropping or layout changes. Deliver one edited transparent PNG, same original dimensions.",
+      "w": 1774,
+      "h": 887
+    }
+  ]
+}

@@ -650,6 +650,8 @@
     <ClInclude Include="scene\TitleScene.h">
       <Filter>ソース ファイル\scene</Filter>
     </ClInclude>
+    <ClInclude Include="system\ForestUi.h" />
+    <ClInclude Include="system\MenuLightSettings.h" />
     <ClInclude Include="scene\ResultScene.h">
       <Filter>ソース ファイル\scene</Filter>
     </ClInclude>

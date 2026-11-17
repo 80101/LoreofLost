@@ -300,6 +300,8 @@
     <ClInclude Include="gameobject\wall.h" />
     <ClInclude Include="main.h" />
     <ClInclude Include="scene\ResultScene.h" />
+    <ClInclude Include="system\ForestUi.h" />
+    <ClInclude Include="system\MenuLightSettings.h" />
     <ClInclude Include="scene\TitleScene.h" />
     <ClInclude Include="scene\BattleScene.h" />
     <ClInclude Include="scene\FieldScene.h" />

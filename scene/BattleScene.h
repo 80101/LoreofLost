@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <memory>
 #include <array>
 #include <deque>
@@ -38,7 +38,6 @@
 #include "../system/AiDecisionDiagnostics.h"
 #include "../system/AiSituationEvaluator.h"
 #include "../system/AiPersonalitySelector.h"
-#include "../system/HealthBarAnimation.h"
 #include "../system/ProjectileTrailRenderer.h"
 #include "../system/ShadowMap.h"
 #include "../system/CAnimationData.h"
@@ -135,6 +134,33 @@ public:
 	};
 	struct SpacingMatchSettings
 	{
+		/** @brief （概要）操作ガイドの各項目を独立配置する設定。 */
+		struct ControlGuidePart
+		{
+			bool visible=true; ///< @brief （概要）アイコンと説明文を表示するか。
+			Vector2 offset=Vector2::Zero; ///< @brief （概要）標準配置から右・下へずらす基準ピクセル数。
+			float scale=1; ///< @brief （概要）この項目のアイコンと文字へ掛ける倍率。
+			Vector2 iconOffset=Vector2::Zero; ///< @brief （概要）項目基準からアイコンだけを右・下へ移動する補正。
+			float iconScale=1; ///< @brief （概要）文字に影響しないアイコン専用の追加倍率。キー名にも適用する。
+			Vector2 textOffset=Vector2::Zero; ///< @brief （概要）標準の説明文位置から文字だけを右・下へ移動する補正。
+			float textScale=1; ///< @brief （概要）アイコンに影響しない説明文専用の追加倍率。
+			float plusScale=1; ///< @brief （概要）通常操作の攻撃移動にある＋記号だけへ掛ける追加倍率。
+			Vector2 aKeyOffset=Vector2::Zero; ///< @brief （概要）通常操作の攻撃移動でAキー枠とキー名だけを右・下へ移動する補正。
+			Vector2 plusOffset=Vector2::Zero; ///< @brief （概要）通常操作の攻撃移動で＋記号だけを右・下へ移動する補正。
+			Vector2 leftMouseOffset=Vector2::Zero; ///< @brief （概要）通常操作の攻撃移動で左クリックアイコンだけを右・下へ移動する補正。
+		};
+		/** @brief （概要）画面下中央を基準にした操作方式別のガイド配置。 */
+		struct ControlGuideLayout
+		{
+			bool visible=true; ///< @brief （概要）操作ガイド全体の表示切り替え。
+			Vector2 offset=Vector2::Zero; ///< @brief （概要）画面下中央から右・下へ移動する補正。
+			float scale=1; ///< @brief （概要）ガイド全体に掛ける倍率。
+			bool backgroundVisible=true; ///< @brief （概要）文字の読みやすさを支える暗幕の表示切り替え。
+			Vector2 backgroundOffset=Vector2::Zero; ///< @brief （概要）各項目から独立した暗幕位置。
+			Vector2 backgroundSize{1,1}; ///< @brief （概要）暗幕の横幅・縦幅に掛ける倍率。
+			std::array<ControlGuidePart,4> parts{}; ///< @brief （概要）移動、攻撃移動、Q、停止の順の個別配置。
+		};
+		std::array<ControlGuideLayout,2> controlGuides{}; ///< @brief （概要）簡単操作と通常操作の配置を別々に保存する。
 		/** @brief （概要）頭上の各表示を独立して配置する設定。位置は元の配置からの画面ピクセル差。 */
 		struct OverheadPart
 		{
@@ -156,7 +182,7 @@ public:
 		 * @details （詳細）旧設定に項目がなければ従来の下限0.5を使う。フィールドの安全下限とは独立して保存する。 */
 		float minimumCameraZoom = 0.5f;
 		/** @brief （概要）頭上HPバーの外枠に対するゲージ位置。Xは画面の右、Yは上方向。
-		 * @details （詳細）自分と敵を別々に調整し、画面下のHP・資源UIの位置には影響しない。 */
+		 * @details （詳細）自分と敵を別々に調整し、画面下の操作ガイドの位置には影響しない。 */
 		Vector2 playerGaugeOffset{-0.25f, 3.3f};
 		Vector2 enemyGaugeOffset{-0.3f, 2.5f}; ///< @brief （概要）敵の頭上ゲージに使う平面内オフセット。
 		Vector2 playerGaugeScale{0.9f, 0.38f}; ///< @brief （概要）自分の内側ゲージの横幅・縦幅倍率。外枠を基準にする。
@@ -180,14 +206,16 @@ public:
 			{reinterpret_cast<const char*>(u8"資源  {you}  -  {ai}"), {225/255.f,220/255.f,195/255.f,1}},
 			{reinterpret_cast<const char*>(u8"再戦する (R)"), {1,1,1,1}}
 		}};
+		/** @brief （概要）従来の画面端警告の幅倍率。旧HUDの保存値を引き継ぐ。 */
 		float hudScale = 0.75f;
+		/** @brief （概要）廃止済み左右パネルの旧保存値。互換性のため保持し、描画には使用しない。 */
 		float hudPlayerOffsetX = 0.0f;
 		float hudPlayerOffsetY = 0.0f;
 		float hudEnemyOffsetX = 0.0f;
 		float hudEnemyOffsetY = 0.0f;
-		/** @brief （概要）Qアイコンの大きさ。HP・資源UIの倍率に掛け合わせる。 */
+		/** @brief （概要）廃止済みQアイコンの旧倍率。保存互換用で描画には使用しない。 */
 		float qHudScale = 1.0f;
-		/** @brief （概要）Qアイコンの位置を画面幅・高さに対する割合で調整する。 */
+		/** @brief （概要）廃止済みQアイコンの旧位置。保存互換用で描画には使用しない。 */
 		float qHudOffsetX = 0.0f, qHudOffsetY = 0.0f;
 		/** @brief （概要）キャラクターの姿勢から作る地面の影を表示するか。 */
 		bool showDepthShadow = true;
@@ -546,22 +574,15 @@ public:
 	void DrawMatchOverlay();
 	/** @brief （概要）最初の対戦前に勝利条件と案内終了ボタンを表示する。 */
 	void DrawTutorialHud();
-	CTexture m_hudPanel;
-	/** @brief （概要）Qの氷の矢を描いたスキルアイコン。 */
-	CTexture m_qSkillIcon;
-	/** @brief （概要）待ち時間の終了を検出し、短い再使用可能演出を表示する。 */
-	bool m_qHudWasCooling = false;
-	float m_qHudReadyFlash = 0.0f;
+	/** @brief （概要）操作方式に対応した非操作型の画面下ガイドを描く。 */
+	void DrawControlGuide();
+	/** @brief （概要）現在の操作方式のガイド配置を調整・保存する。 */
+	void DebugControlGuide();
+	std::array<CTexture,3> m_controlGuideTextures; ///< @brief （概要）キー、左右マウス、暗幕の共有画像。
 	CTexture m_arenaFrame;
-	CTexture m_hudPlayerHP;
-	CTexture m_hudEnemyHP;
 	std::array<CTexture,4> m_overheadStatusTextures; ///< @brief （概要）頭上の金枠・紫資源・通常攻撃・Qの画像。
 	/** @brief （概要）両者のHPバー上へ資源と通常攻撃・Qの待ち時間を一列に描く。 */
 	void DrawOverheadStatus();
-	/** @brief （概要）自分の対戦UIに表示するHP減少演出。 */
-	HealthBarAnimation m_playerHudHealth;
-	/** @brief （概要）敵の対戦UIに表示するHP減少演出。 */
-	HealthBarAnimation m_enemyHudHealth;
 	CTexture m_attackTargetMarker;
 	void DebugSpacingMatch();
 	/** @brief （概要）AIごとの適用待ちプリセット。-1は未選択。適用するまで判断には影響しない。 */
