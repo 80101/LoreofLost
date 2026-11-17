@@ -10,6 +10,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed.' }
     & .\bld\foundation\combat-tests.exe
     if ($LASTEXITCODE -ne 0) { throw 'Combat tests failed.' }
+    # @brief （概要）Qの命中・取得・空振りの記録を、ゲームを起動せず検証する。
+    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\CombatFeedbackTests.cpp /Fobld\foundation\ /Febld\foundation\feedback-tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'Combat feedback test compilation failed.' }
+    & .\bld\foundation\feedback-tests.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Combat feedback tests failed.' }
     & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\RuntimePathsTests.cpp /Fobld\foundation\ /Febld\foundation\runtime-tests.exe"
     if ($LASTEXITCODE -ne 0) { throw 'Runtime path test compilation failed.' }
     & .\bld\foundation\runtime-tests.exe

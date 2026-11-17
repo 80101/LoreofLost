@@ -39,6 +39,7 @@
 #include "../system/AiSituationEvaluator.h"
 #include "../system/AiPersonalitySelector.h"
 #include "../system/ProjectileTrailRenderer.h"
+#include "../system/CombatFeedback.h"
 #include "../system/ShadowMap.h"
 #include "../system/CAnimationData.h"
 #include "../system/CAnimationMeshBlender.h"
@@ -435,6 +436,8 @@ public:
         int damage = 1;
         Vector3 direction = Vector3::Zero;
         bool territory = false;
+        bool q = false; ///< @brief （概要）Qの命中結果か。通常矢と陣地ダメージはfalse。
+        Vector3 contactPosition=Vector3::Zero; ///< @brief （概要）接触時刻のワールド座標。命中光を出す位置。
     };
     struct TerritoryClock
     {
@@ -583,6 +586,31 @@ public:
 	std::array<CTexture,4> m_overheadStatusTextures; ///< @brief （概要）頭上の金枠・紫資源・通常攻撃・Qの画像。
 	/** @brief （概要）両者のHPバー上へ資源と通常攻撃・Qの待ち時間を一列に描く。 */
 	void DrawOverheadStatus();
+	/** @brief （概要）命中光・吸い込み・空振りの短い反応を画面へ描く。 */
+	void DrawCombatFeedback();
+	/** @brief （概要）戦闘の成否を変えず、演出の寿命だけを秒単位で進める。
+	 * @param seconds （引数）今回の更新で経過した秒数。 */
+	void UpdateCombatFeedback(float seconds);
+	/** @brief （概要）成立した結果に対応する一時画像を登録する。
+	 * @param kind （引数）0は通常命中、1はQ命中、2は資源片、3はQ空振り。
+	 * @param position （引数）演出を開始するワールド座標。
+	 * @param direction （引数）弾の進行方向。
+	 * @param fromPlayer （引数）攻撃者または資源取得者がプレイヤーならtrue。 */
+	void AddCombatFeedback(int kind,const Vector3& position,const Vector3& direction,bool fromPlayer);
+	/** @brief （概要）短時間表示する戦闘演出の開始位置と寿命。 */
+	struct FeedbackSprite {
+		int kind=0; ///< @brief （概要）命中・資源取得・空振りの演出種別。
+		Vector3 position=Vector3::Zero,direction=Vector3::Zero; ///< @brief （概要）開始位置と進行方向。
+		bool fromPlayer=false; ///< @brief （概要）資源片が向かう取得者の陣営。
+		float age=0,lifetime=0.3f; ///< @brief （概要）経過秒数と表示を終える秒数。
+		int variant=0; ///< @brief （概要）資源片の広がりと回転を分ける番号。
+	};
+	std::array<CTexture,3> m_combatFeedbackTextures; ///< @brief （概要）金白の命中光、氷の命中光、紫の欠片。
+	std::vector<FeedbackSprite> m_feedbackSprites; ///< @brief （概要）一時的に表示中の演出。追加数に上限を設ける。
+	CombatFeedback::QOutcomes m_qOutcomes; ///< @brief （概要）Qごとの有効な命中結果。接触済みフラグとは別に保持する。
+	std::array<float,2> m_hitFeedback{}; ///< @brief （概要）自分・敵の被弾強調の残り秒数。
+	std::array<std::array<float,5>,2> m_resourceFeedback{}; ///< @brief （概要）自分・敵それぞれ、新しく取得した資源の強調時間。
+	float m_qUnavailableFeedback=0,m_qMissFeedback=0; ///< @brief （概要）プレイヤーのQ準備中通知と空振り通知の残り秒数。
 	CTexture m_attackTargetMarker;
 	void DebugSpacingMatch();
 	/** @brief （概要）AIごとの適用待ちプリセット。-1は未選択。適用するまで判断には影響しない。 */

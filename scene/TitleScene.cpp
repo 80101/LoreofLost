@@ -103,6 +103,10 @@ void TitleScene::InitializeStage()
 
 void TitleScene::init()
 {
+    /** @details （詳細）決定先の初期番号と演出の開始条件を分離し、未操作時の金色の波を止める。 */
+    m_selected=0; m_hovered=-1; m_keyboardSelection=true;
+    m_menuInteracted=false; m_menuInputWasActive=false;
+    m_highlights={}; m_buttonEffectTime={}; m_buttonWasSelected={};
     DebugUI::ClearDebugFunctions(); DebugUI::SetTitleScreen(true); LoadSettings();
     MenuLightSettings::Get(); MenuLightSettings::debugOpen=false;
     /** @details （詳細）敵選択だけを独立保存し、タイトル演出やAIの調整値を変更しない。 */
@@ -211,7 +215,8 @@ void TitleScene::update(uint64_t delta)
     if (m_characterReady) m_animation.Update(dt);
     for (size_t i=0;i<m_highlights.size();++i)
     {
-        const bool selected=m_page==Page::Menu && m_startFade<0 &&
+        const bool selected=m_menuInteracted && m_page==Page::Menu && m_startFade<0 &&
+            GetForegroundWindow()==Application::GetWindow() && !MenuLightSettings::debugOpen &&
             (m_keyboardSelection ? m_selected==static_cast<int>(i) : m_hovered==static_cast<int>(i));
         /** @details （詳細）選択を開始した時だけ波をリセットする。毎フレーム先頭へ戻さず、FPSによらず秒数で進める。 */
         if (selected && !m_buttonWasSelected[i]) m_buttonEffectTime[i]=0;

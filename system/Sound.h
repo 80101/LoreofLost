@@ -54,7 +54,11 @@ public:
 
     void Uninit();
 
-    void Play(SOUND_LABEL label);
+    /** @brief （概要）既存効果音を音程・音量を変えて再生し、攻撃種別を聞き分けられるようにする。
+     * @param label （引数）登録済み効果音。
+     * @param pitch （引数）音程倍率。省略時は従来の1倍。
+     * @param volume （引数）音量倍率。省略時は従来の1倍。 */
+    void Play(SOUND_LABEL label,float pitch=1.0f,float volume=1.0f);
 
     void Stop(SOUND_LABEL label);
 

@@ -835,6 +835,7 @@ BattleScene::BattleScene()
 
 void BattleScene::update(uint64_t deltatime)
 {
+	UpdateCombatFeedback(static_cast<float>(deltatime)/1000000.0f);
     /** @brief （概要）早期returnする歓迎・結果画面も含め、HP演出を更新終了時に一度進める。
      * @details （詳細）ダメージ確定後の値を使用し、描画を省略・複数回実行しても演出時間を変えない。 */
     const auto finishBars=[this,deltatime](void*)
@@ -1183,6 +1184,11 @@ void BattleScene::update(uint64_t deltatime)
 		//----------------------------------
 		//  プレイヤー更新
 		//----------------------------------
+		/** @details （詳細）準備中の通知はQを押した瞬間だけ。ため・攻撃硬直による受付不可とは区別する。 */
+		if (!uiCapturingInput && CInputManager::GetInstance().IsKeyTriggered(DIK_Q) &&
+			m_playerPoke.cooldownTimer>0.0f && m_player->CanControl() && !m_player->IsDead() &&
+			!m_playerPoke.aiming && !m_playerPoke.windingUp && m_playerPoke.recoveryTimer<=0.0f && !m_player->IsAttackWindup())
+			m_qUnavailableFeedback=0.65f;
 		if (!uiCapturingInput && CInputManager::GetInstance().IsKeyTriggered(DIK_Q) &&
 			m_playerPoke.cooldownTimer <= 0.0f && !m_playerPoke.aiming && !m_playerPoke.windingUp &&
 			m_playerPoke.recoveryTimer <= 0.0f && m_player->CanControl() &&
@@ -1196,6 +1202,7 @@ void BattleScene::update(uint64_t deltatime)
 			}
 			aim.Normalize();
 			m_playerPoke.aiming = true;
+			m_qUnavailableFeedback=m_qMissFeedback=0;
 			m_playerPoke.start = QSpawnPosition(m_player->getPos(), m_spacingSettings.playerQSpawnOffset, m_playerPoke.direction);
 			m_playerPoke.direction = aim;
 			m_attackMoveActive = false;
@@ -1992,6 +1999,17 @@ void BattleScene::draw(uint64_t deltatime)
         m_archerMesh.SetArrowVisible(m_archerAnimationState == ArcherAnimationState::Attack ||
             m_archerAnimationState == ArcherAnimationState::QWindup);
         m_archerAnimation.RefreshPose();
+        /** @details （詳細）自分の被弾も短い赤白の輪郭で伝え、移動や攻撃の時間は止めない。 */
+        if (m_hitFeedback[0]>0 && !m_player->IsDead())
+        {
+            Renderer::SetDepthEnable(true);
+            Renderer::SetOutline(0.65f,1.0f,0.45f,0.38f,1.0f);
+            Renderer::SetCullMode(D3D11_CULL_FRONT);
+            ShaderManager::Get<CShader>("OutlineSkinShader")->SetGPU();
+            m_archerAnimation.Draw();
+            Renderer::SetCullMode(D3D11_CULL_BACK);
+            ShaderManager::Get<CShader>("Shader3DSkin")->SetGPU();
+        }
         m_archerAnimation.Draw();
     }
     // プレイヤーBS描画
@@ -2027,7 +2045,14 @@ void BattleScene::draw(uint64_t deltatime)
 			m_archerMesh.SetArrowVisible(m_enemyArcherAnimationState == ArcherAnimationState::Attack ||
 				m_enemyArcherAnimationState == ArcherAnimationState::QWindup);
 			m_enemyArcherAnimation.RefreshPose();
-			if (!e->IsDead() && (e->IsSelected() || e->IsMouseHover()))
+			if (!e->IsDead() && m_hitFeedback[1]>0)
+			{
+				Renderer::SetOutline(0.65f,1.0f,0.92f,0.72f,1.0f);
+				Renderer::SetCullMode(D3D11_CULL_FRONT);
+				ShaderManager::Get<CShader>("OutlineSkinShader")->SetGPU();
+				m_enemyArcherAnimation.Draw();
+			}
+			else if (!e->IsDead() && (e->IsSelected() || e->IsMouseHover()))
 			{
 				const float hoverWidth = e->GetMouseHoverOutlineWidth();
 				// The skinned character is much smaller than the old static enemy mesh.
@@ -2870,13 +2895,17 @@ void BattleScene::init()
 	const char* guidePaths[]={"keycap_blank.png","mouse_buttons_atlas.png","guide_backdrop.png"};
 	for (size_t i=0;i<m_controlGuideTextures.size();++i)
 		m_controlGuideTextures[i].Load(std::string("assets/UI/ControlGuide/")+guidePaths[i]);
+	/** @details （詳細）戦闘演出の素材は初期化時に共有読み込みし、命中ごとの読み込みを行わない。 */
+	const char* feedbackPaths[]={"auto_hit_gold.png","q_hit_ice.png","resource_shard_violet.png"};
+	for (size_t i=0;i<m_combatFeedbackTextures.size();++i)
+		m_combatFeedbackTextures[i].Load(std::string("assets/VFX/CombatFeedback/")+feedbackPaths[i]);
 	m_arenaFrame.Load(std::string("assets/UI/arena_frame.png"));
 	m_attackTargetMarker.Load(std::string("assets/UI/attack_target_marker.png"));
 	/** @details （詳細）頭上UIの画像は一度だけ読み、再戦時も保持する。 */
 	const char* overheadPaths[]={"frame.png","resource.png","auto_attack.png","q_skill.png"};
 	for (size_t i=0;i<m_overheadStatusTextures.size();++i)
 		m_overheadStatusTextures[i].Load(std::string("assets/UI/OverheadStatus/")+overheadPaths[i]);
-	DebugUI::RegisterHUD([this]() { DrawAttackTargetMarkers(); DrawMatchHUD(); DrawOverheadStatus(); DrawMatchOverlay(); DrawTutorialHud(); });
+	DebugUI::RegisterHUD([this]() { DrawAttackTargetMarkers(); DrawMatchHUD(); DrawCombatFeedback(); DrawOverheadStatus(); DrawMatchOverlay(); DrawTutorialHud(); });
 
 	DebugUI::RedistDebugFunction([this]()
 		{
@@ -4241,6 +4270,7 @@ void BattleScene::UpdateSpacingMatch(float dt)
         shot.frameBegin = std::clamp(state.releaseOffset, 0.0f, m_combatStep);
         shot.launchedAt = m_combatTime + shot.frameBegin;
         shot.order = ++m_combatOrder;
+        m_qOutcomes.Begin(shot.order);
         m_pokeShots.push_back(shot);
         state.recoveryTimer = state.activeRecovery;
         state.recoveryDuration = state.activeRecovery;
@@ -5483,6 +5513,145 @@ bool BattleScene::SaveSpacingSettings() const
 	return RuntimePaths::CommitSettings(output, settingsPath);
 }
 
+/** @brief （概要）描画回数やFPSに依存せず、一時的な戦闘反応を進める。
+ * @param seconds （引数）前回更新から経過した秒数。 */
+void BattleScene::UpdateCombatFeedback(float seconds)
+{
+	if (!std::isfinite(seconds) || seconds<=0) return;
+	for (auto& sprite:m_feedbackSprites) sprite.age+=seconds;
+	m_feedbackSprites.erase(std::remove_if(m_feedbackSprites.begin(),m_feedbackSprites.end(),
+		[](const FeedbackSprite& s){return s.age>=s.lifetime;}),m_feedbackSprites.end());
+	for (auto& timer:m_hitFeedback) timer=(std::max)(0.0f,timer-seconds);
+	for (auto& side:m_resourceFeedback) for (auto& timer:side) timer=(std::max)(0.0f,timer-seconds);
+	m_qUnavailableFeedback=(std::max)(0.0f,m_qUnavailableFeedback-seconds);
+	m_qMissFeedback=(std::max)(0.0f,m_qMissFeedback-seconds);
+}
+
+/** @brief （概要）命中結果に対応した少数の画像演出を登録する。
+ * @param kind （引数）0は通常命中、1はQ命中、2は資源片、3は空振りの消散。
+ * @param position （引数）開始するワールド座標。
+ * @param direction （引数）弾の方向。
+ * @param fromPlayer （引数）攻撃者・取得者がプレイヤーか。 */
+void BattleScene::AddCombatFeedback(int kind,const Vector3& position,const Vector3& direction,bool fromPlayer)
+{
+	const int count=kind==2 ? 5 : 1;
+	for (int i=0;i<count;++i)
+	{
+		/** @details （詳細）連続命中でも演出が際限なく増えないよう、古い表示から上限96枚へ収める。 */
+		if (m_feedbackSprites.size()>=96) m_feedbackSprites.erase(m_feedbackSprites.begin());
+		FeedbackSprite sprite;
+		sprite.kind=kind; sprite.position=position; sprite.direction=direction; sprite.fromPlayer=fromPlayer;
+		sprite.lifetime=kind==2 ? 0.44f+i*0.035f : (kind==3 ? 0.3f : 0.24f);
+		sprite.variant=i;
+		m_feedbackSprites.push_back(sprite);
+	}
+}
+
+/** @brief （概要）命中光、取得者へ向かう紫の欠片、Qの消散を現在のカメラで投影する。
+ * @details （詳細）頭上UIより先に描き、カメラ移動中もワールド位置へ追従する。判定や移動は変更しない。 */
+void BattleScene::DrawCombatFeedback()
+{
+	if (!m_player || !m_matchStarted) return;
+	auto* viewport=ImGui::GetMainViewport();
+	if (!viewport || viewport->Size.x<=0 || viewport->Size.y<=0) return;
+	const Matrix4x4 view=m_camera.GetViewMatrix(),vp=view*m_camera.GetProjMatrix();
+	const Matrix4x4 billboard=utility::CaliculateBillBoardMtx(view);
+	const Vector3 right(billboard._11,billboard._12,billboard._13);
+	/** @brief （概要）カメラの背面・描画範囲外の奥行きを除いてワールド座標を画面へ写す。
+	 * @param p （引数）ワールド座標。
+	 * @param out （引数）変換した画面座標の出力先。
+	 * @return （戻り値）有効な投影ならtrue。 */
+	const auto project=[&](const Vector3& p,ImVec2& out)
+	{
+		const Vector4 clip=Vector4::Transform(Vector4(p.x,p.y,p.z,1),vp);
+		if (clip.w<=0.0001f || clip.z<0 || clip.z>clip.w) return false;
+		out=ImVec2(viewport->Pos.x+(clip.x/clip.w+1)*viewport->Size.x*.5f,
+			viewport->Pos.y+(1-clip.y/clip.w)*viewport->Size.y*.5f);
+		return std::isfinite(out.x) && std::isfinite(out.y);
+	};
+	const BossEnemy* boss=nullptr;
+	for (const auto& e:m_enemies) if ((boss=dynamic_cast<const BossEnemy*>(e.get()))) break;
+	auto* draw=ImGui::GetForegroundDrawList(viewport);
+	draw->PushClipRect(viewport->Pos,ImVec2(viewport->Pos.x+viewport->Size.x,viewport->Pos.y+viewport->Size.y),true);
+	/** @brief （概要）画像の縦横比を保った矩形を中心回転させて描く。
+	 * @param texture （引数）透過付きの画像。
+	 * @param center （引数）画面上の中心。
+	 * @param width （引数）画面上の横幅。
+	 * @param aspect （引数）高さを横幅で割った比。
+	 * @param angle （引数）画面内の回転角度。
+	 * @param alpha （引数）表示の不透明度。 */
+	const auto quad=[&](CTexture& texture,ImVec2 center,float width,float aspect,float angle,float alpha)
+	{
+		if (!texture.GetShaderResourceView()) return;
+		const float c=std::cos(angle),s=std::sin(angle),h=width*aspect;
+		const auto point=[&](float x,float y){return ImVec2(center.x+x*c-y*s,center.y+x*s+y*c);};
+		draw->AddImageQuad(reinterpret_cast<ImTextureID>(texture.GetShaderResourceView()),
+			point(-width*.5f,-h*.5f),point(width*.5f,-h*.5f),point(width*.5f,h*.5f),point(-width*.5f,h*.5f),
+			ImVec2(0,0),ImVec2(1,0),ImVec2(1,1),ImVec2(0,1),IM_COL32(255,255,255,static_cast<int>(255*std::clamp(alpha,0.0f,1.0f))));
+	};
+	for (const auto& sprite:m_feedbackSprites)
+	{
+		const float t=std::clamp(sprite.age/sprite.lifetime,0.0f,1.0f);
+		Vector3 position=sprite.position;
+		if (sprite.kind==2)
+		{
+			if (!sprite.fromPlayer && !boss) continue;
+			const Vector3 target=(sprite.fromPlayer ? m_player->getPos() : boss->getPos())+Vector3(0,22,0);
+			const float f=std::clamp((t-.16f)/.84f,0.0f,1.0f),ease=f*f*(3-2*f);
+			const float angle=sprite.variant*(2*PI/5);
+			const Vector3 burst(std::cos(angle)*11,6+sprite.variant*1.5f,std::sin(angle)*11);
+			position=Vector3::Lerp(sprite.position+burst*(std::min)(1.f,t/.16f),target,ease);
+			position.y+=std::sin(PI*f)*8;
+		}
+		ImVec2 center,edge,direction;
+		if (!project(position,center)) continue;
+		const float worldWidth=sprite.kind==2 ? 28.f : (sprite.kind==0 ? 65.f : 90.f);
+		if (!project(position+right*worldWidth,edge)) continue;
+		float width=std::abs(edge.x-center.x);
+		width=(std::min)(width,260.f*viewport->Size.y/720.f);
+		if (width<1) continue;
+		float angle=0;
+		if (project(position+sprite.direction*20, direction))
+			angle=std::atan2(direction.y-center.y,direction.x-center.x);
+		if (sprite.kind==2)
+			quad(m_combatFeedbackTextures[2],center,width*(1-.25f*t),1,(sprite.variant-2)*.3f+t*.6f,(std::min)(1.f,(1-t)*5));
+		else if (sprite.kind==3)
+		{
+			/** @details （詳細）空振りは衝撃光を出さず、既存のQの流光を細い3本へほどいて消す。 */
+			for (int i=-1;i<=1;++i)
+			{
+				const float spread=i*width*.12f*t;
+				quad(m_qAimFlowTexture,ImVec2(center.x-std::sin(angle)*spread,center.y+std::cos(angle)*spread),
+					width*(1-.55f*t),.07f,angle,.42f*(1-t));
+			}
+		}
+		else
+		{
+			const float alpha=(1-t)*(1-t);
+			quad(m_combatFeedbackTextures[sprite.kind],center,width*(.75f+.35f*t),sprite.kind==1 ? 962.f/1635 : 1,angle,alpha);
+			if (sprite.kind==1)
+				draw->AddText(ImGui::GetFont(),14.f*viewport->Size.y/720.f,ImVec2(center.x+8,center.y-18-10*t),
+					IM_COL32(164,224,255,static_cast<int>(230*alpha)),"Q");
+		}
+	}
+	/** @details （詳細）頭上Qを非表示にした設定でも準備中・空振りを区別できるよう、自分の上に短く補足する。 */
+	if (!m_spacingSettings.overhead[0][2].visible && (m_qUnavailableFeedback>0 || m_qMissFeedback>0))
+	{
+		ImVec2 p;
+		if (project(m_player->getPos()+Vector3(0,38,0),p))
+		{
+			const bool waiting=m_qUnavailableFeedback>0;
+			const char* text=waiting ? UiUtf8(u8"Q 準備中") : UiUtf8(u8"Q 空振り");
+			const float alpha=(waiting ? m_qUnavailableFeedback : m_qMissFeedback)/.65f;
+			const float size=14.f*viewport->Size.y/720.f;
+			const auto extent=ImGui::GetFont()->CalcTextSizeA(size,FLT_MAX,0,text);
+			draw->AddText(ImGui::GetFont(),size,ImVec2(p.x-extent.x*.5f,p.y),
+				waiting ? IM_COL32(255,222,145,static_cast<int>(255*alpha)) : IM_COL32(144,205,235,static_cast<int>(220*alpha)),text);
+		}
+	}
+	draw->PopClipRect();
+}
+
 /** @brief （概要）HPバーの真上に資源5個と通常攻撃・Qの待ち時間を一列で表示する。
  * @details （詳細）HPバーと同じビルボード平面を投影し、カメラの移動・ズームに合わせて位置と大きさを求める。
  * 通常攻撃は開始時に確定した周期、Qは使用開始時の待ち時間を基準に円を進める。 */
@@ -5492,7 +5661,7 @@ void BattleScene::DrawOverheadStatus()
 	 * 暗転や開始案内の段階では隠し、戦闘の更新開始タイミングは変えない。 */
 	const bool countdown=!m_matchStarted && m_campaignIntroPhase==CampaignIntroPhase::Countdown &&
 		(SceneManager::Campaign().directBattle || SceneManager::Campaign().encounterPending);
-	if ((!m_matchStarted && !countdown) || m_spacingMatchEnded || !m_player) return;
+	if ((!m_matchStarted && !countdown) || !m_player) return;
 	const ImGuiViewport* viewport=ImGui::GetMainViewport();
 	if (!viewport || viewport->Size.x<=0 || viewport->Size.y<=0) return;
 	for (const auto& texture:m_overheadStatusTextures) if (!texture.GetShaderResourceView()) return;
@@ -5521,6 +5690,8 @@ void BattleScene::DrawOverheadStatus()
 			!project(center+up*(bar->GetHeight()*0.5f),top)) return;
 		const float barWidth=std::abs(rightEdge.x-left.x);
 		if (barWidth<1) return;
+		/** @details （詳細）HPバーへ被弾用の縁は重ねず、資源取得の強調に使う陣営だけを識別する。 */
+		const int side=playerSide ? 0 : 1;
 		const float rowWidth=barWidth*1.12f;
 		const float iconSize=rowWidth*0.19f, gemSize=rowWidth*0.083f;
 		const float middle=(left.x+rightEdge.x)*0.5f;
@@ -5556,12 +5727,18 @@ void BattleScene::DrawOverheadStatus()
 		}
 		for (int i=0;parts[0].visible && i<5;++i)
 		{
-			const float size=gemSize*parts[0].scale;
+			const float baseSize=gemSize*parts[0].scale;
+			const float flash=std::clamp(m_resourceFeedback[side][i]/0.75f,0.0f,1.0f);
+			const float size=baseSize*(1.0f+0.35f*flash);
 			const float x=x0+rowWidth*(0.09f+i*0.078f*parts[0].scale)+parts[0].offset.x;
-			const float y=rowY+(iconSize-size)*0.5f+parts[0].offset.y;
-			image(1,ImVec2(x,y),ImVec2(x+size,y+size),
+			const float y=rowY+(iconSize-baseSize)*0.5f+parts[0].offset.y;
+			const ImVec2 center(x+baseSize*.5f,y+baseSize*.5f);
+			if (flash>0) draw->AddCircleFilled(center,size*.75f,IM_COL32(171,73,255,static_cast<int>(65*flash)),20);
+			image(1,ImVec2(center.x-size*.5f,center.y-size*.5f),ImVec2(center.x+size*.5f,center.y+size*.5f),
 				ImVec2(618.0f/1536,357.0f/1024),ImVec2(918.0f/1536,660.0f/1024),
 				i<resources ? IM_COL32_WHITE : IM_COL32(75,68,80,220));
+			if (flash>0) draw->AddQuad(ImVec2(center.x,center.y-size*.58f),ImVec2(center.x+size*.58f,center.y),
+				ImVec2(center.x,center.y+size*.58f),ImVec2(center.x-size*.58f,center.y),IM_COL32(255,222,141,static_cast<int>(240*flash)),1.5f);
 		}
 		const ImU32 activeColor=playerSide ? IM_COL32(89,221,246,255) : IM_COL32(255,125,86,255);
 		const auto drawCooldown=[&](int index,float x,float remaining,float duration,bool locked,bool showNumber)
@@ -5577,6 +5754,22 @@ void BattleScene::DrawOverheadStatus()
 				index==2 ? ImVec2(1116.0f/1536,864.0f/1024) : ImVec2(1077.0f/1262,1062.0f/1246),
 				waiting ? IM_COL32(150,150,150,255) : IM_COL32_WHITE);
 			const float r=size*0.48f,thickness=(std::max)(1.0f,size*0.085f);
+			/** @details （詳細）準備中は金色、空振りは青い薄い輪で区別し、残り秒数の描画は保つ。 */
+			if (playerSide && index==3 && (m_qUnavailableFeedback>0 || m_qMissFeedback>0))
+			{
+				const bool unavailable=m_qUnavailableFeedback>0;
+				const float flash=std::clamp((unavailable ? m_qUnavailableFeedback : m_qMissFeedback)/0.65f,0.0f,1.0f);
+				const ImU32 color=unavailable ? IM_COL32(255,219,139,static_cast<int>(255*flash)) : IM_COL32(128,198,236,static_cast<int>(205*flash));
+				draw->AddCircle(c,r*(1.05f+0.3f*(1-flash)),color,32,2.0f);
+				const char* notice=unavailable ? UiUtf8(u8"準備中") : UiUtf8(u8"空振り");
+				const float fontSize=std::clamp(size*.36f,10.0f,16.0f);
+				const auto extent=ImGui::GetFont()->CalcTextSizeA(fontSize,FLT_MAX,0,notice);
+				/** @details （詳細）HPバー側へ文字を重ねないよう、Qアイコンの上へ通知を配置する。 */
+				const ImVec2 noticePosition(c.x-extent.x*.5f,a.y-fontSize-4);
+				draw->AddText(ImGui::GetFont(),fontSize,ImVec2(noticePosition.x+1,noticePosition.y+1),
+					IM_COL32(5,12,14,static_cast<int>(210*flash)),notice);
+				draw->AddText(ImGui::GetFont(),fontSize,noticePosition,color,notice);
+			}
 			/** @details （詳細）アイコン画像に文字を焼き込まず、Qで発動するスキルだと分かるようにする。 */
 			if (index==3 && size>=12)
 			{
@@ -6885,7 +7078,7 @@ void BattleScene::ResolveCombatFrame(float dt)
         arrow->frameBegin = 0;
     }
 
-    std::vector<PokeShot> flying;
+    std::vector<PokeShot> flying,finished;
     for (PokeShot shot : m_pokeShots)
     {
         shot.previousPosition = shot.position;
@@ -6900,7 +7093,7 @@ void BattleScene::ResolveCombatFrame(float dt)
             shot.fromPlayer ? enemyTravel : playerTravel, begin / dt, (begin + duration) / dt, contact))
         {
             m_combatEvents.push_back({begin + contact * duration, shot.launchedAt, shot.order,
-                shot.fromPlayer, false, 0, shot.damage, shot.direction, false});
+                shot.fromPlayer, false, 0, shot.damage, shot.direction, false,true,shot.position+(end-shot.position)*contact});
             shot.hitCharacter = true;
         }
         if (!m_resource.IsDead() && shot.hitResourceGeneration != m_resource.GetGeneration())
@@ -6912,7 +7105,7 @@ void BattleScene::ResolveCombatFrame(float dt)
                 /** @details （詳細）通常攻撃と同じ命中時刻の列へ追加し、先着した側だけが取得する。 */
                 shot.hitResourceGeneration = m_resource.GetGeneration();
                 m_combatEvents.push_back({begin + contact * duration, shot.launchedAt, shot.order,
-                    shot.fromPlayer, true, shot.hitResourceGeneration, 1, shot.direction, false});
+                    shot.fromPlayer, true, shot.hitResourceGeneration, 1, shot.direction, false,true,shot.position+(end-shot.position)*contact});
             }
         }
         if (shot.remaining - travel > 0.001f)
@@ -6922,6 +7115,7 @@ void BattleScene::ResolveCombatFrame(float dt)
             shot.frameBegin = 0;
             flying.push_back(shot);
         }
+        else { shot.position=end; finished.push_back(shot); }
     }
     m_pokeShots = std::move(flying);
 
@@ -6931,9 +7125,15 @@ void BattleScene::ResolveCombatFrame(float dt)
         if (hit.resource)
         {
             if (m_resource.IsDead() || m_resource.GetGeneration() != hit.generation) continue;
+            const Vector3 resourcePosition=m_resource.getPos();
             m_resource.Damage(1);
             int& resources = hit.fromPlayer ? m_playerResources : m_enemyResources;
             ++resources;
+            if (hit.q) m_qOutcomes.Succeed(hit.order);
+            m_resourceFeedback[hit.fromPlayer ? 0 : 1][std::clamp(resources-1,0,4)]=0.75f;
+            AddCombatFeedback(2,resourcePosition+Vector3(0,8,0),hit.direction,hit.fromPlayer);
+            AddCombatFeedback(hit.q ? 1 : 0,resourcePosition+Vector3(0,8,0),hit.direction,hit.fromPlayer);
+            m_sound.Play(SOUND_LABEL_HIT,1.55f,0.32f);
             m_resourceTimer = (std::max)(0.0f, m_spacingSettings.resourceInterval -
                 (dt - static_cast<float>(hit.time)));
 			m_resourceWaitDuration = m_spacingSettings.resourceInterval;
@@ -6944,6 +7144,8 @@ void BattleScene::ResolveCombatFrame(float dt)
             const int hp = hit.fromPlayer ? boss->GetHP() : m_player->GetHP();
             if (hp <= 0) continue;
             const int damage = std::clamp(hit.damage, 0, hp);
+            if (damage<=0) continue;
+            if (hit.q) m_qOutcomes.Succeed(hit.order);
             if (hit.fromPlayer)
             {
                 boss->Damage(damage);
@@ -6960,16 +7162,28 @@ void BattleScene::ResolveCombatFrame(float dt)
             if (!hit.territory)
             {
                 const Vector3 position = hit.fromPlayer ? boss->getPos() : m_player->getPos();
-                m_sound.Play(SOUND_LABEL_HIT);
-                m_particleManager.Emit(position, hit.direction, 5);
+                m_hitFeedback[hit.fromPlayer ? 1 : 0]=0.2f;
+                AddCombatFeedback(hit.q ? 1 : 0,hit.q ? hit.contactPosition : position+Vector3(0,18,0),hit.direction,hit.fromPlayer);
+                m_sound.Play(SOUND_LABEL_HIT,hit.q ? 1.18f : 1.0f,hit.q ? 0.8f : 0.7f);
+                m_particleManager.Emit(position+Vector3(0,16,0), hit.direction, 3);
                 auto number = std::make_unique<DamageNumber>();
                 number->Start(damage, position + Vector3(0,20,0), hit.direction,
-                    m_camera, 20.0f, D2D1::ColorF(D2D1::ColorF::White));
+                    m_camera, hit.q ? 23.0f : 20.0f, hit.q ? D2D1::ColorF(0.65f,0.91f,1.0f) : D2D1::ColorF(1.0f,0.89f,0.65f));
                 m_damageNumbers.push_back(std::move(number));
             }
         }
         // Later impacts cannot change a winner already decided by first contact.
         if (m_matchWinner != 0) break;
+    }
+    /** @details （詳細）最終区間での命中も解決してから空振りを判定する。決着で消える弾は空振り扱いにしない。 */
+    for (const auto& shot:finished)
+    {
+        const bool missed=m_qOutcomes.Finish(shot.order);
+        if (missed && m_matchWinner==0)
+        {
+            AddCombatFeedback(3,shot.position,shot.direction,shot.fromPlayer);
+            if (shot.fromPlayer) m_qMissFeedback=0.65f;
+        }
     }
     m_combatTime += dt;
 }
@@ -7001,6 +7215,7 @@ bool BattleScene::TryEndMatch()
 	m_projectiles.clear();
 	m_enemyProjectiles.clear();
 	m_pokeShots.clear();
+	m_qOutcomes.Clear();
 	m_hitStop.Reset();
 	m_cameraShake.Reset();
 	m_camera.ClearShake();
@@ -7085,6 +7300,9 @@ void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 
 void BattleScene::ResetMatch()
 {
+	/** @details （詳細）前の試合の命中・取得・Q通知を再戦へ持ち越さない。GPU素材は保持する。 */
+	m_qOutcomes.Clear(); m_feedbackSprites.clear(); m_hitFeedback={}; m_resourceFeedback={};
+	m_qUnavailableFeedback=m_qMissFeedback=0;
 	m_qAimFlowPhase=0.0f;
 	m_aiLastObservedTime=-1.0f; m_aiObservedVelocity=Vector3::Zero;
 	/** @details （詳細）再戦は輪郭の初期角度から始め、前の試合の回転を持ち越さない。 */

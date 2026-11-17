@@ -1,0 +1,47 @@
+[
+  {
+    "file": "auto_hit_gold.png",
+    "validation": {
+      "width": 1254,
+      "height": 1254,
+      "minAlpha": 0,
+      "maxAlpha": 253,
+      "left": 338,
+      "top": 326,
+      "right": 895,
+      "bottom": 879,
+      "transparentPixels": 1353104,
+      "partialAlphaPixels": 219412
+    }
+  },
+  {
+    "file": "q_hit_ice.png",
+    "validation": {
+      "width": 1635,
+      "height": 962,
+      "minAlpha": 0,
+      "maxAlpha": 253,
+      "left": 204,
+      "top": 316,
+      "right": 1426,
+      "bottom": 657,
+      "transparentPixels": 1329006,
+      "partialAlphaPixels": 243864
+    }
+  },
+  {
+    "file": "resource_shard_violet.png",
+    "validation": {
+      "width": 1254,
+      "height": 1254,
+      "minAlpha": 0,
+      "maxAlpha": 255,
+      "left": 437,
+      "top": 158,
+      "right": 806,
+      "bottom": 998,
+      "transparentPixels": 1375676,
+      "partialAlphaPixels": 196546
+    }
+  }
+]

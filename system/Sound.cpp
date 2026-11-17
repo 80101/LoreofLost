@@ -1,4 +1,6 @@
 #include "sound.h"
+#include <algorithm>
+#include <cmath>
 
 #ifdef _XBOX //Big-Endian
 #define fourccRIFF 'RIFF'
@@ -146,7 +148,7 @@ void Sound::Uninit(void)
 //=============================================================================
 // 再生
 //=============================================================================
-void Sound::Play(SOUND_LABEL label)
+void Sound::Play(SOUND_LABEL label,float pitch,float volume)
 {
 	int index = static_cast<int>(label);
 
@@ -195,6 +197,9 @@ void Sound::Play(SOUND_LABEL label)
 		return;
 	}
 
+	/** @details （詳細）音程は既定SourceVoiceの対応範囲へ制限し、不正な値は通常再生へ戻す。 */
+	pSV->SetFrequencyRatio(std::isfinite(pitch) ? (std::clamp)(pitch,0.5f,2.0f) : 1.0f);
+	pSV->SetVolume(std::isfinite(volume) ? (std::clamp)(volume,0.0f,1.0f) : 1.0f);
 	hr = pSV->Start(0);
 
 	if (FAILED(hr))

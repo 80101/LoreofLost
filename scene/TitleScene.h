@@ -68,6 +68,8 @@ private:
     std::array<float,4> m_buttonEffectTime{}; ///< @brief （概要）選択開始からの秒数。内側を流れる光を最初に一度、その後は間隔を空けて再生する。
     std::array<bool,4> m_buttonWasSelected{}; ///< @brief （概要）選択が始まった瞬間を検出し、流れる光の再生を先頭へ戻す。
     bool m_keyboardSelection=true; ///< @brief （概要）最後に操作した入力。キーボード選択と静止したマウス位置が競合するのを防ぐ。
+    bool m_menuInteracted=false; ///< @brief （概要）マウス移動・ボタンクリック・上下キーで実際に操作した後だけ選択演出を許可する。
+    bool m_menuInputWasActive=false; ///< @brief （概要）メニューを前面で描いた前回の入力状態。初回・再フォーカス時のマウス移動差分を除外する。
     float m_time=0,m_startFade=-1; ///< @brief （概要）演出の経過秒数と開始暗転。負値は開始前。
     float m_cameraTime=0; ///< @brief （概要）カメラ演出だけの時間。説明・設定中は現在位置で止め、復帰時も飛ばさない。
     bool m_loadingPresented=false,m_firstHud=true,m_saveFailed=false; ///< @brief （概要）ロード案内表示済み、初回HUD、設定保存失敗の各状態。

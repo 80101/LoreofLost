@@ -1,0 +1,23 @@
+{
+  "created": "2026-11-17",
+  "method": "built-in image_gen",
+  "transparent_background": true,
+  "scope": "Assets and read-only source inspection only. No runtime integration, no code changes, no game launch.",
+  "assets": [
+    {
+      "file": "auto_hit_gold.png",
+      "prompt": "Use case: stylized-concept. Asset type: production real-time fantasy game combat VFX sprite, one isolated impact texture on genuinely transparent background. Primary request: a compact gold-white arrow-hit spark for Lore-of-Last, a dark forest fantasy duel game with refined thin antique gold UI, ivory type, violet crystals and ice-blue Q arrows. Subject: one small sharp luminous ivory contact core at exact center, 5-7 short uneven tapered metallic warm gold/ivory rays, a few very tiny amber flecks close to center. Hand-painted refined fantasy game effects, crisp readable silhouette at 40-80 screen pixels, restrained elegant light, dark forest compatible. Single centered burst occupies middle 65% of a square canvas, fully contained with generous transparent padding. Glow subtle, fades smoothly to full alpha zero, no opaque background. Avoid: text, letters, logo, border, UI panel, circular badge, full arrow, weapon, scenery, characters, blood, large explosion, smoky cloud, rainbow, black background, checkerboard painted into pixels. Output only one standalone sprite; not a sheet, not a mockup.",
+      "source": "C:\\Users\\G8010\\.codex\\generated_images\\01a15946-dd3d-7bf3-acca-8c29dc1c351a\\exec-eb7c5856-25d7-4ced-a364-eb5202b10bcd.png"
+    },
+    {
+      "file": "q_hit_ice.png",
+      "prompt": "Use case: stylized-concept. Asset type: production real-time fantasy game combat VFX sprite, one isolated ice-arrow impact texture on genuinely transparent background. Primary request: a compact blue-white piercing Q hit spark for Lore-of-Last, a refined dark forest fantasy duel game with gold UI and slender icy blue arrows. Subject: single luminous icy ivory contact core centered on canvas, a short narrow icy-blue horizontal spear of light extending both left and right, 4-6 tiny angular tapered cyan ice splinters fanning near the core, fine cobalt rims and subtle cyan glow. Direction left-to-right, width about 1.7 times height; clear center, not an arrow icon and no arrowhead. Hand-painted polished fantasy VFX, readable at 60-100 screen pixels, controlled brightness and minimal bloom, no giant explosion. Centered in square canvas, occupies middle 70%, generous transparent padding, complete effect fully contained. Outer glow smoothly fades to true transparent alpha. Avoid: text, logo, UI frame, badge, rings, full projectile, scenery, characters, frost clouds, painted black or checkerboard background. One sprite only, no sheet or mockup.",
+      "source": "C:\\Users\\G8010\\.codex\\generated_images\\01a15946-dd3d-7bf3-acca-8c29dc1c351a\\exec-8173b76a-9989-42d3-947b-d41b715685db.png"
+    },
+    {
+      "file": "resource_shard_violet.png",
+      "prompt": "Use case: stylized-concept. Asset type: production real-time fantasy game resource pickup particle sprite on genuinely transparent background. Primary request: ONE small faceted violet crystal shard to fly from collected resource toward a character in Lore-of-Last. Match refined dark forest fantasy game, gold trimmed UI and purple diamond-shaped overhead resource icons. Subject: one isolated elongated irregular angular amethyst fragment, pointed at top and bottom, violet facets, deep purple shadow edges, a few lavender and pale lilac specular planes, very subtle narrow purple aura. Shard has clean strong silhouette and three to five large readable facets, no fine noise. Polished hand-painted game texture. Readable at 12-24 screen pixels. Centered single crystal fills middle 60% of square canvas with generous transparent padding. No gold border because this is a loose flying shard, no rock base. Avoid: several crystals, pile, UI badge, ring, text, logo, scenery, characters, white rectangle, black background, checkerboard pattern, large glow, motion trail. One standalone sprite only, no sheet or mockup.",
+      "source": "C:\\Users\\G8010\\.codex\\generated_images\\01a15946-dd3d-7bf3-acca-8c29dc1c351a\\exec-98a5de6d-8938-44c1-a3a2-ebf8b93533a3.png"
+    }
+  ]
+}

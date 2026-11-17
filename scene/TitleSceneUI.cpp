@@ -277,6 +277,10 @@ void TitleScene::DrawMenu()
         }
     }
     const bool foreground=GetForegroundWindow()==Application::GetWindow() && !MenuLightSettings::debugOpen;
+    /** @details （詳細）初回表示と前面へ戻った直後は、OSが通知する位置差分を操作とみなさない。 */
+    const bool menuInputActive=foreground && m_page==Page::Menu && m_startFade<0;
+    const bool acceptMouseMotion=menuInputActive && m_menuInputWasActive;
+    m_menuInputWasActive=menuInputActive;
     if (m_page==Page::Menu)
     {
         const float center=width*0.22f,logoWidth=460*scale;
@@ -285,11 +289,15 @@ void TitleScene::DrawMenu()
         else draw->AddText(ImGui::GetFont(),38*scale,a,IM_COL32(235,207,136,255),"Lore-of-Last");
         const char* names[]={Text(u8"ゲーム開始"),Text(u8"操作説明"),Text(u8"設定"),Text(u8"終了")};
         const ImVec2 mouseDelta=ImGui::GetIO().MouseDelta;
-        if (foreground && (mouseDelta.x!=0 || mouseDelta.y!=0)) m_keyboardSelection=false;
+        if (acceptMouseMotion && (mouseDelta.x!=0 || mouseDelta.y!=0))
+        {
+            m_keyboardSelection=false;
+            m_menuInteracted=true;
+        }
         if (foreground && m_startFade<0)
         {
-            if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) { m_selected=(m_selected+1)%4; m_keyboardSelection=true; }
-            if (ImGui::IsKeyPressed(ImGuiKey_UpArrow)) { m_selected=(m_selected+3)%4; m_keyboardSelection=true; }
+            if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) { m_selected=(m_selected+1)%4; m_keyboardSelection=true; m_menuInteracted=true; }
+            if (ImGui::IsKeyPressed(ImGuiKey_UpArrow)) { m_selected=(m_selected+3)%4; m_keyboardSelection=true; m_menuInteracted=true; }
         }
         m_hovered=-1;
         ImGui::BeginDisabled(m_startFade>=0);
@@ -299,11 +307,15 @@ void TitleScene::DrawMenu()
             ImGui::SetCursorScreenPos(low); ImGui::PushID(i);
             if (ImGui::InvisibleButton("menu",ImVec2(330*scale,55*scale))) m_action=static_cast<Action>(i+1);
             const bool pressed=ImGui::IsItemActive();
+            /** @details （詳細）静止したカーソルでのクリックも明示操作とする。初期ホバーだけでは演出を開始しない。 */
+            if (menuInputActive && pressed && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+            {
+                m_selected=i; m_keyboardSelection=false; m_menuInteracted=true;
+            }
             if (ImGui::IsItemHovered())
             {
                 m_hovered=i;
-                const auto delta=ImGui::GetIO().MouseDelta;
-                if (!m_keyboardSelection && (delta.x!=0 || delta.y!=0)) m_selected=i;
+                if (menuInputActive && m_menuInteracted && !m_keyboardSelection) m_selected=i;
                 ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
             }
             ImGui::PopID();
