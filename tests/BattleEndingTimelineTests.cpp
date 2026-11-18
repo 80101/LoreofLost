@@ -3,6 +3,42 @@
 #include <iostream>
 #include <limits>
 
+/** @brief （概要）表示時間を変えても音が対応段階で1度ずつ鳴り、暗転で無音になることを検証する。
+ * @param settings （引数）登場・保持・退場時間と音量の設定。
+ * @param won （引数）勝利ならtrue。
+ * @param fps （引数）仮想フレームレート。 */
+void VerifyAudio(const BattleEndingSettings& settings,bool won,int fps)
+{
+    BattleEndingTimeline audio;
+    audio.Configure(settings,won);
+    assert(audio.ConsumeAudioCue(settings,won)==BattleEndingTimeline::AudioCue::Decision);
+    assert(audio.ConsumeAudioCue(settings,won)==BattleEndingTimeline::AudioCue::None);
+    const double revealAt=settings.enterSeconds*BattleEndingTimeline::RevealStart/BattleEndingSettings::Defaults(won).enterSeconds;
+    const double chimeAt=settings.enterSeconds*BattleEndingTimeline::TextRevealStart(won)/BattleEndingSettings::Defaults(won).enterSeconds;
+    int lastCue=0;
+    float previousGain=1;
+    while (audio.Elapsed()<audio.TotalSeconds()+1.0/fps) {
+        audio.Advance(1.0/fps);
+        const auto cue=audio.ConsumeAudioCue(settings,won);
+        if (cue!=BattleEndingTimeline::AudioCue::None) {
+            assert(static_cast<int>(cue)==lastCue+1);
+            lastCue=static_cast<int>(cue);
+            const double expected=cue==BattleEndingTimeline::AudioCue::Reveal ? revealAt : chimeAt;
+            assert(audio.Elapsed()+.000001>=expected && audio.Elapsed()<expected+1.0/fps+.000001);
+        }
+        assert(audio.ConsumeAudioCue(settings,won)==BattleEndingTimeline::AudioCue::None);
+        assert(audio.AudioGain()>=0 && audio.AudioGain()<=previousGain);
+        previousGain=audio.AudioGain();
+    }
+    assert(lastCue==2 && audio.AudioGain()==0);
+    /** @details （詳細）暗転後に時間を延長しても音を再び大きくせず、再戦でのみ再生状態を戻す。 */
+    auto extended=settings; extended.holdSeconds+=5;
+    audio.Configure(extended,won);
+    assert(audio.ConsumeAudioCue(extended,won)==BattleEndingTimeline::AudioCue::None && audio.AudioGain()==0);
+    audio.Reset(); audio.Configure(settings,won);
+    assert(audio.ConsumeAudioCue(settings,won)==BattleEndingTimeline::AudioCue::Decision && audio.AudioGain()==1);
+}
+
 /** @brief （概要）ゲームを起動せず、暗転の画面提示と死亡モーションの両方を待つ遷移条件を検証する。
  * @return （戻り値）すべての検証に通過すると0。 */
 int main()
@@ -46,6 +82,7 @@ int main()
         assert(std::abs(settings.VisualTime(enter+hold,won)-1.42f)<.00001);
         assert(std::abs(settings.VisualTime(enter+hold+exit,won)-1.85f)<.00001);
         for (int fps:{60,120,144}) {
+            VerifyAudio(settings,won,fps);
             BattleEndingTimeline adjusted;
             adjusted.Configure(settings,won);
             assert(std::abs(adjusted.TotalSeconds()-(enter+hold+exit))<.00001);
@@ -64,13 +101,36 @@ int main()
             }
         }
     }
-    /** @details （詳細）保存値が不正でも終了不能な時間や不正な拡縮を持ち込まない。 */
+    /** @details （詳細）処理遅延では現在段階だけを通知し、過去の音をまとめて鳴らさない。 */
+    const auto victory=BattleEndingSettings::Defaults(true);
+    BattleEndingTimeline skipped;
+    skipped.Configure(victory,true);
+    assert(skipped.ConsumeAudioCue(victory,true)==BattleEndingTimeline::AudioCue::Decision);
+    skipped.Advance(.7);
+    assert(skipped.ConsumeAudioCue(victory,true)==BattleEndingTimeline::AudioCue::Chime);
+    auto slowed=victory; slowed.enterSeconds=3;
+    skipped.Configure(slowed,true);
+    assert(skipped.ConsumeAudioCue(slowed,true)==BattleEndingTimeline::AudioCue::None);
+    skipped.Advance(2);
+    assert(skipped.ConsumeAudioCue(slowed,true)==BattleEndingTimeline::AudioCue::None);
+    skipped.Reset(); skipped.Configure(victory,true); skipped.Advance(10);
+    assert(skipped.ConsumeAudioCue(victory,true)==BattleEndingTimeline::AudioCue::None && skipped.AudioGain()==0);
+    /** @details （詳細）音量0でも段階通知を消費するため、音量復帰で鳴り直さない。 */
+    auto muted=victory; muted.volume=0;
+    skipped.Reset(); skipped.Configure(muted,true);
+    assert(skipped.ConsumeAudioCue(muted,true)==BattleEndingTimeline::AudioCue::Decision);
+    assert(skipped.ConsumeAudioCue(victory,true)==BattleEndingTimeline::AudioCue::None);
+    /** @details （詳細）保存値が不正でも終了不能な時間や不正な拡縮・音量を持ち込まない。 */
     auto invalid=BattleEndingSettings::Defaults(false);
     invalid.blurStrength=std::numeric_limits<float>::quiet_NaN();
     invalid.popScale=std::numeric_limits<float>::infinity();
     invalid.enterSeconds=0; invalid.holdSeconds=-1; invalid.exitSeconds=-100;
+    invalid.volume=std::numeric_limits<float>::quiet_NaN();
     const auto valid=invalid.Validated(false);
     assert(valid.blurStrength==1 && valid.popScale==BattleEndingSettings::Defaults(false).popScale);
     assert(valid.enterSeconds==.15f && valid.holdSeconds==0 && valid.exitSeconds==.15f);
-    std::cout<<"Battle ending presentation and configurable timing tests passed at 60, 120 and 144 fps.\n";
+    assert(valid.volume==.85f);
+    invalid.volume=-1; assert(invalid.Validated(false).volume==0);
+    invalid.volume=2; assert(invalid.Validated(false).volume==1);
+    std::cout<<"Battle ending presentation, configurable audio timing, fade, replay and volume tests passed at 60, 120 and 144 fps.\n";
 }

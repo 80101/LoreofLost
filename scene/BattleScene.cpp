@@ -4881,6 +4881,7 @@ bool BattleScene::LoadSpacingSettings()
 		ReadJsonFloat(json,(prefix+"EnterSeconds").c_str(),settings.enterSeconds);
 		ReadJsonFloat(json,(prefix+"HoldSeconds").c_str(),settings.holdSeconds);
 		ReadJsonFloat(json,(prefix+"ExitSeconds").c_str(),settings.exitSeconds);
+		ReadJsonFloat(json,(prefix+"Volume").c_str(),settings.volume);
 		settings=settings.Validated(side==0);
 	}
 	/** @details （詳細）操作方式別の配置を復元する。欠落項目・非有限値は既定値を保つ。 */
@@ -5341,7 +5342,8 @@ bool BattleScene::SaveSpacingSettings() const
 			<<"  \""<<prefix<<"PopScale\": "<<settings.popScale<<",\n"
 			<<"  \""<<prefix<<"EnterSeconds\": "<<settings.enterSeconds<<",\n"
 			<<"  \""<<prefix<<"HoldSeconds\": "<<settings.holdSeconds<<",\n"
-			<<"  \""<<prefix<<"ExitSeconds\": "<<settings.exitSeconds<<",\n";
+			<<"  \""<<prefix<<"ExitSeconds\": "<<settings.exitSeconds<<",\n"
+			<<"  \""<<prefix<<"Volume\": "<<settings.volume<<",\n";
 	}
 	/** @details （詳細）簡単操作・通常操作の配置を独立したキーでまとめて保存する。 */
 	for (int mode=0;mode<2;++mode)
@@ -6201,9 +6203,11 @@ void BattleScene::DebugBattleEnding()
 			ImGui::DragFloat(UiUtf8(u8"登場時間"),&settings.enterSeconds,.01f,.15f,5,UiUtf8(u8"%.2f秒"));
 			ImGui::DragFloat(UiUtf8(u8"表示を保持する時間"),&settings.holdSeconds,.01f,0,10,UiUtf8(u8"%.2f秒"));
 			ImGui::DragFloat(UiUtf8(u8"退場時間（暗転を含む）"),&settings.exitSeconds,.01f,.15f,3,UiUtf8(u8"%.2f秒"));
+			ImGui::SliderFloat(UiUtf8(u8"効果音の音量"),&settings.volume,0,1,"%.2f");
 			settings=settings.Validated(side==0);
 			ImGui::Text(UiUtf8(u8"演出の合計：%.2f秒"),settings.enterSeconds+settings.holdSeconds+settings.exitSeconds);
 			ImGui::TextWrapped(UiUtf8(u8"ぼかし0で無効、1が従来の強さです。拡大率1で拡大なし、値を上げるほど小さい姿から浮き出ます。保持時間は登場完了後の時間です。"));
+			ImGui::TextWrapped(UiUtf8(u8"音量はこの勝敗の3段階の音に共通です。0で無音、初期値0.85。登場時間を変えても装飾・文字に同期し、暗転で余韻が小さくなります。"));
 			if (ImGui::Button(UiUtf8(u8"この演出を初期値に戻す"))) settings=BattleEndingSettings::Defaults(side==0);
 			ImGui::TreePop();
 		}
@@ -6212,6 +6216,28 @@ void BattleScene::DebugBattleEnding()
 	ImGui::TextWrapped(UiUtf8(u8"変更は次の更新から反映します。死亡モーションが長い場合は暗転のまま終了を待ちます。両カーソルの非表示とリザルト提示後の復帰は維持します。"));
 	if (ImGui::Button(UiUtf8(u8"勝利・敗北演出の設定を保存")))
 		m_spacingSettingsStatus=SaveSpacingSettings() ? UiUtf8(u8"勝利・敗北演出を保存しました") : UiUtf8(u8"設定を保存できませんでした");
+}
+
+/** @brief （概要）描画と共通の進行度に従って決着・登場・鐘を1度ずつ鳴らし、余韻を暗転へなじませる。
+ * @details （詳細）音程は変えず、演出時間の設定は再生開始位置に反映する。無音でも合図は消費する。 */
+void BattleScene::UpdateBattleEndingAudio()
+{
+	const bool won=m_matchWinner==1;
+	const auto settings=m_spacingSettings.battleEnding[won ? 0 : 1].Validated(won);
+	const auto cue=m_battleEnding.ConsumeAudioCue(settings,won);
+	const SOUND_LABEL labels[]={SOUND_LABEL_DECISION_SOFT,
+		won ? SOUND_LABEL_VICTORY_REVEAL : SOUND_LABEL_DEFEAT_REVEAL,
+		won ? SOUND_LABEL_VICTORY_CHIME : SOUND_LABEL_DEFEAT_CHIME};
+	/** @details （詳細）最後の攻撃音を隠さないよう共通決着音は小さくし、主役の鐘を基準音量とする。 */
+	const float weights[]={.45f,.8f,1};
+	const float volume=settings.volume*m_battleEnding.AudioGain();
+	if (cue!=BattleEndingTimeline::AudioCue::None && volume>0)
+	{
+		const int index=static_cast<int>(cue);
+		m_sound.Play(labels[index],1,volume*weights[index]);
+	}
+	/** @details （詳細）再生中の音量だけを変更し、音を先頭から鳴らし直さずに暗転・音量調整へ追従する。 */
+	for (int i=0;i<3;++i) m_sound.SetVolume(labels[i],volume*weights[i]);
 }
 
 /** @brief （概要）にじんだ装飾が輪郭を取り戻して手前へ浮かび、文字・余韻から暗転へつながる勝敗演出を描く。
@@ -6230,7 +6256,7 @@ void BattleScene::DrawBattleEnding()
 	const float t=settings.VisualTime(m_battleEnding.Elapsed(),won);
 	const float scale=(std::min)(viewport->Size.x/1280.f,viewport->Size.y/720.f);
 	const float entrance=ForestUi::Reveal(t,.1f,.38f);
-	const float focus=ForestUi::Reveal(t,.14f,won ? .62f : .78f);
+	const float focus=ForestUi::Reveal(t,BattleEndingTimeline::RevealStart,won ? .62f : .78f);
 	const float exit=1-ForestUi::Reveal(t,1.42f,.32f);
 	const float opacity=entrance*(.22f+.78f*focus)*exit;
 	const ImU32 accent=won ? IM_COL32(255,224,142,255) : IM_COL32(209,130,101,255);
@@ -6291,7 +6317,7 @@ void BattleScene::DrawBattleEnding()
 	/** @details （詳細）文字の到着を枠より少し遅らせ、勝敗と決着理由をプレート内の二段へ収める。 */
 	const auto text=[&](const char* value,float y,float fontSize,ImU32 color)
 	{
-		const float reveal=ForestUi::Reveal(t,won ? .6f : .8f,.28f);
+		const float reveal=ForestUi::Reveal(t,BattleEndingTimeline::TextRevealStart(won),.28f);
 		const float alpha=reveal*exit;
 		const float textSize=fontSize*(.96f+.04f*reveal);
 		const auto size=ImGui::GetFont()->CalcTextSizeA(textSize,FLT_MAX,0,value);
@@ -7584,6 +7610,7 @@ void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 	{
 		m_battleEnding.Configure(m_spacingSettings.battleEnding[m_matchWinner==1 ? 0 : 1],m_matchWinner==1);
 		m_battleEnding.Advance(dt);
+		UpdateBattleEndingAudio();
 	}
 	if (m_matchResultReady)
 	{
@@ -7653,6 +7680,9 @@ void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 void BattleScene::ResetMatch()
 {
 	m_battleEnding.Reset(); m_battleEndingBlackDrawn=false;
+	/** @details （詳細）前の勝敗音を止めてから新しい試合へ戻す。読み込み済みの単発素材は保持する。 */
+	for (auto label:{SOUND_LABEL_DECISION_SOFT,SOUND_LABEL_VICTORY_REVEAL,SOUND_LABEL_VICTORY_CHIME,
+		SOUND_LABEL_DEFEAT_REVEAL,SOUND_LABEL_DEFEAT_CHIME}) m_sound.Stop(label);
 	DebugUI::SetCursorsHidden(false);
 	/** @details （詳細）前の試合の命中・取得・Q通知を再戦へ持ち越さない。GPU素材は保持する。 */
 	m_qOutcomes.Clear(); m_feedbackSprites.clear(); m_hitFeedback={}; m_resourceFeedback={};

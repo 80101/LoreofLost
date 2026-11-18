@@ -1,0 +1,34 @@
+{
+  "created": "2026-11-18",
+  "method": "Original offline procedural synthesis; no third-party audio or audio generation service",
+  "format": "48000 Hz mono signed 16-bit PCM WAV",
+  "referenceTimbre": "Original BattleCountdown bell synthesis, not copied recordings",
+  "metalPartialRatios": [
+    1,
+    2.756,
+    5.404,
+    8.933
+  ],
+  "victoryChimeFrequenciesHz": [
+    392,
+    493.883,
+    587.33,
+    783.991
+  ],
+  "defeatChimeFrequenciesHz": [
+    329.628,
+    293.665,
+    220
+  ],
+  "decisionPeakLinear": 0.2,
+  "revealPeakLinear": 0.22,
+  "chimePeakLinear": 0.42,
+  "noiseSeeds": [
+    181101,
+    181102,
+    181103
+  ],
+  "scope": "Audio assets only; no game code, build, playback or ImGui changes",
+  "auditoryReview": "Not listened to by the assistant; preview available for user review; numerical WAV/peak/endpoint validation performed",
+  "reproductionScript": "$ErrorActionPreference='Stop'\nAdd-Type -TypeDefinition @'\nusing System;\nusing System.IO;\nusing System.Text;\npublic static class BattleEndingAudioAssetBuilder {\n    const int Rate=48000;\n    static double Ease(double x) {x=Math.Max(0,Math.Min(1,x));return x*x*(3-2*x);}\n    static double Bell(double t,double hz,double decay) {\n        if(t<0)return 0;\n        double[] ratios={1,2.756,5.404,8.933};\n        double[] weights={1,.18,.045,.01};\n        double value=0;\n        for(int i=0;i<ratios.Length;i++)value+=weights[i]*Math.Sin(2*Math.PI*hz*ratios[i]*t)*Math.Exp(-t/(decay/(1+i*.65)));\n        return value*Ease(t/.004);\n    }\n    static double[] Master(double[] samples,double peak) {\n        double mean=0;foreach(double s in samples)mean+=s;mean/=samples.Length;\n        double maximum=0;\n        for(int i=0;i<samples.Length;i++) {\n            samples[i]=(samples[i]-mean)*Ease(i/(Rate*.002))*Ease((samples.Length-1-i)/(Rate*.022));\n            maximum=Math.Max(maximum,Math.Abs(samples[i]));\n        }\n        for(int i=0;i<samples.Length;i++)samples[i]*=peak/Math.Max(.000001,maximum);\n        return samples;\n    }\n    static double[] Decision() {\n        var samples=new double[(int)(Rate*.18)]; var random=new Random(181101);double noise=0;\n        for(int i=0;i<samples.Length;i++) {\n            double t=i/(double)Rate;noise+=.08*((random.NextDouble()*2-1)-noise);\n            double low=Math.Sin(2*Math.PI*(135*t-80*t*t))*Math.Exp(-t/.028)*Ease(t/.002);\n            double metal=.12*Bell(t,523.25,.025);\n            samples[i]=(low+metal+.13*noise*Math.Exp(-t/.018))*Ease((.18-t)/.03);\n        }\n        return Master(samples,.20);\n    }\n    static double[] Reveal(bool won) {\n        double length=won ? .52 : .62;\n        var samples=new double[(int)(Rate*length)]; var random=new Random(won ? 181102 : 181103);\n        double noise=0,slowNoise=0;\n        for(int i=0;i<samples.Length;i++) {\n            double t=i/(double)Rate,p=t/length;\n            noise+=.16*((random.NextDouble()*2-1)-noise);slowNoise+=.025*(noise-slowNoise);\n            double envelope=Math.Pow(Math.Sin(Math.PI*p),1.7)*Ease((length-t)/.06);\n            double phase=won ? 2*Math.PI*(230*t+180*t*t) : 2*Math.PI*(350*t-100*t*t);\n            double strings=.28*Math.Sin(phase)+.055*Math.Sin(phase*2.002)+.022*Math.Sin(phase*3);\n            double air=(noise-slowNoise)*.18;\n            samples[i]=(strings+air)*envelope;\n        }\n        return Master(samples,.22);\n    }\n    static double[] Chime(bool won) {\n        double length=1.08;\n        var samples=new double[(int)(Rate*length)];\n        double[] frequencies=won ? new double[]{392,493.883,587.33,783.991} : new double[]{329.628,293.665,220};\n        for(int i=0;i<samples.Length;i++) {\n            double t=i/(double)Rate;double value=0;\n            for(int note=0;note<frequencies.Length;note++) {\n                double age=t-note*(won ? .075 : .105);\n                value+=(note==frequencies.Length-1 ? .82 : .66)*Bell(age,frequencies[note],won ? .145 : .19);\n                value+=.045*Bell(age-.065,frequencies[note],.18);\n            }\n            double baseHz=won ? 196 : 110;\n            value+=.17*Math.Sin(2*Math.PI*baseHz*t)*Math.Exp(-t/.14)*Ease(t/.01);\n            samples[i]=value*Ease((length-t)/.14);\n        }\n        return Master(samples,.42);\n    }\n    static void Write(string path,double[] samples) {\n        using(var writer=new BinaryWriter(File.Create(path))) {\n            writer.Write(Encoding.ASCII.GetBytes(\"RIFF\"));writer.Write(36+samples.Length*2);\n            writer.Write(Encoding.ASCII.GetBytes(\"WAVEfmt \"));writer.Write(16);\n            writer.Write((short)1);writer.Write((short)1);writer.Write(Rate);writer.Write(Rate*2);\n            writer.Write((short)2);writer.Write((short)16);\n            writer.Write(Encoding.ASCII.GetBytes(\"data\"));writer.Write(samples.Length*2);\n            foreach(double s in samples)writer.Write((short)Math.Round(Math.Max(-1,Math.Min(1,s))*32767));\n        }\n    }\n    static void Add(double[] target,double[] source,double seconds) {\n        int offset=(int)Math.Round(seconds*Rate);\n        for(int i=0;i<source.Length && i+offset<target.Length;i++)target[i+offset]+=source[i];\n    }\n    public static void Generate(string directory) {\n        Directory.CreateDirectory(directory);\n        var decision=Decision();var victoryReveal=Reveal(true);var defeatReveal=Reveal(false);\n        var victoryChime=Chime(true);var defeatChime=Chime(false);\n        Write(Path.Combine(directory,\"decision_soft.wav\"),decision);\n        Write(Path.Combine(directory,\"victory_reveal.wav\"),victoryReveal);\n        Write(Path.Combine(directory,\"victory_chime.wav\"),victoryChime);\n        Write(Path.Combine(directory,\"defeat_reveal.wav\"),defeatReveal);\n        Write(Path.Combine(directory,\"defeat_chime.wav\"),defeatChime);\n        string preview=Path.Combine(directory,\"Preview\");Directory.CreateDirectory(preview);\n        foreach(bool won in new[]{true,false}) {\n            var sequence=new double[(int)(Rate*2.15)];\n            Add(sequence,decision,.1);Add(sequence,won ? victoryReveal : defeatReveal,.24);\n            Add(sequence,won ? victoryChime : defeatChime,won ? .70 : .90);\n            Write(Path.Combine(preview,won ? \"victory_sequence.wav\" : \"defeat_sequence.wav\"),sequence);\n        }\n    }\n}\n'@\n[BattleEndingAudioAssetBuilder]::Generate('C:/LoreofLost/sound/SE/BattleEnding')\n"
+}

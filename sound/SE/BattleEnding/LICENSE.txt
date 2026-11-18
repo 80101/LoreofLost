@@ -1,0 +1,19 @@
+BattleEnding audio assets - unrestricted use permission
+Created for Lore-of-Last on 2026-11-18.
+
+Applies to decision_soft.wav, victory_reveal.wav, victory_chime.wav,
+defeat_reveal.wav, defeat_chime.wav, Preview/victory_sequence.wav
+and Preview/defeat_sequence.wav in this directory.
+
+These audio assets were synthesized from mathematical oscillators and
+pseudorandom noise for this project. No third-party recordings, music,
+sample packs or sound libraries were incorporated.
+
+Permission is granted, free of charge, to use, copy, modify, redistribute,
+and sell these assets, including as part of games, commercial releases,
+employment portfolios and company submissions. Attribution is not required.
+No additional payment, share-alike requirement or non-commercial restriction
+is imposed on these assets.
+
+This permission covers only the newly created files listed above, not other
+audio or other assets elsewhere in this project.

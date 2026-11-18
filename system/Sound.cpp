@@ -210,6 +210,16 @@ void Sound::Play(SOUND_LABEL label,float pitch,float volume)
 	}
 }
 
+/** @brief （概要）現在の音を再開・再生成せず、再生中の声の音量だけを更新する。
+ * @param label （引数）音量を変更する登録済み効果音。
+ * @param volume （引数）0から1の音量。非有限値は無音にする。 */
+void Sound::SetVolume(SOUND_LABEL label,float volume)
+{
+	const int index=static_cast<int>(label);
+	if (index<0 || index>=SOUND_LABEL_MAX || !m_pSourceVoice[index]) return;
+	m_pSourceVoice[index]->SetVolume(std::isfinite(volume) ? (std::clamp)(volume,0.0f,1.0f) : 0.0f);
+}
+
 //=============================================================================
 // 停止
 //=============================================================================

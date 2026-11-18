@@ -528,6 +528,8 @@ public:
 	std::array<UiSoftTexture,2> m_battleEndingSoft; ///< @brief （概要）読み込み時だけ作る、にじみから鮮明へ移る表示用画像。
 	/** @brief （概要）決着バナーの登場・余韻・退場と暗転を描く。 */
 	void DrawBattleEnding();
+	/** @brief （概要）決着・登場・文字の段階で単発音を鳴らし、暗転中は余韻を減衰させる。 */
+	void UpdateBattleEndingAudio();
 	/** @brief （概要）秒読みの金枠・点灯・開戦プレートを同じ時計で描く。 */
 	void DrawBattleCountdown();
 	/** @brief （概要）現在の数字・開戦に対応する音を重複なく再生する。 */
