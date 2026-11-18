@@ -530,6 +530,8 @@ public:
 	void DrawBattleEnding();
 	/** @brief （概要）秒読みの金枠・点灯・開戦プレートを同じ時計で描く。 */
 	void DrawBattleCountdown();
+	/** @brief （概要）現在の数字・開戦に対応する音を重複なく再生する。 */
+	void PlayBattleCountdownCue();
 	/** @brief （概要）開始・終了の画面提示を確認し、演出の待ち条件を解除する。 */
 	void OnFramePresented() override;
 	/** @brief （概要）タイトル・フィールドからの対戦で、暗転解除と開始カウントを順番に進める段階。 */

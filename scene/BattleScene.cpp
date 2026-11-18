@@ -868,6 +868,7 @@ void BattleScene::update(uint64_t deltatime)
 				m_campaignIntroPhase=CampaignIntroPhase::Countdown;
 				m_campaignIntroTime=0.0f;
 				m_countdown.Reset();
+				PlayBattleCountdownCue();
 				return;
 			}
 			const float step=(std::min)(0.05f,static_cast<float>(deltatime)/1000000.0f);
@@ -880,6 +881,7 @@ void BattleScene::update(uint64_t deltatime)
 			else if (m_campaignIntroPhase == CampaignIntroPhase::Countdown)
 			{
 				m_countdown.Advance(static_cast<double>(deltatime)/1000000.0);
+				PlayBattleCountdownCue();
 				if (m_countdown.Started())
 				{
 					/** @details （詳細）「開戦」の描画と同じ更新で入力・AIへ進み、退場待ちによる操作遅延を作らない。 */
@@ -4866,6 +4868,8 @@ bool BattleScene::LoadSpacingSettings()
 	ReadJsonFloat(json,"battleCountdownDigitPopStrength",countdown.digitPopStrength);
 	ReadJsonFloat(json,"battleCountdownLightStrength",countdown.countdownLightStrength);
 	ReadJsonFloat(json,"battleStartLightStrength",countdown.startLightStrength);
+	ReadJsonFloat(json,"battleCountdownVolume",countdown.countdownVolume);
+	ReadJsonFloat(json,"battleStartVolume",countdown.startVolume);
 	countdown=countdown.Validated();
 	/** @details （詳細）新しい項目のない旧設定では、従来の勝敗演出の見た目と時間を保つ。 */
 	for (int side=0;side<2;++side)
@@ -5325,7 +5329,9 @@ bool BattleScene::SaveSpacingSettings() const
 		<<"  \"battleStartScale\": "<<countdown.startScale<<",\n"
 		<<"  \"battleCountdownDigitPopStrength\": "<<countdown.digitPopStrength<<",\n"
 		<<"  \"battleCountdownLightStrength\": "<<countdown.countdownLightStrength<<",\n"
-		<<"  \"battleStartLightStrength\": "<<countdown.startLightStrength<<",\n";
+		<<"  \"battleStartLightStrength\": "<<countdown.startLightStrength<<",\n"
+		<<"  \"battleCountdownVolume\": "<<countdown.countdownVolume<<",\n"
+		<<"  \"battleStartVolume\": "<<countdown.startVolume<<",\n";
 	/** @details （詳細）勝利と敗北を独立したキーで保存し、AIや他のUIの調整値も従来どおり一緒に保存する。 */
 	for (int side=0;side<2;++side)
 	{
@@ -6161,15 +6167,18 @@ void BattleScene::DebugBattleCountdown()
 	ImGui::DragFloat(UiUtf8(u8"秒読みの大きさ"),&settings.countdownScale,.005f,.1f,4,UiUtf8(u8"%.3f倍"));
 	ImGui::SliderFloat(UiUtf8(u8"数字の拡縮の強さ"),&settings.digitPopStrength,0,1,"%.2f");
 	ImGui::SliderFloat(UiUtf8(u8"秒読みの光の強さ"),&settings.countdownLightStrength,0,3,UiUtf8(u8"%.2f倍"));
+	ImGui::SliderFloat(UiUtf8(u8"秒読みの音量（3音共通）"),&settings.countdownVolume,0,1,"%.2f");
 	ImGui::Separator();
 	ImGui::TextUnformatted(UiUtf8(u8"開戦"));
 	ImGui::DragFloat(UiUtf8(u8"開戦の横位置"),&settings.startX,.1f,-2000,2000,UiUtf8(u8"%.2f px"));
 	ImGui::DragFloat(UiUtf8(u8"開戦の縦位置"),&settings.startY,.1f,-2000,2000,UiUtf8(u8"%.2f px"));
 	ImGui::DragFloat(UiUtf8(u8"開戦の大きさ"),&settings.startScale,.005f,.1f,4,UiUtf8(u8"%.3f倍"));
 	ImGui::SliderFloat(UiUtf8(u8"開戦の光の強さ"),&settings.startLightStrength,0,3,UiUtf8(u8"%.2f倍"));
+	ImGui::SliderFloat(UiUtf8(u8"開戦の音量"),&settings.startVolume,0,1,"%.2f");
 	settings=settings.Validated();
 	ImGui::TextWrapped(UiUtf8(u8"位置は標準位置からの移動量です。横＋は右、縦＋は下。1280×720を基準に画面サイズへ追従します。大きさは枠・文字・光をまとめて変更します。"));
 	ImGui::TextWrapped(UiUtf8(u8"数字の拡縮は0で無効、0.18で登場時1.18倍。光は追加の点灯・流れる光が対象で、0で無効、1が標準です。素材に描かれた金属の輝きは残ります。開始時刻は変更しません。"));
+	ImGui::TextWrapped(UiUtf8(u8"音量は0で無音、1で素材の最大音量です。秒読みの初期値は0.80、開戦は0.90。変更は次に鳴る音から反映し、位置やカメラ距離では音量を変えません。"));
 	if (ImGui::Button(UiUtf8(u8"カウントダウン・開戦の設定を保存")))
 		m_spacingSettingsStatus=SaveSpacingSettings() ? UiUtf8(u8"カウントダウン・開戦の設定を保存しました") : UiUtf8(u8"設定を保存できませんでした");
 	ImGui::SameLine();
@@ -6303,6 +6312,20 @@ void BattleScene::DrawBattleEnding()
 	if (fade>0) draw->AddRectFilled(viewport->Pos,screenEnd,IM_COL32(0,0,0,static_cast<int>(255*fade)));
 	m_battleEndingBlackDrawn=fade>=1;
 	draw->PopClipRect();
+}
+
+/** @brief （概要）秒読み開始・数字切替・開戦の更新で、対応する単発音を中央定位で再生する。
+ * @details （詳細）描画から再生しないため、複数回描画しても音は増えない。前の合図を止めて処理遅延時の重なりも防ぐ。 */
+void BattleScene::PlayBattleCountdownCue()
+{
+	const auto cue=m_countdown.ConsumeCue();
+	if (cue==BattleCountdownTimeline::Cue::None) return;
+	const SOUND_LABEL labels[]={SOUND_LABEL_COUNTDOWN_3,SOUND_LABEL_COUNTDOWN_2,SOUND_LABEL_COUNTDOWN_1,SOUND_LABEL_BATTLE_START};
+	for (auto label:labels) m_sound.Stop(label);
+	const auto settings=m_spacingSettings.countdown.Validated();
+	const float volume=cue==BattleCountdownTimeline::Cue::Start ? settings.startVolume : settings.countdownVolume;
+	/** @details （詳細）音量0でも合図は消費済みにし、後から音量を上げても過去の音を鳴らさない。 */
+	if (volume>0) m_sound.Play(labels[static_cast<int>(cue)],1,volume);
 }
 
 /** @brief （概要）数字を刻む金の弓章と、操作解禁と同時に現れる開戦プレートを描く。
@@ -7699,6 +7722,8 @@ void BattleScene::ResetMatch()
 	m_campaignIntroDrawn = false;
 	m_campaignClearPresented=false;
 	m_countdown.Reset();
+	/** @details （詳細）再戦では素材を保持したまま前の開始音だけを止め、新しい「3」から鳴らせる状態へ戻す。 */
+	for (auto label:{SOUND_LABEL_COUNTDOWN_3,SOUND_LABEL_COUNTDOWN_2,SOUND_LABEL_COUNTDOWN_1,SOUND_LABEL_BATTLE_START}) m_sound.Stop(label);
 	m_aiStateMachine.SetState(MatchIntent::Defend);
 	m_aiUtilityResult = {}; m_aiUtilityHasResult = false; m_aiLastDodgedPoke = 0;
 	/** @details （詳細）新しい試合の履歴に切り替える。手動固定した比較基準は残す。 */
