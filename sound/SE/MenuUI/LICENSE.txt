@@ -1,0 +1,18 @@
+MenuUI audio assets - unrestricted use permission
+Created for Lore-of-Last on 2026-11-18.
+
+Applies to hover.wav, card_select.wav, confirm.wav, back.wav,
+Preview/menu_ui_sequence.wav and Preview/hover_repeat.wav in this directory.
+
+These audio assets were synthesized from mathematical oscillators and
+pseudorandom noise for this project. No third-party recordings, music,
+sample packs or sound libraries were incorporated.
+
+Permission is granted, free of charge, to use, copy, modify, redistribute,
+and sell these assets, including as part of games, commercial releases,
+employment portfolios and company submissions. Attribution is not required.
+No additional payment, share-alike requirement or non-commercial restriction
+is imposed on these assets.
+
+This permission covers only the newly created files listed above, not other
+audio or other assets elsewhere in this project.

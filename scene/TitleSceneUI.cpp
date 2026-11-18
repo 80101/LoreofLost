@@ -4,6 +4,7 @@
 #include "../Application.h"
 #include "../system/ForestUi.h"
 #include "../system/MenuLightSettings.h"
+#include "../system/MenuAudio.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -92,12 +93,15 @@ void TitleScene::DrawOpponentSelection(float scale,bool foreground)
         m_selectionIntroTime=(std::max)(m_selectionIntroTime,0.50f);
     /** @details （詳細）左右キーは移動先だけを変え、Enterでカードを確定する。移動先も未指定のEnterでは何も開始しない。 */
     if (foreground && m_startFade<0 && !spinning) {
+        const int previousFocus=m_enemyFocus;
         if (ImGui::IsKeyPressed(ImGuiKey_RightArrow)) m_enemyFocus=m_enemyFocus<0 ? 0 : (m_enemyFocus+1)%4;
         if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) m_enemyFocus=m_enemyFocus<0 ? 3 : (m_enemyFocus+3)%4;
+        if (previousFocus!=m_enemyFocus) MenuAudio::Request(MenuAudio::Cue::Hover);
         if (enter && m_enemyFocus>=0 && m_enemyFocus!=m_enemyChoice) {
             cardEnterHandled=true;
             if (m_enemyFocus==3) m_action=Action::RollOpponent;
             else {
+                MenuAudio::Request(MenuAudio::Cue::CardSelect);
                 m_enemyChoice=m_enemyFocus; m_drawResult=m_enemyFocus;
                 m_drawState=DrawState::None; m_selectionEffectKey=-999;
             }
@@ -114,8 +118,12 @@ void TitleScene::DrawOpponentSelection(float scale,bool foreground)
         if (ImGui::InvisibleButton("opponent-card",ImVec2(cardWidth,cardHeight))) {
             m_enemyFocus=i;
             if (i==3) m_action=Action::RollOpponent;
-            else { m_enemyChoice=i; m_drawResult=i; m_drawState=DrawState::None; m_selectionEffectKey=-999; }
+            else {
+                if (m_enemyChoice!=i || m_drawState!=DrawState::None) MenuAudio::Request(MenuAudio::Cue::CardSelect);
+                m_enemyChoice=i; m_drawResult=i; m_drawState=DrawState::None; m_selectionEffectKey=-999;
+            }
         }
+        MenuAudio::HoverItem();
         hovered[i]=ImGui::IsItemHovered();
         if (hovered[i]) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
         ImGui::EndDisabled();
@@ -233,14 +241,17 @@ void TitleScene::DrawOpponentSelection(float scale,bool foreground)
     ImGui::SetCursorScreenPos({origin.x+(width-260*scale)*0.5f,buttonY});
     if (spinning) {
         const bool skip=ForestUi::Button(m_buttonFrame,Text(u8"演出をスキップ"),ImVec2(260*scale,38*scale),scale);
+        MenuAudio::HoverItem();
         if (m_drawPresented && foreground && (skip || ImGui::IsMouseClicked(ImGuiMouseButton_Left) || enter)) m_action=Action::SkipDraw;
     } else if (hasOpponent) {
         /** @details （詳細）ボタンに確定した相手名を入れ、ホバー先ではなく実際に対戦するタイプを伝える。 */
         const std::string startLabel=std::string(names[m_drawResult])+Text(u8"と対戦する");
         const bool proceed=ForestUi::Button(m_buttonFrame,startLabel.c_str(),ImVec2(260*scale,38*scale),scale);
+        MenuAudio::HoverItem();
         if (!cardEnterHandled && (proceed || enter)) m_action=Action::ConfirmOpponent;
     } else if (m_enemyChoice==3) {
         const bool roll=ForestUi::Button(m_buttonFrame,Text(u8"ランダムで選ぶ"),ImVec2(260*scale,38*scale),scale);
+        MenuAudio::HoverItem();
         if (!cardEnterHandled && (roll || enter)) m_action=Action::RollOpponent;
     } else {
         /** @details （詳細）未選択のままEnterを押しても、以前の相手や自動抽選で開始しない。 */
@@ -295,6 +306,8 @@ void TitleScene::DrawMenu()
         }
     }
     const bool foreground=GetForegroundWindow()==Application::GetWindow() && !MenuLightSettings::debugOpen;
+    /** @details （詳細）ページごとに初期ホバーを除外し、描画中に集めた操作から最後に1音だけ選ぶ。 */
+    MenuAudio::BeginFrame(100+static_cast<int>(m_page),foreground && m_startFade<0);
     /** @details （詳細）初回表示と前面へ戻った直後は、OSが通知する位置差分を操作とみなさない。 */
     const bool menuInputActive=foreground && m_page==Page::Menu && m_startFade<0;
     const bool acceptMouseMotion=menuInputActive && m_menuInputWasActive;
@@ -314,8 +327,8 @@ void TitleScene::DrawMenu()
         }
         if (foreground && m_startFade<0)
         {
-            if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) { m_selected=(m_selected+1)%4; m_keyboardSelection=true; m_menuInteracted=true; }
-            if (ImGui::IsKeyPressed(ImGuiKey_UpArrow)) { m_selected=(m_selected+3)%4; m_keyboardSelection=true; m_menuInteracted=true; }
+            if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) { m_selected=(m_selected+1)%4; m_keyboardSelection=true; m_menuInteracted=true; MenuAudio::Request(MenuAudio::Cue::Hover); }
+            if (ImGui::IsKeyPressed(ImGuiKey_UpArrow)) { m_selected=(m_selected+3)%4; m_keyboardSelection=true; m_menuInteracted=true; MenuAudio::Request(MenuAudio::Cue::Hover); }
         }
         m_hovered=-1;
         ImGui::BeginDisabled(m_startFade>=0);
@@ -324,6 +337,7 @@ void TitleScene::DrawMenu()
             const ImVec2 low=p(center-165*scale,height*0.49f+i*70*scale),high=ImVec2(low.x+330*scale,low.y+55*scale);
             ImGui::SetCursorScreenPos(low); ImGui::PushID(i);
             if (ImGui::InvisibleButton("menu",ImVec2(330*scale,55*scale))) m_action=static_cast<Action>(i+1);
+            MenuAudio::HoverItem();
             const bool pressed=ImGui::IsItemActive();
             /** @details （詳細）静止したカーソルでのクリックも明示操作とする。初期ホバーだけでは演出を開始しない。 */
             if (menuInputActive && pressed && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
@@ -437,8 +451,10 @@ void TitleScene::DrawMenu()
             ImGui::SliderFloat(Text(u8"光が流れ終わってからの間隔"),&m_settings.buttonLightPause,0,10,"%.2f 秒");
             ImGui::Text(Text(u8"通過時間 %.2f 秒 / 流れ始めから次まで %.2f 秒"),
                 1.15f/m_settings.buttonLightSpeed,1.15f/m_settings.buttonLightSpeed+m_settings.buttonLightPause);
-            if (ImGui::Button(Text(u8"設定を保存"))) SaveSettings();
-            ImGui::SameLine(); if (ImGui::Button(Text(u8"初期値に戻す"))) m_settings={};
+            if (ImGui::Button(Text(u8"設定を保存"))) { SaveSettings(); MenuAudio::Request(MenuAudio::Cue::Confirm); }
+            MenuAudio::HoverItem();
+            ImGui::SameLine(); if (ImGui::Button(Text(u8"初期値に戻す"))) { m_settings={}; MenuAudio::Request(MenuAudio::Cue::Confirm); }
+            MenuAudio::HoverItem();
             if (m_saveFailed) ImGui::TextUnformatted(Text(u8"設定を保存できませんでした。"));
             ImGui::TextWrapped(Text(u8"ボタンなどの演出設定はタイトル画面だけに適用されます。操作方式は1対1でも共通です。"));
             ImGui::Separator();
@@ -449,10 +465,18 @@ void TitleScene::DrawMenu()
         const bool back=m_page==Page::EnemySelection ?
             ForestUi::Button(m_buttonFrame,Text(u8"タイトルに戻る"),ImVec2(180*scale,36*scale),scale) :
             ImGui::Button(Text(u8"タイトルに戻る"),ImVec2(180*scale,36*scale));
-        if (m_startFade<0 && (back || (foreground && ImGui::IsKeyPressed(ImGuiKey_Escape,false)))) m_page=Page::Menu;
+        MenuAudio::HoverItem();
+        if (m_startFade<0 && (back || (foreground && ImGui::IsKeyPressed(ImGuiKey_Escape,false)))) {
+            m_page=Page::Menu;
+            MenuAudio::Request(MenuAudio::Cue::Back);
+        }
         ImGui::EndDisabled();
         ImGui::EndChild();
     }
+    /** @details （詳細）カード選択・決定・戻るを優先し、同じクリックでホバー音まで鳴らさない。 */
+    if (m_action!=Action::None)
+        MenuAudio::Request(m_action==Action::RollOpponent ? MenuAudio::Cue::CardSelect : MenuAudio::Cue::Confirm);
+    MenuAudio::EndFrame();
     ImGui::End();
     if (m_startFade>=0)
     {

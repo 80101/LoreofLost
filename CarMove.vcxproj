@@ -260,6 +260,7 @@
     <ClCompile Include="system\renderer.cpp" />
     <ClCompile Include="system\scenemanager.cpp" />
     <ClCompile Include="system\Sound.cpp" />
+    <ClCompile Include="system\MenuAudio.cpp" />
     <ClCompile Include="system\UiSoftTexture.cpp" />
     <ClCompile Include="system\SphereDrawer.cpp" />
     <ClCompile Include="system\stb.cpp" />
@@ -307,6 +308,8 @@
     <ClInclude Include="system\BattleCountdownTimeline.h" />
     <ClInclude Include="system\UiSoftTexture.h" />
     <ClInclude Include="system\MenuLightSettings.h" />
+    <ClInclude Include="system\MenuAudio.h" />
+    <ClInclude Include="system\MenuAudioState.h" />
     <ClInclude Include="scene\TitleScene.h" />
     <ClInclude Include="scene\BattleScene.h" />
     <ClInclude Include="scene\FieldScene.h" />

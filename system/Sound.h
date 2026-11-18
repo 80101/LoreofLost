@@ -14,6 +14,10 @@ enum SOUND_LABEL
 	SOUND_LABEL_VICTORY_CHIME, ///< @brief （概要）勝利文字の登場に重ねる明るい鐘。
 	SOUND_LABEL_DEFEAT_REVEAL, ///< @brief （概要）敗北装飾が浮き出る下降音。
 	SOUND_LABEL_DEFEAT_CHIME, ///< @brief （概要）敗北文字の登場に重ねる低い鐘。
+	SOUND_LABEL_UI_HOVER, ///< @brief （概要）メニューのホバー・キー移動。
+	SOUND_LABEL_UI_CARD_SELECT, ///< @brief （概要）敵カードの選択確定。
+	SOUND_LABEL_UI_CONFIRM, ///< @brief （概要）有効な決定操作。
+	SOUND_LABEL_UI_BACK, ///< @brief （概要）戻る・キャンセル。
 
     SOUND_LABEL_MAX,
 };
@@ -42,6 +46,10 @@ private:
 		{"sound/SE/BattleEnding/victory_chime.wav", false},
 		{"sound/SE/BattleEnding/defeat_reveal.wav", false},
 		{"sound/SE/BattleEnding/defeat_chime.wav", false},
+		{"sound/SE/MenuUI/hover.wav", false},
+		{"sound/SE/MenuUI/card_select.wav", false},
+		{"sound/SE/MenuUI/confirm.wav", false},
+		{"sound/SE/MenuUI/back.wav", false},
     };
 
     IXAudio2* m_pXAudio2 = nullptr;
@@ -70,7 +78,11 @@ private:
 
 public:
 
-    HRESULT Init();
+    /** @brief （概要）必要な範囲の単発素材と音声資源を初期化する。
+     * @param first （引数）読み込む先頭ラベル。通常のシーンは戦闘用から開始する。
+     * @param end （引数）読み込まない終端ラベル。メニューの4音は共通管理だけが読み込む。
+     * @return （戻り値）成功時はS_OK、失敗時はHRESULT。 */
+    HRESULT Init(SOUND_LABEL first=SOUND_LABEL_HIT,SOUND_LABEL end=SOUND_LABEL_UI_HOVER);
 
     void Uninit();
 

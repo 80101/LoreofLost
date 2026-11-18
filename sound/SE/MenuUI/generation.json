@@ -1,0 +1,40 @@
+{
+  "created": "2026-11-18",
+  "method": "Original offline procedural synthesis; no third-party audio or audio generation service",
+  "format": "48000 Hz mono signed 16-bit PCM WAV",
+  "referenceTimbre": "Original BattleCountdown/BattleEnding oscillator design; no sampled recordings",
+  "metalPartialRatios": [
+    1,
+    2.756,
+    5.404,
+    8.933
+  ],
+  "metalPartialWeights": [
+    1,
+    0.12,
+    0.026,
+    0.006
+  ],
+  "hoverFundamentalHz": 987.767,
+  "cardBellHz": 739.989,
+  "confirmBellHz": [
+    783.991,
+    1046.502
+  ],
+  "backBodyHz": 293.665,
+  "peakLinear": {
+    "card_select": 0.22,
+    "back": 0.18,
+    "confirm": 0.3,
+    "hover": 0.14
+  },
+  "noiseSeeds": [
+    181201,
+    181202,
+    181203,
+    181204
+  ],
+  "scope": "Audio assets only; no game code, runtime sound registration or ImGui changes",
+  "auditoryReview": "Not listened to by the assistant; numerical WAV/peak/endpoint validation performed; previews included for user review",
+  "reproductionScript": "$ErrorActionPreference='Stop'\nAdd-Type -TypeDefinition @'\nusing System;\nusing System.IO;\nusing System.Text;\npublic static class MenuUiAudioAssetBuilder {\n    const int Rate=48000;\n    static double Ease(double x) {x=Math.Max(0,Math.Min(1,x));return x*x*(3-2*x);}\n    static double Bell(double t,double hz,double decay) {\n        if(t<0)return 0;\n        double[] ratios={1,2.756,5.404,8.933};\n        double[] weights={1,.12,.026,.006};\n        double value=0;\n        for(int i=0;i<ratios.Length;i++)value+=weights[i]*Math.Sin(2*Math.PI*hz*ratios[i]*t)*Math.Exp(-t/(decay/(1+i*.8)));\n        return value*Ease(t/.0025);\n    }\n    static double[] Master(double[] samples,double peak) {\n        double mean=0;foreach(double s in samples)mean+=s;mean/=samples.Length;\n        double maximum=0;\n        for(int i=0;i<samples.Length;i++) {\n            samples[i]=(samples[i]-mean)*Ease(i/(Rate*.0015))*Ease((samples.Length-1-i)/(Rate*.015));\n            maximum=Math.Max(maximum,Math.Abs(samples[i]));\n        }\n        for(int i=0;i<samples.Length;i++)samples[i]*=peak/Math.Max(maximum,.000001);\n        return samples;\n    }\n    static double[] Make(int kind) {\n        double[] lengths={.09,.18,.27,.16};\n        double[] peaks={.14,.22,.30,.18};\n        double length=lengths[kind];\n        var samples=new double[(int)Math.Round(Rate*length)];\n        var random=new Random(181201+kind);double noise=0;\n        for(int i=0;i<samples.Length;i++) {\n            double t=i/(double)Rate;\n            noise+=.14*((random.NextDouble()*2-1)-noise);\n            double value=0;\n            if(kind==0) {\n                value=Bell(t,987.767,.015)+.035*Bell(t,1481.65,.012);\n            } else if(kind==1) {\n                double wood=.40*Math.Sin(2*Math.PI*(245*t-160*t*t))*Math.Exp(-t/.018)*Ease(t/.0018);\n                double gold=.55*Bell(t-.006,739.989,.033);\n                value=wood+gold+.025*noise*Math.Exp(-t/.009)*Ease(t/.0015);\n            } else if(kind==2) {\n                double release=.11*Math.Sin(2*Math.PI*(390*t+1800*t*t))*Math.Exp(-t/.023)*Ease(t/.003);\n                double air=.12*noise*Math.Exp(-t/.025)*Ease(t/.004);\n                double first=.65*Bell(t-.01,783.991,.052);\n                double resolve=.40*Bell(t-.055,1046.502,.052);\n                double body=.08*Math.Sin(2*Math.PI*196*t)*Math.Exp(-t/.04)*Ease(t/.004);\n                value=release+air+first+resolve+body;\n            } else {\n                double body=.65*Math.Sin(2*Math.PI*(293.665*t-100*t*t))*Math.Exp(-t/.026)*Ease(t/.0025);\n                value=body+.16*Bell(t,523.251,.025)+.025*noise*Math.Exp(-t/.011)*Ease(t/.002);\n            }\n            samples[i]=value*Ease((length-t)/.024);\n        }\n        return Master(samples,peaks[kind]);\n    }\n    static void Write(string path,double[] samples) {\n        using(var writer=new BinaryWriter(File.Create(path))) {\n            writer.Write(Encoding.ASCII.GetBytes(\"RIFF\"));writer.Write(36+samples.Length*2);\n            writer.Write(Encoding.ASCII.GetBytes(\"WAVEfmt \"));writer.Write(16);\n            writer.Write((short)1);writer.Write((short)1);writer.Write(Rate);writer.Write(Rate*2);\n            writer.Write((short)2);writer.Write((short)16);\n            writer.Write(Encoding.ASCII.GetBytes(\"data\"));writer.Write(samples.Length*2);\n            foreach(double s in samples)writer.Write((short)Math.Round(Math.Max(-1,Math.Min(1,s))*32767));\n        }\n    }\n    public static void Generate(string directory) {\n        Directory.CreateDirectory(directory);\n        string[] names={\"hover.wav\",\"card_select.wav\",\"confirm.wav\",\"back.wav\"};\n        var sounds=new double[4][];\n        for(int i=0;i<4;i++){sounds[i]=Make(i);Write(Path.Combine(directory,names[i]),sounds[i]);}\n        string preview=Path.Combine(directory,\"Preview\");Directory.CreateDirectory(preview);\n        var sequence=new double[(int)(Rate*3.2)];\n        double[] at={.15,.85,1.55,2.35};\n        for(int i=0;i<4;i++)Array.Copy(sounds[i],0,sequence,(int)Math.Round(Rate*at[i]),sounds[i].Length);\n        Write(Path.Combine(preview,\"menu_ui_sequence.wav\"),sequence);\n        var repeated=new double[(int)(Rate*2)];\n        for(int i=0;i<8;i++)Array.Copy(sounds[0],0,repeated,(int)Math.Round(Rate*(.15+i*.18)),sounds[0].Length);\n        Write(Path.Combine(preview,\"hover_repeat.wav\"),repeated);\n    }\n}\n'@\n[MenuUiAudioAssetBuilder]::Generate('C:/LoreofLost/sound/SE/MenuUI')\n"
+}

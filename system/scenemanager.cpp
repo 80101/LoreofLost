@@ -1,5 +1,6 @@
 #include	"scenemanager.h"
 #include	"SceneClassFactory.h"
+#include "MenuAudio.h"
 
 std::unique_ptr<MouseCursor> SceneManager::m_mouseCursor;
 
@@ -27,6 +28,8 @@ void SceneManager::Dispose()
     }
 
 	m_currentSceneName.clear();
+	/** @details （詳細）シーンをすべて破棄してから共通メニュー音を終了する。通常の遷移では終了しない。 */
+	MenuAudio::Shutdown();
 }
 
 void SceneManager::SetCurrentScene(std::string sceneName)
@@ -75,6 +78,7 @@ void SceneManager::ApplySceneChange()
     m_sceneChangeRequested = false;
 
     // 新しいシーン生成
+    MenuAudio::ResetInput();
     if (resumeField)
     {
         m_currentScene = std::move(m_suspendedField);
@@ -93,6 +97,7 @@ void SceneManager::ApplySceneChange()
 
 void SceneManager::Init()
 {
+	MenuAudio::Initialize();
     // ゲーム全体で使用するマウスカーソル生成
     m_mouseCursor = std::make_unique<MouseCursor>();
     m_mouseCursor->init();

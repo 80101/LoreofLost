@@ -22,8 +22,9 @@
 //=============================================================================
 // 初期化
 //=============================================================================
-HRESULT Sound::Init()
+HRESULT Sound::Init(SOUND_LABEL first,SOUND_LABEL end)
 {
+	if (first<0 || end>SOUND_LABEL_MAX || first>=end) return E_INVALIDARG;
 	HRESULT hr;
 
 	HANDLE hFile;
@@ -56,7 +57,7 @@ HRESULT Sound::Init()
 
 
 	/**** Initalize Sound ****/
-	for (int i = 0; i < SOUND_LABEL_MAX; i++)
+	for (int i = static_cast<int>(first); i < static_cast<int>(end); i++)
 	{
 		memset(&m_wfx[i], 0, sizeof(WAVEFORMATEXTENSIBLE));
 		memset(&m_buffer[i], 0, sizeof(XAUDIO2_BUFFER));

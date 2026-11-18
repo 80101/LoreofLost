@@ -4,6 +4,7 @@
 #include "../system/DebugUI.h"
 #include "../system/ForestUi.h"
 #include "../system/MenuLightSettings.h"
+#include "../system/MenuAudio.h"
 #include "../Application.h"
 #include <algorithm>
 #include <string>
@@ -182,9 +183,10 @@ void ResultScene::DrawHud()
     const bool enabled=m_time>=0.68f && m_action==0;
     if (enabled) m_cursorReadyDrawn=true;
     const bool foreground=GetForegroundWindow()==Application::GetWindow() && !MenuLightSettings::debugOpen;
+    MenuAudio::BeginFrame(200,enabled && foreground);
     if (enabled && foreground) {
-        if(ImGui::IsKeyPressed(ImGuiKey_RightArrow,false)) m_selected=(m_selected+1)%3;
-        if(ImGui::IsKeyPressed(ImGuiKey_LeftArrow,false)) m_selected=(m_selected+2)%3;
+        if(ImGui::IsKeyPressed(ImGuiKey_RightArrow,false)) {m_selected=(m_selected+1)%3; MenuAudio::Request(MenuAudio::Cue::Hover);}
+        if(ImGui::IsKeyPressed(ImGuiKey_LeftArrow,false)) {m_selected=(m_selected+2)%3; MenuAudio::Request(MenuAudio::Cue::Hover);}
     }
     const char* buttons[]={Text(u8"同じ敵と再戦"),Text(u8"敵を選び直す"),Text(u8"タイトルに戻る")};
     const int actions[]={1,3,2};
@@ -195,12 +197,15 @@ void ResultScene::DrawHud()
     for(int i=0;i<3;++i) {
         ImGui::SetCursorScreenPos(p(113+i*262.0f,592+6*(1-buttonsReveal)));
         if(ForestUi::Button(m_buttonFrame,buttons[i],{250*scale,46*scale},scale,m_selected==i)) m_action=actions[i];
+        MenuAudio::HoverItem();
         const auto delta=ImGui::GetIO().MouseDelta;
         if(ImGui::IsItemHovered() && (delta.x!=0 || delta.y!=0)) m_selected=i;
     }
     ImGui::EndDisabled();
     ImGui::PopStyleVar(2);
     if(enabled && foreground && ImGui::IsKeyPressed(ImGuiKey_Enter,false)) m_action=actions[m_selected];
+    if (m_action) MenuAudio::Request(m_action==2 ? MenuAudio::Cue::Back : MenuAudio::Cue::Confirm);
+    MenuAudio::EndFrame();
     /** @details （詳細）下部の操作案内は表示せず、左右キーとEnterによる操作機能は維持する。 */
     /** @details （詳細）最初の描画から暗転を解除し、遷移前の入力が次のボタンへ届くのを防ぐ。 */
     const float fade=1.0f-std::clamp(m_time/0.35f,0.0f,1.0f);

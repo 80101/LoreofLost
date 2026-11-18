@@ -25,6 +25,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Battle countdown test compilation failed.' }
     & .\bld\foundation\countdown-tests.exe
     if ($LASTEXITCODE -ne 0) { throw 'Battle countdown tests failed.' }
+    # @brief （概要）ゲームも音声装置も起動せず、メニュー音の入力・優先順位・連打制限を検証する。
+    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\MenuAudioStateTests.cpp /Fobld\foundation\ /Febld\foundation\menu-audio-tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'Menu audio test compilation failed.' }
+    & .\bld\foundation\menu-audio-tests.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Menu audio tests failed.' }
     # @brief （概要）ゲーム画面を開かず、ぼかし用画像の透明度と奇数寸法の端を検証する。
     & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\UiSoftTextureTests.cpp system\UiSoftTexture.cpp /Fobld\foundation\ /Febld\foundation\soft-texture-tests.exe /link d3d11.lib"
     if ($LASTEXITCODE -ne 0) { throw 'UI soft texture test compilation failed.' }

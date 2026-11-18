@@ -1,6 +1,7 @@
 #pragma once
 #include "RuntimePaths.h"
 #include "ForestUi.h"
+#include "MenuAudio.h"
 #include <cmath>
 #include <fstream>
 
@@ -110,13 +111,14 @@ inline void DrawControls()
     ImGui::SameLine();
     if(ImGui::Button(text(u8"光の設定を初期値に戻す"))) value=Values{};
     if(saveFailed) ImGui::TextUnformatted(text(u8"設定を保存できませんでした。"));
+    MenuAudio::DrawControls();
 }
 
 /** @brief （概要）Debug版だけF2で開く調整画面。ゲームの見た目を確認しながら変更できる。 */
 inline void DrawDebugWindow()
 {
 #if defined(_DEBUG) || defined(LORE_SUBMISSION_DEBUG)
-    const char* name=reinterpret_cast<const char*>(u8"UIの光の調整###MenuLightTuning");
+    const char* name=reinterpret_cast<const char*>(u8"UIの光・効果音の調整###MenuLightTuning");
     if(ImGui::IsKeyPressed(ImGuiKey_F2,false)) {
         debugOpen=!debugOpen;
         if(debugOpen) ImGui::OpenPopup(name);
