@@ -836,6 +836,9 @@ BattleScene::BattleScene()
 
 void BattleScene::update(uint64_t deltatime)
 {
+	/** @details （詳細）開戦後の0.45秒は操作・AIを止めず、プレートの退場だけを進める。 */
+	if (m_matchStarted && m_campaignIntroPhase==CampaignIntroPhase::Countdown)
+		m_countdown.Advance(static_cast<double>(deltatime)/1000000.0);
 	UpdateCombatFeedback(static_cast<float>(deltatime)/1000000.0f);
     /** @brief （概要）早期returnする歓迎・結果画面も含め、HP演出を更新終了時に一度進める。
      * @details （詳細）ダメージ確定後の値を使用し、描画を省略・複数回実行しても演出時間を変えない。 */
@@ -858,11 +861,13 @@ void BattleScene::update(uint64_t deltatime)
 			}
 			if (m_campaignIntroPhase == CampaignIntroPhase::Clear)
 			{
+				if (!m_campaignClearPresented) return;
 				/** @details （詳細）案内を閉じるまで対戦とカウントを止め、暗転完了後に読める時間を確保する。 */
 				if (SceneManager::Campaign().tutorialStep==FieldCampaignState::TutorialStep::BattleIntro) return;
 				/** @details （詳細）暗転が完全に明けた画面を1フレーム表示してから「3」を出す。 */
 				m_campaignIntroPhase=CampaignIntroPhase::Countdown;
 				m_campaignIntroTime=0.0f;
+				m_countdown.Reset();
 				return;
 			}
 			const float step=(std::min)(0.05f,static_cast<float>(deltatime)/1000000.0f);
@@ -872,10 +877,15 @@ void BattleScene::update(uint64_t deltatime)
 				m_campaignIntroPhase=CampaignIntroPhase::Clear;
 				m_campaignIntroTime=0.0f;
 			}
-			else if (m_campaignIntroPhase == CampaignIntroPhase::Countdown && m_campaignIntroTime >= 3.45f)
+			else if (m_campaignIntroPhase == CampaignIntroPhase::Countdown)
 			{
-				m_matchStarted=true;
-				m_matchOverlayTime=0.0f;
+				m_countdown.Advance(static_cast<double>(deltatime)/1000000.0);
+				if (m_countdown.Started())
+				{
+					/** @details （詳細）「開戦」の描画と同じ更新で入力・AIへ進み、退場待ちによる操作遅延を作らない。 */
+					m_matchStarted=true;
+					m_matchOverlayTime=0.0f;
+				}
 			}
 		}
 		else
@@ -887,7 +897,7 @@ void BattleScene::update(uint64_t deltatime)
 				m_matchOverlayTime=0.0f;
 			}
 		}
-		return;
+		if (!m_matchStarted) return;
 	}
 	if (m_spacingMatchEnded && (SceneManager::Campaign().encounterPending || SceneManager::Campaign().directBattle))
 	{
@@ -2903,6 +2913,9 @@ void BattleScene::init()
 	/** @details （詳細）決着時に素材を読まずに済むよう、勝敗バナーは対戦準備時に一度読み込む。 */
 	m_battleEndingBanners[0].Load(std::string("assets/UI/BattleEnding/victory_banner.png"));
 	m_battleEndingBanners[1].Load(std::string("assets/UI/BattleEnding/defeat_banner.png"));
+	/** @details （詳細）秒読み中の読み込みを避け、装飾は対戦準備時に一度だけ取得する。 */
+	m_countdownTextures[0].Load(std::string("assets/UI/BattleCountdown/countdown_frame.png"));
+	m_countdownTextures[1].Load(std::string("assets/UI/BattleCountdown/start_banner.png"));
 	/** @details （詳細）ぼかし用の段階は対戦準備時に一度だけ生成し、決着演出中の読み戻し・画像加工を避ける。 */
 	for (size_t i=0;i<m_battleEndingSoft.size();++i)
 		m_battleEndingSoft[i].Initialize(Renderer::GetDevice(),Renderer::GetDeviceContext(),m_battleEndingBanners[i].GetShaderResourceView());
@@ -4842,6 +4855,18 @@ bool BattleScene::LoadSpacingSettings()
 	std::ifstream input(RuntimePaths::Settings("spacing_match_settings.json"), std::ios::binary);
 	if (!input) return false;
 	const std::string json((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+	/** @details （詳細）旧JSONにキーがない場合は現在の初期値を保ち、他の保存済み調整値には触れない。 */
+	auto& countdown=m_spacingSettings.countdown;
+	ReadJsonFloat(json,"battleCountdownX",countdown.countdownX);
+	ReadJsonFloat(json,"battleCountdownY",countdown.countdownY);
+	ReadJsonFloat(json,"battleCountdownScale",countdown.countdownScale);
+	ReadJsonFloat(json,"battleStartX",countdown.startX);
+	ReadJsonFloat(json,"battleStartY",countdown.startY);
+	ReadJsonFloat(json,"battleStartScale",countdown.startScale);
+	ReadJsonFloat(json,"battleCountdownDigitPopStrength",countdown.digitPopStrength);
+	ReadJsonFloat(json,"battleCountdownLightStrength",countdown.countdownLightStrength);
+	ReadJsonFloat(json,"battleStartLightStrength",countdown.startLightStrength);
+	countdown=countdown.Validated();
 	/** @details （詳細）新しい項目のない旧設定では、従来の勝敗演出の見た目と時間を保つ。 */
 	for (int side=0;side<2;++side)
 	{
@@ -5290,6 +5315,17 @@ bool BattleScene::SaveSpacingSettings() const
 	/** @details （詳細）位置の小数調整を保存後も保つため、小数点以下6桁で書き出す。 */
 	output << std::fixed << std::setprecision(6)
 		<< "{\n";
+	/** @details （詳細）秒読み・開戦の表示設定も、既存の対戦設定と同じ一時ファイルへ保存する。 */
+	const auto countdown=m_spacingSettings.countdown.Validated();
+	output<<"  \"battleCountdownX\": "<<countdown.countdownX<<",\n"
+		<<"  \"battleCountdownY\": "<<countdown.countdownY<<",\n"
+		<<"  \"battleCountdownScale\": "<<countdown.countdownScale<<",\n"
+		<<"  \"battleStartX\": "<<countdown.startX<<",\n"
+		<<"  \"battleStartY\": "<<countdown.startY<<",\n"
+		<<"  \"battleStartScale\": "<<countdown.startScale<<",\n"
+		<<"  \"battleCountdownDigitPopStrength\": "<<countdown.digitPopStrength<<",\n"
+		<<"  \"battleCountdownLightStrength\": "<<countdown.countdownLightStrength<<",\n"
+		<<"  \"battleStartLightStrength\": "<<countdown.startLightStrength<<",\n";
 	/** @details （詳細）勝利と敗北を独立したキーで保存し、AIや他のUIの調整値も従来どおり一緒に保存する。 */
 	for (int side=0;side<2;++side)
 	{
@@ -6114,6 +6150,32 @@ void BattleScene::DebugControlGuide()
 	if (ImGui::Button(UiUtf8(u8"この操作方式のガイドを初期値に戻す"))) layout=SpacingMatchSettings::ControlGuideLayout{};
 }
 
+/** @brief （概要）秒読みと開戦の位置・大きさ・光を調整し、同じ対戦設定ファイルへ保存する。 */
+void BattleScene::DebugBattleCountdown()
+{
+	if (!ImGui::CollapsingHeader(UiUtf8(u8"ゲーム開始のカウントダウン・開戦"))) return;
+	auto& settings=m_spacingSettings.countdown;
+	ImGui::TextUnformatted(UiUtf8(u8"カウントダウン（3・2・1）"));
+	ImGui::DragFloat(UiUtf8(u8"秒読みの横位置"),&settings.countdownX,.1f,-2000,2000,UiUtf8(u8"%.2f px"));
+	ImGui::DragFloat(UiUtf8(u8"秒読みの縦位置"),&settings.countdownY,.1f,-2000,2000,UiUtf8(u8"%.2f px"));
+	ImGui::DragFloat(UiUtf8(u8"秒読みの大きさ"),&settings.countdownScale,.005f,.1f,4,UiUtf8(u8"%.3f倍"));
+	ImGui::SliderFloat(UiUtf8(u8"数字の拡縮の強さ"),&settings.digitPopStrength,0,1,"%.2f");
+	ImGui::SliderFloat(UiUtf8(u8"秒読みの光の強さ"),&settings.countdownLightStrength,0,3,UiUtf8(u8"%.2f倍"));
+	ImGui::Separator();
+	ImGui::TextUnformatted(UiUtf8(u8"開戦"));
+	ImGui::DragFloat(UiUtf8(u8"開戦の横位置"),&settings.startX,.1f,-2000,2000,UiUtf8(u8"%.2f px"));
+	ImGui::DragFloat(UiUtf8(u8"開戦の縦位置"),&settings.startY,.1f,-2000,2000,UiUtf8(u8"%.2f px"));
+	ImGui::DragFloat(UiUtf8(u8"開戦の大きさ"),&settings.startScale,.005f,.1f,4,UiUtf8(u8"%.3f倍"));
+	ImGui::SliderFloat(UiUtf8(u8"開戦の光の強さ"),&settings.startLightStrength,0,3,UiUtf8(u8"%.2f倍"));
+	settings=settings.Validated();
+	ImGui::TextWrapped(UiUtf8(u8"位置は標準位置からの移動量です。横＋は右、縦＋は下。1280×720を基準に画面サイズへ追従します。大きさは枠・文字・光をまとめて変更します。"));
+	ImGui::TextWrapped(UiUtf8(u8"数字の拡縮は0で無効、0.18で登場時1.18倍。光は追加の点灯・流れる光が対象で、0で無効、1が標準です。素材に描かれた金属の輝きは残ります。開始時刻は変更しません。"));
+	if (ImGui::Button(UiUtf8(u8"カウントダウン・開戦の設定を保存")))
+		m_spacingSettingsStatus=SaveSpacingSettings() ? UiUtf8(u8"カウントダウン・開戦の設定を保存しました") : UiUtf8(u8"設定を保存できませんでした");
+	ImGui::SameLine();
+	if (ImGui::Button(UiUtf8(u8"カウントダウン・開戦を初期値に戻す"))) settings=BattleCountdownAppearance{};
+}
+
 /** @brief （概要）勝利・敗北の演出設定を調整し、従来の保存操作へ接続する。 */
 void BattleScene::DebugBattleEnding()
 {
@@ -6243,9 +6305,111 @@ void BattleScene::DrawBattleEnding()
 	draw->PopClipRect();
 }
 
-/** @brief （概要）最後の暗転フレームが画面へ提示されたことを、次の更新へ渡す。 */
+/** @brief （概要）数字を刻む金の弓章と、操作解禁と同時に現れる開戦プレートを描く。
+ * @details （詳細）画像の縦横比を保ち、数字・点灯・光を別描画する。カメラを揺らさず、開戦後0.45秒で消す。 */
+void BattleScene::DrawBattleCountdown()
+{
+	if (!m_countdown.Visible()) return;
+	auto* viewport=ImGui::GetMainViewport();
+	if (!viewport || viewport->Size.x<1 || viewport->Size.y<1) return;
+	auto* draw=ImGui::GetForegroundDrawList(viewport);
+	const float t=m_countdown.Elapsed();
+	const auto settings=m_spacingSettings.countdown.Validated();
+	const bool started=m_countdown.Started();
+	const float unit=(std::min)(viewport->Size.x/1280.f,viewport->Size.y/720.f);
+	const float scale=unit*(started ? settings.startScale : settings.countdownScale);
+	/** @details （詳細）位置は表示倍率から独立させ、大きさを変えても表示中心が動かないようにする。 */
+	const ImVec2 center(viewport->Pos.x+viewport->Size.x*.5f+(started ? settings.startX : settings.countdownX)*unit,
+		viewport->Pos.y+viewport->Size.y*.46f+(started ? settings.startY : settings.countdownY)*unit);
+	/** @brief （概要）元の透明度へ倍率を掛け、1倍を超える光も最終アルファ値まで反映する。
+	 * @param color （引数）標準の色と透明度。
+	 * @param strength （引数）光の強さ。0で透明。
+	 * @return （戻り値）透明度を調整した色。 */
+	const auto light=[](ImU32 color,float strength)
+	{
+		const float alpha=static_cast<float>((color>>IM_COL32_A_SHIFT)&255)/255;
+		return ForestUi::Opacity(color|IM_COL32_A_MASK,alpha*strength);
+	};
+	draw->PushClipRect(viewport->Pos,ImVec2(viewport->Pos.x+viewport->Size.x,viewport->Pos.y+viewport->Size.y),true);
+	/** @brief （概要）数字・文字の中央を固定し、暗い影で地形から読み分けられるようにする。
+	 * @param value （引数）表示するUTF-8文字。
+	 * @param at （引数）文字の中心座標。
+	 * @param size （引数）表示する文字の大きさ。
+	 * @param alpha （引数）表示の不透明度。 */
+	const auto text=[&](const char* value,ImVec2 at,float size,float alpha)
+	{
+		auto* font=ImGui::GetFont();
+		const auto extent=font->CalcTextSizeA(size,FLT_MAX,0,value);
+		const ImVec2 pos(at.x-extent.x*.5f,at.y-extent.y*.5f);
+		draw->AddText(font,size,ImVec2(pos.x+2*scale,pos.y+3*scale),ForestUi::Opacity(IM_COL32(0,8,5,240),alpha),value);
+		draw->AddText(font,size,pos,ForestUi::Opacity(IM_COL32(255,235,177,255),alpha),value);
+	};
+	if (!m_countdown.Started())
+	{
+		const float beat=t-std::floor(t);
+		const float settle=ForestUi::Reveal(beat,0,.14f);
+		const float alpha=1-ForestUi::Reveal(beat,.8f,.18f);
+		const float width=300*scale;
+		/** @details （詳細）弓章が上へ張り出す素材なので、画像中心ではなく円形の内側を中央に合わせる。 */
+		const ImVec2 low(center.x-width*.495f,center.y-width*.545f);
+		if (auto* srv=m_countdownTextures[0].GetShaderResourceView())
+			draw->AddImage(reinterpret_cast<ImTextureID>(srv),low,ImVec2(low.x+width,low.y+width),ImVec2(0,0),ImVec2(1,1));
+		/** @details （詳細）3・2・1で点灯を1つずつ追加し、最後の光ほど新しい拍で強調する。座標は素材内のソケット中心。 */
+		const ImVec2 sockets[]={{.316f,.855f},{.493f,.89f},{.666f,.855f}};
+		const int lit=4-m_countdown.Digit();
+		for (int i=0;i<lit;++i)
+		{
+			const ImVec2 p(low.x+width*sockets[i].x,low.y+width*sockets[i].y);
+			const float pulse=i==lit-1 ? 1-settle : 0;
+			draw->AddCircleFilled(p,(7+3*pulse)*scale,light(IM_COL32(255,199,72,45),settings.countdownLightStrength),20);
+			draw->AddCircleFilled(p,4.2f*scale,light(IM_COL32(255,219,120,235),settings.countdownLightStrength),20);
+			draw->AddCircleFilled(ImVec2(p.x-scale,p.y-scale),1.5f*scale,light(IM_COL32(255,251,215,255),settings.countdownLightStrength),12);
+		}
+		/** @details （詳細）円の外側だけに短い光を流し、数字の読みやすさを維持する。 */
+		for (int i=0;i<18;++i)
+		{
+			const float angle=-PI*.5f+2*PI*beat-i*.018f;
+			const float next=angle+.018f;
+			const float radius=width*.368f;
+			draw->AddLine(ImVec2(center.x+std::cos(angle)*radius,center.y+std::sin(angle)*radius),
+				ImVec2(center.x+std::cos(next)*radius,center.y+std::sin(next)*radius),
+				light(IM_COL32(255,239,172,255),(1-i/18.f)*.8f*settings.countdownLightStrength),2*scale);
+		}
+		const char* digits[]={"3","2","1"};
+		text(digits[3-m_countdown.Digit()],center,94*scale*(1+settings.digitPopStrength*(1-settle)),alpha);
+	}
+	else
+	{
+		const float age=t-static_cast<float>(BattleCountdownTimeline::StartSeconds);
+		const float reveal=ForestUi::Reveal(age,0,.09f);
+		const float alpha=1-ForestUi::Reveal(age,.18f,.27f);
+		const float width=700*scale*(.96f+.04f*reveal),height=width/3;
+		const ImVec2 low(center.x-width*.5f,center.y-height*.52f);
+		if (auto* srv=m_countdownTextures[1].GetShaderResourceView())
+			draw->AddImage(reinterpret_cast<ImTextureID>(srv),low,ImVec2(low.x+width,low.y+height),
+				ImVec2(0,0),ImVec2(1,1),ForestUi::Opacity(IM_COL32_WHITE,alpha));
+		text(UiUtf8(u8"開戦"),center,52*scale*(1+.07f*(1-reveal)),alpha);
+		/** @details （詳細）開戦の光は左右へ抜き、最初の移動や照準を隠す大きな全画面発光を避ける。 */
+		for (int side:{-1,1})
+		{
+			const float distance=(110+340*ForestUi::Reveal(age,0,.4f))*scale;
+			const ImVec2 head(center.x+side*distance,center.y);
+			draw->AddLine(ImVec2(head.x-side*65*scale,head.y),head,light(IM_COL32(255,222,132,220),alpha*settings.startLightStrength),2*scale);
+			draw->AddCircleFilled(head,3*scale,light(IM_COL32(255,244,195,240),alpha*settings.startLightStrength),12);
+		}
+	}
+	draw->PopClipRect();
+}
+
+/** @brief （概要）開始・終了の画面が提示されたことを、次の更新へ渡す。 */
 void BattleScene::OnFramePresented()
 {
+	/** @details （詳細）描画の呼び出しだけで進めず、黒画面・暗転解除画面のPresentを待つ。 */
+	if (!m_matchStarted)
+	{
+		if (m_campaignIntroPhase==CampaignIntroPhase::WaitForDraw) m_campaignIntroDrawn=true;
+		if (m_campaignIntroPhase==CampaignIntroPhase::Clear) m_campaignClearPresented=true;
+	}
 	if (m_spacingMatchEnded && SceneManager::Campaign().directBattle) m_battleEnding.Presented(m_battleEndingBlackDrawn);
 }
 
@@ -6257,7 +6421,12 @@ void BattleScene::DrawMatchOverlay()
 		DrawBattleEnding();
 		return;
 	}
-	if (m_matchStarted && !m_matchResultReady) return;
+	if (m_matchStarted && !m_matchResultReady)
+	{
+		if (m_campaignIntroPhase==CampaignIntroPhase::Countdown &&
+			(SceneManager::Campaign().encounterPending || SceneManager::Campaign().directBattle)) DrawBattleCountdown();
+		return;
+	}
 	const ImGuiViewport* viewport = ImGui::GetMainViewport();
 	if (!viewport || viewport->Size.x < 1.0f || viewport->Size.y < 1.0f) return;
 	if (!m_matchStarted && (SceneManager::Campaign().encounterPending || SceneManager::Campaign().directBattle))
@@ -6269,15 +6438,8 @@ void BattleScene::DrawMatchOverlay()
 			m_campaignIntroPhase == CampaignIntroPhase::FadeIn ?
 			(std::clamp)(1.0f-m_campaignIntroTime/0.35f,0.0f,1.0f) : 0.0f;
 		if (fade > 0.0f) draw->AddRectFilled(viewport->Pos,end,IM_COL32(0,0,0,static_cast<int>(255*fade)));
-		m_campaignIntroDrawn=true;
 		if (m_campaignIntroPhase != CampaignIntroPhase::Countdown) return;
-		const char* text=m_campaignIntroTime<1.0f ? "3" : m_campaignIntroTime<2.0f ? "2" :
-			m_campaignIntroTime<3.0f ? "1" : UiUtf8(u8"開始");
-		ImFont* font=ImGui::GetFont();
-		const float size=64.0f*(std::min)(1.0f,viewport->Size.y/650.0f);
-		const ImVec2 extent=font->CalcTextSizeA(size,FLT_MAX,0,text);
-		draw->AddText(font,size,ImVec2(viewport->Pos.x+(viewport->Size.x-extent.x)*0.5f,
-			viewport->Pos.y+(viewport->Size.y-extent.y)*0.5f),IM_COL32(255,223,150,255),text);
+		DrawBattleCountdown();
 		return;
 	}
 	const bool result = m_matchResultReady;
@@ -6486,6 +6648,7 @@ void BattleScene::DebugSpacingMatch()
 	ImGui::TextWrapped(UiUtf8(u8"幅の倍率は外枠基準です。横幅0.90・縦幅0.38が従来のサイズです。"));
 	ImGui::TextWrapped(UiUtf8(u8"即時反映。横＋は右、縦＋は上。ゲージ・減少部分・黒線に共通。「対戦設定を保存」で次回起動にも使えます。"));
 	DebugControlGuide();
+	DebugBattleCountdown();
 	DebugBattleEnding();
 	ImGui::Separator();
 	if (ImGui::CollapsingHeader(UiUtf8(u8"歓迎・結果画面の文字と色")))
@@ -7534,6 +7697,8 @@ void BattleScene::ResetMatch()
 	m_campaignIntroPhase = CampaignIntroPhase::WaitForDraw;
 	m_campaignIntroTime = 0.0f;
 	m_campaignIntroDrawn = false;
+	m_campaignClearPresented=false;
+	m_countdown.Reset();
 	m_aiStateMachine.SetState(MatchIntent::Defend);
 	m_aiUtilityResult = {}; m_aiUtilityHasResult = false; m_aiLastDodgedPoke = 0;
 	/** @details （詳細）新しい試合の履歴に切り替える。手動固定した比較基準は残す。 */

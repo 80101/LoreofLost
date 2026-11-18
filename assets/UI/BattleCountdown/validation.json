@@ -1,0 +1,34 @@
+[
+  {
+    "file": "countdown_frame.png",
+    "width": 1254,
+    "height": 1254,
+    "pixelFormat": "Format32bppArgb",
+    "sampleStep": 8,
+    "transparentSamples": 12517,
+    "partialAlphaSamples": 12126,
+    "opaqueSamples": 6,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "file": "start_banner.png",
+    "width": 2172,
+    "height": 724,
+    "pixelFormat": "Format32bppArgb",
+    "sampleStep": 8,
+    "transparentSamples": 18547,
+    "partialAlphaSamples": 6197,
+    "opaqueSamples": 8,
+    "cornerAlpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+]

@@ -304,6 +304,7 @@
     <ClInclude Include="system\ForestUi.h" />
     <ClInclude Include="system\CombatFeedback.h" />
     <ClInclude Include="system\BattleEndingTimeline.h" />
+    <ClInclude Include="system\BattleCountdownTimeline.h" />
     <ClInclude Include="system\UiSoftTexture.h" />
     <ClInclude Include="system\MenuLightSettings.h" />
     <ClInclude Include="scene\TitleScene.h" />

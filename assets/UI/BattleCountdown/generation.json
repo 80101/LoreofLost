@@ -1,0 +1,20 @@
+{
+  "created": "2026-11-18",
+  "generator": "built-in image_gen",
+  "scope": "Assets only. No runtime integration.",
+  "transparent_background": true,
+  "reference": "assets/UI/BattleEnding/victory_banner.png",
+  "assets": [
+    {
+      "file": "countdown_frame.png",
+      "source": "C:/Users/G8010/.codex/generated_images/01a15946-dd3d-7bf3-acca-8c29dc1c351a/exec-a86c9215-af40-4829-95d2-9cac5caa6a12.png",
+      "prompt": "Use case: stylized-concept. Asset type: production transparent fantasy game countdown numeral frame for Lore-of-Last. Reference image is ONLY a style reference: fine engraved warm gold metal, dark forest green, restrained laurel and an original archer bow emblem. Create ONE isolated symmetric circular medallion frame for game-rendered large numerals 3, 2, 1. A thin double gold circular rim with very subtle leaf engraving, a clean very dark forest-green translucent circular inset, ample completely blank central space occupying 65 percent of diameter. A SMALL elegant gold bow-and-rightward-arrow crest crowns the outside at top, tiny restrained laurel sprigs hug the bottom left/right outer rim. Exactly three small unlit dark emerald gem sockets spaced along the lower arc for later program-controlled illumination. No numbers or letters anywhere. Premium painterly fantasy game UI, crisp readable restrained fine gold edges, NOT a thick heavy shield, NOT a victory trophy. Front-on orthographic, no perspective. Square canvas with at least 10 percent transparent padding on all sides, ornament entirely contained. No built-in spark particles or sweeping light, these will be animated later. All exterior is real transparent alpha, no black or checkerboard backdrop. No scenery, no characters, no text, no watermark. Deliver a single final PNG asset, not mockup or sprite sheet."
+    },
+    {
+      "file": "start_banner.png",
+      "source": "C:/Users/G8010/.codex/generated_images/01a15946-dd3d-7bf3-acca-8c29dc1c351a/exec-2b3f31ef-4ba2-4155-9ecd-5137b728ca41.png",
+      "initialPrompt": "Use case: stylized-concept. Asset type: final transparent fantasy duel START announcement plaque for Lore-of-Last. Supplied image is style reference only for warm engraved gold, dark forest green and original archer motif, NOT the victory layout. Create a much lighter compact START ornament: a long narrow dark forest-green blank inset plaque with very slender beveled gold frame, chamfered ends, restrained small golden laurel leaves immediately outside each end, and a tiny diamond under the bottom center. No large crest above the plaque, no trophy, no crown, no giant wings. Clean blank central interior reserved for game-rendered Japanese two-character start word. Absolutely no text, letters, numerals or symbols inside the blank area. A delicate narrow warm gold light trail extends horizontally outward from both ends, faint and fully contained; no cyan, no fire. Polished hand-painted fantasy game HUD art matching the reference's materials but with a restrained thin frame so it will not hide combat when fading. Symmetrical front-on orthographic, wide landscape canvas about 3:1; leave generous transparent padding on every edge, including long tips. Real transparent alpha outside ornament; no backdrop, no scene, no checkerboard, no characters, no watermark. Single isolated ready-to-use PNG, not mockup or sheet.",
+      "revisionPrompt": "Use case: precise-object-edit. Edit only the supplied START plaque image. Preserve the exact central thin gold chamfered frame, blank dark-green inset, bottom diamond, leaf shapes and material quality. Fix the clipped excessive side glow: reduce it to subtle fine warm gold horizontal trails that taper completely to transparent well BEFORE both canvas edges. No broad white clouds. Entire ornament including tips must have at least 8 percent fully transparent padding left and right, and generous padding above and below. No other layout redesign; keep centered wide horizontal composition. Real transparent PNG background. No text, no numbers, no watermark."
+    }
+  ]
+}

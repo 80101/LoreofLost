@@ -41,6 +41,7 @@
 #include "../system/ProjectileTrailRenderer.h"
 #include "../system/CombatFeedback.h"
 #include "../system/BattleEndingTimeline.h"
+#include "../system/BattleCountdownTimeline.h"
 #include "../system/UiSoftTexture.h"
 #include "../system/ShadowMap.h"
 #include "../system/CAnimationData.h"
@@ -137,6 +138,7 @@ public:
 	};
 	struct SpacingMatchSettings
 	{
+		BattleCountdownAppearance countdown; ///< @brief （概要）秒読み・開戦の独立配置と数字・光の強調設定。
 		std::array<BattleEndingSettings,2> battleEnding{BattleEndingSettings::Defaults(true),BattleEndingSettings::Defaults(false)}; ///< @brief （概要）勝利・敗北それぞれのぼかし・拡大率・時間。
 		/** @brief （概要）操作ガイドの各項目を独立配置する設定。 */
 		struct ControlGuidePart
@@ -526,13 +528,18 @@ public:
 	std::array<UiSoftTexture,2> m_battleEndingSoft; ///< @brief （概要）読み込み時だけ作る、にじみから鮮明へ移る表示用画像。
 	/** @brief （概要）決着バナーの登場・余韻・退場と暗転を描く。 */
 	void DrawBattleEnding();
-	/** @brief （概要）完全な暗転を画面へ提示した後、遷移の待ち条件を解除する。 */
+	/** @brief （概要）秒読みの金枠・点灯・開戦プレートを同じ時計で描く。 */
+	void DrawBattleCountdown();
+	/** @brief （概要）開始・終了の画面提示を確認し、演出の待ち条件を解除する。 */
 	void OnFramePresented() override;
-	/** @brief （概要）フィールドからの対戦で、暗転解除と開始カウントを順番に進める段階。 */
+	/** @brief （概要）タイトル・フィールドからの対戦で、暗転解除と開始カウントを順番に進める段階。 */
 	enum class CampaignIntroPhase { WaitForDraw, FadeIn, Clear, Countdown };
 	CampaignIntroPhase m_campaignIntroPhase = CampaignIntroPhase::WaitForDraw; ///< @brief （概要）現在の開始演出の段階。
 	float m_campaignIntroTime = 0.0f; ///< @brief （概要）現在の開始演出の段階で経過した秒数。
-	bool m_campaignIntroDrawn = false; ///< @brief （概要）読み込み後の黒い画面を描画したか。
+	bool m_campaignIntroDrawn = false; ///< @brief （概要）読み込み後の黒い画面を実際に提示したか。
+	bool m_campaignClearPresented=false; ///< @brief （概要）暗転が完全に明けた画面を実際に提示したか。
+	BattleCountdownTimeline m_countdown; ///< @brief （概要）3秒後の開戦と退場までの時間を一元管理する。
+	std::array<CTexture,2> m_countdownTextures; ///< @brief （概要）秒読みの円形装飾・開戦プレート。再戦でも保持する。
 	float m_campaignReturnFade = -1.0f; ///< @brief （概要）探索に戻る前の暗転時間。負値は未開始。
 	AiStateMachine m_aiStateMachine;
 	AiUtility::Result m_aiUtilityResult; ///< @brief （概要）旧判断方式で最後に計算した通常行動の点数。
@@ -594,6 +601,8 @@ public:
 	void DebugControlGuide();
 	/** @brief （概要）勝利・敗北の演出設定を個別に調整・保存する。 */
 	void DebugBattleEnding();
+	/** @brief （概要）秒読み・開戦の配置と強調を調整し、対戦設定へ保存する。 */
+	void DebugBattleCountdown();
 	std::array<CTexture,3> m_controlGuideTextures; ///< @brief （概要）キー、左右マウス、暗幕の共有画像。
 	CTexture m_arenaFrame;
 	std::array<CTexture,4> m_overheadStatusTextures; ///< @brief （概要）頭上の金枠・紫資源・通常攻撃・Qの画像。
