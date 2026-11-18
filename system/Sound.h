@@ -46,10 +46,11 @@ private:
 		{"sound/SE/BattleEnding/victory_chime.wav", false},
 		{"sound/SE/BattleEnding/defeat_reveal.wav", false},
 		{"sound/SE/BattleEnding/defeat_chime.wav", false},
-		{"sound/SE/MenuUI/hover.wav", false},
-		{"sound/SE/MenuUI/card_select.wav", false},
-		{"sound/SE/MenuUI/confirm.wav", false},
-		{"sound/SE/MenuUI/back.wav", false},
+		/** @details （詳細）共通メニュー音は録音素材ベースの第2版を使用する。ラベルと再生側を維持し、音量・優先順位・遷移時の余韻は変更しない。 */
+		{"sound/SE/MenuUI/Recorded_v2/hover.wav", false},
+		{"sound/SE/MenuUI/Recorded_v2/card_select.wav", false},
+		{"sound/SE/MenuUI/Recorded_v2/confirm.wav", false},
+		{"sound/SE/MenuUI/Recorded_v2/back.wav", false},
     };
 
     IXAudio2* m_pXAudio2 = nullptr;

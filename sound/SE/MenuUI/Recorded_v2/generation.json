@@ -1,0 +1,86 @@
+{
+  "created": "2026-11-18",
+  "method": "Edited and layered CC0 physical recordings; no oscillator synthesis or synthetic noise",
+  "format": "48000 Hz mono signed 16-bit PCM WAV",
+  "sources": [
+    {
+      "license": "CC0-1.0",
+      "author": "bart",
+      "page": "https://opengameart.org/content/68-workshop-sounds",
+      "archive": "https://opengameart.org/sites/default/files/workshop.7z",
+      "archiveSha256": "79D7801041B5FBC8E181D9AAAA8DAFB94B68BB51F325017E82FB37448E2FB1D3",
+      "pack": "68 Workshop Sounds",
+      "pageSnapshotSha256": "8B865A0BD299D44B41C2A273D567ABD8B62ED5BD4CC06923742A5879717BF044"
+    },
+    {
+      "license": "CC0-1.0",
+      "author": "bart",
+      "page": "https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans",
+      "archive": "https://opengameart.org/sites/default/files/cast_iron_clangs.7z",
+      "archiveSha256": "DCBF7D0873B580BA6FDA03E9AB96188F4CEB8D8F40CE7ABE30CE150932B979AA",
+      "pack": "33 metal clang sounds from cast iron pans",
+      "pageSnapshotSha256": "7A6DCB5C0D52F20BA22E554CF6A78D56C331F2E0CFD4F89AF91CDF2316AD4EBB"
+    }
+  ],
+  "originalFiles": [
+    {
+      "file": "cast iron clangs - Marker #23.wav",
+      "bytes": 286664,
+      "sha256": "317A2682EC60DC2F52BE386F95151AE37D89827FA7DE519B76E1EE52767EC919",
+      "pack": "33 metal clang sounds from cast iron pans"
+    },
+    {
+      "file": "workshop - clink thud.wav",
+      "bytes": 346080,
+      "sha256": "2D2613768EE6786107C66737377DFFD6B5FF1711B1E35E3FD7D606D84887F9E8",
+      "pack": "68 Workshop Sounds"
+    },
+    {
+      "file": "workshop - clink1.wav",
+      "bytes": 276932,
+      "sha256": "8116CE69FBBE1AC150D8C193BFB31C01266ACB60EDE47BAED72B01537440C684",
+      "pack": "68 Workshop Sounds"
+    },
+    {
+      "file": "workshop - clink3.wav",
+      "bytes": 276932,
+      "sha256": "A54AF9CD11F12D23EF4BDC75BA2D7D3D43898EC8FC805DD5AEF40202DFA71AD9",
+      "pack": "68 Workshop Sounds"
+    },
+    {
+      "file": "workshop - dull ping.wav",
+      "bytes": 253886,
+      "sha256": "3E7984CC0B4290B7A824534541D39D6D48651FC7233C3CBD6FB958D136A68C2C",
+      "pack": "68 Workshop Sounds"
+    },
+    {
+      "file": "workshop - quiet scrape.wav",
+      "bytes": 1733506,
+      "sha256": "CD833575CB9B2EF371D672B46E26871E7E7999F00D0BD7CC8968A39CD18D8A54",
+      "pack": "68 Workshop Sounds"
+    },
+    {
+      "file": "workshop - thuds.wav",
+      "bytes": 516242,
+      "sha256": "C1974E127EDAE7F234693161C0C952E0CC4BE4F67DDC8E49113C8DB7553BD1D3",
+      "pack": "68 Workshop Sounds"
+    },
+    {
+      "file": "workshop - wood clap 2.wav",
+      "bytes": 346992,
+      "sha256": "BC4EDA32C3A02519E10394B54FA6D2D717D6F88D47613226143FCCB7CA8E4480",
+      "pack": "68 Workshop Sounds"
+    }
+  ],
+  "peakLinear": {
+    "card_select": 0.24,
+    "hover": 0.16,
+    "back": 0.21,
+    "confirm": 0.34
+  },
+  "processing": "Mono downmix; 95 Hz high-pass; two-stage per-layer low-pass; strongest 6.25ms window detection with 12ms pre-roll; cubic rate conversion; layer envelopes; short shared early reflections; DC removal; boundary fades; peak normalization; gentle tanh peak compression (drive 1.7) to retain body beneath sharp transients",
+  "scope": "Assets only. Existing MenuUI WAVs and all runtime source files unchanged.",
+  "auditoryReview": "Not listened to by the assistant. Numerical validation only; user preview required before final balancing.",
+  "layerTable": "hover.wav\tworkshop - clink1.wav\t0.150132\t0.11\t1.08\t6200\r\nhover.wav\tworkshop - quiet scrape.wav\t1.060562\t0.055\t1.06\t3200\r\ncard_select.wav\tworkshop - wood clap 2.wav\t0.249905\t0.14\t0.94\t4800\r\ncard_select.wav\tworkshop - thuds.wav\t0.910902\t0.16\t1.02\t3600\r\ncard_select.wav\tworkshop - clink thud.wav\t0.281084\t0.16\t1.02\t5700\r\ncard_select.wav\tworkshop - quiet scrape.wav\t1.060562\t0.09\t0.94\t3000\r\nconfirm.wav\tworkshop - quiet scrape.wav\t1.060562\t0.09\t1.08\t6000\r\nconfirm.wav\tworkshop - clink3.wav\t0.249905\t0.16\t1.06\t6500\r\nconfirm.wav\tcast iron clangs - Marker #23.wav\t0.001000\t0.26\t1.12\t6800\r\nback.wav\tworkshop - thuds.wav\t0.910902\t0.15\t0.9\t3200\r\nback.wav\tworkshop - dull ping.wav\t0.256141\t0.15\t0.86\t4000\r\n",
+  "reproductionScript": "$ErrorActionPreference='Stop'\nAdd-Type -TypeDefinition @'\nusing System;\nusing System.IO;\nusing System.Text;\nusing System.Collections.Generic;\nusing System.Globalization;\npublic static class RecordedMenuAudioBuilder {\n    const int Rate=48000;\n    static readonly List<string> Layers=new List<string>();\n    static double Ease(double x) {x=Math.Max(0,Math.Min(1,x));return x*x*(3-2*x);}\n    class Recording {public double[] Samples;public int Rate;}\n    static Recording Load(string path) {\n        var bytes=File.ReadAllBytes(path);\n        if(Encoding.ASCII.GetString(bytes,0,4)!=\"RIFF\" || Encoding.ASCII.GetString(bytes,8,4)!=\"WAVE\")throw new Exception(\"Not WAV: \"+path);\n        int format=0,channels=0,rate=0,bits=0,data=0,size=0;\n        for(int p=12;p+8<=bytes.Length;) {\n            string id=Encoding.ASCII.GetString(bytes,p,4);int length=BitConverter.ToInt32(bytes,p+4);\n            if(length<0 || p+8L+length>bytes.Length)throw new Exception(\"Bad chunk\");\n            if(id==\"fmt \") {format=BitConverter.ToUInt16(bytes,p+8);channels=BitConverter.ToUInt16(bytes,p+10);rate=BitConverter.ToInt32(bytes,p+12);bits=BitConverter.ToUInt16(bytes,p+22);}\n            if(id==\"data\") {data=p+8;size=length;}\n            p+=8+length+(length&1);\n        }\n        if(data==0 || channels<1 || rate<8000 || !((format==1 && bits==16)||(format==3 && bits==32)))throw new Exception(\"Unsupported WAV: \"+path);\n        int stride=bits/8;var samples=new double[size/(stride*channels)];\n        for(int i=0;i<samples.Length;i++)for(int c=0;c<channels;c++) {\n            int p=data+(i*channels+c)*stride;\n            double v=format==3 ? BitConverter.ToSingle(bytes,p) : BitConverter.ToInt16(bytes,p)/32768.0;\n            samples[i]+=v/channels;\n        }\n        return new Recording{Samples=samples,Rate=rate};\n    }\n    static double At(double[] samples,double position) {\n        int i=(int)Math.Floor(position);double f=position-i;\n        if(i<1 || i+2>=samples.Length)return 0;\n        double a=samples[i-1],b=samples[i],c=samples[i+1],d=samples[i+2];\n        return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)));\n    }\n    static double[] Layer(string path,double length,double pitch,double cutoff,string output) {\n        var recording=Load(path);var samples=recording.Samples;\n        double hp=Math.Exp(-2*Math.PI*95/recording.Rate),lp=1-Math.Exp(-2*Math.PI*cutoff/recording.Rate);\n        double previous=0,high=0,low1=0,low2=0;\n        for(int i=0;i<samples.Length;i++) {\n            double input=samples[i]; high=hp*(high+input-previous);previous=input;\n            low1+=lp*(high-low1);low2+=lp*(low1-low2);samples[i]=low2;\n        }\n        int block=Math.Max(1,recording.Rate/160),best=0;double bestEnergy=0;\n        for(int p=0;p<samples.Length-block;p+=block) {\n            double energy=0;for(int i=0;i<block;i++)energy+=samples[p+i]*samples[p+i];\n            if(energy>bestEnergy){bestEnergy=energy;best=p;}\n        }\n        double start=Math.Max(.001,best/(double)recording.Rate-.012);\n        var result=new double[(int)Math.Round(length*Rate)];double peak=0;\n        for(int i=0;i<result.Length;i++) {\n            double t=i/(double)Rate;\n            result[i]=At(samples,(start+t*pitch)*recording.Rate)*Ease(t/.0018)*Ease((length-t)/.027)*Math.Exp(-2.2*t/length);\n            peak=Math.Max(peak,Math.Abs(result[i]));\n        }\n        if(peak<.0001)throw new Exception(\"Silent source: \"+path);\n        for(int i=0;i<result.Length;i++)result[i]/=peak;\n        Layers.Add(output+\"\\t\"+Path.GetFileName(path)+\"\\t\"+start.ToString(\"F6\",CultureInfo.InvariantCulture)+\"\\t\"+length.ToString(CultureInfo.InvariantCulture)+\"\\t\"+pitch.ToString(CultureInfo.InvariantCulture)+\"\\t\"+cutoff.ToString(CultureInfo.InvariantCulture));\n        return result;\n    }\n    static void Mix(double[] target,double[] source,double weight,double delay) {\n        int offset=(int)Math.Round(delay*Rate);\n        for(int i=0;i<source.Length && i+offset<target.Length;i++)target[i+offset]+=source[i]*weight;\n    }\n    static void Finish(double[] samples,double peak) {\n        var dry=(double[])samples.Clone();\n        foreach(var echo in new[]{new[]{.012,.040},new[]{.023,.024},new[]{.038,.012}})Mix(samples,dry,echo[1],echo[0]);\n        double mean=0;foreach(double value in samples)mean+=value;mean/=samples.Length;\n        double maximum=0;\n        for(int i=0;i<samples.Length;i++) {\n            samples[i]=(samples[i]-mean)*Ease(i/(Rate*.0015))*Ease((samples.Length-1-i)/(Rate*.025));\n            maximum=Math.Max(maximum,Math.Abs(samples[i]));\n        }\n        for(int i=0;i<samples.Length;i++)samples[i]=Math.Tanh(1.7*samples[i]/Math.Max(maximum,.000001))*peak/Math.Tanh(1.7);\n    }\n    static void Write(string path,double[] samples) {\n        using(var writer=new BinaryWriter(File.Create(path))) {\n            writer.Write(Encoding.ASCII.GetBytes(\"RIFF\"));writer.Write(36+samples.Length*2);\n            writer.Write(Encoding.ASCII.GetBytes(\"WAVEfmt \"));writer.Write(16);\n            writer.Write((short)1);writer.Write((short)1);writer.Write(Rate);writer.Write(Rate*2);\n            writer.Write((short)2);writer.Write((short)16);\n            writer.Write(Encoding.ASCII.GetBytes(\"data\"));writer.Write(samples.Length*2);\n            foreach(double value in samples)writer.Write((short)Math.Round(Math.Max(-1,Math.Min(1,value))*32767));\n        }\n    }\n    public static void Generate(string destination,string sources) {\n        Directory.CreateDirectory(destination);Layers.Clear();\n        var hover=new double[(int)(Rate*.12)];\n        Mix(hover,Layer(Path.Combine(sources,\"workshop - clink1.wav\"),.11,1.08,6200,\"hover.wav\"),.80,0);\n        Mix(hover,Layer(Path.Combine(sources,\"workshop - quiet scrape.wav\"),.055,1.06,3200,\"hover.wav\"),.065,.002);\n        Finish(hover,.16);Write(Path.Combine(destination,\"hover.wav\"),hover);\n        var card=new double[(int)(Rate*.21)];\n        Mix(card,Layer(Path.Combine(sources,\"workshop - wood clap 2.wav\"),.14,.94,4800,\"card_select.wav\"),.82,0);\n        Mix(card,Layer(Path.Combine(sources,\"workshop - thuds.wav\"),.16,1.02,3600,\"card_select.wav\"),.33,.004);\n        Mix(card,Layer(Path.Combine(sources,\"workshop - clink thud.wav\"),.16,1.02,5700,\"card_select.wav\"),.20,.014);\n        Mix(card,Layer(Path.Combine(sources,\"workshop - quiet scrape.wav\"),.09,.94,3000,\"card_select.wav\"),.065,.001);\n        Finish(card,.24);Write(Path.Combine(destination,\"card_select.wav\"),card);\n        var confirm=new double[(int)(Rate*.31)];\n        Mix(confirm,Layer(Path.Combine(sources,\"workshop - quiet scrape.wav\"),.09,1.08,6000,\"confirm.wav\"),.11,0);\n        Mix(confirm,Layer(Path.Combine(sources,\"workshop - clink3.wav\"),.16,1.06,6500,\"confirm.wav\"),.52,.012);\n        Mix(confirm,Layer(Path.Combine(sources,\"cast iron clangs - Marker #23.wav\"),.26,1.12,6800,\"confirm.wav\"),.25,.022);\n        Finish(confirm,.34);Write(Path.Combine(destination,\"confirm.wav\"),confirm);\n        var back=new double[(int)(Rate*.18)];\n        Mix(back,Layer(Path.Combine(sources,\"workshop - thuds.wav\"),.15,.90,3200,\"back.wav\"),.85,0);\n        Mix(back,Layer(Path.Combine(sources,\"workshop - dull ping.wav\"),.15,.86,4000,\"back.wav\"),.105,.006);\n        Finish(back,.21);Write(Path.Combine(destination,\"back.wav\"),back);\n        Directory.CreateDirectory(Path.Combine(destination,\"Preview\"));\n        var sequence=new double[(int)(Rate*3.2)];double[] times={.15,.85,1.55,2.35};\n        var all=new[]{hover,card,confirm,back};\n        for(int i=0;i<4;i++)Mix(sequence,all[i],1,times[i]);\n        Write(Path.Combine(destination,\"Preview/menu_ui_sequence.wav\"),sequence);\n        var repeat=new double[(int)(Rate*2)];for(int i=0;i<8;i++)Mix(repeat,hover,1,.15+i*.18);\n        Write(Path.Combine(destination,\"Preview/hover_repeat.wav\"),repeat);\n        File.WriteAllLines(Path.Combine(destination,\"layers.tsv\"),Layers,Encoding.UTF8);\n    }\n}\n'@\n$destination='C:/LoreofLost/sound/SE/MenuUI/Recorded_v2'\n$sources=Join-Path $destination 'Sources/Bart'\nNew-Item -ItemType Directory -Force -Path $sources | Out-Null\nforeach ($name in @('workshop - clink1.wav','workshop - quiet scrape.wav','workshop - wood clap 2.wav','workshop - clink thud.wav','workshop - clink3.wav','workshop - thuds.wav','workshop - dull ping.wav')) {\n  Copy-Item -LiteralPath (Join-Path 'bld/menu-audio-recorded/workshop/workshop' $name) -Destination (Join-Path $sources $name)\n}\nCopy-Item -LiteralPath 'bld/menu-audio-recorded/iron/cast iron clangs - Marker #23.wav' -Destination $sources\n[RecordedMenuAudioBuilder]::Generate($destination,$sources)\n"
+}

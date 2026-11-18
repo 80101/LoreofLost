@@ -1,0 +1,23 @@
+Recorded menu UI effects v2
+
+Underlying sound recordings by bart, published on OpenGameArt.org:
+1. 68 Workshop Sounds
+   https://opengameart.org/content/68-workshop-sounds
+2. 33 metal clang sounds from cast iron pans
+   https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans
+
+Both source packs are published under CC0 1.0 Universal.
+The original license applies to the source WAV files in Sources/Bart/.
+The edited WAV files and preview mixes are also supplied under CC0 1.0;
+no additional restrictions are imposed on the edits made for Lore-of-Last.
+
+You may copy, modify and redistribute these audio files, including in paid
+games and commercial or employment-portfolio submissions, free of charge.
+Attribution is not required by CC0. SOURCE_CREDITS.md retains source credit
+and a list of modifications for provenance.
+
+Official license: https://creativecommons.org/publicdomain/zero/1.0/
+Legal text: Sources/CC0-1.0.txt
+
+This notice covers the source recordings, four edited effects and preview
+audio within Recorded_v2 only. It does not relicense unrelated game assets.
