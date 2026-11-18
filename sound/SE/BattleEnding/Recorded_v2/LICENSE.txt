@@ -1,0 +1,23 @@
+Recorded battle ending effects v2
+
+Underlying recordings by bart, published on OpenGameArt.org:
+1. 68 Workshop Sounds
+   https://opengameart.org/content/68-workshop-sounds
+2. 33 metal clang sounds from cast iron pans
+   https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans
+
+Both source packs are published under CC0 1.0 Universal.
+The original license applies to the source recordings in Sources/Bart/.
+The five edited effects and preview mixes are also supplied under CC0 1.0;
+no additional restrictions are imposed on edits made for Lore-of-Last.
+
+You may copy, modify and redistribute these audio files, including in paid
+games and commercial or employment-portfolio submissions, free of charge.
+Attribution is not required by CC0. SOURCE_CREDITS.md retains the source
+credit and records modifications for provenance.
+
+Official license: https://creativecommons.org/publicdomain/zero/1.0/
+Legal text: Sources/CC0-1.0.txt
+
+This notice applies only to the audio in Recorded_v2 and its Sources and
+Preview folders. It does not relicense unrelated game assets.

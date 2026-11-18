@@ -1,0 +1,83 @@
+{
+  "created": "2026-11-18",
+  "method": "Edited and layered existing CC0 physical recordings. No oscillator synthesis, synthetic noise, or old procedural WAVs.",
+  "format": "48000 Hz mono signed 16-bit PCM WAV",
+  "sources": [
+    {
+      "license": "CC0-1.0",
+      "author": "bart",
+      "page": "https://opengameart.org/content/68-workshop-sounds",
+      "archive": "https://opengameart.org/sites/default/files/workshop.7z",
+      "archiveSha256": "79D7801041B5FBC8E181D9AAAA8DAFB94B68BB51F325017E82FB37448E2FB1D3",
+      "pack": "68 Workshop Sounds",
+      "pageSnapshotSha256": "8B865A0BD299D44B41C2A273D567ABD8B62ED5BD4CC06923742A5879717BF044"
+    },
+    {
+      "license": "CC0-1.0",
+      "author": "bart",
+      "page": "https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans",
+      "archive": "https://opengameart.org/sites/default/files/cast_iron_clangs.7z",
+      "archiveSha256": "DCBF7D0873B580BA6FDA03E9AB96188F4CEB8D8F40CE7ABE30CE150932B979AA",
+      "pack": "33 metal clang sounds from cast iron pans",
+      "pageSnapshotSha256": "7A6DCB5C0D52F20BA22E554CF6A78D56C331F2E0CFD4F89AF91CDF2316AD4EBB"
+    }
+  ],
+  "originalFiles": [
+    {
+      "file": "cast iron clangs - Marker #23.wav",
+      "bytes": 286664,
+      "sha256": "317A2682EC60DC2F52BE386F95151AE37D89827FA7DE519B76E1EE52767EC919",
+      "pack": "33 metal clang sounds from cast iron pans"
+    },
+    {
+      "file": "workshop - clink thud.wav",
+      "bytes": 346080,
+      "sha256": "2D2613768EE6786107C66737377DFFD6B5FF1711B1E35E3FD7D606D84887F9E8",
+      "pack": "68 Workshop Sounds"
+    },
+    {
+      "file": "workshop - quiet scrape.wav",
+      "bytes": 1733506,
+      "sha256": "CD833575CB9B2EF371D672B46E26871E7E7999F00D0BD7CC8968A39CD18D8A54",
+      "pack": "68 Workshop Sounds"
+    },
+    {
+      "file": "workshop - thuds.wav",
+      "bytes": 516242,
+      "sha256": "C1974E127EDAE7F234693161C0C952E0CC4BE4F67DDC8E49113C8DB7553BD1D3",
+      "pack": "68 Workshop Sounds"
+    }
+  ],
+  "scope": "Assets only; no existing WAVs, runtime references, settings or source code changed",
+  "newDownloadsThisTask": false,
+  "measuredDominantResonanceHz": 412,
+  "measurement": "Strongest DFT bin, 160-3500 Hz scan in 4 Hz steps, Hann-windowed 4096 samples near the largest transient",
+  "victoryTargetHz": [
+    392,
+    493.883,
+    587.33,
+    783.991
+  ],
+  "defeatTargetHz": [
+    329.628,
+    293.665,
+    220
+  ],
+  "previewVolume": 0.85,
+  "previewStageWeights": [
+    0.45,
+    0.8,
+    1
+  ],
+  "peakLinear": {
+    "decision_soft": 0.2,
+    "defeat_reveal": 0.23,
+    "victory_reveal": 0.24,
+    "defeat_chime": 0.42,
+    "victory_chime": 0.42
+  },
+  "auditoryReview": "Not listened to by the assistant. Numerical validation only; previews included for user review.",
+  "layerTable": "decision_soft.wav\tworkshop - thuds.wav\t0.910902\t0.16\t0.83\t2800\r\ndecision_soft.wav\tworkshop - clink thud.wav\t0.281084\t0.12\t0.72\t3500\r\nvictory_reveal.wav (reversed)\tcast iron clangs - Marker #23.wav\t0.001000\t0.46\t0.94\t3800\r\nvictory_reveal.wav\tworkshop - quiet scrape.wav\t1.060562\t0.43\t1.1\t5200\r\nvictory_reveal.wav\tcast iron clangs - Marker #23.wav\t0.001000\t0.22\t1.13\t4400\r\ndefeat_reveal.wav\tworkshop - quiet scrape.wav\t1.060562\t0.55\t0.79\t3400\r\ndefeat_reveal.wav\tcast iron clangs - Marker #23.wav\t0.001000\t0.53\t0.74\t3200\r\ndefeat_reveal.wav\tcast iron clangs - Marker #23.wav\t0.001000\t0.32\t0.54\t2700\r\nvictory_chime.wav\tcast iron clangs - Marker #23.wav\t0.001000\t0.8\t0.9514563106796117\t3500\r\nvictory_chime.wav\tcast iron clangs - Marker #23.wav\t0.001000\t0.8\t1.1987451456310678\t3500\r\nvictory_chime.wav\tcast iron clangs - Marker #23.wav\t0.001000\t0.8\t1.4255582524271846\t3500\r\nvictory_chime.wav\tcast iron clangs - Marker #23.wav\t0.001000\t0.8\t1.902890776699029\t3500\r\nvictory_chime.wav\tworkshop - clink thud.wav\t0.281084\t0.1\t1.03\t4200\r\ndefeat_chime.wav\tcast iron clangs - Marker #23.wav\t0.001000\t0.85\t0.8000679611650485\t3300\r\ndefeat_chime.wav\tcast iron clangs - Marker #23.wav\t0.001000\t0.85\t0.7127791262135923\t3300\r\ndefeat_chime.wav\tcast iron clangs - Marker #23.wav\t0.001000\t0.85\t0.5339805825242718\t3300\r\ndefeat_chime.wav\tworkshop - thuds.wav\t0.910902\t0.16\t0.82\t2200\r\n",
+  "recipeCSharp": "using System;\nusing System.IO;\nusing System.Text;\nusing System.Collections.Generic;\nusing System.Globalization;\npublic static class RecordedBattleEndingBuilder {\n    const int Rate=48000;\n    static readonly List<string> Layers=new List<string>();\n    static double Ease(double x) {x=Math.Max(0,Math.Min(1,x));return x*x*(3-2*x);}\n    class Recording {public double[] Samples;public int Rate;}\n    static Recording Load(string path) {\n        var bytes=File.ReadAllBytes(path);\n        if(Encoding.ASCII.GetString(bytes,0,4)!=\"RIFF\" || Encoding.ASCII.GetString(bytes,8,4)!=\"WAVE\")throw new Exception(\"Not WAV: \"+path);\n        int format=0,channels=0,rate=0,bits=0,data=0,size=0;\n        for(int p=12;p+8<=bytes.Length;) {\n            string id=Encoding.ASCII.GetString(bytes,p,4);int length=BitConverter.ToInt32(bytes,p+4);\n            if(length<0 || p+8L+length>bytes.Length)throw new Exception(\"Bad chunk\");\n            if(id==\"fmt \") {format=BitConverter.ToUInt16(bytes,p+8);channels=BitConverter.ToUInt16(bytes,p+10);rate=BitConverter.ToInt32(bytes,p+12);bits=BitConverter.ToUInt16(bytes,p+22);}\n            if(id==\"data\") {data=p+8;size=length;}\n            p+=8+length+(length&1);\n        }\n        if(data==0 || channels<1 || rate<8000 || !((format==1 && bits==16)||(format==3 && bits==32)))throw new Exception(\"Unsupported WAV: \"+path);\n        int stride=bits/8;var samples=new double[size/(stride*channels)];\n        for(int i=0;i<samples.Length;i++)for(int c=0;c<channels;c++) {\n            int p=data+(i*channels+c)*stride;\n            double v=format==3 ? BitConverter.ToSingle(bytes,p) : BitConverter.ToInt16(bytes,p)/32768.0;\n            samples[i]+=v/channels;\n        }\n        return new Recording{Samples=samples,Rate=rate};\n    }\n    static double At(double[] samples,double position) {\n        int i=(int)Math.Floor(position);double f=position-i;\n        if(i<1 || i+2>=samples.Length)return 0;\n        double a=samples[i-1],b=samples[i],c=samples[i+1],d=samples[i+2];\n        return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)));\n    }\n    static double[] Layer(string path,double length,double pitch,double cutoff,string output) {\n        var recording=Load(path);var samples=recording.Samples;\n        double hp=Math.Exp(-2*Math.PI*95/recording.Rate),lp=1-Math.Exp(-2*Math.PI*cutoff/recording.Rate);\n        double previous=0,high=0,low1=0,low2=0;\n        for(int i=0;i<samples.Length;i++) {\n            double input=samples[i]; high=hp*(high+input-previous);previous=input;\n            low1+=lp*(high-low1);low2+=lp*(low1-low2);samples[i]=low2;\n        }\n        int block=Math.Max(1,recording.Rate/160),best=0;double bestEnergy=0;\n        for(int p=0;p<samples.Length-block;p+=block) {\n            double energy=0;for(int i=0;i<block;i++)energy+=samples[p+i]*samples[p+i];\n            if(energy>bestEnergy){bestEnergy=energy;best=p;}\n        }\n        double start=Math.Max(.001,best/(double)recording.Rate-.012);\n        var result=new double[(int)Math.Round(length*Rate)];double peak=0;\n        for(int i=0;i<result.Length;i++) {\n            double t=i/(double)Rate;\n            result[i]=At(samples,(start+t*pitch)*recording.Rate)*Ease(t/.0018)*Ease((length-t)/.027)*Math.Exp(-2.2*t/length);\n            peak=Math.Max(peak,Math.Abs(result[i]));\n        }\n        if(peak<.0001)throw new Exception(\"Silent source: \"+path);\n        for(int i=0;i<result.Length;i++)result[i]/=peak;\n        Layers.Add(output+\"\\t\"+Path.GetFileName(path)+\"\\t\"+start.ToString(\"F6\",CultureInfo.InvariantCulture)+\"\\t\"+length.ToString(CultureInfo.InvariantCulture)+\"\\t\"+pitch.ToString(CultureInfo.InvariantCulture)+\"\\t\"+cutoff.ToString(CultureInfo.InvariantCulture));\n        return result;\n    }\n    static void Mix(double[] target,double[] source,double weight,double delay) {\n        int offset=(int)Math.Round(delay*Rate);\n        for(int i=0;i<source.Length && i+offset<target.Length;i++)target[i+offset]+=source[i]*weight;\n    }\n    static void Finish(double[] samples,double peak) {\n        var dry=(double[])samples.Clone();\n        foreach(var echo in new[]{new[]{.012,.040},new[]{.023,.024},new[]{.038,.012}})Mix(samples,dry,echo[1],echo[0]);\n        double mean=0;foreach(double value in samples)mean+=value;mean/=samples.Length;\n        double maximum=0;\n        for(int i=0;i<samples.Length;i++) {\n            samples[i]=(samples[i]-mean)*Ease(i/(Rate*.0015))*Ease((samples.Length-1-i)/(Rate*.025));\n            maximum=Math.Max(maximum,Math.Abs(samples[i]));\n        }\n        for(int i=0;i<samples.Length;i++)samples[i]=Math.Tanh(1.7*samples[i]/Math.Max(maximum,.000001))*peak/Math.Tanh(1.7);\n    }\n    static void Write(string path,double[] samples) {\n        using(var writer=new BinaryWriter(File.Create(path))) {\n            writer.Write(Encoding.ASCII.GetBytes(\"RIFF\"));writer.Write(36+samples.Length*2);\n            writer.Write(Encoding.ASCII.GetBytes(\"WAVEfmt \"));writer.Write(16);\n            writer.Write((short)1);writer.Write((short)1);writer.Write(Rate);writer.Write(Rate*2);\n            writer.Write((short)2);writer.Write((short)16);\n            writer.Write(Encoding.ASCII.GetBytes(\"data\"));writer.Write(samples.Length*2);\n            foreach(double value in samples)writer.Write((short)Math.Round(Math.Max(-1,Math.Min(1,value))*32767));\n        }\n    }\n    static double[] ReverseReveal(double[] layer) {\n        Array.Reverse(layer);\n        for(int i=0;i<layer.Length;i++)layer[i]*=Ease(i/(Rate*.065))*Ease((layer.Length-1-i)/(Rate*.075));\n        return layer;\n    }\n    public static void Generate(string destination,string sources) {\n        Directory.CreateDirectory(destination);Layers.Clear();\n        string thud=Path.Combine(sources,\"workshop - thuds.wav\");\n        string contact=Path.Combine(sources,\"workshop - clink thud.wav\");\n        string scrape=Path.Combine(sources,\"workshop - quiet scrape.wav\");\n        string metal=Path.Combine(sources,\"cast iron clangs - Marker #23.wav\");\n        var decision=new double[(int)(Rate*.18)];\n        Mix(decision,Layer(thud,.16,.83,2800,\"decision_soft.wav\"),.82,0);\n        Mix(decision,Layer(contact,.12,.72,3500,\"decision_soft.wav\"),.12,.008);\n        Finish(decision,.20);Write(Path.Combine(destination,\"decision_soft.wav\"),decision);\n        var victoryReveal=new double[(int)(Rate*.52)];\n        Mix(victoryReveal,ReverseReveal(Layer(metal,.46,.94,3800,\"victory_reveal.wav (reversed)\")),.38,0);\n        Mix(victoryReveal,Layer(scrape,.43,1.10,5200,\"victory_reveal.wav\"),.14,.025);\n        Mix(victoryReveal,Layer(metal,.22,1.13,4400,\"victory_reveal.wav\"),.07,.22);\n        Finish(victoryReveal,.24);Write(Path.Combine(destination,\"victory_reveal.wav\"),victoryReveal);\n        var defeatReveal=new double[(int)(Rate*.62)];\n        Mix(defeatReveal,Layer(scrape,.55,.79,3400,\"defeat_reveal.wav\"),.16,0);\n        Mix(defeatReveal,Layer(metal,.53,.74,3200,\"defeat_reveal.wav\"),.28,.025);\n        Mix(defeatReveal,Layer(metal,.32,.54,2700,\"defeat_reveal.wav\"),.13,.23);\n        for(int i=0;i<defeatReveal.Length;i++)defeatReveal[i]*=Ease(i/(Rate*.045));\n        Finish(defeatReveal,.23);Write(Path.Combine(destination,\"defeat_reveal.wav\"),defeatReveal);\n        var victory=new double[(int)(Rate*1.08)];\n        // The recording has a measured dominant resonance near 412 Hz.\n        // Transpose the recording into a short G-major figure, without synthesized oscillators.\n        double[] victoryHz={392,493.883,587.330,783.991};\n        double[] victoryWeights={.54,.40,.39,.31};\n        for(int note=0;note<victoryHz.Length;note++)\n            Mix(victory,Layer(metal,.80,victoryHz[note]/412.0,3500,\"victory_chime.wav\"),victoryWeights[note],note*.075);\n        Mix(victory,Layer(contact,.10,1.03,4200,\"victory_chime.wav\"),.065,0);\n        Finish(victory,.42);Write(Path.Combine(destination,\"victory_chime.wav\"),victory);\n        var defeat=new double[(int)(Rate*1.08)];\n        double[] defeatHz={329.628,293.665,220};\n        double[] defeatWeights={.40,.34,.55};\n        for(int note=0;note<defeatHz.Length;note++)\n            Mix(defeat,Layer(metal,.85,defeatHz[note]/412.0,3300,\"defeat_chime.wav\"),defeatWeights[note],note*.105);\n        Mix(defeat,Layer(thud,.16,.82,2200,\"defeat_chime.wav\"),.10,0);\n        Finish(defeat,.42);Write(Path.Combine(destination,\"defeat_chime.wav\"),defeat);\n        Directory.CreateDirectory(Path.Combine(destination,\"Preview\"));\n        foreach(bool won in new[]{true,false}) {\n            var sequence=new double[(int)(Rate*2.15)];\n            Mix(sequence,decision,.45*.85,.10);\n            Mix(sequence,won ? victoryReveal : defeatReveal,.8*.85,.24);\n            Mix(sequence,won ? victory : defeat,.85,won ? .70 : .90);\n            Write(Path.Combine(destination,won ? \"Preview/victory_sequence.wav\" : \"Preview/defeat_sequence.wav\"),sequence);\n        }\n        var isolated=new double[(int)(Rate*6.0)];\n        var sounds=new[]{decision,victoryReveal,victory,defeatReveal,defeat};\n        double[] times={.10,.65,1.40,2.85,3.65};\n        for(int i=0;i<sounds.Length;i++)Mix(isolated,sounds[i],1,times[i]);\n        Write(Path.Combine(destination,\"Preview/five_effects.wav\"),isolated);\n        File.WriteAllLines(Path.Combine(destination,\"layers.tsv\"),Layers,Encoding.UTF8);\n    }\n}\r\n",
+  "reproduce": "Compile recipeCSharp with PowerShell Add-Type, then call RecordedBattleEndingBuilder.Generate(destination, Sources/Bart directory). No outside samples required."
+}

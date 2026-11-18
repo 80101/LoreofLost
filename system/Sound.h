@@ -41,11 +41,12 @@ private:
 		{"sound/SE/BattleCountdown/countdown_1.wav", false},
 		{"sound/SE/BattleCountdown/battle_start.wav", false},
 		/** @details （詳細）勝敗演出用の単発音も準備時に読み込み、プレビューの連結音声は使用しない。 */
-		{"sound/SE/BattleEnding/decision_soft.wav", false},
-		{"sound/SE/BattleEnding/victory_reveal.wav", false},
-		{"sound/SE/BattleEnding/victory_chime.wav", false},
-		{"sound/SE/BattleEnding/defeat_reveal.wav", false},
-		{"sound/SE/BattleEnding/defeat_chime.wav", false},
+		/** @details （詳細）勝敗の5音は録音素材ベースの第2版を使用する。ラベルと再生側を維持し、保存済み音量・段階同期・暗転時の減衰を変更しない。 */
+		{"sound/SE/BattleEnding/Recorded_v2/decision_soft.wav", false},
+		{"sound/SE/BattleEnding/Recorded_v2/victory_reveal.wav", false},
+		{"sound/SE/BattleEnding/Recorded_v2/victory_chime.wav", false},
+		{"sound/SE/BattleEnding/Recorded_v2/defeat_reveal.wav", false},
+		{"sound/SE/BattleEnding/Recorded_v2/defeat_chime.wav", false},
 		/** @details （詳細）共通メニュー音は録音素材ベースの第2版を使用する。ラベルと再生側を維持し、音量・優先順位・遷移時の余韻は変更しない。 */
 		{"sound/SE/MenuUI/Recorded_v2/hover.wav", false},
 		{"sound/SE/MenuUI/Recorded_v2/card_select.wav", false},
