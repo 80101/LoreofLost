@@ -40,6 +40,7 @@ void BeginFrame(int page,bool active) {
 void HoverItem() {if (ImGui::IsItemHovered()) state.Hover(ImGui::GetItemID());}
 void Request(Cue cue) {state.Request(cue);}
 void EndFrame() {
+    sound.SetMasterVolume(1);
     const auto cue=state.End();
     if (!ready || cue==Cue::None) return;
     const auto settings=volumes.Validated();

@@ -1,0 +1,68 @@
+{
+  "createdJapan": "2026-11-20",
+  "purpose": "UI images only, no code integration",
+  "visualReview": "No text, panel orientation, states and atlas role arrangement checked",
+  "alphaValidation": "RGBA confirmed; 9x9 alpha sampling, not exhaustive",
+  "images": [
+    {
+      "file": "help_settings_panel.png",
+      "bytes": 2564176,
+      "sha256": "8609DFB17252C737C9FFFB90FF85E66F7D75DA929BA40D21A49ECB1BA866EFE3",
+      "width": 1672,
+      "height": 941,
+      "pixelFormat": "Format32bppArgb",
+      "alphaSampleGrid": "9x9",
+      "minimumSampleAlpha": 0.0,
+      "maximumSampleAlpha": 253.0,
+      "sampledNonOpaquePixels": 81
+    },
+    {
+      "file": "menu_button_states.png",
+      "bytes": 1121033,
+      "sha256": "1FEB439EA5407D2D508E9DD56F429DCB90E58F1E788AD35AC27EDBF4E6F383CB",
+      "width": 1774,
+      "height": 887,
+      "pixelFormat": "Format32bppArgb",
+      "alphaSampleGrid": "9x9",
+      "minimumSampleAlpha": 0.0,
+      "maximumSampleAlpha": 253.0,
+      "sampledNonOpaquePixels": 81
+    },
+    {
+      "file": "menu_utility_icons.png",
+      "bytes": 1811716,
+      "sha256": "E96F9E998C183337538175307E9668F3AE34814B496B897578956403EB086531",
+      "width": 1536,
+      "height": 1024,
+      "pixelFormat": "Format32bppArgb",
+      "alphaSampleGrid": "9x9",
+      "minimumSampleAlpha": 0.0,
+      "maximumSampleAlpha": 253.0,
+      "sampledNonOpaquePixels": 81
+    },
+    {
+      "file": "pause_side_panel.png",
+      "bytes": 2249656,
+      "sha256": "B5E748D3D11C6946F52162021CC746E17ED8A1E4358AAEBED24EE07E2644E7FD",
+      "width": 1086,
+      "height": 1448,
+      "pixelFormat": "Format32bppArgb",
+      "alphaSampleGrid": "9x9",
+      "minimumSampleAlpha": 0.0,
+      "maximumSampleAlpha": 254.0,
+      "sampledNonOpaquePixels": 81
+    },
+    {
+      "file": "volume_slider_atlas.png",
+      "bytes": 297856,
+      "sha256": "E5118C2119CEF0A503296B18AE039D2ED2C30BCF57E92B69912B9A524586BD05",
+      "width": 1774,
+      "height": 887,
+      "pixelFormat": "Format32bppArgb",
+      "alphaSampleGrid": "9x9",
+      "minimumSampleAlpha": 0.0,
+      "maximumSampleAlpha": 253.0,
+      "sampledNonOpaquePixels": 81
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "createdJapan": "2026-11-20",
+  "generator": "built-in image generation",
+  "purpose": "Blank secondary frames only; no code integration",
+  "basePrompt": "Generate a production-ready blank raster fantasy game UI panel ASSET for Lore-of-Last, not a mockup or scene. Match existing UI: dark evergreen emerald green subtly textured matte interior, VERY THIN warm antique gold beveled outline, clipped/chamfered corners, tiny restrained laurel accents. This is a SECONDARY information frame inside an already decorated larger panel, so much lighter and simpler than an outer game window. Opaque dark green inside, true transparent alpha OUTSIDE, front-facing orthographic, sharp clean silhouette, no perspective, no background scene, no black rectangle outside. Center the asset with modest transparent safety padding and no cropped edges. Absolutely NO TEXT, NO WORDS, NO LETTERS, NO NUMBERS, NO LOGO, NO SYMBOLS OR ICONS, NO buttons, NO sliders, NO diagrams, NO resource gems, NO captions. All content will be drawn by the game. Keep whole interior uninterrupted and blank, no internal lines or header divider. No external glow, no bloom, no haze, no drop shadow. Match palette and thin frame style consistently across the set.",
+  "assets": [
+    {
+      "file": "operation_mode_frame.png",
+      "prompt": "A single very wide low horizontal panel, approx 8:1 width-to-height. It will group a mode heading at left, TWO mode buttons across center/right, and a small note below, all later drawn by code. Keep entire interior blank. Single delicate gold outline, very small chamfered corners, tiny single laurel leaf detail at the extreme left and right only; don't intrude on text area. Extremely restrained, not a golden button, no bright fill."
+    },
+    {
+      "file": "victory_conditions_frame.png",
+      "prompt": "A single near-square landscape card panel, approx 5:4 width-to-height. It will group a heading, a health bar, an 'or' label and FIVE resource icons vertically, all later drawn by code. Keep interior entirely empty. Very fine gold edge and tiny two-leaf ornaments only tucked at the four corners. Dark green center slightly darker than the surrounding main UI, even tone for readable text. No baked-in bars, gems, dividers or titleplate."
+    },
+    {
+      "file": "help_notes_frame.png",
+      "prompt": "A single wide low horizontal information panel, approx 6:1 width-to-height, tall enough for two readable lines of explanatory text to be drawn by code. Entire interior blank. Delicate gold hairline chamfered border, only a tiny restrained leaf accent tucked at left and right corners, dark evergreen center. NOT a button: flat subtle background, no bright state highlights, no center emblem, no internal divisions."
+    }
+  ],
+  "reuse": {
+    "resourceIcon": "assets/UI/OverheadStatus/resource.png",
+    "note": "No replacement resource icon was generated. Icon enlargement and text alignment/font sizing are pending code work."
+  }
+}

@@ -55,7 +55,8 @@ void gameupdate(uint64_t deltatime)
 {
 	CInputManager::GetInstance().Update();
 
-	if (CInputManager::GetInstance().IsKeyTriggered(DIK_ESCAPE))
+	if (CInputManager::GetInstance().IsKeyTriggered(DIK_ESCAPE) &&
+		(!SceneManager::GetCurrentScene() || !SceneManager::GetCurrentScene()->UsesGameMenu()))
 	{
 		DebugUI::ToggleCursorRelease();
 	}

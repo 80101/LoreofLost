@@ -55,6 +55,9 @@ public:
     static void UpdateCursorMode();
     /** @brief （概要）Escapeによる手動のカーソル解放を切り替える。 */
     static void ToggleCursorRelease();
+    /** @brief （概要）試合中メニューではOSカーソルを表示し、ゲーム画像カーソルと移動制限を解除する。
+     * @param open （引数）メニューを開いているか。 */
+    static void SetGameMenuOpen(bool open);
     /** @brief （概要）ゲーム独自のカーソルを描画する状態か調べる。
      * @return （戻り値）ゲームが前面で、カーソルを制限している場合はtrue。 */
     static bool IsGameMouseActive();

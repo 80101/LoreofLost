@@ -1,0 +1,212 @@
+#include "GameMenuUi.h"
+#include "ForestUi.h"
+#include "ControlMode.h"
+#include "GlobalAudioSettings.h"
+#include "MenuAudio.h"
+#include "../Application.h"
+#include <string>
+#include <cmath>
+
+namespace {
+const char* T(const char8_t* s){return reinterpret_cast<const char*>(s);}
+constexpr ImU32 Gold=IM_COL32(241,219,165,255),Ivory=IM_COL32(234,231,212,255);
+/** @brief （概要）文字なしアトラスの矩形を、ピクセル単位で指定して描く。 */
+void Sprite(const CTexture& tex,ImVec2 low,ImVec2 high,float x,float y,float w,float h,float tw,float th){ForestUi::Image(tex,low,high,{x/tw,y/th},{(x+w)/tw,(y+h)/th});}
+/** @brief （概要）透明余白を除いた補助パネルを9分割し、角と葉飾りを保って描く。
+ * @param tex （引数）読み込み済みの枠画像。
+ * @param low （引数）描画先の左上。
+ * @param high （引数）描画先の右下。
+ * @param uvLow （引数）透明余白を除く左上UV。
+ * @param uvHigh （引数）透明余白を除く右下UV。
+ * @param cornerUv （引数）元画像で維持する角のUV寸法。
+ * @param corner （引数）画面上の角の寸法。 */
+void HelpPanel(const CTexture& tex,ImVec2 low,ImVec2 high,ImVec2 uvLow,ImVec2 uvHigh,ImVec2 cornerUv,float corner){
+ const float x[]={low.x,low.x+corner,high.x-corner,high.x};
+ const float y[]={low.y,low.y+corner,high.y-corner,high.y};
+ const float u[]={uvLow.x,uvLow.x+cornerUv.x,uvHigh.x-cornerUv.x,uvHigh.x};
+ const float v[]={uvLow.y,uvLow.y+cornerUv.y,uvHigh.y-cornerUv.y,uvHigh.y};
+ for(int row=0;row<3;++row)for(int col=0;col<3;++col)
+  ForestUi::Image(tex,{x[col],y[row]},{x[col+1],y[row+1]},{u[col],v[row]},{u[col+1],v[row+1]});
+}
+/** @brief （概要）説明文の左端をそろえ、指定した文字サイズを維持する。
+ * @param text （引数）表示する文章。
+ * @param leftCenter （引数）左端と行の中央の座標。
+ * @param size （引数）文字サイズ。 */
+void HelpText(const char* text,ImVec2 leftCenter,float size){
+ auto* font=ImGui::GetFont();
+ const auto extent=font->CalcTextSizeA(size,FLT_MAX,0,text);
+ ImGui::GetWindowDrawList()->AddText(font,size,{leftCenter.x,leftCenter.y-extent.y*.5f},Ivory,text);
+}
+}
+void GameMenuUi::Load(){
+ wide.Load(std::string("assets/UI/Menu/help_settings_panel.png"));side.Load(std::string("assets/UI/Menu/pause_side_panel.png"));
+ buttons.Load(std::string("assets/UI/Menu/menu_button_states.png"));sliders.Load(std::string("assets/UI/Menu/volume_slider_atlas.png"));icons.Load(std::string("assets/UI/Menu/menu_utility_icons.png"));
+ keycap.Load(std::string("assets/UI/ControlGuide/keycap_blank.png"));mouse.Load(std::string("assets/UI/ControlGuide/mouse_buttons_atlas.png"));
+ resource.Load(std::string("assets/UI/OverheadStatus/resource.png"));
+ modeFrame.Load(std::string("assets/UI/Menu/HelpSections/operation_mode_frame.png"));
+ victoryFrame.Load(std::string("assets/UI/Menu/HelpSections/victory_conditions_frame.png"));
+ notesFrame.Load(std::string("assets/UI/Menu/HelpSections/help_notes_frame.png"));
+ closeButton.Load(std::string("assets/UI/Menu/CloseButton/close_button_states.png"));
+}
+bool GameMenuUi::Button(const char* label,ImVec2 low,ImVec2 size,bool selected){
+ if(size.x<=0 || size.y<=0)return false;
+ ImGui::SetCursorScreenPos(low);
+ const bool pressed=ImGui::InvisibleButton(label,size,ImGuiButtonFlags_EnableNav);
+ const bool hovered=ImGui::IsItemHovered() || ImGui::IsItemFocused();
+ const int state=selected ? 2 : hovered ? 1 : 0;
+ const float x=(state%2 ? 917.f : 28.f),y=(state/2 ? 564.f : 176.f),w=830,h=190;
+ /** @details （詳細）左右の葉と切り落とした角を横へ引き伸ばさず、中央部分だけを伸ばす。 */
+ const float edge=(std::min)(size.x*.2f,size.y*100/h);
+ Sprite(buttons,low,{low.x+edge,low.y+size.y},x,y,100,h,1774,887);
+ Sprite(buttons,{low.x+edge,low.y},{low.x+size.x-edge,low.y+size.y},x+100,y,w-200,h,1774,887);
+ Sprite(buttons,{low.x+size.x-edge,low.y},{low.x+size.x,low.y+size.y},x+w-100,y,100,h,1774,887);
+ ForestUi::Text(label,{low.x+size.x*.5f,low.y+size.y*.5f},size.y*.42f,Gold,size.x-30);
+ if(selected) Sprite(icons,{low.x+size.y*.12f,low.y+size.y*.22f},{low.x+size.y*.7f,low.y+size.y*.8f},0,512,512,512,1536,1024);
+ MenuAudio::HoverItem();if(pressed)MenuAudio::Request(MenuAudio::Cue::Confirm);
+ if(hovered)ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+ return pressed;
+}
+void GameMenuUi::Modes(ImVec2 low,float width,float scale){
+ const bool easy=ControlMode::Get()==ControlMode::Mode::Easy;
+ const float half=(width-16*scale)*.5f;
+ if(Button(T(u8"簡単操作"),low,{half,46*scale},easy))ControlMode::Set(ControlMode::Mode::Easy);
+ if(Button(T(u8"通常操作"),{low.x+half+16*scale,low.y},{half,46*scale},!easy))ControlMode::Set(ControlMode::Mode::Standard);
+ /** @details （詳細）通常時の保存案内は表示せず、保存に失敗した場合だけエラーを知らせる。 */
+ if(ControlMode::saveFailed)ForestUi::Text(T(u8"操作モードを保存できませんでした"),
+  {low.x+width*.5f,low.y+65*scale},14*scale,Ivory,width);
+}
+void GameMenuUi::Slider(const char* label,float& value,ImVec2 low,float width,float scale){
+ /** @brief （概要）BGM・SEの見出しを32px基準へ拡大し、設定項目を読み取りやすくする。
+  * @details （詳細）見出しの中央を3px上げ、スライダーのつまみとの間に余白を確保する。 */
+ ForestUi::Text(label,{low.x+width*.5f,low.y-3*scale},32*scale,Gold,width);
+ const ImVec2 bar(low.x+18*scale,low.y+35*scale);const float bw=width-36*scale;
+ ImGui::SetCursorScreenPos({bar.x,bar.y-15*scale});ImGui::InvisibleButton(label,{bw,40*scale},ImGuiButtonFlags_EnableNav);
+ if(ImGui::IsItemActive() && ImGui::IsMouseDown(ImGuiMouseButton_Left))value=std::clamp((ImGui::GetIO().MousePos.x-bar.x)/bw,0.f,1.f);
+ if(ImGui::IsItemFocused()) {if(ImGui::IsKeyPressed(ImGuiKey_LeftArrow))value=std::max(0.f,value-.02f);if(ImGui::IsKeyPressed(ImGuiKey_RightArrow))value=std::min(1.f,value+.02f);}
+ const bool hot=ImGui::IsItemHovered()||ImGui::IsItemActive();
+ Sprite(sliders,{bar.x,bar.y-10*scale},{bar.x+bw,bar.y+10*scale},67,210,753,72,1774,887);
+ if(value>0){ImGui::GetWindowDrawList()->PushClipRect({bar.x,bar.y-12*scale},{bar.x+bw*value,bar.y+12*scale},true);
+  Sprite(sliders,{bar.x,bar.y-7*scale},{bar.x+bw,bar.y+7*scale},965,215,737,55,1774,887);ImGui::GetWindowDrawList()->PopClipRect();}
+ const float tx=bar.x+bw*value;
+ Sprite(sliders,{tx-12*scale,bar.y-18*scale},{tx+12*scale,bar.y+18*scale},hot ? 1256.f:367.f,547,154,212,1774,887);
+ const std::string percent=std::to_string(static_cast<int>(std::lround(value*100)))+"%";
+ /** @brief （概要）音量の百分率を従来の1.75倍で表示し、現在値を読み取りやすくする。 */
+ ForestUi::Text(percent.c_str(),{low.x+width*.5f,low.y+67*scale},28*scale,Ivory,width);
+}
+void GameMenuUi::Audio(ImVec2 low,float width,float scale){
+ auto& audio=GlobalAudio::Get();
+ Slider(T(u8"BGM音量"),audio.bgm,low,width,scale);
+ Slider(T(u8"SE音量"),audio.se,{low.x,low.y+105*scale},width,scale);
+ /** @brief （概要）保存ボタンを高さ72へ広げ、連動する文字も約1.57倍にして読みやすくする。
+  * @details （詳細）保存失敗の表示も下へ移し、大きくしたボタンと重ならない余白を保つ。 */
+ if(Button(T(u8"音量を保存"),{low.x,low.y+222*scale},{width,72*scale}))GlobalAudio::Save();
+ if(GlobalAudio::SaveFailed())ForestUi::Text(T(u8"保存できませんでした"),{low.x+width*.5f,low.y+308*scale},15*scale,Gold,width);
+}
+bool GameMenuUi::DrawTitle(bool help,ImVec2 origin,float scale){
+ const auto p=[&](float x,float y){return ImVec2(origin.x+x*scale,origin.y+y*scale);};
+ ForestUi::Image(wide,origin,p(1000,562));
+ ForestUi::Text(T(help ? u8"操作説明" : u8"設定"),p(500,60),32*scale,Gold,850*scale);
+ if(help)HelpPanel(modeFrame,p(50,112),p(950,199),{25.f/2172,262.f/724},{2148.f/2172,461.f/724},{80.f/2172,60.f/724},15*scale);
+ /** @brief （概要）操作モードの見出しと選択ボタンを、帯の縦中央にそろえる。
+  * @details （詳細）帯の上下112～199の中央を基準とし、高さ46のボタンの左上も同じ基準から求める。 */
+ constexpr float modeCenterY=(112.f+199.f)*.5f;
+ Modes(p(285,modeCenterY-46.f*.5f),620*scale,scale);
+ ForestUi::Text(T(u8"操作モード"),p(151,modeCenterY),21*scale,Gold,180*scale);
+ if(help){
+  HelpPanel(victoryFrame,p(45,207),p(325,425),{61.f/1402,69.f/1122},{1342.f/1402,1051.f/1122},{100.f/1402,100.f/1122},18*scale);
+  /** @brief （概要）補足欄の枠と2行を同じ量だけ下げ、Sキーの操作説明との間に余白を確保する。 */
+  constexpr float notesOffsetY=20.f;
+  HelpPanel(notesFrame,p(340,428+notesOffsetY),p(950,490+notesOffsetY),{56.f/2172,193.f/724},{2115.f/2172,527.f/724},{80.f/2172,60.f/724},12*scale);
+  ForestUi::Text(T(u8"勝利条件"),p(185,237),23*scale,Gold);
+  ForestUi::Text(T(u8"相手のHPを0にする"),p(185,277),20*scale,Ivory,240*scale);
+  ImGui::GetWindowDrawList()->AddRectFilled(p(82,296),p(288,309),IM_COL32(163,41,38,255),3*scale);
+  ForestUi::Text(T(u8"または 資源を5個集める"),p(185,339),19*scale,Ivory,240*scale);
+  /** @details （詳細）元画像の透明余白を除き、従来の実際の絵柄の約3倍となる32pxで5個並べる。 */
+  for(int i=0;i<5;++i){const float x=81.f+static_cast<float>(i)*44;ForestUi::Image(resource,p(x,371),p(x+32,403),{613.f/1536,353.f/1024},{923.f/1536,664.f/1024});}
+  ForestUi::Text(T(u8"基本操作"),p(555,220),23*scale,Gold);
+  const bool easy=ControlMode::Get()==ControlMode::Mode::Easy;
+  const char* keys[]={T(u8"右"),easy ? T(u8"左") : "A", "Q","S"};
+  const char* rows[]={T(u8"移動・敵や資源を指定して攻撃"),easy ? T(u8"左クリックで攻撃移動") : T(u8"A → 左クリックで攻撃移動"),T(u8"押して狙う → 離して発射"),T(u8"移動・通常攻撃を停止")};
+  for(int i=0;i<4;++i){const float y=261+i*48.f;
+   if(i==0 || (i==1 && easy))ForestUi::Image(mouse,p(363,y-20),p(402,y+23),{i==0 ? .5f : 0.f,0},{i==0 ? 1.f : .5f,1});
+   else {ForestUi::Image(keycap,p(363,y-17),p(402,y+22),{192.f/1254,192.f/1254},{1064.f/1254,1072.f/1254});ForestUi::Text(keys[i],p(382,y+2),19*scale,Gold);}
+   HelpText(rows[i],p(415,y+2),18*scale);}
+  ForestUi::Text(T(u8"間合いのコツ"),p(847,220),21*scale,Gold);
+  auto* draw=ImGui::GetWindowDrawList();draw->AddCircle(p(805,300),32*scale,IM_COL32(124,209,167,255),40,2*scale);
+  draw->AddCircle(p(898,300),32*scale,IM_COL32(235,137,115,255),40,2*scale);draw->AddLine(p(814,310),p(904,280),IM_COL32(102,205,255,255),3*scale);
+  ForestUi::Text(T(u8"射程の端から攻撃"),p(851,359),17*scale,Ivory,205*scale);
+  ForestUi::Text(T(u8"相手の攻撃後に反撃"),p(851,391),17*scale,Ivory,205*scale);
+  /** @details （詳細）長文の自動縮小を避け、意味を保つ短い2行を読みやすい固定サイズで配置する。 */
+  HelpText(T(u8"攻撃移動：射程内を自動攻撃 ／ 直接指定で追跡"),p(356,447+notesOffsetY),18*scale);
+  HelpText(T(easy ? u8"カメラ：自動追従 ／ ホイール：ズーム" : u8"画面端：カメラ移動　Space：自分へ　ホイール：ズーム"),p(356,472+notesOffsetY),17*scale);
+ }else Audio(p(300,226),590*scale,.8f*scale);
+ return Button(T(u8"タイトルに戻る"),p(65,493),{210*scale,43*scale});
+}
+bool GameMenuUi::PointerOverMenuButton() const {
+ const auto* viewport=ImGui::GetMainViewport();POINT cursor{};
+ if(!viewport || !GetCursorPos(&cursor) || viewport->Size.x<=0 || viewport->Size.y<=0)return false;
+ const float scale=std::min(viewport->Size.x/1280.f,viewport->Size.y/720.f);
+ const float left=viewport->Pos.x+viewport->Size.x-164*scale,top=viewport->Pos.y+18*scale;
+ return cursor.x>=left && cursor.x<left+146*scale && cursor.y>=top && cursor.y<top+38*scale;
+}
+bool GameMenuUi::DrawBattle(GameMenuState& menu,bool available){
+ if(!available)return false;
+ const auto* viewport=ImGui::GetMainViewport();if(!viewport || viewport->Size.x<=0 || viewport->Size.y<=0)return false;
+ const float scale=std::min(viewport->Size.x/1280.f,viewport->Size.y/720.f);
+ const ImVec2 menuButtonPos(viewport->Pos.x+viewport->Size.x-164*scale,viewport->Pos.y+18*scale);
+ ImGui::SetNextWindowViewport(viewport->ID);ImGui::SetNextWindowPos(menu.Paused() ? viewport->Pos : menuButtonPos);
+ ImGui::SetNextWindowSize(menu.Paused() ? viewport->Size : ImVec2(146*scale,38*scale));
+ ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(0,0));
+ ImGui::Begin("###GamePauseMenu",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoBackground|ImGuiWindowFlags_NoBringToFrontOnFocus|ImGuiWindowFlags_NoFocusOnAppearing|ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse);
+ MenuAudio::BeginFrame(300+static_cast<int>(menu.page),GetForegroundWindow()==Application::GetWindow());
+ if(!menu.Paused()){
+  if(Button(T(u8"メニュー"),{viewport->Pos.x+viewport->Size.x-164*scale,viewport->Pos.y+18*scale},{146*scale,38*scale}))menu.Open();
+  MenuAudio::EndFrame();ImGui::End();ImGui::PopStyleVar();return false;
+ }
+ auto* draw=ImGui::GetWindowDrawList();draw->AddRectFilled(viewport->Pos,{viewport->Pos.x+viewport->Size.x,viewport->Pos.y+viewport->Size.y},IM_COL32(1,8,5,155));
+ const ImVec2 origin(viewport->Pos.x+viewport->Size.x-412*scale,viewport->Pos.y+(viewport->Size.y-550*scale)*.5f);
+ const auto p=[&](float x,float y){return ImVec2(origin.x+x*scale,origin.y+y*scale);};
+ ForestUi::Image(side,origin,p(392,550));
+ /** @brief （概要）メニュー見出しをパネルの横中央に戻し、閉じるボタンと縦中央をそろえる。
+  * @details （詳細）見出し幅を208に制限し、右側の閉じるボタンの領域とは重ならないようにする。 */
+ constexpr float menuHeaderCenterY=72.f;
+ ForestUi::Text(T(menu.page==GameMenuState::Page::Audio ? u8"音量設定" : menu.page==GameMenuState::Page::Controls ? u8"操作モード設定" : u8"メニュー"),p(196,menuHeaderCenterY),26*scale,Gold,208*scale);
+ /** @brief （概要）閉じるボタンを葉飾りから左下へ離し、40pxの枠と48pxのクリック範囲で表示する。
+  * @details （詳細）通常と発光画像は枠本体の中心で位置合わせする。透明余白の違いによるホバー時のずれを防ぎ、光を描く余白も残す。 */
+ ImGui::SetCursorScreenPos(p(302,menuHeaderCenterY-24));
+ const bool close=ImGui::InvisibleButton("##ClosePause",{48*scale,48*scale},ImGuiButtonFlags_EnableNav);
+ const bool closeHovered=ImGui::IsItemHovered() || ImGui::IsItemFocused();
+ const float sourceX=closeHovered ? 932.f : 81.f;
+ constexpr float closeImageHalf=760.f*40.f/594.f*.5f;
+ Sprite(closeButton,p(326-closeImageHalf,menuHeaderCenterY-closeImageHalf),p(326+closeImageHalf,menuHeaderCenterY+closeImageHalf),sourceX,57,760,760,1774,887);
+ /** @details （詳細）共通のホバー履歴を利用し、重なった瞬間だけ既存の選択音を予約する。閉じた時は従来の戻る音を使う。 */
+ MenuAudio::HoverItem();
+ if(closeHovered)ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+ if(close){menu.Close();GlobalAudio::Save();MenuAudio::Request(MenuAudio::Cue::Back);}
+ bool title=false;
+ if(menu.page==GameMenuState::Page::Main){
+  const char* names[]={T(u8"音量設定"),T(u8"操作モード設定"),T(u8"タイトルに戻る")};
+  const GameMenuState::Page pages[]={GameMenuState::Page::Audio,GameMenuState::Page::Controls,GameMenuState::Page::ConfirmTitle};
+  /** @brief （概要）メニュー項目の高さを広げて文字を拡大し、左のアイコンもボタンの縦中央にそろえる。 */
+  for(int i=0;i<3;++i){const float y=189+i*81.f;if(Button(names[i],p(36,y),{320*scale,68*scale}))menu.page=pages[i];Sprite(icons,p(51,y+15.5f),p(88,y+52.5f),static_cast<float>(i)*512,0,512,512,1536,1024);}
+ }else if(menu.page==GameMenuState::Page::Audio)Audio(p(44,181),304*scale,.85f*scale);
+ else if(menu.page==GameMenuState::Page::Controls){
+  /** @brief （概要）試合中の操作モードは縦2段とし、大きな文字と選択印が重ならない幅を確保する。
+   * @details （詳細）両ボタンと補足説明はパネル中央196を共通の配置基準にする。 */
+  const bool easy=ControlMode::Get()==ControlMode::Mode::Easy;
+  if(Button(T(u8"簡単操作"),p(40,191),{312*scale,64*scale},easy))ControlMode::Set(ControlMode::Mode::Easy);
+  if(Button(T(u8"通常操作"),p(40,273),{312*scale,64*scale},!easy))ControlMode::Set(ControlMode::Mode::Standard);
+  if(ControlMode::saveFailed)ForestUi::Text(T(u8"操作モードを保存できませんでした"),p(196,352),16*scale,Ivory,310*scale);
+  const bool currentEasy=ControlMode::Get()==ControlMode::Mode::Easy;
+  ForestUi::Text(T(currentEasy ? u8"左クリック：攻撃移動" : u8"A＋左クリック：攻撃移動"),p(196,385),21*scale,Ivory,310*scale);
+  ForestUi::Text(T(currentEasy ? u8"カメラは自分を追従" : u8"画面端でカメラを操作"),p(196,420),21*scale,Ivory,310*scale);
+ }else if(menu.page==GameMenuState::Page::ConfirmTitle){
+  /** @brief （概要）終了確認の見出し・注意文・決定ボタンを拡大し、中央をそろえて十分な行間を保つ。 */
+  ForestUi::Text(T(u8"この対戦を終了しますか？"),p(196,224),26*scale,Gold,314*scale);
+  ForestUi::Text(T(u8"進行中の試合には戻れません"),p(196,276),20*scale,Ivory,314*scale);
+  title=Button(T(u8"タイトルに戻る"),p(40,337),{312*scale,64*scale});
+ }
+ if(menu.Paused() && menu.page!=GameMenuState::Page::Main && Button(T(u8"戻る"),p(44,473),{150*scale,48*scale}))menu.page=GameMenuState::Page::Main;
+ ForestUi::Text(T(u8"一時停止中　／　Escで戻る"),p(196,531),13*scale,Ivory,340*scale);
+ MenuAudio::EndFrame();ImGui::End();ImGui::PopStyleVar();return title;
+}

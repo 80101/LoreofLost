@@ -1,6 +1,7 @@
 ﻿#include "../system/FrameRate.h"
 #include "../system/RuntimePaths.h"
 #include "../system/BgmManager.h"
+#include "../system/GlobalAudioSettings.h"
 #include "../system/ControlMode.h"
 #include "../system/AiTacticalEvaluator.h"
 #include    <memory>
@@ -839,6 +840,16 @@ void BattleScene::update(uint64_t deltatime)
 {
 	/** @details （詳細）命中・取得・秒読み・勝敗音に同じ1対1用SE倍率を適用する。BGMは別管理する。 */
 	m_sound.SetMasterVolume(m_spacingSettings.seVolume);
+	/** @details （詳細）対戦時間を進める前に停止する。メニュー・BGMの共有管理だけは別途更新される。 */
+	if(m_menuReturnTitle){GlobalAudio::Save();SaveSpacingSettings();SceneManager::Campaign()={};SceneManager::Opponent().openSelection=false;SceneManager::SetCurrentScene("TitleScene");return;}
+	if(!m_spacingMatchEnded && !ImGui::GetIO().WantTextInput && GetForegroundWindow()==Application::GetWindow() && CInputManager::GetInstance().IsKeyTriggered(DIK_ESCAPE)){
+		m_gameMenu.Escape();if(!m_gameMenu.Paused())GlobalAudio::Save();
+	}
+	if(m_gameMenu.Paused()){
+		if(!m_menuPauseApplied){m_playerPoke.aiming=false;m_attackMoveArmed=false;m_sound.SetPaused(true);DebugUI::SetGameMenuOpen(true);m_menuPauseApplied=true;}
+		return;
+	}
+	if(m_menuPauseApplied){m_sound.SetPaused(false);DebugUI::SetGameMenuOpen(false);m_menuPauseApplied=false;return;}
 	/** @details （詳細）開戦後の0.45秒は操作・AIを止めず、プレートの退場だけを進める。 */
 	if (m_matchStarted && m_campaignIntroPhase==CampaignIntroPhase::Countdown)
 		m_countdown.Advance(static_cast<double>(deltatime)/1000000.0);
@@ -913,7 +924,9 @@ void BattleScene::update(uint64_t deltatime)
 		UpdateMatchEnding(deltatime);
 		return;
 	}
-	const bool uiCapturingInput = DebugUI::WantCaptureMouse() || ImGui::GetIO().WantTextInput;
+	const bool menuInputBlocked=m_gameMenu.BlockInput(CInputManager::GetInstance().IsMousePressed(CInputManager::MOUSE_LEFT) ||
+		CInputManager::GetInstance().IsMousePressed(CInputManager::MOUSE_RIGHT) || CInputManager::GetInstance().IsKeyPressed(DIK_Q));
+	const bool uiCapturingInput = DebugUI::WantCaptureMouse() || ImGui::GetIO().WantTextInput || menuInputBlocked || m_gameMenuUi.PointerOverMenuButton();
 	if ((!m_spacingMatchEnded || m_matchResultReady) && (!uiCapturingInput || m_spacingMatchEnded) &&
 		CInputManager::GetInstance().IsKeyTriggered(DIK_R))
 	{
@@ -1637,6 +1650,7 @@ void BattleScene::UpdateArenaEnvironment()
 
 void BattleScene::draw(uint64_t deltatime)
 {
+	if(m_gameMenu.Paused())deltatime=0;
 	UpdateArenaEnvironment();
 	ApplyCameraZoomLimit();
 	m_camera.Draw();
@@ -2935,7 +2949,9 @@ void BattleScene::init()
 	const char* overheadPaths[]={"frame.png","resource.png","auto_attack.png","q_skill.png"};
 	for (size_t i=0;i<m_overheadStatusTextures.size();++i)
 		m_overheadStatusTextures[i].Load(std::string("assets/UI/OverheadStatus/")+overheadPaths[i]);
-	DebugUI::RegisterHUD([this]() { DrawAttackTargetMarkers(); DrawMatchHUD(); DrawCombatFeedback(); DrawOverheadStatus(); DrawMatchOverlay(); DrawTutorialHud(); });
+	m_gameMenuUi.Load();
+	DebugUI::RegisterHUD([this]() { ImGui::BeginDisabled(m_gameMenu.Paused());DrawAttackTargetMarkers(); DrawMatchHUD(); DrawCombatFeedback(); DrawOverheadStatus(); DrawMatchOverlay(); DrawTutorialHud();ImGui::EndDisabled();
+		if(m_gameMenuUi.DrawBattle(m_gameMenu,!m_spacingMatchEnded))m_menuReturnTitle=true; });
 
 	DebugUI::RedistDebugFunction([this]()
 		{
@@ -3140,6 +3156,7 @@ void BattleScene::init()
 
 void BattleScene::dispose()
 {
+	DebugUI::SetGameMenuOpen(false);
 	if (m_previousSceneLightSaved)
 	{
 		Renderer::SetLight(m_previousSceneLight);
@@ -6464,6 +6481,7 @@ void BattleScene::DrawBattleCountdown()
 /** @brief （概要）開始・終了の画面が提示されたことを、次の更新へ渡す。 */
 void BattleScene::OnFramePresented()
 {
+	if(m_gameMenu.Paused())return;
 	/** @details （詳細）描画の呼び出しだけで進めず、黒画面・暗転解除画面のPresentを待つ。 */
 	if (!m_matchStarted)
 	{
@@ -6696,6 +6714,7 @@ void BattleScene::DebugSpacingMatch()
 	}
 	ImGui::Separator();
 	ImGui::TextUnformatted(UiUtf8(u8"対戦UI"));
+	GlobalAudio::DrawDebugControls();
 	ImGui::TextUnformatted(UiUtf8(u8"一対一専用の音量"));
 	if(ImGui::SliderFloat(UiUtf8(u8"一対一のSE全体音量"),&m_spacingSettings.seVolume,0,1,"%.2f"))
 		m_sound.SetMasterVolume(m_spacingSettings.seVolume);
@@ -7698,6 +7717,7 @@ void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 
 void BattleScene::ResetMatch()
 {
+	m_gameMenu={};m_menuPauseApplied=m_menuReturnTitle=false;m_sound.SetPaused(false);DebugUI::SetGameMenuOpen(false);
 	m_battleEnding.Reset(); m_battleEndingBlackDrawn=false;
 	/** @details （詳細）前の勝敗音を止めてから新しい試合へ戻す。読み込み済みの単発素材は保持する。 */
 	for (auto label:{SOUND_LABEL_DECISION_SOFT,SOUND_LABEL_VICTORY_REVEAL,SOUND_LABEL_VICTORY_CHIME,

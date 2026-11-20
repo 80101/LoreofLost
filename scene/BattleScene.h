@@ -32,6 +32,7 @@
 #include "../system/NavigationGrid.h"
 #include "../system/AStar.h"
 #include "../system/Sound.h"
+#include "../system/GameMenuUi.h"
 #include "../system/AiStateMachine.h"
 #include "../system/ArenaMapSettings.h"
 #include "../system/AiUtility.h"
@@ -97,6 +98,7 @@ public:
 	void draw(uint64_t deltatime) override;
 	void init() override;
 	void dispose() override;
+	bool UsesGameMenu() const override {return true;}
 
 	player* getplayer() {
 		return m_player.get();
@@ -778,6 +780,9 @@ private:
 	Vector3 m_playerRespawnPos = Vector3(-100.0f, 0.0f, 0.0f); // リスポーン地点
 
 	Sound m_sound; // サウンド
+	GameMenuUi m_gameMenuUi;
+	GameMenuState m_gameMenu; ///< @brief （概要）右側メニューの表示中は対戦更新を停止する。
+	bool m_menuPauseApplied=false,m_menuReturnTitle=false; ///< @brief （概要）音声・カーソルへの反映と、描画から予約したタイトル遷移。
 
 
 	// imgui描画切り替え

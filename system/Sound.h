@@ -65,6 +65,8 @@ private:
 
     IXAudio2* m_pXAudio2 = nullptr;
     IXAudio2MasteringVoice* m_pMasteringVoice = nullptr;
+    bool m_bgmOnly=false,m_paused=false; ///< @brief （概要）全体音量の適用先と、この音声装置だけの一時停止状態。
+    float m_localMasterVolume=1; ///< @brief （概要）シーンのSE倍率。全画面共通音量との積を最終出力へ適用する。
 
     IXAudio2SourceVoice* m_pSourceVoice[SOUND_LABEL_MAX]{};
 
@@ -109,6 +111,9 @@ public:
 	/** @brief （概要）このSoundが所有する音だけに一括音量を掛け、別シーンの音声管理から分離する。
 	 * @param volume （引数）0～1の倍率。不正値は無音。各音の個別音量・再生位置は維持する。 */
 	void SetMasterVolume(float volume);
+	/** @brief （概要）このSoundだけの再生時計を停止・再開する。BGM・メニュー音の別装置には影響しない。
+	 * @param paused （引数）一時停止するならtrue。 */
+	void SetPaused(bool paused);
 
     void Stop(SOUND_LABEL label);
 

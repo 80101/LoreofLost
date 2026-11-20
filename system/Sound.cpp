@@ -1,6 +1,7 @@
 #include "sound.h"
 #include <algorithm>
 #include <cmath>
+#include "GlobalAudioSettings.h"
 
 #ifdef _XBOX //Big-Endian
 #define fourccRIFF 'RIFF'
@@ -25,6 +26,7 @@
 HRESULT Sound::Init(SOUND_LABEL first,SOUND_LABEL end)
 {
 	if (first<0 || end>SOUND_LABEL_MAX || first>=end) return E_INVALIDARG;
+	m_bgmOnly=first>=SOUND_LABEL_BGM_MENU; m_paused=false;
 	HRESULT hr;
 
 	HANDLE hFile;
@@ -57,6 +59,7 @@ HRESULT Sound::Init(SOUND_LABEL first,SOUND_LABEL end)
 
 
 	/**** Initalize Sound ****/
+	SetMasterVolume(m_localMasterVolume);
 	for (int i = static_cast<int>(first); i < static_cast<int>(end); i++)
 	{
 		memset(&m_wfx[i], 0, sizeof(WAVEFORMATEXTENSIBLE));
@@ -226,8 +229,11 @@ void Sound::SetVolume(SOUND_LABEL label,float volume)
 //=============================================================================
 void Sound::SetMasterVolume(float volume)
 {
-	if(m_pMasteringVoice) m_pMasteringVoice->SetVolume(std::isfinite(volume) ? (std::clamp)(volume,0.0f,1.0f) : 0.0f);
+	m_localMasterVolume=std::isfinite(volume) ? (std::clamp)(volume,0.0f,1.0f) : 0.0f;
+	const auto global=GlobalAudio::Get().Validated();
+	if(m_pMasteringVoice)m_pMasteringVoice->SetVolume(m_localMasterVolume*(m_bgmOnly ? global.bgm : global.se));
 }
+void Sound::SetPaused(bool paused){if(!m_pXAudio2 || paused==m_paused)return;m_paused=paused;if(paused)m_pXAudio2->StopEngine();else m_pXAudio2->StartEngine();}
 
 void Sound::Stop(SOUND_LABEL label)
 {

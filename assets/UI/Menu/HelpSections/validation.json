@@ -1,0 +1,71 @@
+{
+  "createdJapan": "2026-11-20",
+  "alphaBoundsThreshold": 16,
+  "rectangleConvention": "left, top, exclusive right, exclusive bottom",
+  "visualReview": "No text, icons, dividers or baked-in controls; thin gold frames and empty dark green interiors",
+  "images": [
+    {
+      "file": "help_notes_frame.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 1084753,
+      "sha256": "2F946AF4D70E8F498F086A65D987DCF5EE51257B6DC568671B3C6278B5B1682A",
+      "pixelFormat": "RGBA PNG",
+      "transparentPixels": 833630,
+      "contentBoundsPixels": [
+        58,
+        195,
+        2113,
+        525
+      ],
+      "contentUv": [
+        0.026703499079189688,
+        0.26933701657458564,
+        0.9728360957642725,
+        0.7251381215469613
+      ]
+    },
+    {
+      "file": "operation_mode_frame.png",
+      "width": 2172,
+      "height": 724,
+      "bytes": 715628,
+      "sha256": "42622B83296F4789189808C8CF594D3545B22F652354D66ECF235415F64FEF10",
+      "pixelFormat": "RGBA PNG",
+      "transparentPixels": 1088069,
+      "contentBoundsPixels": [
+        27,
+        264,
+        2146,
+        459
+      ],
+      "contentUv": [
+        0.012430939226519336,
+        0.36464088397790057,
+        0.9880294659300184,
+        0.6339779005524862
+      ]
+    },
+    {
+      "file": "victory_conditions_frame.png",
+      "width": 1402,
+      "height": 1122,
+      "bytes": 1851354,
+      "sha256": "3BDEE85EEB9BB5D4AF3B2F82A55B708D719BFA2AB54AAE36635129C7E111BE75",
+      "pixelFormat": "RGBA PNG",
+      "transparentPixels": 311525,
+      "contentBoundsPixels": [
+        63,
+        71,
+        1340,
+        1049
+      ],
+      "contentUv": [
+        0.0449358059914408,
+        0.06327985739750445,
+        0.9557774607703281,
+        0.9349376114081996
+      ]
+    }
+  ]
+}

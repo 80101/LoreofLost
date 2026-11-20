@@ -1,0 +1,42 @@
+{
+  "createdJapan": "2026-11-20",
+  "generator": "built-in image generation",
+  "purpose": "Text-free UI images only; no game code changes",
+  "basePrompt": "Create a production-ready 2D raster UI TEXTURE ASSET for the fantasy PC game Lore-of-Last, not a screenshot or design board. Style: very thin elegantly beveled warm antique GOLD borders, dark EMERALD GREEN subtly mottled leather/stone interiors, tiny restrained gold LAUREL leaves, beautifully painted commercial fantasy game HUD, premium readable restrained ornament. Consistent with a painterly forest archery duel game. Flat front-on orthographic texture, perfectly symmetrical, crisp edges, no perspective. Real transparent alpha OUTSIDE the asset and in unused areas, solid nearly opaque dark green INSIDE panels/buttons. Absolutely NO TEXT, NO LETTERS, NO NUMBERS, NO LABELS, NO WATERMARK, NO checkerboard painted into background, NO forest scene, NO characters, NO UI mockup captions. All areas where text will later go must be blank. No heavy thick frames, no gigantic ornate corners, no oversized crests. Keep gold line thin and laurel decoration small at corners only.",
+  "assetPrompts": [
+    {
+      "name": "wide_panel",
+      "prompt": "One SINGLE large landscape settings / instructions panel, about 16:9 aspect, centered with small transparent safety margin. Broad chamfered rectangular outer border, thin gold double-line edge with restrained dimensional bevel; tiny two-leaf sprigs neatly inset at all four corners (occupying less than 5 percent of panel width). Opaque dark emerald interior, highly even and low contrast for reading. One thin horizontal gold divider under a blank header band about 15 percent down. Remaining 80 percent absolutely empty continuous interior: NO columns, NO buttons, NO icons, NO text. The panel should fill canvas as much as possible."
+    },
+    {
+      "name": "side_panel",
+      "prompt": "One SINGLE portrait panel for an in-game RIGHT-SIDE pause menu, about 3:4 aspect. Chamfered rectangular thin warm gold outer edge, deep dark emerald solid inset for readability, a tiny restrained gold laurel sprig at each of four corners. Blank header band around top 17 percent, separated with a fine gold line and a very small central diamond (not a logo). Entire rest of panel blank continuous emerald, NO buttons baked in, NO rows, NO icons, NO text. Small transparent safety margin outside all edges."
+    },
+    {
+      "name": "button_states_atlas",
+      "prompt": "A TEXTURE ATLAS with EXACTLY FOUR blank wide horizontal chamfered fantasy menu buttons in a clean 2 by 2 UNIFORM GRID. Canvas landscape 2:1. Each cell exactly half width and half height, generous fully transparent gutters, buttons centered in their cells, identical dimensions in all cells, each button about 4:1 width/height. Top-left normal: thin gold edge dark emerald center. Top-right hover: slightly brighter gold edge and subtle warm rim glow. Bottom-left selected: bright but controlled gold edge, slightly brighter green-gold inset; NO check mark baked in. Bottom-right disabled: dim bronze edge and darker green inset. Tiny leaf accents only at ends. Absolutely NO words, symbols, letters, numbers or labels anywhere, all button interiors empty."
+    },
+    {
+      "name": "slider_atlas",
+      "prompt": "A TEXTURE ATLAS for volume sliders, EXACTLY FOUR assets in a 2 by 2 uniform grid on a TRANSPARENT background, each centered well within its equal cell, generous transparent gutters, landscape canvas 2:1. Top-left: single long EMPTY narrow horizontal dark green trough with very thin gold chamfered outline. Top-right: single long luminous restrained gold FILL STRIP matching trough proportions (no frame, rounded bevel tips), transparent outside. Bottom-left: a single SMALL pointed gold DIAMOND SLIDER THUMB with dark inset bevel, suitable for a thin slider bar, no track. Bottom-right: same identical small diamond thumb but bright softly glowing hover state. No words, no percent, no ticks, no labels, no numbers, no text. Trough and fill are each long thin horizontal strips, NOT large rectangular buttons."
+    },
+    {
+      "name": "utility_icons_atlas",
+      "prompt": "A TEXTURE ATLAS of EXACTLY SIX separate gold fantasy UI icons in a perfectly UNIFORM 3 columns by 2 rows grid on transparent background. Each icon centered in its own equal square cell, consistent visual size, fully transparent generous gutters, no enclosing panels or discs. Top row left to right: speaker with two sound waves; a combined simple mouse-and-blank-keyboard input symbol (keyboard keys MUST be blank); home-shaped return-to-title symbol. Bottom row left to right: slim clear check mark; a small chevron pointing left; a small close cross made of two thin gold diagonal strokes. Flat dimensional gold relief, subtle dark edging for visibility, tasteful restrained fantasy bevel, crisp readable silhouettes at 24-48 pixels, no ornate noise. NO music notes, NO letters on keyboard, NO writing, NO numbers, NO labels."
+    }
+  ],
+  "refinements": [
+    {
+      "name": "buttons_clean",
+      "reference": "C:/Users/G8010/.codex/generated_images/01a15946-dd3d-7bf3-acca-8c29dc1c351a/exec-356e05df-7aff-4b49-9196-3fcb2aca5b58.png",
+      "prompt": "Edit this four-button UI asset atlas. Preserve the 2x2 grid, gold and dark emerald materials, thin chamfered borders, tiny laurel decorations, four blank states and absolutely no text. CRITICAL: remove ALL glow, bloom, haze, particles and light outside button silhouettes in every state, especially top-right and bottom-left. Transparent areas must be truly empty outside the clean chamfered silhouette. The hover state should be shown ONLY with a brighter thin gold bevel and slightly lighter emerald inset, never a surrounding rectangular or diffuse highlight. Selected bottom-left uses slightly warmer brighter green-gold inset, disabled bottom-right remains dim. Make all four button silhouettes exactly identical in size and ensure at least 5% transparent padding to each cell's edges. Keep frame thin, corners distinct, interiors blank. Actual transparent background."
+    },
+    {
+      "name": "sliders_clean",
+      "reference": "C:/Users/G8010/.codex/generated_images/01a15946-dd3d-7bf3-acca-8c29dc1c351a/exec-1aeb0618-01fc-4ddd-96c5-beba06b69ac5.png",
+      "prompt": "Edit this 2x2 volume-control UI atlas preserving its thin gold and dark emerald fantasy design and blank no-text state. Remove ALL exterior glow, bloom, haze, speckles and particles outside every silhouette, especially the top-right gold fill bar and bottom-right diamond. Make transparent gaps perfectly empty. Keep the exact role layout: top-left narrow empty trough, top-right narrow gold fill strip, bottom-left small gold diamond thumb, bottom-right identical diamond thumb with brighter bevel ONLY, no surrounding aura. Make two diamonds identical size and every component centered in equal grid cells with generous transparent safety margin. Preserve thin gold edge, tiny leaves, restrained materials. No words, no labels, no numbers. True transparent alpha background."
+    }
+  ],
+  "selectedUtilityIcons": "Initial utility atlas retained; later edit not selected.",
+  "textPolicy": "No words, letters, labels or numbers. Check, chevron, close cross, speaker, keyboard/mouse and home are pictogram icons."
+}

@@ -1,0 +1,14 @@
+{
+  "createdJapan": "2026-11-21",
+  "tool": "built-in image_gen",
+  "reference": "assets/UI/Menu/pause_side_panel.png",
+  "output": "close_button_states.png",
+  "width": 1774,
+  "height": 887,
+  "sha256": "323DD651A00BD7E644BC261DC227A50AFE49B82E21BEE62F8206796DC84D67B0",
+  "states": [
+    "normal (left)",
+    "hover (right)"
+  ],
+  "prompt": "Use case: stylized-concept. Production raster game UI sprite atlas for Lore-of-Last. Reference image is STYLE REFERENCE ONLY: match its restrained thin gold bevels and dark forest-green textured interior. Create ONE transparent PNG atlas containing exactly TWO identical-size square CLOSE BUTTON sprites side by side in a single row, equal square cells. Left cell normal state, right cell hover state. Each button centered in its cell at exactly the same relative position and size, occupies 75% cell width and height with ample transparent margin for glow. Front-facing perfectly flat UI, square silhouette with small chamfered corners, solid nearly-black deep green backing, slender metallic warm gold outer frame. Center a large VERY CLEAR thick ivory X, two plain diagonal strokes, no weapon shapes, no leaf embellishments on X, no tiny details. X occupies about 45% button width. Normal frame softly lit polished gold, ivory X high contrast. Hover SAME geometry and X but frame emits warm restrained gold halo into transparent margin, slightly brighter emerald interior and brighter ivory X. Keep glow confined to hover sprite margin, no clipping. No lettering, no labels, no numerals, no mockup scene, no additional icons, no arrows, no leaves, no background, no shadows beneath button, no checkerboard baked into image. Both sprites should be easily legible when reduced to 40x40 pixels. Canvas wide 2:1. Actual transparent alpha outside buttons and halos. Preserve same size and alignment between states."
+}

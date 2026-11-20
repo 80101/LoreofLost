@@ -6,6 +6,7 @@
 #include "../system/CSprite.h"
 #include "../gameobject/MouseCursor.h"
 #include "../system/Camera.h"
+#include "../system/GameMenuUi.h"
 #include "../system/CAnimationObject.h"
 #include "../system/CStaticMeshRenderer.h"
 #include "../system/CVertexBuffer.h"
@@ -75,6 +76,7 @@ private:
     float m_cameraTime=0; ///< @brief （概要）カメラ演出だけの時間。説明・設定中は現在位置で止め、復帰時も飛ばさない。
     bool m_loadingPresented=false,m_firstHud=true,m_saveFailed=false; ///< @brief （概要）ロード案内表示済み、初回HUD、設定保存失敗の各状態。
     Camera m_camera;
+    GameMenuUi m_gameMenuUi; ///< @brief （概要）操作説明と設定で共用する画像メニュー。
     std::unique_ptr<CSprite> m_background; ///< @brief （概要）文字・人物を含まない森の背景。
     CTexture m_logo,m_buttonFrame,m_groundTexture;
     CTexture m_selectionPanel,m_enemyCard,m_enemyIcons,m_selectedBadge; ///< @brief （概要）敵選択のパネル・カード・役割アイコン・選択中バッジ画像。
@@ -95,6 +97,8 @@ private:
     void InitializeStage();
     /** @brief （概要）NewFrame後にロゴ・金枠ボタン・操作説明と設定を描く。 */
     void DrawMenu();
+    /** @brief （概要）既存のタイトル演出調整をF2の開発用設定へ表示する。 */
+    void DrawDeveloperSettings();
     /** @brief （概要）4枚のカードで選択・抽選・結果確認を行い、金枠のボタンで進む。
      * @param scale （引数）画面サイズに合わせた表示倍率。
      * @param foreground （引数）ゲーム画面が入力を受け取れる状態か。 */

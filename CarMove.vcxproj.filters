@@ -314,6 +314,8 @@
     </ClCompile>
     <ClCompile Include="system\UiSoftTexture.cpp" />
     <ClCompile Include="system\MenuAudio.cpp" />
+    <ClCompile Include="system\GameMenuUi.cpp" />
+    <ClCompile Include="system\GlobalAudioSettings.cpp" />
     <ClCompile Include="system\BgmManager.cpp" />
     <ClCompile Include="system\Sound.cpp">
       <Filter>ソース ファイル\system</Filter>
@@ -660,6 +662,9 @@
     <ClInclude Include="system\UiSoftTexture.h" />
     <ClInclude Include="system\MenuLightSettings.h" />
     <ClInclude Include="system\MenuAudio.h" />
+    <ClInclude Include="system\GameMenuUi.h" />
+    <ClInclude Include="system\GameMenuState.h" />
+    <ClInclude Include="system\GlobalAudioSettings.h" />
     <ClInclude Include="system\BgmManager.h" />
     <ClInclude Include="system\BgmState.h" />
     <ClInclude Include="system\MenuAudioState.h" />

@@ -1,0 +1,32 @@
+{
+  "coordinateSystem": "normalized UV; origin top-left; cell bounds include transparent padding",
+  "menu_button_states.png": {
+    "grid": [2, 2],
+    "sprites": {
+      "normal": [0, 0, 0.5, 0.5],
+      "hover": [0.5, 0, 1, 0.5],
+      "selected": [0, 0.5, 0.5, 1],
+      "disabled": [0.5, 0.5, 1, 1]
+    }
+  },
+  "volume_slider_atlas.png": {
+    "grid": [2, 2],
+    "sprites": {
+      "track": [0, 0, 0.5, 0.5],
+      "fill": [0.5, 0, 1, 0.5],
+      "thumb": [0, 0.5, 0.5, 1],
+      "thumb_hover": [0.5, 0.5, 1, 1]
+    }
+  },
+  "menu_utility_icons.png": {
+    "grid": [3, 2],
+    "sprites": {
+      "volume": [0, 0, 0.3333333333, 0.5],
+      "control_mode": [0.3333333333, 0, 0.6666666667, 0.5],
+      "home": [0.6666666667, 0, 1, 0.5],
+      "selected_check": [0, 0.5, 0.3333333333, 1],
+      "back": [0.3333333333, 0.5, 0.6666666667, 1],
+      "close": [0.6666666667, 0.5, 1, 1]
+    }
+  }
+}

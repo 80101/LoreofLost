@@ -64,6 +64,7 @@ namespace {
     HWND g_settingsWindow = nullptr; ///< @brief （概要）設定画面の独立したOSウィンドウ。
     ImGuiID g_settingsViewportId = 0; ///< @brief （概要）設定画面だけを識別し、演出用ウィンドウとの取り違えを防ぐ。
     bool g_manualCursorRelease = false; ///< @brief （概要）Escapeでゲーム中のカーソルを解放したか。
+    bool g_gameMenuOpen=false; ///< @brief （概要）ゲーム内メニューによるカーソル解放。F1の前後関係とは独立する。
     bool g_gameMouseActive = false; ///< @brief （概要）ゲームが前面でマウスを制限しているか。
     bool g_cursorVisibilityKnown = false; ///< @brief （概要）OSカーソルの表示状態を設定済みか。
     bool g_systemCursorVisible = true; ///< @brief （概要）直前に指定したOSカーソルの表示状態。
@@ -74,7 +75,7 @@ void DebugUI::UpdateCursorMode()
 {
     /** @details （詳細）別アプリや設定画面を操作する間は解放し、ゲームへ戻った時だけ制限を復元する。 */
     const HWND gameWindow = Application::GetWindow();
-    g_gameMouseActive = !g_titleScreen && !g_manualCursorRelease && GetForegroundWindow() == gameWindow &&
+    g_gameMouseActive = !g_titleScreen && !g_manualCursorRelease && !g_gameMenuOpen && GetForegroundWindow() == gameWindow &&
         IsWindow(gameWindow) && !IsIconic(gameWindow);
     auto& input = CDirectInput::GetInstance();
     if (g_gameMouseActive)
@@ -106,6 +107,7 @@ void DebugUI::ToggleCursorRelease()
 }
 
 bool DebugUI::IsGameMouseActive() { return g_gameMouseActive; }
+void DebugUI::SetGameMenuOpen(bool open){g_gameMenuOpen=open;UpdateCursorMode();}
 
 /** @brief （概要）カーソルの種類と独立した非表示指定を反映する。
  * @param hidden （引数）決着演出やリザルトの初回表示待ちでtrue。 */
@@ -123,7 +125,7 @@ void DebugUI::BringGameToFront()
 
 void DebugUI::SetTitleScreen(bool title)
 {
-    g_titleScreen=title; g_manualCursorRelease=false;
+    g_titleScreen=title; g_manualCursorRelease=false; g_gameMenuOpen=false;
     /** @details （詳細）終了時はImGuiを先に破棄するため、シーン破棄から呼ばれてもカーソル解放を取り消さない。 */
     if (!ImGui::GetCurrentContext())
     { g_manualCursorRelease=true; g_frontRequest=FrontRequest::None; UpdateCursorMode(); return; }

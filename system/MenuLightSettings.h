@@ -1,10 +1,12 @@
 #pragma once
 #include "RuntimePaths.h"
 #include "BgmManager.h"
+#include "GlobalAudioSettings.h"
 #include "ForestUi.h"
 #include "MenuAudio.h"
 #include <cmath>
 #include <fstream>
+#include <functional>
 
 /** @brief （概要）敵選択とリザルトで共有する、一周する光の調整値と保存処理。 */
 namespace MenuLightSettings {
@@ -114,13 +116,15 @@ inline void DrawControls(bool result=false)
     if(ImGui::Button(text(u8"光の設定を初期値に戻す"))) value=Values{};
     if(saveFailed) ImGui::TextUnformatted(text(u8"設定を保存できませんでした。"));
     MenuAudio::DrawControls();
+    GlobalAudio::DrawDebugControls();
     if(result) BgmManager::DrawResultControls();
     else BgmManager::DrawControls();
 }
 
 /** @brief （概要）Debug版だけF2で開く調整画面。ゲームの見た目を確認しながら変更できる。
- * @param result （引数）リザルトの勝利・敗北BGM設定を表示するか。 */
-inline void DrawDebugWindow(bool result=false)
+ * @param result （引数）リザルトの勝利・敗北BGM設定を表示するか。
+ * @param extra （引数）既存のタイトル演出等の追加調整。ゲーム用設定からは分離する。 */
+inline void DrawDebugWindow(bool result=false,const std::function<void()>& extra={})
 {
 #if defined(_DEBUG) || defined(LORE_SUBMISSION_DEBUG)
     const char* name=reinterpret_cast<const char*>(u8"UIの光・効果音の調整###MenuLightTuning");
@@ -131,6 +135,7 @@ inline void DrawDebugWindow(bool result=false)
     ImGui::SetNextWindowSize({520,0},ImGuiCond_Appearing);
     if(ImGui::BeginPopupModal(name,nullptr,ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoSavedSettings)) {
         DrawControls(result);
+        if(extra)extra();
         if(!debugOpen || ImGui::Button(reinterpret_cast<const char*>(u8"閉じる")) || ImGui::IsKeyPressed(ImGuiKey_Escape,false)) {
             debugOpen=false; ImGui::CloseCurrentPopup();
         }

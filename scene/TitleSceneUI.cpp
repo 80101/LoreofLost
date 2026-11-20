@@ -5,6 +5,7 @@
 #include "../system/ForestUi.h"
 #include "../system/MenuLightSettings.h"
 #include "../system/MenuAudio.h"
+#include "../system/GlobalAudioSettings.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -385,6 +386,14 @@ void TitleScene::DrawMenu()
         if (foreground && m_startFade<0 && ImGui::IsKeyPressed(ImGuiKey_Enter,false)) m_action=static_cast<Action>(m_selected+1);
         draw->AddText(ImGui::GetFont(),12*scale,p(30*scale,height-28*scale),IM_COL32(187,181,158,200),Text(u8"マウスで選択 / ↑↓・Enterで決定"));
     }
+    else if(m_page==Page::Help || m_page==Page::Settings)
+    {
+        draw->AddRectFilled(origin,p(width,height),IM_COL32(3,8,5,120));
+        const ImVec2 panel(origin.x+(width-1000*scale)*.5f,origin.y+(height-562*scale)*.5f);
+        if(m_gameMenuUi.DrawTitle(m_page==Page::Help,panel,scale) || (foreground && ImGui::IsKeyPressed(ImGuiKey_Escape,false))) {
+            GlobalAudio::Save();m_page=Page::Menu;MenuAudio::Request(MenuAudio::Cue::Back);
+        }
+    }
     else
     {
         draw->AddRectFilled(origin,p(width,height),IM_COL32(3,8,5,120));
@@ -417,49 +426,6 @@ void TitleScene::DrawMenu()
         }
         ImGui::BeginDisabled(m_startFade>=0);
         if (m_page==Page::EnemySelection) DrawOpponentSelection(scale,foreground);
-        else if (m_page==Page::Help)
-        {
-            ImGui::TextWrapped(Text(u8"1対1で相手のHPを0にするか、資源を先に5個集めると勝利です。"));
-            ImGui::Spacing();
-            ImGui::TextUnformatted(ControlMode::Get()==ControlMode::Mode::Easy ?
-                Text(u8"右クリック：移動 / 敵・資源を指定して攻撃\n左クリック：アタックムーブ / 対象を指定して攻撃\nS：停止　ホイール：ズーム\nカメラはプレイヤーを追従し、射程を常に表示します。") :
-                Text(u8"右クリック：移動 / 敵・資源を指定して攻撃\nA → 左クリック：アタックムーブ\nS：停止　画面端：カメラ移動\nホイール：ズーム　Space：カメラを戻す"));
-            ImGui::Spacing();
-            ImGui::TextWrapped(Text(u8"Qを押して照準し、離すと牽制攻撃を放ちます。相手の攻撃を避けた後や、資源を狙う隙に攻めましょう。"));
-            ImGui::TextWrapped(Text(u8"敵陣に長く留まるとダメージを受けます。相手との距離に気をつけましょう。"));
-        }
-        else
-        {
-            /** @details （詳細）操作方式は本編と共通の設定へ即時保存し、タイトル演出の設定とは独立させる。 */
-            ImGui::TextUnformatted(Text(u8"1対1の操作"));
-            int mode=static_cast<int>(ControlMode::Get());
-            const char* modes[]={Text(u8"簡単操作"),Text(u8"通常操作")};
-            if (ImGui::Combo(Text(u8"操作方式"),&mode,modes,IM_ARRAYSIZE(modes))) ControlMode::Set(static_cast<ControlMode::Mode>(mode));
-            if (ControlMode::saveFailed) ImGui::TextUnformatted(Text(u8"操作方式を保存できませんでした。"));
-            ImGui::TextWrapped(Text(u8"選択するとすぐに保存され、次回起動時にも適用されます。"));
-            ImGui::Separator();
-            ImGui::Checkbox(Text(u8"ゆっくりしたカメラ移動"),&m_settings.cameraMotion);
-            ImGui::Checkbox(Text(u8"森を漂う光の粒"),&m_settings.particles);
-            ImGui::Checkbox(Text(u8"薄い霧"),&m_settings.mist);
-            ImGui::SliderFloat(Text(u8"背景の明るさ"),&m_settings.brightness,0.35f,1.2f,"%.2f");
-            ImGui::SliderFloat(Text(u8"霧の濃さ"),&m_settings.mistOpacity,0,1,"%.2f");
-            ImGui::Separator();
-            ImGui::TextUnformatted(Text(u8"ボタンの選択演出"));
-            ImGui::SliderFloat(Text(u8"枠の発光の強さ"),&m_settings.buttonGlow,0,2,"%.2f 倍");
-            ImGui::SliderFloat(Text(u8"内側を流れる光の速さ"),&m_settings.buttonLightSpeed,0.25f,3,"%.2f 倍");
-            ImGui::SliderFloat(Text(u8"内側を流れる光の濃さ"),&m_settings.buttonLightOpacity,0,3,"%.2f 倍");
-            ImGui::SliderFloat(Text(u8"光が流れ終わってからの間隔"),&m_settings.buttonLightPause,0,10,"%.2f 秒");
-            ImGui::Text(Text(u8"通過時間 %.2f 秒 / 流れ始めから次まで %.2f 秒"),
-                1.15f/m_settings.buttonLightSpeed,1.15f/m_settings.buttonLightSpeed+m_settings.buttonLightPause);
-            if (ImGui::Button(Text(u8"設定を保存"))) { SaveSettings(); MenuAudio::Request(MenuAudio::Cue::Confirm); }
-            MenuAudio::HoverItem();
-            ImGui::SameLine(); if (ImGui::Button(Text(u8"初期値に戻す"))) { m_settings={}; MenuAudio::Request(MenuAudio::Cue::Confirm); }
-            MenuAudio::HoverItem();
-            if (m_saveFailed) ImGui::TextUnformatted(Text(u8"設定を保存できませんでした。"));
-            ImGui::TextWrapped(Text(u8"ボタンなどの演出設定はタイトル画面だけに適用されます。操作方式は1対1でも共通です。"));
-            ImGui::Separator();
-            MenuLightSettings::DrawControls();
-        }
         ImGui::Spacing();
         if(m_page!=Page::EnemySelection) ImGui::Separator();
         const bool back=m_page==Page::EnemySelection ?
@@ -492,5 +458,30 @@ void TitleScene::DrawMenu()
             m_loadingPresented=true;
         }
     }
-    if(m_startFade<0 && m_action==Action::None) MenuLightSettings::DrawDebugWindow();
+    if(m_startFade<0 && m_action==Action::None) MenuLightSettings::DrawDebugWindow(false,[this]{DrawDeveloperSettings();});
+}
+
+/** @brief （概要）タイトル演出の既存調整をF2の開発用画面に保持し、プレイヤー用設定から分離する。 */
+void TitleScene::DrawDeveloperSettings()
+{
+            ImGui::Checkbox(Text(u8"ゆっくりしたカメラ移動"),&m_settings.cameraMotion);
+            ImGui::Checkbox(Text(u8"森を漂う光の粒"),&m_settings.particles);
+            ImGui::Checkbox(Text(u8"薄い霧"),&m_settings.mist);
+            ImGui::SliderFloat(Text(u8"背景の明るさ"),&m_settings.brightness,0.35f,1.2f,"%.2f");
+            ImGui::SliderFloat(Text(u8"霧の濃さ"),&m_settings.mistOpacity,0,1,"%.2f");
+            ImGui::Separator();
+            ImGui::TextUnformatted(Text(u8"ボタンの選択演出"));
+            ImGui::SliderFloat(Text(u8"枠の発光の強さ"),&m_settings.buttonGlow,0,2,"%.2f 倍");
+            ImGui::SliderFloat(Text(u8"内側を流れる光の速さ"),&m_settings.buttonLightSpeed,0.25f,3,"%.2f 倍");
+            ImGui::SliderFloat(Text(u8"内側を流れる光の濃さ"),&m_settings.buttonLightOpacity,0,3,"%.2f 倍");
+            ImGui::SliderFloat(Text(u8"光が流れ終わってからの間隔"),&m_settings.buttonLightPause,0,10,"%.2f 秒");
+            ImGui::Text(Text(u8"通過時間 %.2f 秒 / 流れ始めから次まで %.2f 秒"),
+                1.15f/m_settings.buttonLightSpeed,1.15f/m_settings.buttonLightSpeed+m_settings.buttonLightPause);
+            if (ImGui::Button(Text(u8"設定を保存"))) { SaveSettings(); MenuAudio::Request(MenuAudio::Cue::Confirm); }
+            MenuAudio::HoverItem();
+            ImGui::SameLine(); if (ImGui::Button(Text(u8"初期値に戻す"))) { m_settings={}; MenuAudio::Request(MenuAudio::Cue::Confirm); }
+            MenuAudio::HoverItem();
+            if (m_saveFailed) ImGui::TextUnformatted(Text(u8"設定を保存できませんでした。"));
+            ImGui::TextWrapped(Text(u8"ボタンなどの演出設定はタイトル画面だけに適用されます。操作方式は1対1でも共通です。"));
+            ImGui::Separator();
 }

@@ -35,6 +35,7 @@ void Shutdown() {
 void SetPhase(BgmState::Phase phase) {state.SetPhase(phase);}
 bool ResultSilent() {return state.ResultSilent();}
 void Update(double seconds) {
+    sound.SetMasterVolume(1);
     state.Advance(seconds,volumes);
     if(!ready) return;
     const float gains[]={state.MenuGain(),state.BattleGain(),state.VictoryGain(),state.DefeatGain()};

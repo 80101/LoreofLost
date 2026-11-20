@@ -121,6 +121,7 @@ void TitleScene::init()
     m_background=std::make_unique<CSprite>(1280,720,"assets/UI/Title/title_forest_background.png");
     m_logo.Load(std::string("assets/UI/Title/logo_lore_of_last.png"));
     m_buttonFrame.Load(std::string("assets/UI/Title/button_frame_normal.png"));
+    m_gameMenuUi.Load();
     /** @details （詳細）選択画面の画像は初期化時だけ読み、ホバーや抽選の途中では再読み込みしない。 */
     /** @details （詳細）外枠の金の帯だけを細くした別画像を使う。元画像は残し、表示位置とAI設定を変更しない。 */
     m_selectionPanel.Load(std::string("assets/UI/Common/forest_gold_panel_thin.png"));
