@@ -36,7 +36,7 @@ foreach ($relative in $files) {
 }
 # @brief （概要）現在の保存値を提出版の初期設定にする。設定のない項目はコードの初期値を使う。
 $settings=Join-Path $source 'assets\SaveDate\settings'
-$settingsNames=@('spacing_match_settings.json','player_model_settings.json','field_positions.txt','field_minimap.txt','field_hp_gauge_offsets.txt','field_objective_ui.txt','title_screen_settings.txt','field_backdrop_settings.json','field_attack_range.txt','field_guardian_ai.txt','control_mode.txt','imgui.ini')
+$settingsNames=@('spacing_match_settings.json','player_model_settings.json','field_positions.txt','field_minimap.txt','field_hp_gauge_offsets.txt','field_objective_ui.txt','title_screen_settings.txt','field_backdrop_settings.json','field_attack_range.txt','field_guardian_ai.txt','control_mode.txt','imgui.ini','bgm_settings.txt')
 foreach ($name in $settingsNames) {
     $from=Join-Path $SettingsSource $name
     if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination (Join-Path $settings $name) }

@@ -26,7 +26,8 @@ void Initialize() {
     std::ifstream in(RuntimePaths::Settings("menu_audio_settings.txt"));
     int version=0; MenuAudioState::Volumes saved;
     if (in>>version>>saved.selection>>saved.action && version==1) volumes=saved.Validated();
-    ready=sound.Init(SOUND_LABEL_UI_HOVER,SOUND_LABEL_MAX)==S_OK;
+    /** @details （詳細）共通BGMは専用管理だけが読み込み、メニュー音には重複して保持しない。 */
+    ready=sound.Init(SOUND_LABEL_UI_HOVER,SOUND_LABEL_BGM_MENU)==S_OK;
 }
 void Shutdown() {sound.Uninit(); initialized=ready=false; state.ResetInput();}
 void ResetInput() {state.ResetInput();}

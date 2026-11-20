@@ -18,6 +18,10 @@ enum SOUND_LABEL
 	SOUND_LABEL_UI_CARD_SELECT, ///< @brief （概要）敵カードの選択確定。
 	SOUND_LABEL_UI_CONFIRM, ///< @brief （概要）有効な決定操作。
 	SOUND_LABEL_UI_BACK, ///< @brief （概要）戻る・キャンセル。
+	SOUND_LABEL_BGM_MENU, ///< @brief （概要）タイトル・敵選択で共有するWAVのループBGM。
+	SOUND_LABEL_BGM_BATTLE, ///< @brief （概要）戦闘用WAVのループBGM。
+	SOUND_LABEL_BGM_RESULT_VICTORY, ///< @brief （概要）勝利リザルトのThe Restoration。
+	SOUND_LABEL_BGM_RESULT_DEFEAT, ///< @brief （概要）敗北リザルトのSolace。
 
     SOUND_LABEL_MAX,
 };
@@ -52,6 +56,11 @@ private:
 		{"sound/SE/MenuUI/Recorded_v2/card_select.wav", false},
 		{"sound/SE/MenuUI/Recorded_v2/confirm.wav", false},
 		{"sound/SE/MenuUI/Recorded_v2/back.wav", false},
+		/** @details （詳細）BGMは事前変換したPCM WAVを既存ローダーで読み込み、MP3の復号をゲーム内で行わない。 */
+		{"sound/BGM/ScottBuckley/sanctuary_loop.wav", true},
+		{"sound/BGM/ScottBuckley/legionnaire2022_loop.wav", true},
+		{"sound/BGM/ScottBuckley/Result/the_restoration.wav", true},
+		{"sound/BGM/ScottBuckley/Result/solace.wav", true},
     };
 
     IXAudio2* m_pXAudio2 = nullptr;
@@ -80,7 +89,7 @@ private:
 
 public:
 
-    /** @brief （概要）必要な範囲の単発素材と音声資源を初期化する。
+    /** @brief （概要）必要な範囲のWAV素材と音声資源を初期化する。
      * @param first （引数）読み込む先頭ラベル。通常のシーンは戦闘用から開始する。
      * @param end （引数）読み込まない終端ラベル。メニューの4音は共通管理だけが読み込む。
      * @return （戻り値）成功時はS_OK、失敗時はHRESULT。 */
@@ -97,6 +106,9 @@ public:
 	 * @param label （引数）登録済み効果音。
 	 * @param volume （引数）音量。0から1の範囲へ制限し、不正値は0とする。 */
 	void SetVolume(SOUND_LABEL label,float volume);
+	/** @brief （概要）このSoundが所有する音だけに一括音量を掛け、別シーンの音声管理から分離する。
+	 * @param volume （引数）0～1の倍率。不正値は無音。各音の個別音量・再生位置は維持する。 */
+	void SetMasterVolume(float volume);
 
     void Stop(SOUND_LABEL label);
 

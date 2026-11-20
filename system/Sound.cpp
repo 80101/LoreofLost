@@ -224,6 +224,11 @@ void Sound::SetVolume(SOUND_LABEL label,float volume)
 //=============================================================================
 // 停止
 //=============================================================================
+void Sound::SetMasterVolume(float volume)
+{
+	if(m_pMasteringVoice) m_pMasteringVoice->SetVolume(std::isfinite(volume) ? (std::clamp)(volume,0.0f,1.0f) : 0.0f);
+}
+
 void Sound::Stop(SOUND_LABEL label)
 {
 	if (m_pSourceVoice[(int)label] == NULL) return;

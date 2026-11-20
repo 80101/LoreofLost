@@ -1,0 +1,79 @@
+{
+  "retrievedDateJapan": "2026-11-19",
+  "transport": "HTTPS via Windows curl.exe with certificate validation",
+  "tracks": [
+    {
+      "file": "sb_sanctuary.mp3",
+      "title": "Sanctuary",
+      "author": "Scott Buckley",
+      "source": "https://www.scottbuckley.com.au/library/wp-content/uploads/2021/07/sb_sanctuary.mp3",
+      "license": "CC-BY-4.0",
+      "modified": false,
+      "bytes": 9844159,
+      "sha256": "1119B63D91012466E5FF8486FA2F9AD036EAB9EBAF2EBF7F2AF2A23DC5769F3C",
+      "id3Version": 3,
+      "firstMpegFrameOffset": 1222,
+      "firstMpegFrameHeader": "FF-FB-E0-44",
+      "headerValidation": "passed",
+      "fullDecodeValidation": "passed: Windows Media Foundation, 16-bit PCM, 44100 Hz stereo, tests/BgmTests.cpp (2026-11-20)",
+      "listeningReview": "not performed"
+    },
+    {
+      "file": "sb_legionnaire2022.mp3",
+      "title": "Legionnaire (2022 Remaster)",
+      "author": "Scott Buckley",
+      "source": "https://www.scottbuckley.com.au/library/wp-content/uploads/2022/04/sb_legionnaire2022.mp3",
+      "license": "CC-BY-4.0",
+      "modified": false,
+      "bytes": 7486961,
+      "sha256": "1E18197D21268FE9467F4F31C8C35EBD3B73A97479EBFF486E07CA0C2757D44F",
+      "id3Version": 3,
+      "firstMpegFrameOffset": 1313,
+      "firstMpegFrameHeader": "FF-FB-E0-44",
+      "headerValidation": "passed",
+      "fullDecodeValidation": "passed: Windows Media Foundation, 16-bit PCM, 44100 Hz stereo, tests/BgmTests.cpp (2026-11-20)",
+      "listeningReview": "not performed"
+    }
+  ],
+  "sourceDocuments": [
+    {
+      "file": "Sources/CC-BY-4.0.txt",
+      "bytes": 18657,
+      "sha256": "9BA9550AD48438D0836DDAB3DA480B3B69FFA0AAC7B7878B5A0039E7AB429411"
+    },
+    {
+      "file": "Sources/legionnaire-2022.html",
+      "bytes": 83147,
+      "sha256": "C41E481A5C26AA6B7921E7D2F08C00A17DE433EDAEE04B9617E5871D6CCB595C"
+    },
+    {
+      "file": "Sources/sanctuary.html",
+      "bytes": 82861,
+      "sha256": "790C4B703EE9DD454AA34100564B2043F31521F7C46399DE2AF9B6F8F489A7E0"
+    },
+    {
+      "file": "Sources/using-this-music.html",
+      "bytes": 44873,
+      "sha256": "28D35A63637EF2FB3ABE89763E4DDF1E847F6DDABE324364C5E33FAD4E1B9A4D"
+    }
+  ],
+  "runtimeAudioFiles": [
+    {
+      "file": "legionnaire2022_loop.wav",
+      "bytes": 32544224,
+      "sha256": "2536B41D0626FE64DC84FF69C7B9373E704B7F8A20679A6DADFEDA2B1DAB16A3",
+      "format": "PCM WAV, 44100 Hz, stereo, 16-bit",
+      "conversionDateJapan": "2026-11-20",
+      "processing": "Preconverted from the original MP3. Near-silence trimmed; 0.3-second linear crossfade; PCM identical to the earlier in-memory loop."
+    },
+    {
+      "file": "sanctuary_loop.wav",
+      "bytes": 43061648,
+      "sha256": "E02C0B8D0D4B6D1A30A30783D2C0CBC5DA23DBB37B58BC64FC52A3880D9CC456",
+      "format": "PCM WAV, 44100 Hz, stereo, 16-bit",
+      "conversionDateJapan": "2026-11-20",
+      "processing": "Preconverted from the original MP3. Near-silence trimmed; 0.3-second linear crossfade; PCM identical to the earlier in-memory loop."
+    }
+  ],
+  "runtimeLoading": "Existing Sound WAV loader. No MP3 decoder or Media Foundation code in the game."
+}

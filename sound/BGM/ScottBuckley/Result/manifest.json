@@ -1,0 +1,89 @@
+{
+  "retrievedDateJapan": "2026-11-20",
+  "author": "Scott Buckley",
+  "license": "CC-BY-4.0",
+  "trackPages": [
+    "https://www.scottbuckley.com.au/library/the-restoration/",
+    "https://www.scottbuckley.com.au/library/solace/"
+  ],
+  "downloadUrls": [
+    "https://www.scottbuckley.com.au/library/wp-content/uploads/2019/07/sb_monomyth_12_therestoration.mp3",
+    "https://www.scottbuckley.com.au/library/wp-content/uploads/2020/05/sb_solace.mp3"
+  ],
+  "transport": "Official HTTPS downloads via Windows curl.exe, certificate verification enabled",
+  "conversion": "Offline Windows Media Foundation decode to full-length PCM WAV; no trimming, gain adjustment, fades or loop edits",
+  "gameCodeChanged": false,
+  "listeningReview": "not performed",
+  "originalFiles": [
+    {
+      "file": "sb_monomyth_12_therestoration.mp3",
+      "bytes": 7509851,
+      "sha256": "00D343A7AC4B94D41CD7DFFDC38BBCF95CE2684047CB312C676E15A55A85A55E",
+      "modified": false
+    },
+    {
+      "file": "sb_solace.mp3",
+      "bytes": 14257802,
+      "sha256": "BB54696D9B49E60D8E9EDC25D80C19A975D25B3C8D8CA32AFE4D963372E1D1BF",
+      "modified": false
+    }
+  ],
+  "wavFiles": [
+    {
+      "file": "solace.wav",
+      "bytes": 62869484,
+      "sha256": "4311126E51807A8216DAAB8E193DC89FEE78DFC0CCCB3E10105252F2B9B21AAE",
+      "audio": {
+        "encoding": "PCM",
+        "sampleRate": 44100,
+        "channels": 2,
+        "bits": 16,
+        "pcmBytes": 62869440,
+        "durationSeconds": 356.4027210884354,
+        "peak": 28983,
+        "fullScaleSamples": 0,
+        "nonzeroSamples": 31208454,
+        "validation": "passed"
+      }
+    },
+    {
+      "file": "the_restoration.wav",
+      "bytes": 33111020,
+      "sha256": "EF134D118C8682F796BFE6BD667841DEE6877CD78B20D7489D93708A385A7599",
+      "audio": {
+        "encoding": "PCM",
+        "sampleRate": 44100,
+        "channels": 2,
+        "bits": 16,
+        "pcmBytes": 33110976,
+        "durationSeconds": 187.7039455782313,
+        "peak": 13983,
+        "fullScaleSamples": 0,
+        "nonzeroSamples": 16213567,
+        "validation": "passed"
+      }
+    }
+  ],
+  "sourceDocuments": [
+    {
+      "file": "Sources/CC-BY-4.0.txt",
+      "bytes": 18657,
+      "sha256": "9BA9550AD48438D0836DDAB3DA480B3B69FFA0AAC7B7878B5A0039E7AB429411"
+    },
+    {
+      "file": "Sources/solace.html",
+      "bytes": 87677,
+      "sha256": "EE957CCF1A7A136F712A6E56EF557CCC2936916DD71D92820C7D7ABAE0138C05"
+    },
+    {
+      "file": "Sources/the-restoration.html",
+      "bytes": 76960,
+      "sha256": "AF61FB74FA1CF566BE5E812CA123E1F77404C5ACC5AFC76B466CB202692518B0"
+    },
+    {
+      "file": "Sources/using-this-music.html",
+      "bytes": 44873,
+      "sha256": "28D35A63637EF2FB3ABE89763E4DDF1E847F6DDABE324364C5E33FAD4E1B9A4D"
+    }
+  ]
+}

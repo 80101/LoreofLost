@@ -1,4 +1,5 @@
 #include "TitleScene.h"
+#include "../system/BgmManager.h"
 #include "../system/scenemanager.h"
 #include "../system/SharedCharacterAssets.h"
 #include "../system/DebugUI.h"
@@ -194,6 +195,9 @@ void TitleScene::update(uint64_t delta)
     default: break;
     }
     m_action=Action::None;
+    /** @details （詳細）ページ移動では曲を継続し、抽選中だけ減衰する。対戦への暗転では読み込み前に消す。 */
+    BgmManager::SetPhase(m_startFade>=0 ? BgmState::Phase::Silent :
+        (m_page==Page::EnemySelection && m_drawState==DrawState::Spinning ? BgmState::Phase::Drawing : BgmState::Phase::Menu));
     if (m_startFade>=0)
     {
         m_startFade+=dt;

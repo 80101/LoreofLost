@@ -1,5 +1,6 @@
 #pragma once
 #include "RuntimePaths.h"
+#include "BgmManager.h"
 #include "ForestUi.h"
 #include "MenuAudio.h"
 #include <cmath>
@@ -90,8 +91,9 @@ inline Sample Evaluate(double elapsed,float baseDuration,const Loop& settings)
     return {progress,strength*envelope};
 }
 
-/** @brief （概要）画面ごとの3項目をImGuiで調整し、専用ファイルへ保存する。 */
-inline void DrawControls()
+/** @brief （概要）画面ごとの3項目をImGuiで調整し、専用ファイルへ保存する。
+ * @param result （引数）trueなら勝敗BGM、falseならタイトルBGMの調整を追加する。 */
+inline void DrawControls(bool result=false)
 {
     auto& value=Get();
     const auto text=[](const char8_t* s){return reinterpret_cast<const char*>(s);};
@@ -112,10 +114,13 @@ inline void DrawControls()
     if(ImGui::Button(text(u8"光の設定を初期値に戻す"))) value=Values{};
     if(saveFailed) ImGui::TextUnformatted(text(u8"設定を保存できませんでした。"));
     MenuAudio::DrawControls();
+    if(result) BgmManager::DrawResultControls();
+    else BgmManager::DrawControls();
 }
 
-/** @brief （概要）Debug版だけF2で開く調整画面。ゲームの見た目を確認しながら変更できる。 */
-inline void DrawDebugWindow()
+/** @brief （概要）Debug版だけF2で開く調整画面。ゲームの見た目を確認しながら変更できる。
+ * @param result （引数）リザルトの勝利・敗北BGM設定を表示するか。 */
+inline void DrawDebugWindow(bool result=false)
 {
 #if defined(_DEBUG) || defined(LORE_SUBMISSION_DEBUG)
     const char* name=reinterpret_cast<const char*>(u8"UIの光・効果音の調整###MenuLightTuning");
@@ -125,7 +130,7 @@ inline void DrawDebugWindow()
     }
     ImGui::SetNextWindowSize({520,0},ImGuiCond_Appearing);
     if(ImGui::BeginPopupModal(name,nullptr,ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoSavedSettings)) {
-        DrawControls();
+        DrawControls(result);
         if(!debugOpen || ImGui::Button(reinterpret_cast<const char*>(u8"閉じる")) || ImGui::IsKeyPressed(ImGuiKey_Escape,false)) {
             debugOpen=false; ImGui::CloseCurrentPopup();
         }

@@ -30,6 +30,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Menu audio test compilation failed.' }
     & .\bld\foundation\menu-audio-tests.exe
     if ($LASTEXITCODE -ne 0) { throw 'Menu audio tests failed.' }
+    # @brief （概要）ゲーム・音声出力なしで二曲のPCM WAVとBGMの場面・音量遷移を検証する。
+    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\BgmTests.cpp /Fobld\foundation\ /Febld\foundation\bgm-tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'BGM test compilation failed.' }
+    & .\bld\foundation\bgm-tests.exe
+    if ($LASTEXITCODE -ne 0) { throw 'BGM tests failed.' }
     # @brief （概要）ゲーム画面を開かず、ぼかし用画像の透明度と奇数寸法の端を検証する。
     & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\UiSoftTextureTests.cpp system\UiSoftTexture.cpp /Fobld\foundation\ /Febld\foundation\soft-texture-tests.exe /link d3d11.lib"
     if ($LASTEXITCODE -ne 0) { throw 'UI soft texture test compilation failed.' }

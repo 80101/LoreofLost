@@ -23,6 +23,8 @@ private:
     bool m_drawn=false; ///< @brief （概要）読み込み時間をフェードへ加算しないための描画済み状態。
     bool m_cursorReadyDrawn=false,m_cursorRevealed=false; ///< @brief （概要）操作可能なフレームの描画と、提示後のカーソル復帰を区別する。
     float m_time=0; ///< @brief （概要）画面表示後の経過秒数。
+    float m_exitTime=-1; ///< @brief （概要）決定後の音量・画面の退場秒数。負値は待機中。
+    bool m_bgmStarted=false,m_exitBlackDrawn=false,m_exitPresented=false; ///< @brief （概要）初回提示後のBGM開始と、暗転の描画・提示を分けて管理する。
     double m_lightTime=0; ///< @brief （概要）定期的な光に使用する経過秒数。初回描画前の読み込み時間を含めない。
     int m_action=0; ///< @brief （概要）次の更新で適用する操作。1は同じ敵と再戦、2はタイトル、3は敵選択。
     int m_selected=0; ///< @brief （概要）左右キーで選択している結果画面のボタン。

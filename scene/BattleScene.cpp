@@ -1,5 +1,6 @@
 ﻿#include "../system/FrameRate.h"
 #include "../system/RuntimePaths.h"
+#include "../system/BgmManager.h"
 #include "../system/ControlMode.h"
 #include "../system/AiTacticalEvaluator.h"
 #include    <memory>
@@ -836,6 +837,8 @@ BattleScene::BattleScene()
 
 void BattleScene::update(uint64_t deltatime)
 {
+	/** @details （詳細）命中・取得・秒読み・勝敗音に同じ1対1用SE倍率を適用する。BGMは別管理する。 */
+	m_sound.SetMasterVolume(m_spacingSettings.seVolume);
 	/** @details （詳細）開戦後の0.45秒は操作・AIを止めず、プレートの退場だけを進める。 */
 	if (m_matchStarted && m_campaignIntroPhase==CampaignIntroPhase::Countdown)
 		m_countdown.Advance(static_cast<double>(deltatime)/1000000.0);
@@ -844,6 +847,10 @@ void BattleScene::update(uint64_t deltatime)
      * @details （詳細）ダメージ確定後の値を使用し、描画を省略・複数回実行しても演出時間を変えない。 */
     const auto finishBars=[this,deltatime](void*)
     {
+        /** @details （詳細）歓迎画面や早期returnも含めBGMを通知する。開戦後0.65秒は効果音を優先する。 */
+        BgmManager::SetPhase(m_spacingMatchEnded ? BgmState::Phase::Ending :
+            (m_matchStarted ? BgmState::Phase::Battle :
+            (m_campaignIntroPhase==CampaignIntroPhase::Countdown ? BgmState::Phase::Countdown : BgmState::Phase::Silent)));
         if(m_playerHPBar) m_playerHPBar->update(deltatime);
         for(auto& enemy:m_enemies) if(enemy && enemy->GetHPBar()) enemy->GetHPBar()->update(deltatime);
         for(auto& structure:m_structures) if(structure && structure->GetHPBar()) structure->GetHPBar()->update(deltatime);
@@ -2483,6 +2490,7 @@ void BattleScene::init()
 
 	// サウンド初期化
 	m_sound.Init();
+	m_sound.SetMasterVolume(m_spacingSettings.seVolume);
 
 	// カメラ(3D)の初期化
 	m_camera.Init();
@@ -4859,6 +4867,8 @@ bool BattleScene::LoadSpacingSettings()
 	const std::string json((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
 	/** @details （詳細）旧JSONにキーがない場合は現在の初期値を保ち、他の保存済み調整値には触れない。 */
 	auto& countdown=m_spacingSettings.countdown;
+	ReadJsonFloat(json,"battleSeVolume",m_spacingSettings.seVolume);
+	m_spacingSettings.seVolume=std::isfinite(m_spacingSettings.seVolume) ? std::clamp(m_spacingSettings.seVolume,0.f,1.f) : 1.f;
 	ReadJsonFloat(json,"battleCountdownX",countdown.countdownX);
 	ReadJsonFloat(json,"battleCountdownY",countdown.countdownY);
 	ReadJsonFloat(json,"battleCountdownScale",countdown.countdownScale);
@@ -5322,6 +5332,7 @@ bool BattleScene::SaveSpacingSettings() const
 		<< "{\n";
 	/** @details （詳細）秒読み・開戦の表示設定も、既存の対戦設定と同じ一時ファイルへ保存する。 */
 	const auto countdown=m_spacingSettings.countdown.Validated();
+	output<<"  \"battleSeVolume\": "<<(std::isfinite(m_spacingSettings.seVolume) ? std::clamp(m_spacingSettings.seVolume,0.f,1.f) : 1.f)<<",\n";
 	output<<"  \"battleCountdownX\": "<<countdown.countdownX<<",\n"
 		<<"  \"battleCountdownY\": "<<countdown.countdownY<<",\n"
 		<<"  \"battleCountdownScale\": "<<countdown.countdownScale<<",\n"
@@ -6685,6 +6696,14 @@ void BattleScene::DebugSpacingMatch()
 	}
 	ImGui::Separator();
 	ImGui::TextUnformatted(UiUtf8(u8"対戦UI"));
+	ImGui::TextUnformatted(UiUtf8(u8"一対一専用の音量"));
+	if(ImGui::SliderFloat(UiUtf8(u8"一対一のSE全体音量"),&m_spacingSettings.seVolume,0,1,"%.2f"))
+		m_sound.SetMasterVolume(m_spacingSettings.seVolume);
+	ImGui::TextWrapped(UiUtf8(u8"命中・資源取得・秒読み・開戦・勝敗のSEに共通で掛かります。各音の個別音量との掛け算です。タイトル・敵選択のSEやBGMは変わりません。"));
+	if(ImGui::Button(UiUtf8(u8"一対一SE音量を保存"))) SaveSpacingSettings();
+	ImGui::SameLine();
+	if(ImGui::Button(UiUtf8(u8"一対一SE音量を初期値に戻す"))) {m_spacingSettings.seVolume=1; m_sound.SetMasterVolume(1);}
+	BgmManager::DrawControls(true);
 	ImGui::TextUnformatted(UiUtf8(u8"頭上HPバー：外枠に対する内側ゲージの位置"));
 	ImGui::DragFloat(UiUtf8(u8"自分のゲージ横位置"), &m_spacingSettings.playerGaugeOffset.x, 0.05f, -50.0f, 50.0f, "%.2f");
 	ImGui::DragFloat(UiUtf8(u8"自分のゲージ縦位置"), &m_spacingSettings.playerGaugeOffset.y, 0.05f, -50.0f, 50.0f, "%.2f");

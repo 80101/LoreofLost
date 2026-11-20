@@ -138,6 +138,7 @@ public:
 	};
 	struct SpacingMatchSettings
 	{
+		float seVolume=1.0f; ///< @brief （概要）1対1専用のSE全体音量。各音の個別音量に掛け、タイトルのSEには影響しない。
 		BattleCountdownAppearance countdown; ///< @brief （概要）秒読み・開戦の独立配置と数字・光の強調設定。
 		std::array<BattleEndingSettings,2> battleEnding{BattleEndingSettings::Defaults(true),BattleEndingSettings::Defaults(false)}; ///< @brief （概要）勝利・敗北それぞれのぼかし・拡大率・時間。
 		/** @brief （概要）操作ガイドの各項目を独立配置する設定。 */

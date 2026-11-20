@@ -1,6 +1,7 @@
 #include	"scenemanager.h"
 #include	"SceneClassFactory.h"
 #include "MenuAudio.h"
+#include "BgmManager.h"
 
 std::unique_ptr<MouseCursor> SceneManager::m_mouseCursor;
 
@@ -30,6 +31,7 @@ void SceneManager::Dispose()
 	m_currentSceneName.clear();
 	/** @details （詳細）シーンをすべて破棄してから共通メニュー音を終了する。通常の遷移では終了しない。 */
 	MenuAudio::Shutdown();
+	BgmManager::Shutdown();
 }
 
 void SceneManager::SetCurrentScene(std::string sceneName)
@@ -46,6 +48,8 @@ void SceneManager::ApplySceneChange()
         return;
     }
 
+    /** @details （詳細）四曲のPCMは保持し、遷移先に応じてBGMの場面だけ変更する。リザルト曲は初回の画面提示から開始する。 */
+    BgmManager::SetPhase(m_nextSceneName=="TitleScene" ? BgmState::Phase::Menu : BgmState::Phase::Silent);
     /** @details （詳細）前のシーンの攻撃待ちやホバー表示を、遷移先に持ち越さない。 */
     if (m_mouseCursor) m_mouseCursor->SetCursorType(MouseCursor::CursorType::Normal);
 
@@ -98,6 +102,7 @@ void SceneManager::ApplySceneChange()
 void SceneManager::Init()
 {
 	MenuAudio::Initialize();
+	BgmManager::Initialize();
     // ゲーム全体で使用するマウスカーソル生成
     m_mouseCursor = std::make_unique<MouseCursor>();
     m_mouseCursor->init();
@@ -119,6 +124,8 @@ void SceneManager::Update(uint64_t deltatime)
     {
         m_currentScene->update(deltatime);
     }
+    /** @details （詳細）シーンが確定した抽選・秒読み・決着状態を、そのフレームで音量に反映する。 */
+    BgmManager::Update(static_cast<double>(deltatime)/1000000.0);
 }
 
 /** @brief （概要）描画処理の呼び出しと、実際の画面提示を区別する。 */

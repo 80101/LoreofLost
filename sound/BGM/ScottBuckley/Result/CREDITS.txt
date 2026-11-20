@@ -1,0 +1,18 @@
+Music credits for Lore-of-Last (Result music assets)
+
+'The Restoration' by Scott Buckley - released under CC-BY 4.0.
+https://www.scottbuckley.com.au
+Track: https://www.scottbuckley.com.au/library/the-restoration/
+License: https://creativecommons.org/licenses/by/4.0/
+Changes by the Lore-of-Last project: full-length MP3 converted to 44.1 kHz stereo 16-bit PCM WAV. No trimming, gain adjustment, fades or loop edits. Original MP3 retained unchanged.
+
+'Solace' by Scott Buckley - released under CC-BY 4.0.
+https://www.scottbuckley.com.au
+Track: https://www.scottbuckley.com.au/library/solace/
+License: https://creativecommons.org/licenses/by/4.0/
+Changes by the Lore-of-Last project: full-length MP3 converted to 44.1 kHz stereo 16-bit PCM WAV. No trimming, gain adjustment, fades or loop edits. Original MP3 retained unchanged.
+
+Retain the credits and license in the distributed game and documentation.
+For YouTube uploads, include the credits in the video description as well.
+Update the Changes statements if subsequent integration edits the audio.
+The music license applies to the music, not to the game's own code or other assets.

@@ -1,0 +1,19 @@
+Music credits for Lore-of-Last
+
+'Sanctuary' by Scott Buckley - released under CC-BY 4.0.
+https://www.scottbuckley.com.au
+Track: https://www.scottbuckley.com.au/library/sanctuary/
+License: https://creativecommons.org/licenses/by/4.0/
+Original MP3 file: unchanged. Adaptation by the Lore-of-Last project: converted to PCM WAV, leading/trailing near-silence trimmed, and a 0.3-second loop crossfade applied in advance. Scene volume fades are applied during playback.
+
+'Legionnaire' by Scott Buckley - released under CC-BY 4.0.
+https://www.scottbuckley.com.au
+Track/version: Legionnaire (2022 Remaster)
+https://www.scottbuckley.com.au/library/legionnaire-2022/
+License: https://creativecommons.org/licenses/by/4.0/
+Original MP3 file: unchanged. Adaptation by the Lore-of-Last project: converted to PCM WAV, leading/trailing near-silence trimmed, and a 0.3-second loop crossfade applied in advance. Scene volume fades are applied during playback.
+
+These credits and the music license apply to the music, not to the game's own code or other assets.
+Retain these credits in the distributed game and accompanying documentation.
+If the audio is edited for integration, update the Changes statements above.
+For YouTube uploads, also include the music credits in the video description.

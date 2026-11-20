@@ -23,6 +23,7 @@ void ResultScene::init()
     DebugUI::SetCursorsHidden(true);
     m_cursorReadyDrawn=false; m_cursorRevealed=false;
     m_time=0; m_drawn=false; m_action=0; m_selected=0;
+    m_exitTime=-1; m_bgmStarted=m_exitBlackDrawn=m_exitPresented=false;
     m_lightTime=0; MenuLightSettings::Get(); MenuLightSettings::debugOpen=false;
     DebugUI::ClearDebugFunctions();
     DebugUI::SetTitleScreen(true);
@@ -51,6 +52,10 @@ void ResultScene::update(uint64_t delta)
         m_lightTime+=static_cast<double>(delta)/1000000.0;
     }
     if (!m_action) return;
+    /** @details （詳細）操作を一度予約したら0.5秒のフェードを待つ。ロード中に減衰が止まることを防ぐ。 */
+    if(m_exitTime<0) {m_exitTime=0; BgmManager::SetPhase(BgmState::Phase::ResultExit);}
+    m_exitTime+=(std::min)(.1f,static_cast<float>(delta)/1000000.f);
+    if(m_exitTime<.5f || !BgmManager::ResultSilent() || !m_exitPresented) return;
     /** @details （詳細）ボタン描画中にはシーンを破棄しない。再戦は設定を引き継ぎ、案内を繰り返さず開始カウントへ進む。 */
     if (m_action==1) {
         auto& campaign=SceneManager::Campaign();
@@ -70,6 +75,12 @@ void ResultScene::update(uint64_t delta)
 /** @brief （概要）表示済みのリザルトでだけOSカーソルを復帰し、画像カーソルの残像との重複を防ぐ。 */
 void ResultScene::OnFramePresented()
 {
+    /** @details （詳細）ロードではなく実際の画面提示から余韻待ちを始める。同じ状態の通知で曲を再開しない。 */
+    if(!m_bgmStarted && !m_action) {
+        m_bgmStarted=true;
+        BgmManager::SetPhase(SceneManager::Result().playerWon ? BgmState::Phase::ResultVictory : BgmState::Phase::ResultDefeat);
+    }
+    if(m_exitBlackDrawn) m_exitPresented=true;
     if (m_cursorReadyDrawn && !m_cursorRevealed)
     {
         m_cursorRevealed=true;
@@ -204,13 +215,14 @@ void ResultScene::DrawHud()
     ImGui::EndDisabled();
     ImGui::PopStyleVar(2);
     if(enabled && foreground && ImGui::IsKeyPressed(ImGuiKey_Enter,false)) m_action=actions[m_selected];
-    if (m_action) MenuAudio::Request(m_action==2 ? MenuAudio::Cue::Back : MenuAudio::Cue::Confirm);
+    if (m_action && enabled) MenuAudio::Request(m_action==2 ? MenuAudio::Cue::Back : MenuAudio::Cue::Confirm);
     MenuAudio::EndFrame();
     /** @details （詳細）下部の操作案内は表示せず、左右キーとEnterによる操作機能は維持する。 */
     /** @details （詳細）最初の描画から暗転を解除し、遷移前の入力が次のボタンへ届くのを防ぐ。 */
-    const float fade=1.0f-std::clamp(m_time/0.35f,0.0f,1.0f);
+    const float fade=(std::max)(1.0f-std::clamp(m_time/0.35f,0.0f,1.0f),m_exitTime<0 ? 0.f : std::clamp(m_exitTime/.5f,0.f,1.f));
+    if(m_exitTime>=.5f) m_exitBlackDrawn=true;
     if (fade>0) draw->AddRectFilled(viewport->Pos,{viewport->Pos.x+viewport->Size.x,viewport->Pos.y+viewport->Size.y},IM_COL32(0,0,0,static_cast<int>(255*fade)));
     ImGui::End();
-    if(m_action==0) MenuLightSettings::DrawDebugWindow();
+    if(m_action==0) MenuLightSettings::DrawDebugWindow(true);
 }
 REGISTER_CLASS(ResultScene)
