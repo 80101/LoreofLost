@@ -4,9 +4,9 @@
  * @details （詳細）状態はBattleSceneが所有し、呼び出し位置・描画順・時間進行を維持する。
  */
 #include "../../scene/BattleScene.h"
-#include "../battle/BattleUiText.h"
+#include "BattleUiText.h"
 #include "../../system/imgui/imgui.h"
-#include "../../system/scenemanager.h"
+#include "../../system/scene/SceneManager.h"
 #include <algorithm>
 #include <cmath>
 #include <cfloat>

@@ -1,6 +1,6 @@
 ﻿#pragma once
-#include "../../system/collision.h"
-#include "../../system/transform.h"
+#include "../../system/collision/Collision.h"
+#include "../../system/math/Transform.h"
 #include <algorithm>
 #include <cmath>
 /** @brief （概要）入力・AI・戦闘・初期化が共有する座標計算。

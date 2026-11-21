@@ -1,4 +1,4 @@
-#include "../system/BattlePracticeState.h"
+#include "../gameplay/tutorial/BattlePracticeState.h"
 #include <cassert>
 #include <iostream>
 

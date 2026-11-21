@@ -1,13 +1,13 @@
-﻿#include "../../gameplay/session/GameSession.h"
+﻿#include "../session/GameSession.h"
 /** @file
  * @brief （概要）遅延観測・AI判断・移動攻撃への接続と診断記録。
  * @details （詳細）状態はBattleSceneが所有する。仕様・更新順・保存値を維持して担当を分離する。
  */
 #include "../../scene/BattleScene.h"
-#include "../../gameplay/battle/BattleGeometry.h"
-#include "../../system/scenemanager.h"
-#include "../../system/MatchCombatRules.h"
-#include "../../system/AiTacticalEvaluator.h"
+#include "../battle/BattleGeometry.h"
+#include "../../system/scene/SceneManager.h"
+#include "../battle/MatchCombatRules.h"
+#include "AiTacticalEvaluator.h"
 #include "../../ui/battle/BattleUiText.h"
 #include <algorithm>
 #include <cmath>

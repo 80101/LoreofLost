@@ -2,7 +2,7 @@
  * @brief （概要）練習案内の既存保存形式を読み書きする。
  * @details （詳細）初回参照時の読込、バージョン1、一時ファイル経由の保存を維持する。 */
 #include "GameSession.h"
-#include "../../system/RuntimePaths.h"
+#include "../../system/platform/RuntimePaths.h"
 #include <fstream>
 GameSession::PracticeSession& GameSession::Practice(){
     static PracticeSession value=[](){PracticeSession loaded;int version=0,offered=0;

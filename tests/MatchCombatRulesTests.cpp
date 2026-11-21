@@ -1,4 +1,4 @@
-#include "../system/MatchCombatRules.h"
+#include "../gameplay/battle/MatchCombatRules.h"
 #include <cassert>
 #include <iostream>
 #include <vector>

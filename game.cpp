@@ -3,14 +3,14 @@
 #include "Application.h"
 #include "diagnostics/DeveloperUi.h"
 #include	<cstdint>
-#include	"system/renderer.h"
-#include    "system/CDirectInput.h"
-#include	"system/scenemanager.h"
-#include	"fpscontrol.h"
-#include	"system/Inputmanager.h"
-#include "system/PlaneDrawer.h"
-#include "system/SphereDrawer.h"
-#include "system/SharedCharacterAssets.h"
+#include	"system/rendering/Renderer.h"
+#include    "system/input/CDirectInput.h"
+#include	"system/scene/SceneManager.h"
+#include	"system/core/FrameLimiter.h"
+#include	"system/input/InputManager.h"
+#include "system/rendering/PlaneDrawer.h"
+#include "system/rendering/SphereDrawer.h"
+#include "system/resources/SharedCharacterAssets.h"
 #include <chrono>
 #include <algorithm>
 

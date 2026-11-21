@@ -1,16 +1,16 @@
 #pragma once
 
 #include <cstdint>
-#include "../system/SceneClassFactory.h"
-#include "../system/IScene.h"
-#include "../system/CSprite.h"
-#include "../gameobject/MouseCursor.h"
-#include "../system/Camera.h"
-#include "../system/GameMenuUi.h"
-#include "../system/CAnimationObject.h"
-#include "../system/CStaticMeshRenderer.h"
-#include "../system/CVertexBuffer.h"
-#include "../system/CShader.h"
+#include "../system/scene/SceneClassFactory.h"
+#include "../system/scene/IScene.h"
+#include "../system/rendering/CSprite.h"
+#include "../ui/cursor/MouseCursor.h"
+#include "../system/rendering/Camera.h"
+#include "../ui/menu/GameMenuUi.h"
+#include "../system/animation/CAnimationObject.h"
+#include "../system/rendering/CStaticMeshRenderer.h"
+#include "../system/rendering/CVertexBuffer.h"
+#include "../system/rendering/CShader.h"
 
 /** @brief （概要）共有プレイヤーモデルが静かに待機する森のタイトル画面。
  * @details （詳細）専用の再生状態と演出だけを動かし、戦闘・敵AI・経路探索は実行しない。 */

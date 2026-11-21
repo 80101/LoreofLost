@@ -3,9 +3,9 @@
  * @details （詳細）状態はBattleSceneが所有する。仕様・更新順・保存値を維持して担当を分離する。
  */
 #include "../../scene/BattleScene.h"
-#include "../../gameplay/battle/BattleGeometry.h"
-#include "../../system/MatchCombatRules.h"
-#include "../../system/FieldCampaignState.h"
+#include "BattleGeometry.h"
+#include "MatchCombatRules.h"
+#include "../session/FieldCampaignState.h"
 #include <algorithm>
 #include <cmath>
 #include <cfloat>

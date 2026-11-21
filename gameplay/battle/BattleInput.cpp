@@ -3,11 +3,11 @@
  * @details （詳細）状態はBattleSceneが所有する。仕様・更新順・保存値を維持して担当を分離する。
  */
 #include "../../scene/BattleScene.h"
-#include "../../gameplay/battle/BattleGeometry.h"
-#include "../../system/Inputmanager.h"
-#include "../../system/CDirectInput.h"
-#include "../../system/utility.h"
-#include "../../system/MatchCombatRules.h"
+#include "BattleGeometry.h"
+#include "../../system/input/InputManager.h"
+#include "../../system/input/CDirectInput.h"
+#include "../../system/math/Utility.h"
+#include "MatchCombatRules.h"
 #include "../../Application.h"
 #include <algorithm>
 #include <cmath>

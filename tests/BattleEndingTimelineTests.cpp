@@ -1,4 +1,4 @@
-#include "../system/BattleEndingTimeline.h"
+#include "../gameplay/battle/BattleEndingTimeline.h"
 #include <cassert>
 #include <iostream>
 #include <limits>

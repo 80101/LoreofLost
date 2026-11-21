@@ -1,4 +1,4 @@
-﻿#include "../../gameplay/session/GameSession.h"
+﻿#include "../session/GameSession.h"
 #include "../../ui/UiRuntime.h"
 #include "../../ui/CursorController.h"
 /** @file
@@ -6,12 +6,12 @@
  * @details （詳細）状態はBattleSceneが所有する。仕様・更新順・保存値を維持して担当を分離する。
  */
 #include "../../scene/BattleScene.h"
-#include "../../gameplay/battle/BattleGeometry.h"
-#include "../../system/Inputmanager.h"
-#include "../../system/scenemanager.h"
-#include "../../system/BgmManager.h"
-#include "../../system/GlobalAudioSettings.h"
-#include "../../system/ControlMode.h"
+#include "BattleGeometry.h"
+#include "../../system/input/InputManager.h"
+#include "../../system/scene/SceneManager.h"
+#include "../../system/audio/BgmManager.h"
+#include "../../settings/GlobalAudioSettings.h"
+#include "../../settings/ControlMode.h"
 #include "../../system/imgui/imgui.h"
 #include "../../Application.h"
 #include <algorithm>

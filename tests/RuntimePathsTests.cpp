@@ -1,4 +1,4 @@
-#include "../system/RuntimePaths.h"
+#include "../system/platform/RuntimePaths.h"
 #include <cassert>
 #include <iostream>
 

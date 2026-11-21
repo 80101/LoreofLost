@@ -30,6 +30,8 @@ if (Test-Path -LiteralPath (Join-Path $projectRoot '.git')) {
     # @details （詳細）開発用ZIPにはGit履歴を含めないため、同梱のファイル一覧から再作成できるようにする。
     $files=[IO.File]::ReadAllLines((Join-Path $projectRoot 'source-files.txt'),[Text.Encoding]::UTF8)
 }
+# @details （詳細）未コミットの移動元はGit一覧に残るため、現在存在するファイルだけを同梱する。
+$files=@($files | Where-Object { Test-Path -LiteralPath (Join-Path $projectRoot $_) -PathType Leaf })
 foreach ($relative in $files) {
     if ($relative -match '^(提出用|submission|output|bld|Backups|\.git)/') { continue }
     Copy-Relative $relative $source

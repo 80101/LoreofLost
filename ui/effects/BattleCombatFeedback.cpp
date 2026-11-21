@@ -5,12 +5,12 @@
 #include "../../scene/BattleScene.h"
 #include "../battle/BattleUiText.h"
 #include "../../system/imgui/imgui.h"
-#include "../../system/scenemanager.h"
+#include "../../system/scene/SceneManager.h"
 #include <algorithm>
 #include <cmath>
 #include <cfloat>
 using BattleUiDetail::UiUtf8;
-#include "../../system/utility.h"
+#include "../../system/math/Utility.h"
 
 /** @brief （概要）描画回数やFPSに依存せず、一時的な戦闘反応を進める。
  * @param seconds （引数）前回更新から経過した秒数。 */

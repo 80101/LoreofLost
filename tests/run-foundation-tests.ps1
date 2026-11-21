@@ -6,7 +6,7 @@ $vcvars = Join-Path $installation 'VC\Auxiliary\Build\vcvars64.bat'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
     New-Item -ItemType Directory -Force bld/foundation | Out-Null
-    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT /Iexternal\directxtk\include /Iexternal\assimp\5.2.5\include tests\MatchCombatRulesTests.cpp system\collision.cpp /Fobld\foundation\ /Febld\foundation\combat-tests.exe /link /LIBPATH:external\directxtk\lib\x64\Release DirectXTK.lib"
+    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT /Iexternal\directxtk\include /Iexternal\assimp\5.2.5\include tests\MatchCombatRulesTests.cpp system\collision\Collision.cpp /Fobld\foundation\ /Febld\foundation\combat-tests.exe /link /LIBPATH:external\directxtk\lib\x64\Release DirectXTK.lib"
     if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed.' }
     & .\bld\foundation\combat-tests.exe
     if ($LASTEXITCODE -ne 0) { throw 'Combat tests failed.' }
@@ -46,7 +46,7 @@ try {
     & .\bld\foundation\practice-tests.exe
     if ($LASTEXITCODE -ne 0) { throw 'Battle practice tests failed.' }
     # @brief （概要）ゲーム画面を開かず、ぼかし用画像の透明度と奇数寸法の端を検証する。
-    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\UiSoftTextureTests.cpp system\UiSoftTexture.cpp /Fobld\foundation\ /Febld\foundation\soft-texture-tests.exe /link d3d11.lib"
+    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\UiSoftTextureTests.cpp ui\common\UiSoftTexture.cpp /Fobld\foundation\ /Febld\foundation\soft-texture-tests.exe /link d3d11.lib"
     if ($LASTEXITCODE -ne 0) { throw 'UI soft texture test compilation failed.' }
     & .\bld\foundation\soft-texture-tests.exe
     if ($LASTEXITCODE -ne 0) { throw 'UI soft texture tests failed.' }

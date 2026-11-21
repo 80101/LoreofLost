@@ -1,4 +1,4 @@
-#include "../system/AiUtility.h"
+#include "../gameplay/ai/AiUtility.h"
 #include <cassert>
 #include <limits>
 #include <iostream>

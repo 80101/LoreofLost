@@ -16,7 +16,7 @@ try {
     foreach ($config in $configurations) {
         $buildRoot=Join-Path $projectRoot "bld\submission\$config"
         New-Item -ItemType Directory -Force $buildRoot | Out-Null
-        & $msbuild (Join-Path $projectRoot 'CarMove.vcxproj') /t:Build "/p:Configuration=$config" /p:Platform=x64 /p:SubmissionBuild=true "/p:IntDir=$buildRoot\obj\" "/p:OutDir=$buildRoot\out\" /m /v:minimal /nologo
+        & $msbuild (Join-Path $projectRoot 'LoreofLost.vcxproj') /t:Build "/p:Configuration=$config" /p:Platform=x64 /p:SubmissionBuild=true "/p:IntDir=$buildRoot\obj\" "/p:OutDir=$buildRoot\out\" /m /v:minimal /nologo
         if ($LASTEXITCODE -ne 0) { throw "$config build failed: $LASTEXITCODE" }
     }
 } finally { $env:_CL_=$oldCompiler; $env:_LINK_=$oldLinker }

@@ -1,6 +1,6 @@
 ﻿#include "CursorController.h"
 #include "../Application.h"
-#include "../system/CDirectInput.h"
+#include "../system/input/CDirectInput.h"
 namespace {
     bool g_titleScreen=false;
     bool g_manualCursorRelease = false; ///< @brief （概要）Escapeでゲーム中のカーソルを解放したか。

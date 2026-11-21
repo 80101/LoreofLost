@@ -3,21 +3,21 @@
  * @details （詳細）状態はBattleSceneが所有し、呼び出し位置・描画順・時間進行を維持する。
  */
 #include "../../scene/BattleScene.h"
-#include "../battle/BattleUiText.h"
+#include "BattleUiText.h"
 #include "../../system/imgui/imgui.h"
-#include "../../system/scenemanager.h"
+#include "../../system/scene/SceneManager.h"
 #include <algorithm>
 #include <cmath>
 #include <cfloat>
 using BattleUiDetail::UiUtf8;
-#include "../../system/ControlMode.h"
-#include "../../system/renderer.h"
-#include "../../system/CShader.h"
-#include "../../system/meshmanager.h"
-#include "../../system/LineDrawer.h"
-#include "../../system/PlaneDrawer.h"
-#include "../../system/SphereDrawer.h"
-#include "../../system/CapsuleDrawer.h"
+#include "../../settings/ControlMode.h"
+#include "../../system/rendering/Renderer.h"
+#include "../../system/rendering/CShader.h"
+#include "../../system/resources/MeshManager.h"
+#include "../../system/rendering/LineDrawer.h"
+#include "../../system/rendering/PlaneDrawer.h"
+#include "../../system/rendering/SphereDrawer.h"
+#include "../../system/rendering/CapsuleDrawer.h"
 
 /** @brief （概要）プレイヤーQの照準画像と流光を地形上へ描く。 */
 void BattleScene::DrawPlayerQAimTelegraph()

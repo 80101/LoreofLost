@@ -1,5 +1,5 @@
-#include "../system/GameMenuState.h"
-#include "../system/GlobalAudioSettings.h"
+#include "../ui/menu/GameMenuState.h"
+#include "../settings/GlobalAudioSettings.h"
 #include <cassert>
 #include <sstream>
 #include <limits>

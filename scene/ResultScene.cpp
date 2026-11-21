@@ -2,11 +2,11 @@
 #include "../ui/UiRuntime.h"
 #include "../ui/CursorController.h"
 #include "ResultScene.h"
-#include "../system/SceneClassFactory.h"
-#include "../system/scenemanager.h"
-#include "../system/ForestUi.h"
-#include "../system/MenuLightSettings.h"
-#include "../system/MenuAudio.h"
+#include "../system/scene/SceneClassFactory.h"
+#include "../system/scene/SceneManager.h"
+#include "../ui/common/ForestUi.h"
+#include "../settings/MenuLightSettings.h"
+#include "../system/audio/MenuAudio.h"
 #include "../Application.h"
 #include <algorithm>
 #include <string>

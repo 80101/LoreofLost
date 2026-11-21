@@ -11,7 +11,7 @@
 
 実行ファイル: `x64/SpacingPrototype/Release/SpacingPrototype.exe`
 
-通常の `LoreofLost.sln` からの起動も、このブランチではプロトタイプになります。
+現在の `LoreofLost.sln` は本番ゲーム用です。この試作は本番と独立して保持しています。
 単体ビルドには `prototype/SpacingPrototype.vcxproj` を使用できます。
 
 ```powershell

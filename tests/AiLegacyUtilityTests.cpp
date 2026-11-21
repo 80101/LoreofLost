@@ -1,8 +1,8 @@
-#include "../system/AiUtility.h"
-#include "../system/AiStateMachine.h"
-#include "../system/AiTacticalEvaluator.h"
-#include "../system/AiDecisionDiagnostics.h"
-#include "../system/AiSituationEvaluator.h"
+#include "../gameplay/ai/AiUtility.h"
+#include "../gameplay/ai/AiStateMachine.h"
+#include "../gameplay/ai/AiTacticalEvaluator.h"
+#include "../gameplay/ai/evaluation/AiDecisionDiagnostics.h"
+#include "../gameplay/ai/evaluation/AiSituationEvaluator.h"
 #include <cassert>
 #include <cmath>
 #include <iostream>

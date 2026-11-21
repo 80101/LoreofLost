@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "../../system/FieldCampaignState.h"
+#include "FieldCampaignState.h"
 /** @brief （概要）シーンをまたいで共有する値と練習履歴の所有者。
  * @details （詳細）シーンやGPU素材を所有せず、シーン変更や破棄によって値を初期化しない。 */
 class GameSession {

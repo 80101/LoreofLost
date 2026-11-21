@@ -1,6 +1,6 @@
 #include "Application.h"
 #include "main.h"
-#include "system/RuntimePaths.h"
+#include "system/platform/RuntimePaths.h"
 #include <iostream>
 
 int main(int argc, char** argv)

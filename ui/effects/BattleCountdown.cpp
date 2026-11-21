@@ -5,12 +5,12 @@
 #include "../../scene/BattleScene.h"
 #include "../battle/BattleUiText.h"
 #include "../../system/imgui/imgui.h"
-#include "../../system/scenemanager.h"
+#include "../../system/scene/SceneManager.h"
 #include <algorithm>
 #include <cmath>
 #include <cfloat>
 using BattleUiDetail::UiUtf8;
-#include "../../system/ForestUi.h"
+#include "../common/ForestUi.h"
 
 /** @brief （概要）秒読み開始・数字切替・開戦の更新で、対応する単発音を中央定位で再生する。
  * @details （詳細）描画から再生しないため、複数回描画しても音は増えない。前の合図を止めて処理遅延時の重なりも防ぐ。 */

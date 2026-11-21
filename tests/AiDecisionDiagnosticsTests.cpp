@@ -1,6 +1,6 @@
-#include "../system/AiDecisionDiagnostics.h"
-#include "../system/AiSituationEvaluator.h"
-#include "../system/AiCandidateController.h"
+#include "../gameplay/ai/evaluation/AiDecisionDiagnostics.h"
+#include "../gameplay/ai/evaluation/AiSituationEvaluator.h"
+#include "../gameplay/ai/evaluation/AiCandidateController.h"
 #include <cassert>
 #include <cmath>
 #include <iostream>

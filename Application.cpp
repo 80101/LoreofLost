@@ -1,5 +1,5 @@
-#include "system/RuntimePaths.h"
-#include "system/scenemanager.h"
+#include "system/platform/RuntimePaths.h"
+#include "system/scene/SceneManager.h"
 //-----------------------------------------------------------------------------
 // Includes
 //-----------------------------------------------------------------------------

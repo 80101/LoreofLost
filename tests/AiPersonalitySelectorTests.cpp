@@ -1,5 +1,5 @@
-#include "../system/AiPersonalitySelector.h"
-#include "../system/AiCandidateController.h"
+#include "../gameplay/ai/evaluation/AiPersonalitySelector.h"
+#include "../gameplay/ai/evaluation/AiCandidateController.h"
 #include <cassert>
 #include <cmath>
 #include <limits>

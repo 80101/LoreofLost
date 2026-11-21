@@ -1,23 +1,23 @@
-#pragma once
-#include "../system/SceneClassFactory.h"
-#include "../system/Camera.h"
-#include "../system/commontypes.h"
-#include "../system/FieldCampaignState.h"
-#include "../system/CAnimationMeshBlender.h"
-#include "../system/CAnimationObject.h"
-#include "../system/CAnimationData.h"
-#include "../system/SharedCharacterAssets.h"
-#include "../system/CStaticMeshRenderer.h"
-#include "../system/MapCollision.h"
-#include "../system/NavigationGrid.h"
-#include "../system/FieldGuardianAi.h"
-#include "../system/FieldObjectiveHud.h"
-#include "../system/ProjectileTrailRenderer.h"
-#include "../system/CTexture.h"
-#include "../system/FieldBackdrop.h"
-#include "../gameobject/MoveIndicator.h"
-#include "../gameobject/rangeindicator.h"
-#include "../gameobject/HPBar.h"
+﻿#pragma once
+#include "../system/scene/SceneClassFactory.h"
+#include "../system/rendering/Camera.h"
+#include "../system/core/CommonTypes.h"
+#include "../gameplay/session/FieldCampaignState.h"
+#include "../system/animation/CAnimationMeshBlender.h"
+#include "../system/animation/CAnimationObject.h"
+#include "../system/animation/CAnimationData.h"
+#include "../system/resources/SharedCharacterAssets.h"
+#include "../system/rendering/CStaticMeshRenderer.h"
+#include "../system/collision/MapCollision.h"
+#include "../system/navigation/NavigationGrid.h"
+#include "../gameplay/ai/FieldGuardianAi.h"
+#include "../ui/field/FieldObjectiveHud.h"
+#include "../system/rendering/ProjectileTrailRenderer.h"
+#include "../system/rendering/CTexture.h"
+#include "../gameplay/environment/FieldBackdrop.h"
+#include "../ui/world/MoveIndicator.h"
+#include "../ui/battle/RangeIndicator.h"
+#include "../ui/world/HPBar.h"
 #include <array>
 #include <vector>
 #include <map>
@@ -37,6 +37,60 @@ public:
     void OnResume() override;
 
 private:
+    /** @brief （概要）守備AIと範囲表示を既存の形式で保存する。 */
+    void SaveFieldGuardianSettings();
+    /** @brief （概要）背景とミニマップの保存値を従来の範囲へ補正して読む。
+     * @details （詳細）元の位置・順序で呼び、状態の所有者はFieldSceneのままにする。
+     */
+    void LoadFieldVisualSettings();
+    /** @brief （概要）ミニマップ画像と透明余白の切り出し情報を読み込む。
+     * @details （詳細）元の位置・順序で呼び、状態の所有者はFieldSceneのままにする。
+     */
+    void LoadFieldMiniMapAssets();
+    /** @brief （概要）射程・守備AI・HPゲージの保存値を従来の優先順で読む。
+     * @details （詳細）元の位置・順序で呼び、状態の所有者はFieldSceneのままにする。
+     */
+    void LoadFieldCombatDisplaySettings();
+    /** @brief （概要）配置・マップ倍率・HP表示寸法を旧形式との互換性を保って読む。
+     * @details （詳細）元の位置・順序で呼び、状態の所有者はFieldSceneのままにする。
+     */
+    void LoadFieldPlacementSettings();
+    /** @brief （概要）復帰時に身体サイズの変更を確認し、変化した場合だけ再構築する。
+     * @details （詳細）元の位置・順序で呼び、状態の所有者はFieldSceneのままにする。
+     */
+    void RefreshFieldModelSettings();
+    /** @brief （概要）通常攻撃の準備・確定・発射・後スキを元の順序で進める。
+     * @details （詳細）元の位置・順序で呼び、状態の所有者はFieldSceneのままにする。
+     * @param dt （引数）このフレームの経過秒数。
+     */
+    void AdvanceFieldAttacks(float dt);
+    /** @brief （概要）確認済み経路を移動し、安全性の失敗時は安全位置へ戻す。
+     * @details （詳細）元の位置・順序で呼び、状態の所有者はFieldSceneのままにする。
+     * @param dt （引数）このフレームの経過秒数。
+     * @param attackMovementLocked （引数）フレーム開始時に攻撃で移動が拘束されていたか。
+     */
+    void MoveFieldPlayer(float dt, bool attackMovementLocked);
+    /** @brief （概要）発射済みの追尾矢を進め、建造物ダメージと遭遇命中を記録する。
+     * @details （詳細）元の位置・順序で呼び、状態の所有者はFieldSceneのままにする。
+     * @param dt （引数）このフレームの経過秒数。
+     * @param state （引数）このフレームで使う探索進行状態。
+     */
+    void UpdateFieldShots(float dt, FieldCampaignState& state);
+    /** @brief （概要）配置予定点・コリジョン・グリッド・経路・守備範囲を元の順に描く。
+     * @details （詳細）元の位置・順序で呼び、状態の所有者はFieldSceneのままにする。
+     */
+    void DrawFieldDiagnostics();
+    /** @brief （概要）ミニマップの表示と配置を保存する。 */
+    void SaveFieldMiniMapSettings();
+    /** @brief （概要）背景の明るさ・影・霧を保存する。 */
+    void SaveFieldBackdropSettings();
+    /** @brief （概要）HPゲージの位置と大きさを保存する。 */
+    void SaveFieldGaugeSettings();
+    /** @brief （概要）フィールド専用の射程を保存する。 */
+    void SaveFieldRangeSettings();
+    /** @brief （概要）配置・倍率・HP表示を保存し、成功時だけ再読込を予約する。 */
+    void SaveFieldPlacementSettings();
+
     static constexpr float kTowerModelHeight=95.0f; ///< @brief （概要）タワーの表示高さ。HPバーと目標矢印でも共通の基準を使う。
     static constexpr float kNexusModelHeight=90.0f; ///< @brief （概要）ネクサスの表示高さ。モデルと案内の位置がずれないよう共有する。
     /** @brief （概要）フィールドの通常攻撃の矢。 */

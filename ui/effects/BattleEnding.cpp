@@ -5,12 +5,12 @@
 #include "../../scene/BattleScene.h"
 #include "../battle/BattleUiText.h"
 #include "../../system/imgui/imgui.h"
-#include "../../system/scenemanager.h"
+#include "../../system/scene/SceneManager.h"
 #include <algorithm>
 #include <cmath>
 #include <cfloat>
 using BattleUiDetail::UiUtf8;
-#include "../../system/ForestUi.h"
+#include "../common/ForestUi.h"
 
 /** @brief （概要）描画と共通の進行度に従って決着・登場・鐘を1度ずつ鳴らし、余韻を暗転へなじませる。
  * @details （詳細）音程は変えず、演出時間の設定は再生開始位置に反映する。無音でも合図は消費する。 */

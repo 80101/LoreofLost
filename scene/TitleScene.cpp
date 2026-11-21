@@ -2,11 +2,11 @@
 #include "../ui/UiRuntime.h"
 #include "../ui/CursorController.h"
 #include "TitleScene.h"
-#include "../system/BgmManager.h"
-#include "../system/scenemanager.h"
-#include "../system/SharedCharacterAssets.h"
-#include "../system/RuntimePaths.h"
-#include "../system/MenuLightSettings.h"
+#include "../system/audio/BgmManager.h"
+#include "../system/scene/SceneManager.h"
+#include "../system/resources/SharedCharacterAssets.h"
+#include "../system/platform/RuntimePaths.h"
+#include "../settings/MenuLightSettings.h"
 #include "../Application.h"
 #include <algorithm>
 #include <cmath>

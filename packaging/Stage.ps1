@@ -32,8 +32,9 @@ $runtimeFiles = Get-ChildItem $runtime -Recurse -File | ForEach-Object { $_.Full
 [IO.File]::WriteAllLines((Join-Path $runtime 'runtime-files.txt'), [string[]]$runtimeFiles, $utf8)
 
 foreach ($folder in @('assets','shader','sound','third_party')) { Copy-Item -LiteralPath (Join-Path $runtime $folder) -Destination (Join-Path $source $folder) -Recurse }
-foreach ($folder in @('system','scene','gameobject','tests','packaging')) { Copy-Relative $folder $source }
-foreach ($file in @('main.cpp','main.h','Application.cpp','Application.h','game.cpp','game.h','fpscontrol.h','LoreofLost.sln','CarMove.vcxproj','CarMove.vcxproj.filters','Build.ps1','Build-Release.cmd','assimp-vc143-mtd.dll')) { Copy-Relative $file $source }
+# @details （詳細）分類後の本番処理・旧処理・試作と再生成ツールも開発環境へ含める。
+foreach ($folder in @('system','scene','gameplay','ui','settings','diagnostics','legacy','prototype','tests','packaging','tools','docs')) { Copy-Relative $folder $source }
+foreach ($file in @('main.cpp','main.h','Application.cpp','Application.h','game.cpp','game.h','system/core/FrameLimiter.h','LoreofLost.sln','LoreofLost.vcxproj','LoreofLost.vcxproj.filters','Build.ps1','Build-Release.cmd','assimp-vc143-mtd.dll')) { Copy-Relative $file $source }
 Copy-Relative 'external/directxtk/include' $source
 foreach ($config in @('Debug','Release')) { Copy-Relative "external/directxtk/lib/x64/$config/DirectXTK.lib" $source }
 Copy-Relative 'external/assimp/5.2.5/include' $source

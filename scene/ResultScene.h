@@ -1,6 +1,6 @@
 #pragma once
-#include "../system/IScene.h"
-#include "../system/CTexture.h"
+#include "../system/scene/IScene.h"
+#include "../system/rendering/CTexture.h"
 
 /** @brief （概要）確定した対戦結果を表示し、再戦またはタイトルへの移動を選ぶ専用シーン。 */
 class ResultScene : public IScene

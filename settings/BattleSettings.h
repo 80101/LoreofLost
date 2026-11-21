@@ -1,13 +1,13 @@
 ﻿#pragma once
 #include <array>
 #include <string>
-#include "../system/commontypes.h"
-#include "../system/FieldBackdrop.h"
-#include "../system/ArenaMapSettings.h"
-#include "../system/AiUtility.h"
-#include "../system/AiPersonalitySelector.h"
-#include "../system/BattleCountdownTimeline.h"
-#include "../system/BattleEndingTimeline.h"
+#include "../system/core/CommonTypes.h"
+#include "../gameplay/environment/FieldBackdrop.h"
+#include "ArenaMapSettings.h"
+#include "../gameplay/ai/AiUtility.h"
+#include "../gameplay/ai/evaluation/AiPersonalitySelector.h"
+#include "../gameplay/battle/BattleCountdownTimeline.h"
+#include "../gameplay/battle/BattleEndingTimeline.h"
 /** @brief （概要）対戦設定の型と既定値。シーンの実行状態は保持しない。
  * @details （詳細）既存の項目・順序・初期値を維持し、保存形式の変更と分離する。 */
 namespace BattleConfiguration {

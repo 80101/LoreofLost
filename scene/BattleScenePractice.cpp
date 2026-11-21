@@ -1,7 +1,7 @@
 ﻿#include "../ui/CursorController.h"
 #include "BattleScene.h"
-#include "../system/SceneManager.h"
-#include "../system/ControlMode.h"
+#include "../system/scene/SceneManager.h"
+#include "../settings/ControlMode.h"
 #include <algorithm>
 #include <cmath>
 

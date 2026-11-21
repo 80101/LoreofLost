@@ -26,20 +26,30 @@
 | 決着演出の表示・音 | `ui/effects/BattleEnding.cpp` | 勝敗装飾、ぼかし、文字、暗転の描画と段階別SE |
 | 進行に応じた画面表示 | `ui/battle/BattleOverlay.cpp` | 開始・決着の表示振り分け、フィールド遭遇時の結果と復帰用表示 |
 | 対戦UIの文字変換 | `ui/battle/BattleUiText.h` | UTF-8を描画APIへ渡すだけの補助。設定の読込・保存には依存しない |
-| 実践チュートリアル | `scene/BattleScenePractice.cpp` / `system/BattlePracticeState.h` | ゲームとの接続 / 描画なしで検証できる段階進行 |
-| 勝敗・同時命中のルール | `system/MatchCombatRules.h` | 戦闘結果を決めるルール |
-| 開始・決着の時間進行 | `system/BattleCountdownTimeline.h` / `system/BattleEndingTimeline.h` | 時間と段階。画像・音への接続は対戦シーン |
-| 共通メニュー | `system/GameMenuUi.cpp` / `system/GameMenuState.h` | 表示・操作 / 一時停止状態 |
+| 実践チュートリアル | `scene/BattleScenePractice.cpp` / `gameplay/tutorial/BattlePracticeState.h` | ゲームとの接続 / 描画なしで検証できる段階進行 |
+| 勝敗・同時命中のルール | `gameplay/battle/MatchCombatRules.h` | 戦闘結果を決めるルール |
+| 開始・決着の時間進行 | `gameplay/battle/BattleCountdownTimeline.h` / `gameplay/battle/BattleEndingTimeline.h` | 時間と段階。画像・音への接続は対戦シーン |
+| 共通メニュー | `ui/menu/GameMenuUi.cpp` / `ui/menu/GameMenuState.h` | 表示・操作 / 一時停止状態 |
 | タイトル・敵選択 | `scene/TitleScene.cpp` / `scene/TitleSceneUI.cpp` | 進行・遷移 / 表示・入力受付 |
 | リザルト | `scene/ResultScene.cpp` | 確定結果の表示、再戦・選び直し・タイトルへの移動 |
-| フィールド | `scene/FieldScene.cpp` / `scene/FieldSceneGuardian.cpp` / `scene/FieldSceneObjective.cpp` | 探索全般 / 守備AI接続 / 目標表示接続 |
+| フィールドの寿命 | `scene/FieldScene.cpp` | 素材の初期化・解放、保持・再開、設定とUIの登録 |
+| フィールド更新 | `gameplay/field/FieldUpdate.cpp` | 入力から攻略・遭遇までの更新順、早期終了、更新終了時のHP・目標反映 |
+| フィールド探索 | `gameplay/field/FieldNavigationJobs.cpp` | 接続・壁際の補助探索・主探索・復元・短縮・先行区間の延長 |
+| フィールド事前計算 | `gameplay/field/FieldNavigationCache.cpp` | グリッド構築、JSONとバイナリの検証・復元・保存、固定地形の事前計算 |
+| 安全な移動と配置判定 | `gameplay/field/FieldTraversal.cpp` | 区間の保証、床・歩行可否、最後の安全位置、移動距離の配分、配置予定点の確認 |
+| フィールド入力の座標・視点 | `gameplay/field/FieldCameraInput.cpp` | 床か基準平面からのクリック取得、対象選択、固定高さのカメラ |
+| フィールド通常攻撃 | `gameplay/field/FieldCombat.cpp` | 攻撃段階・モーション・追尾矢・建造物ダメージ・遭遇命中の記録 |
+| フィールド守備AI接続 | `gameplay/field/FieldGuardians.cpp` | 待機・追跡・攻撃・帰還、経路更新の間隔と分割処理 |
+| フィールド表示 | `ui/field/FieldWorldDisplay.cpp` / `FieldMiniMap.cpp` / `FieldHud.cpp` / `FieldObjective.cpp` | 地形・モデル・頭上HP / 地図の画像・変換・操作 / 案内と暗転 / 目標表示 |
+| フィールド確認用描画 | `diagnostics/FieldSceneDisplay.cpp` | 配置予測、周辺グリッド、床と壁、予定経路、身体と守備範囲 |
+| フィールド設定 | `settings/FieldSettingsStorage.cpp` / `FieldSettingsEditor.cpp` | 既存形式の読込・保存 / ImGuiの編集と操作 |
 | シーンをまたぐ状態 | `gameplay/session/GameSession.h` / `.cpp` | 対戦相手、確定結果、探索進行、練習予約・初回案内履歴の保存 |
-| シーンの寿命と切り替え | `system/scenemanager.h` / `.cpp` | 予約・生成・破棄・フィールド保持と再開、共有カーソルの寿命、BGMの場面通知 |
+| シーンの寿命と切り替え | `system/scene/SceneManager.h` / `.cpp` | 予約・生成・破棄・フィールド保持と再開、共有カーソルの寿命、BGMの場面通知 |
 | 本番UIの登録と描画基盤 | `ui/UiRuntime.h` / `.cpp` | ImGuiの寿命、本番HUD、開発画面を含む全体の描画順、入力捕捉 |
 | OS・画像カーソルの制御 | `ui/CursorController.h` / `.cpp` | 前面状態、タイトルモード、メニュー、演出の非表示、クリッピング |
 | 開発用画面 | `diagnostics/DeveloperUi.h` / `.cpp` | 調整コールバック、F1、別窓の配置・前後、計測履歴、65fps制限の一時指定 |
-| 旧APIとの互換 | `system/DebugUI.h` / `.cpp` | 各担当への委譲。独自の状態・コールバック配列・描画処理を持たない |
-| 保存先・同梱設定の復元 | `system/RuntimePaths.h` | 実行環境ごとのパス。設定分離で保存先を変更しない |
+| 旧APIとの互換 | `system/compatibility/DebugUI.h` / `.cpp` | 各担当への委譲。独自の状態・コールバック配列・描画処理を持たない |
+| 保存先・同梱設定の復元 | `system/platform/RuntimePaths.h` | 実行環境ごとのパス。設定分離で保存先を変更しない |
 
 ## 設定の所有と依存
 
@@ -112,7 +122,7 @@ AIの倍率・プリセット・反応遅延・緊急回避・通常判断の優
 
 ## 次工程と確認
 
-次はフィールドの移動・表示・設定を整理する。フォルダの全面移動、旧コード削除、AI判断変更、フィールド移動変更は別工程とする。
+工程7でフォルダ・ファイル名・旧処理の区分を整理した。旧コードの削除、AI判断変更、移動仕様変更は、構造整理と混ぜず別工程とする。
 
 分離時は移動前後の関数本体と設定宣言の一致を確認し、Debug/Releaseビルドと既存の基礎テストを行う。画面を起動しない検証だけでは、見た目や入力の体感が同一であることまでは保証しない。
 
@@ -135,3 +145,47 @@ AIの倍率・プリセット・反応遅延・緊急回避・通常判断の優
 `DebugUI`は互換窓口だけを残す。今後、本番UIの追加でここに状態や処理を増やさない。開発用のフレーム計測とソフト制限指定は`DeveloperUi`へ移し、初期OFF・非保存・Present同期維持の扱いを変えない。
 
 `tests/GameSessionTests.cpp`は、実際のユーザー設定と分離したテスト用ディレクトリで、状態の同一性、再戦情報の維持、初回読込だけを行うこと、ファイル未存在・既存・未知バージョンの扱いと保存書式を検証する。ゲーム、描画装置、音声出力は起動しない。
+
+## 工程6：フィールドの移動・表示・設定
+
+フィールドの状態は引き続き`FieldScene`が所有する。キャッシュ・探索ジョブ・安全位置・カメラ・表示設定の複製や、新たなシーンの作成は行わない。
+
+探索は、更新ジョブ、固定地形のキャッシュ、安全な移動の3つの担当に分ける。探索時間の予算、最新クリックの優先、壁際の補助接続、8近傍と障害物手前の移動先決定、攻撃可能地点の選択、先行区間の延長、経路短縮の規則は維持する。
+
+`FieldTraversal.cpp`は探索と実際の移動の両方が使う通行判定を担当する。確認済み区間では壁の押し戻しを復活させず、床と保証を確認する。経路外・地形や身体条件の変更・床のない場所では従来の確認と安全位置への復帰を行う。経由点に到着した後、余った移動距離を次へ配る順序も変えない。
+
+`FieldNavigationCache.cpp`は既存のJSON・バイナリをそのまま使用する。保存条件の文字列、マップ・床・壁・身体サイズの条件、ユーザー保存先と同梱データの優先順、破損・不一致時の再生成処理は変更しない。
+
+フィールドの更新順は次のとおり。
+
+1. HP表示・目標更新をスコープ終了時に実行する準備をして、決着・遭遇・暗転中の早期終了を確認する。
+2. ミニマップ操作を判定してからカメラを確定し、そのカメラでクリック位置とホバーを求める。
+3. フレーム開始時の攻撃による移動拘束を記録し、守備AIの帰還条件と移動を更新する。
+4. `AdvanceFieldAttacks`で攻撃準備・確定・発射・後スキを進める。
+5. 最新の移動・攻撃入力、カーソル、対象追跡を処理する。
+6. `UpdateNavigationJob`で時間予算内の探索を進め、`MoveFieldPlayer`で確認済み経路を移動する。失敗時の復帰と再試行もここに含む。
+7. 開始地点での回復、探索待ちの計測、向きとモーションを更新する。
+8. `UpdateFieldShots`で追尾矢を進め、建造物ダメージと遭遇用の命中を記録し、従来の同時命中待ちから遭遇を確定する。
+9. 更新終了時にHP表示と目標を反映する。早期returnでも元のスコープ終了位置を維持する。
+
+表示はワールド描画・ミニマップ・案内と暗転・目標・確認用描画へ分ける。確認用の線はワールド描画の最後の元の位置で呼び、深度設定や線幅の変更・復元も移動前と同じにする。ミニマップの操作受付はクリック開始時だけで、ホバーだけではカメラ操作を抑制しない。
+
+設定の読込と保存は`FieldSettingsStorage.cpp`、調整画面は`FieldSettingsEditor.cpp`へ集める。初期化時の読込順は攻撃時間→背景・ミニマップ設定→地図画像→射程・守備AI・ゲージ設定→UI登録→配置設定のままにする。復帰時は攻撃時間とモデル倍率の確認だけを行い、身体が変わった場合だけ再構築する。
+
+保存先は`RuntimePaths`を使い、`field_backdrop_settings.json`、`field_minimap.txt`、`field_attack_range.txt`、`field_hp_gauge_offsets.txt`、`field_positions.txt`、`field_guardian_ai.txt`の名前・書式・出力順・精度・エラー表示を維持する。旧ファイルで不足する項目の扱い、守備AIのバージョン1・2、対戦側の射程を初期値として使う順序も維持する。保存ボタンの条件は編集画面に残し、配置保存成功時だけシーンを読み直す既存処理は保存担当へそのまま移す。
+
+`FieldConstants.h`は従来の固定値、`FieldMath.h`は水平距離・向き・モーション速度、`FieldNavigationDetail.h`は計測と動的隣接判定、`FieldSettingsDetail.h`はJSON数値の読込を担当する。独自の状態は保持しない。
+
+移動した42関数と抽出した15区間は、呼び出しを元の場所へ展開して、文字列・式・分岐・順序を整理前と比較する。守備AIと目標表示の移動、共通計算、プロジェクト登録も確認する。ゲームを起動しない検証のため、実機の操作感・描画の確認は別途必要となる。
+
+## 工程7：配置・命名・旧実装の区分
+
+配置の詳細は`docs/CodeInventory.md`、旧実装の保持理由は`legacy/README.md`、全207件の移動先は`docs/SourceFileMoves.csv`を参照する。
+
+ゲーム固有のルール・AI・UIをそれぞれの担当へ移し、`system`の基盤を描画・音声・入力・衝突・探索・アニメーションなどに分類した。ファイル名とincludeの大文字・小文字を一致させ、公開型名と処理内容は維持する。旧処理は`legacy`へ移し、削除せずビルド対象にも残す。
+
+本番プロジェクトは`LoreofLost.vcxproj`へ改名した。ソリューション、ビルド・テスト・提出用スクリプトの参照も更新し、GUID・実行ファイル名・保存先は維持する。
+
+Visual Studioでは全ClIncludeとClCompileを「ソース ファイル」配下の同じ担当フォルダへ並べる。「ヘッダー ファイル」専用の階層は使わない。`tools/Update-ProjectFilters.ps1`で同じ表示を再生成できる。
+
+旧AIの検証用スナップショットと過去の提出監査資料は履歴として内容を維持する。これらに書かれた旧ファイル名は、当時の構成を表す。

@@ -4,15 +4,15 @@
  * @details （詳細）状態はBattleSceneが所有し、呼び出し位置・描画順・時間進行を維持する。
  */
 #include "../../scene/BattleScene.h"
-#include "../battle/BattleUiText.h"
+#include "BattleUiText.h"
 #include "../../system/imgui/imgui.h"
-#include "../../system/scenemanager.h"
+#include "../../system/scene/SceneManager.h"
 #include <algorithm>
 #include <cmath>
 #include <cfloat>
 using BattleUiDetail::UiUtf8;
-#include "../../system/ControlMode.h"
-#include "../../system/utility.h"
+#include "../../settings/ControlMode.h"
+#include "../../system/math/Utility.h"
 
 /** @brief （概要）HPバーの真上に資源5個と通常攻撃・Qの待ち時間を一列で表示する。
  * @details （詳細）HPバーと同じビルボード平面を投影し、カメラの移動・ズームに合わせて位置と大きさを求める。
