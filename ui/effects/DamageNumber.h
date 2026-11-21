@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）ダメージ数値の生成・移動・フェード表示。
+ */
 #pragma once
 
 #include <cstdint>

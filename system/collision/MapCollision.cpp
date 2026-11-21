@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）床高さの取得、壁接触と三角形の空間分割。歩行経路の生成は呼び出し側が担当する。
+ */
 #include	"../resources/MeshManager.h"
 #include	"../scene/SceneClassFactory.h"
 #include    "MapCollision.h"
@@ -189,7 +192,7 @@ bool MapCollision::Build(CStaticMesh* mesh, const Matrix4x4& world, bool include
     // 壁Spatial Gridを作る
     // =========================
 
-    // A plane has no vertical triangles. Use its outside edges as invisible walls.
+    /** @details （詳細）床だけの平面モデルでは外周から落ちないように境界壁を補う。明示的な壁があるモデルには重ねて生成しない。 */
     if (includePerimeterWalls && m_wallTriangles.empty() && !m_floorTriangles.empty())
     {
         float minX = FLT_MAX, maxX = -FLT_MAX;
@@ -731,7 +734,8 @@ bool MapCollision::GetGroundHeight(float x, float z, float& y) const
 
     bool hit = false;
 
-    /** @details （詳細）三角形との正確なレイ判定と、最も高い床の選択は維持し、候補の収集だけを高速化する。 */
+    /** @details （詳細）XZセルは候補を絞るためだけに使う。セル内の三角形へ下向きレイを当て、
+     *           始点Y=10000から最初に当たる床を選ぶ。セルがあっても床が存在するとは限らない。 */
     for (int index : m_floorGrid[cellZ*m_floorGridWidth+cellX].triangleIndices)
     {
         const auto& tri=m_floorTriangles[index];

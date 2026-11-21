@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）敵側の飛翔体の移動と命中に必要な状態。
+ */
 #include "EnemyProjectile.h"
 
 void EnemyProjectile::init()

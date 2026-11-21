@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）探索グリッドの座標・通行可否と探索中のコスト・親ノード。
+ */
 #pragma once
 #include "../core/CommonTypes.h"
 
@@ -11,7 +14,8 @@ struct Node
 
     bool walkable = true;
 
-    // A*経路探索
+    /** @details （詳細）x・zはグリッド添字、worldPosはワールド座標。
+     *           以下のコスト・親・開閉状態は探索の作業領域。同じノード群へ複数の同期探索を同時に書き込まない。 */
     float gCost = 0.0f;
     float hCost = 0.0f;
     float fCost = 0.0f;

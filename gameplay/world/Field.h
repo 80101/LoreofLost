@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）地面モデルの初期化と描画。
+ */
 #pragma once
 
 #include	<cstdint>
@@ -12,7 +15,7 @@
 
 class field : public gameobject {
 public:
-	// ISceneのポインタを受け取るコンストラクタを追加
+	// 所属シーンは参照のみ保持する。シーンの所有権は取得しない。
 	field(IScene* scene) :gameobject(scene) {}
 
 	void update(uint64_t delta) override;

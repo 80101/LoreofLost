@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）65fps基準の補間率を経過秒数へ換算する計算。
+ */
 #pragma once
 #include <algorithm>
 #include <cmath>

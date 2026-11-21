@@ -1,4 +1,7 @@
-﻿#include "DeveloperUi.h"
+﻿/** @file
+ * @brief （概要）開発用設定窓の前後関係・配置保存とフレーム時間計測。
+ */
+#include "DeveloperUi.h"
 #include "../ui/CursorController.h"
 #include "../Application.h"
 #include "../system/imgui/imgui.h"

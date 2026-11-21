@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）タイトル・対戦・リザルトに共通のBGM・SE音量倍率と保存。
+ */
 #pragma once
 #include <algorithm>
 #include <cmath>

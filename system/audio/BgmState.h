@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）BGM場面ごとの音量とフェード進行。音声装置を直接操作しない。
+ */
 #pragma once
 #include <algorithm>
 #include <cmath>

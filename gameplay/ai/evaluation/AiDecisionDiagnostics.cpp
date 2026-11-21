@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）AI判断時の入力・候補評価・選択理由を記録する診断データ。
+ */
 #include "AiDecisionDiagnostics.h"
 #include <algorithm>
 #include <cmath>

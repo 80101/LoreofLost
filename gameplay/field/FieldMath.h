@@ -1,4 +1,7 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）探索のXZ距離・向きの補間・モーション速度の計算。
+ */
+#pragma once
 #include "FieldConstants.h"
 #include "../../system/core/CommonTypes.h"
 #include "../../system/animation/CAnimationData.h"

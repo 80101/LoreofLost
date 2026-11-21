@@ -1,4 +1,7 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）探索の固定パラメータ。実行中の状態は保持しない。
+ */
+#pragma once
 /** @brief （概要）フィールドの既存の操作・選択・演出定数。値は変更しない。 */
 namespace FieldDetail {
     constexpr float kMoveSpeed = 145.0f;

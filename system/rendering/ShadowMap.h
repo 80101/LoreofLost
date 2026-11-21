@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）光源視点の深度描画と、通常描画へ戻すための影用描画資源。
+ */
 #pragma once
 
 #include "../core/CommonTypes.h"

@@ -14,11 +14,11 @@
 
 /**
  * @file   RandomEngine.h
- * @brief  乱数ユーティリティ：決定論/エントロピー初期化・サブストリーム・分布・シャッフル等を提供するヘッダオンリークラス
+ * @brief （概要）  乱数ユーティリティ：決定論/エントロピー初期化・サブストリーム・分布・シャッフル等を提供するヘッダオンリークラス
  * @author 
  * @version 1.0
  *
- * @details
+ * @details （詳細）
  * - 乱数エンジンに std::mt19937_64（メルセンヌツイスター64）を採用
  * - 真のエントロピー（std::random_device）＋時刻等から安全に初期化
  * - 固定シードでの決定論的な再現も可能
@@ -42,22 +42,22 @@ class RandomEngine {
 public:
     using engine_type = std::mt19937_64;
 
-    /// @brief エントロピーから初期化
+    /// @brief （概要） エントロピーから初期化
     RandomEngine() { reseedFromEntropy(); }
 
-    /// @brief 固定シードで決定論的に初期化
+    /// @brief （概要） 固定シードで決定論的に初期化
     explicit RandomEngine(uint64_t seed) { reseed(seed); }
 
-    /// @brief 現在の代表シード値（ログ/再現のメモ用）
+    /// @brief （概要） 現在の代表シード値（ログ/再現のメモ用）
     [[nodiscard]] uint64_t seedValue() const noexcept { return seed_value_; }
 
-    /// @brief 固定シードにリシード（決定論）
+    /// @brief （概要） 固定シードにリシード（決定論）
     void reseed(uint64_t seed) {
         seed_value_ = seed;
         eng_.seed(seed_value_);
     }
 
-    /// @brief 真のエントロピーからリシード（非決定論）
+    /// @brief （概要） 真のエントロピーからリシード（非決定論）
     void reseedFromEntropy() {
         auto [mix, representative] = makeSeedSeqFromEntropy(); // ← 配列を受け取る
         seed_value_ = representative;
@@ -65,10 +65,10 @@ public:
         eng_.seed(seq);
     }
 
-    /// @brief 生の64bit乱数（必要なら）
+    /// @brief （概要） 生の64bit乱数（必要なら）
     uint64_t u64() { return eng_(); }
 
-    /// @brief [0,1) の一様実数（倍精度）
+    /// @brief （概要） [0,1) の一様実数（倍精度）
     double uniform01() {
         // 53bit精度で [0,1) を生成
         return std::generate_canonical<double, 53>(eng_);
@@ -82,7 +82,7 @@ public:
         return x;
     }
 
-    /// @brief [lo, hi] の一様整数（両端含む）
+    /// @brief （概要） [lo, hi] の一様整数（両端含む）
     template <class Int>
     Int uniformInt(Int lo, Int hi) {
         static_assert(std::is_integral_v<Int>, "uniformInt requires integral type");
@@ -90,25 +90,25 @@ public:
         return dist(eng_);
     }
 
-    /// @brief [lo, hi) の一様実数（半開区間）
+    /// @brief （概要） [lo, hi) の一様実数（半開区間）
     double uniformReal(double lo, double hi) {
         std::uniform_real_distribution<double> dist(lo, std::nextafter(hi, std::numeric_limits<double>::lowest()));
         return dist(eng_);
     }
 
-    /// @brief p の確率で true（ベルヌーイ）
+    /// @brief （概要） p の確率で true（ベルヌーイ）
     bool bernoulli(double p) {
         std::bernoulli_distribution dist(p);
         return dist(eng_);
     }
 
-    /// @brief 正規分布 N(mean, stddev^2)
+    /// @brief （概要） 正規分布 N(mean, stddev^2)
     double normal(double mean = 0.0, double stddev = 1.0) {
         std::normal_distribution<double> dist(mean, stddev);
         return dist(eng_);
     }
 
-    /// @brief 重み配列（非負）からインデックスを1つ返す（離散分布）
+    /// @brief （概要） 重み配列（非負）からインデックスを1つ返す（離散分布）
     size_t weightedIndex(std::span<const double> weights) {
         std::discrete_distribution<size_t> dist(weights.begin(), weights.end());
         return dist(eng_);
@@ -117,7 +117,7 @@ public:
         return weightedIndex(std::span<const double>(weights.data(), weights.size()));
     }
 
-    /// @brief 範囲をシャッフル（コンテナ／イテレータ両対応）
+    /// @brief （概要） 範囲をシャッフル（コンテナ／イテレータ両対応）
     template <class It>
     void shuffle(It first, It last) {
         std::shuffle(first, last, eng_);
@@ -125,33 +125,33 @@ public:
     template <class Container>
     void shuffle(Container& c) { shuffle(c.begin(), c.end()); }
 
-    /// @brief 範囲から n 個を無作為抽出（非破壊）
+    /// @brief （概要） 範囲から n 個を無作為抽出（非破壊）
     template <class It, class OutIt>
     void sample(It first, It last, OutIt out, size_t n) {
         std::sample(first, last, out, n, eng_);
     }
 
-    /// @brief コンテナからランダムに1要素を返す（要素数>0前提）
+    /// @brief （概要） コンテナからランダムに1要素を返す（要素数>0前提）
     template <class Container>
     decltype(auto) choice(const Container& c) {
         size_t idx = uniformInt<size_t>(0, c.size() - 1);
         return c[idx];
     }
 
-    /// @brief 名前から独立ストリームを生成（同じ seedValue + 同じ名前 → 同じ系列）
+    /// @brief （概要） 名前から独立ストリームを生成（同じ seedValue + 同じ名前 → 同じ系列）
     RandomEngine stream(std::string_view tag) const {
         uint64_t tagHash = fnv1a64(tag);
         uint64_t subSeed = splitmix64(seed_value_ ^ tagHash);
         return RandomEngine(subSeed);
     }
 
-    /// @brief スレッドローカルな既定エンジン（初期化はエントロピー）
+    /// @brief （概要） スレッドローカルな既定エンジン（初期化はエントロピー）
     static RandomEngine& tls() {
         thread_local RandomEngine s_tls;
         return s_tls;
     }
 
-    /// @brief 基礎エンジンへのアクセス（高度な用途）
+    /// @brief （概要） 基礎エンジンへのアクセス（高度な用途）
     engine_type& engine() noexcept { return eng_; }
     const engine_type& engine() const noexcept { return eng_; }
 

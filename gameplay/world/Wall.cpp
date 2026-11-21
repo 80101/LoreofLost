@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）壁モデルの初期化と描画。
+ */
 #include	<cstdint>
 #include	<vector>
 #include	<cassert>

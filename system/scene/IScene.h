@@ -1,14 +1,21 @@
+/** @file
+ * @brief （概要）シーンの更新・描画・初期化・終了と画面提示通知の契約。
+ */
 #pragma once
 #include <cstdint>
 
 class MouseCursor;
 
-// シーンインタフェース
+/** @brief （概要）シーン管理から呼ばれる寿命・時間進行・描画の共通窓口。 */
 class IScene {
 public:
 	IScene() = default;
 	virtual ~IScene() = default;
+    /** @brief （概要）シーンの入力と時間進行を更新する。
+     * @param delta （引数）フレームの経過時間。単位はマイクロ秒。 */
 	virtual void update(uint64_t delta) = 0;
+    /** @brief （概要）シーンを描画する。
+     * @param delta （引数）フレームの経過時間。単位はマイクロ秒。停止中は呼び出し側で0にする場合がある。 */
 	virtual void draw(uint64_t delta) = 0;
 	virtual void init() = 0;
 	virtual void dispose() = 0;

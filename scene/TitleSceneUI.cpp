@@ -1,4 +1,7 @@
-﻿#include "../gameplay/session/GameSession.h"
+﻿/** @file
+ * @brief （概要）タイトル・敵選択の本番表示とタイトル用の調整画面。
+ */
+#include "../gameplay/session/GameSession.h"
 #include "TitleScene.h"
 #include "../settings/ControlMode.h"
 #include "../system/imgui/imgui.h"

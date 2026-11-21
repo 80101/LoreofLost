@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）共通評価で使う個性の選択・倍率とプリセット。
+ */
 #pragma once
 #include "AiSituationEvaluator.h"
 #include <array>

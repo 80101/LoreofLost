@@ -1,11 +1,14 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）探索処理時間の計測と動的な隣接通行判定。
+ */
+#pragma once
 #include "../../system/navigation/NavigationGrid.h"
 #include <chrono>
 #include <cmath>
 /** @brief （概要）探索計測と動的な隣接判定。探索ジョブと安全確認が共有する。 */
 namespace FieldDetail {
     /** @brief （概要）途中でreturnしても計測を終える、スコープ単位の処理時間計測。
-     * @details （詳細）steady_clockで経過時間を測る。通常歩行中は時計を読まず、移動指示の処理だけを集計する。 */
+     * @details （詳細）steady_clockの実処理時間をミリ秒で出力先へ加算する。無効時は時計を読まない。フレーム間の待機時間は含めない。 */
     struct NavigationTimer
     {
         using Clock=std::chrono::steady_clock;

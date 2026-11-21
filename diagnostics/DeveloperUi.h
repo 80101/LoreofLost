@@ -1,4 +1,7 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）開発用設定窓の前後関係・配置保存とフレーム時間計測。
+ */
+#pragma once
 #include <functional>
 #include <vector>
 /** @brief （概要）開発用の設定画面・計測履歴・独立ウィンドウだけを管理する。 */

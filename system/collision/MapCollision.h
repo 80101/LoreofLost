@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）床高さの取得、壁接触と三角形の空間分割。歩行経路の生成は呼び出し側が担当する。
+ */
 #pragma once
 #include <vector>
 #include <array>
@@ -111,6 +114,9 @@ public:
 
     bool Build(CStaticMesh* mesh, const Matrix4x4& world, bool includePerimeterWalls = false);
 
+    /** @brief （概要）指定XZの床高さをワールド単位で取得する。
+     * @return （戻り値）床に当たれば高さ、当たらなければ0。
+     * @details （詳細）床の欠落と高さ0を区別する用途では、成功可否を返すオーバーロードを使う。 */
     float GetGroundHeight(const float& x, const float& z) const;
 
     bool RayTriangle(

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）球・カプセル・レイ・三角形などの幾何学的な交差判定。
+ */
 #include    "../core/CommonTypes.h"
 #include	"Collision.h"
 

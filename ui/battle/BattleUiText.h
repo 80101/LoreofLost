@@ -1,4 +1,7 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）対戦UIで使うUTF-8文字列の受け渡し。
+ */
+#pragma once
 /** @brief （概要）対戦UIの文字表現だけを扱い、設定の保存処理には依存しない。 */
 namespace BattleUiDetail {
 /** @brief （概要）UTF-8リテラルを既存の描画APIへ渡す。

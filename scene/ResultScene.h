@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）確定した対戦結果の表示、再戦・敵の選び直し・タイトルへの遷移。
+ */
 #pragma once
 #include "../system/scene/IScene.h"
 #include "../system/rendering/CTexture.h"

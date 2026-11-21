@@ -6,76 +6,75 @@
 #include <cstdint>
 
 /**
- * @brief アプリケーションクラスです.
- * @details このクラスはアプリケーションの初期化、終了処理、メインループを担当します。
+ * @brief （概要）ゲーム窓の寿命とWindowsメッセージループを管理する。
+ * @details （詳細） このクラスはアプリケーションの初期化、終了処理、メインループを担当します。
  * 非コピーアブルなクラスとして設計 ウィンドウハンドルやインスタンスハンドルを管理します。
  */
 class Application
 {
 public:
     /**
-     * @brief デフォルトコンストラクタ。
+     * @brief （概要） デフォルトコンストラクタ。
      */
     Application() = default;
 
     /**
-     * @brief コピーコンストラクタを削除。
-     * @details このクラスのオブジェクトのコピーは許可されていないため、コピーコンストラクタは削除されています。
+     * @brief （概要） コピーコンストラクタを削除。
+     * @details （詳細） このクラスのオブジェクトのコピーは許可されていないため、コピーコンストラクタは削除されています。
      */
     Application(const Application&) = delete;
 
     /**
-     * @brief コピー代入演算子を削除。
-     * @details このクラスのオブジェクトの代入は許可されていないため、コピー代入演算子は削除されています。
+     * @brief （概要） コピー代入演算子を削除。
+     * @details （詳細） このクラスのオブジェクトの代入は許可されていないため、コピー代入演算子は削除されています。
      */
     Application& operator=(const Application&) = delete;
     /**
-     * @brief コンストラクタです.
-     * @param width ウィンドウの横幅です.
-     * @param height ウィンドウの縦幅です.
-     * @details ウィンドウのサイズを設定し、アプリケーションを初期化します。
+     * @brief （概要）窓の寸法を記録し、待機用タイマーの精度を要求する。
+     * @param width （引数）窓の横幅。単位はピクセル。
+     * @param height （引数）窓の縦幅。単位はピクセル。
+     * @details （詳細）窓の生成とメインループの開始はRunで行う。
      */
     Application(uint32_t width, uint32_t height);
 
     /**
-     * @brief デストラクタです.
-     * @details アプリケーションの終了処理を行います。
+     * @brief （概要）コンストラクタで要求したタイマー精度を解放する。
      */
     ~Application();
 
     /**
-     * @brief アプリケーションを実行します.
-     * @details メインループを開始し、アプリケーションのメイン処理を実行します。
+     * @brief （概要） アプリケーションを実行します.
+     * @details （詳細） メインループを開始し、アプリケーションのメイン処理を実行します。
      */
     void Run();
 
     /**
-     * @brief ウィンドウの横幅を取得します.
-     * @return ウィンドウの横幅を返します.
+     * @brief （概要） ウィンドウの横幅を取得します.
+     * @return （戻り値） ウィンドウの横幅を返します.
      */
     static uint32_t GetWidth() {
         return m_Width;
     }
     
     /**
-     * @brief ウィンドウの縦幅を取得します.
-     * @return ウィンドウの縦幅を返します.
+     * @brief （概要） ウィンドウの縦幅を取得します.
+     * @return （戻り値） ウィンドウの縦幅を返します.
      */
     static uint32_t GetHeight() {
         return m_Height;
     }
 
     /**
-     * @brief ウィンドウハンドルを取得します.
-     * @return ウィンドウハンドルを返します.
+     * @brief （概要） ウィンドウハンドルを取得します.
+     * @return （戻り値） ウィンドウハンドルを返します.
      */
     static HWND GetWindow() {
         return m_hWnd;
     }
 
     /**
-     * @brief インスタンスハンドルを取得します.
-     * @return インスタンスハンドルを返します.
+     * @brief （概要） インスタンスハンドルを取得します.
+     * @return （戻り値） インスタンスハンドルを返します.
      */
     static HINSTANCE GetHInstance() {
         return m_hInst;
@@ -94,13 +93,13 @@ private:
     static void MainLoop();
 
     /**
-     * @brief ウィンドウプロシージャ関数です.
-     * @param hWnd ウィンドウハンドルです.
-     * @param msg メッセージです.
-     * @param wp WPARAM パラメータです.
-     * @param lp LPARAM パラメータです.
-     * @return 処理結果を返します.
-     * @details ウィンドウに送られたメッセージを処理します。
+     * @brief （概要） ウィンドウプロシージャ関数です.
+     * @param hWnd （引数）ウィンドウハンドルです.
+     * @param msg （引数）メッセージです.
+     * @param wp （引数）WPARAM パラメータです.
+     * @param lp （引数）LPARAM パラメータです.
+     * @return （戻り値） 処理結果を返します.
+     * @details （詳細） ウィンドウに送られたメッセージを処理します。
      */
     static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp);
 };

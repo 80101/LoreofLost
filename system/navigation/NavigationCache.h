@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）固定地形の探索データの識別情報とJSON・バイナリ保存。
+ */
 #pragma once
 #include <array>
 #include <bit>

@@ -1,6 +1,6 @@
 ﻿/** @file
  * @brief （概要）フィールドの更新順と遭遇・攻略の進行。
- * @details （詳細）状態はFieldSceneが所有する。既存の順序・演算・保存形式を維持する。
+ * @details （詳細）探索状態はFieldSceneが所有する。移動・表示・設定で同じ状態を参照する。
  */
 #include "../../scene/FieldScene.h"
 #include "FieldConstants.h"
@@ -50,6 +50,7 @@ void FieldScene::update(uint64_t delta)
         }
     };
     std::unique_ptr<void,decltype(finishBars)> barUpdate(this,finishBars);
+    /** @details （詳細）入力のマイクロ秒を秒へ変換する。長い停止の直後に移動・攻撃が大きく飛ばないよう、1回分を0.05秒に制限する。 */
     const float dt = (std::min)(0.05f, static_cast<float>(delta)/1000000.0f);
     m_time += dt;
     auto& input = CInputManager::GetInstance();

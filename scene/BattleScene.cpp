@@ -1,4 +1,7 @@
-﻿#include "../gameplay/session/GameSession.h"
+﻿/** @file
+ * @brief （概要）対戦の状態・素材の寿命と、更新・描画の入口。
+ */
+#include "../gameplay/session/GameSession.h"
 #include "../ui/UiRuntime.h"
 #include "../ui/CursorController.h"
 #include "../diagnostics/DeveloperUi.h"

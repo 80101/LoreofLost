@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）ノイズと減衰による位置・回転の揺れ。基準カメラの移動とは別に適用する。
+ */
 #pragma once
 
 #include <cstdint>

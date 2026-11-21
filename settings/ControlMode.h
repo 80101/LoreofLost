@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）簡単操作・通常操作の選択と設定の保持。
+ */
 #pragma once
 
 #include "../system/platform/RuntimePaths.h"

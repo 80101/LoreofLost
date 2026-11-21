@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）モデルとアニメーションの共有素材。シーン固有の再生状態とは分けて保持する。
+ */
 #include "SharedCharacterAssets.h"
 #include <memory>
 

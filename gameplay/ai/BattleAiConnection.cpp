@@ -1,7 +1,7 @@
 ﻿#include "../session/GameSession.h"
 /** @file
  * @brief （概要）遅延観測・AI判断・移動攻撃への接続と診断記録。
- * @details （詳細）状態はBattleSceneが所有する。仕様・更新順・保存値を維持して担当を分離する。
+ * @details （詳細）対戦状態はBattleSceneが所有する。このファイルでは担当する処理だけを実装する。
  */
 #include "../../scene/BattleScene.h"
 #include "../battle/BattleGeometry.h"
@@ -340,7 +340,7 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 				(m_aiUtilityResult.pokeAim == AiUtility::PokeAim::Resource ? UiUtf8(u8"通常攻撃との到達時間と危険を比較し、Qで資源を狙う") :
 				 UiUtf8(u8"Qでプレイヤーを牽制する"));
 			m_enemyPoke.start = QSpawnPosition(enemyPosition, m_spacingSettings.enemyQSpawnOffset, m_enemyPoke.direction);
-			// Also set this at cast start for instant Qs with no animation phase.
+			/** @details （詳細）ため動作を省くQでも発射方向へ向くよう、発動開始時点で姿勢を確定する。 */
 			SRT enemyTransform = boss->getSRT();
 			enemyTransform.rot.y = std::atan2(-m_enemyPoke.direction.x, -m_enemyPoke.direction.z);
 			boss->setSRT(enemyTransform);
@@ -350,7 +350,7 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 			CaptureAiDiagnostics(diagnostic, UiUtf8(u8"通常判断：Q開始"), true);
 			return;
 		}
-		// 標準AIの間隔は維持し、追加した2タイプだけ判断時刻を少しずらす。
+		/** @details （詳細）六項目の個性と標準AIは固定の判断間隔を使う。他の比較タイプでは同じ周期の行動が続かないよう間隔を揺らす。 */
 		const float timingVariation = behaviorEnabled || m_spacingSettings.aiStyle == 0 ? 1.0f :
 			0.88f + 0.24f * (0.5f + 0.5f *
 				std::sin(m_aiTime * 2.37f + static_cast<float>(m_spacingSettings.aiStyle)));

@@ -1,6 +1,6 @@
 ﻿/** @file
  * @brief （概要）通行可否・確認済み区間・床・安全位置とプレイヤー移動。
- * @details （詳細）状態はFieldSceneが所有する。既存の順序・演算・保存形式を維持する。
+ * @details （詳細）探索状態はFieldSceneが所有する。移動・表示・設定で同じ状態を参照する。
  */
 #include "../../scene/FieldScene.h"
 #include "FieldConstants.h"
@@ -51,7 +51,6 @@ bool FieldScene::IsOnCertifiedSegment(const Vector3& position,const CertifiedSeg
     return dx*dx+dz*dz<=tolerance*tolerance;
 }
 
-/** @brief （概要）確認済み区間の保証と床の高さを使って位置を接地する。 */
 bool FieldScene::TryCertifiedFloor(Vector3& position,const CertifiedSegment& segment)
 {
     if (!IsOnCertifiedSegment(position,segment)) return false;
@@ -60,7 +59,8 @@ bool FieldScene::TryCertifiedFloor(Vector3& position,const CertifiedSegment& seg
     const size_t index=static_cast<size_t>(node->z)*m_navigationGrid.GetWidth()+node->x;
     if (index>=m_terrainWalkable.size() || !m_terrainWalkable[index]) return false;
     float height=0;
-    /** @details （詳細）線分の保証があっても、実際の足元の床は毎回取得する。穴・取得失敗・不正値では進ませない。 */
+    /** @details （詳細）区間の保証は壁との接触検査を省くために使う。斜面の接地高さは候補のXZで毎回取得し、
+     *           床の欠落・取得失敗・非有限値では移動を拒否する。すべての確認が済むまで候補位置を書き換えない。 */
     if (!m_floorCollision.GetGroundHeight(position.x,position.z,height) || !std::isfinite(height)) return false;
     position.y=height;
     return true;

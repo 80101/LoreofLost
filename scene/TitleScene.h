@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）タイトルのページ遷移・敵選択と背景キャラクターの管理。
+ */
 #pragma once
 
 #include <cstdint>

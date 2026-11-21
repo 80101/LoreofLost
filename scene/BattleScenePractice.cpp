@@ -1,4 +1,7 @@
-﻿#include "../ui/CursorController.h"
+﻿/** @file
+ * @brief （概要）移動・攻撃・Q・間合い・資源取得の練習進行と案内表示。
+ */
+#include "../ui/CursorController.h"
 #include "BattleScene.h"
 #include "../system/scene/SceneManager.h"
 #include "../settings/ControlMode.h"

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）基準姿勢、ズーム、シェイク後の姿勢とビュー・投影行列の管理。
+ */
 #include "Renderer.h"
 #include "Camera.h"
 #include "../../Application.h"

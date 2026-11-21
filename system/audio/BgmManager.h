@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）シーンをまたぐBGM素材・再生・フェードと場面別音量の管理。
+ */
 #pragma once
 #include "BgmState.h"
 

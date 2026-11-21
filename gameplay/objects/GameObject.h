@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）シーンに属するオブジェクトの姿勢と更新・描画の共通基底。
+ */
 #pragma once
 #include <cstdint>
 

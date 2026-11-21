@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）床・壁・障害物から作る歩行グリッドと、その接続・可視化。
+ */
 #include "NavigationGrid.h"
 #include "../collision/MapCollision.h"
 #include "../rendering/SphereDrawer.h"

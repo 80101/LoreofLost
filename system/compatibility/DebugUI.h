@@ -1,4 +1,7 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）本番UI・開発UI・カーソル制御へ委譲する旧呼び出し用の互換窓口。
+ */
+#pragma once
 #include "../../diagnostics/DeveloperUi.h"
 
 #include <d3d11.h>

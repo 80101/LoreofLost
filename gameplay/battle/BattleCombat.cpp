@@ -1,6 +1,6 @@
 ﻿/** @file
  * @brief （概要）通常攻撃・Q・資源・陣地ダメージと命中結果の確定。
- * @details （詳細）状態はBattleSceneが所有する。仕様・更新順・保存値を維持して担当を分離する。
+ * @details （詳細）対戦状態はBattleSceneが所有する。このファイルでは担当する処理だけを実装する。
  */
 #include "../../scene/BattleScene.h"
 #include "BattleGeometry.h"
@@ -280,7 +280,7 @@ void BattleScene::ResolveCombatFrame(float dt)
     const Vector3 enemyTravel = boss->getPos() - m_enemyFrameStart;
     QueueTerritoryEvents(dt, boss);
 
-    // Normal arrows share movement, collision radius and aim clamping for both teams.
+    /** @details （詳細）両陣営の通常矢を同じ移動・命中形状の規則で扱い、資源への古い世代の攻撃は命中処理前に破棄する。 */
     for (auto& arrow : m_projectiles)
     {
         if (arrow->IsDead()) continue;

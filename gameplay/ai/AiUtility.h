@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）AIの行動候補に対する効用評価と個性倍率。
+ */
 #pragma once
 
 #include <array>

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）比較・検証用の候補行動選択と制御。
+ */
 #pragma once
 #include "AiSituationEvaluator.h"
 #include "AiPersonalitySelector.h"

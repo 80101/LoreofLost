@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）クリック地点の地形追従マーカーと時間経過による表示演出。
+ */
 #pragma once
 #include <array>
 #include <vector>

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）射程の輪郭・塗り・強調を描くワールド表示。
+ */
 #include	<cstdint>
 #include	<vector>
 #include	<cassert>

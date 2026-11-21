@@ -1,4 +1,7 @@
-﻿#include "../gameplay/field/FieldConstants.h"
+﻿/** @file
+ * @brief （概要）探索フィールドの状態・素材の寿命と、保持・復帰の入口。
+ */
+#include "../gameplay/field/FieldConstants.h"
 #include "../gameplay/field/FieldMath.h"
 #include "../settings/FieldSettingsDetail.h"
 using namespace FieldDetail;

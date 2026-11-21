@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）チュートリアルの段階・成功条件・再練習の状態。
+ */
 #pragma once
 #include <algorithm>
 #include <cmath>

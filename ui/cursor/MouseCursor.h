@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）操作状態に対応するゲーム用画像カーソルの描画。
+ */
 #pragma once
 
 #include <memory>

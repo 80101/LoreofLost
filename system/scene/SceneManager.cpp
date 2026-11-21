@@ -1,4 +1,7 @@
-﻿#include	"SceneManager.h"
+﻿/** @file
+ * @brief （概要）シーン切替予約・寿命管理、探索フィールドの保持と復帰。
+ */
+#include	"SceneManager.h"
 #include	"SceneClassFactory.h"
 #include "../audio/MenuAudio.h"
 #include "../audio/BgmManager.h"

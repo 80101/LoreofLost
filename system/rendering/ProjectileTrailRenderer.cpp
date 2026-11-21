@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）飛翔体の軌跡を描くバッファと描画処理。
+ */
 #include "ProjectileTrailRenderer.h"
 
 #include <algorithm>

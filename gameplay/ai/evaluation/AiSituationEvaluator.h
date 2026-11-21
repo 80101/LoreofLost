@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）比較・検証用の共通状況評価。実際の行動判断との尺度を区別して扱う。
+ */
 #pragma once
 #include "AiDecisionDiagnostics.h"
 #include <array>

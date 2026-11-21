@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）ボス用飛翔体の位置・速度・命中状態。
+ */
 #include "../../system/core/FrameRate.h"
 #include "BossProjectile.h"
 

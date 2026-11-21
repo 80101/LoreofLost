@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）探索進行・遭遇時HP・対戦後の復帰に必要な持ち越し状態。
+ */
 #pragma once
 
 #include <algorithm>

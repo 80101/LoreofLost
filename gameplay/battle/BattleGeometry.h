@@ -1,10 +1,13 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）対戦に使うXZ距離・発射位置・当たり判定形状の座標計算。
+ */
+#pragma once
 #include "../../system/collision/Collision.h"
 #include "../../system/math/Transform.h"
 #include <algorithm>
 #include <cmath>
 /** @brief （概要）入力・AI・戦闘・初期化が共有する座標計算。
- * @details （詳細）既存の演算順と閾値を維持し、実行状態や設定を所有しない。 */
+ * @details （詳細）実行状態や設定を所有せず、入力された座標と形状から値を計算する。 */
 namespace BattleGeometry {
 	/** @brief （概要）二点の水平距離を求める。
 	 * @param a （引数）始点。

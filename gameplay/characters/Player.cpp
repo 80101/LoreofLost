@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）プレイヤーの移動・追跡・通常攻撃の準備から発射要求までの状態管理。
+ */
 #include "../../system/core/FrameRate.h"
 #include	<cstdint>
 #include	<cmath>
@@ -16,11 +19,12 @@ void player::init() {
 	m_maxHP = 100;
 	m_hp = m_maxHP;
 
-	// 攻撃速度
+	// 次の通常攻撃を開始できるまでの残り秒数。
 	m_attackCooldownTimer = 0.0f;
 }
 void player::update(uint64_t dt) {
 
+    /** @details （詳細）入力時間はマイクロ秒。タイマーは秒、旧移動量は65fpsでの1回分として換算する。 */
 	float delta = dt / 1000000.0f;
 	float frameScale = delta * 65.0f;
 
@@ -364,19 +368,16 @@ uint64_t player::GetAttackSequence() const
 	return m_attackSequence;
 }
 
-// ターゲット取得
 DamageTarget* player::GetAttackTarget() const
 {
 	return m_attackTarget;
 }
 
-// 攻撃可能状態判定取得
 bool player::IsAttackRequest() const
 {
 	return m_requestAttack;
 }
 
-// 攻撃終了後呼び出し 攻撃可能状態をfalse
 bool player::IsAttackWindup() const
 {
 	return m_attackPhase == AttackPhase::Windup || m_attackPhase == AttackPhase::Committed;
@@ -418,7 +419,6 @@ void player::ClearAttackRequest()
 	m_attackRequestTarget = nullptr;
 }
 
-// 射程範囲取得
 float player::GetAttackRange() const
 {
 	return m_attackRange;
@@ -429,7 +429,7 @@ void player::StopAttack()
 {
 	m_attackTarget = nullptr;     // クリックしたターゲット
 	m_attackChasingTarget = false; // 攻撃のための移動中か
-	if (m_attackPhase != AttackPhase::Committed) m_requestAttack = false;       // 攻撃可能状態
+	if (m_attackPhase != AttackPhase::Committed) m_requestAttack = false;       // 未処理の発射要求
 	if (m_attackPhase == AttackPhase::Windup)
 	{
 		m_attackPhase = AttackPhase::Ready;

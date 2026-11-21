@@ -1,4 +1,7 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）対戦の状態・素材の寿命と、更新・描画の入口。
+ */
+#pragma once
 #include "../settings/BattleSettings.h"
 #include <memory>
 #include <array>

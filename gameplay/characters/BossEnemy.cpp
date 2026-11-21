@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）対戦相手の行動指定・移動・通常攻撃と攻撃状態の管理。
+ */
 #include "../../system/core/FrameRate.h"
 #include "BossEnemy.h"
 #include "Player.h"

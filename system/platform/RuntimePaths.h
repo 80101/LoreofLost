@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）実行時の素材・ユーザー設定・同梱設定の参照と一時ファイルからの保存確定。
+ */
 #pragma once
 #include <Windows.h>
 #include <ShlObj.h>

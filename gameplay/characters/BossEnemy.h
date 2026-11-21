@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）対戦相手の行動指定・移動・通常攻撃と攻撃状態の管理。
+ */
 #pragma once
 
 #include "Enemy.h"

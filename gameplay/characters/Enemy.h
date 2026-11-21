@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）敵の移動・経路追従・通常攻撃と被ダメージの基底動作。
+ */
 #pragma once
 
 #include	<cstdint>
@@ -25,7 +28,7 @@ class enemy : public gameobject, public DamageTarget {
 	static constexpr float RATE_MOVE_MODEL = 0.2f;					// 移動減衰割合
 public:
 	
-	// ISceneのポインタを受け取るコンストラクタを追加
+	// 所属シーンは参照のみ保持する。シーンの所有権は取得しない。
 	enemy(IScene* scene) :gameobject(scene), m_hpBar(scene) {}
 
 	virtual void update(uint64_t delta) override;

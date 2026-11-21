@@ -1,6 +1,6 @@
 ﻿/** @file
  * @brief （概要）移動・接地・形状更新とキャラクターモーションの接続。
- * @details （詳細）状態はBattleSceneが所有する。仕様・更新順・保存値を維持して担当を分離する。
+ * @details （詳細）対戦状態はBattleSceneが所有する。このファイルでは担当する処理だけを実装する。
  */
 #include "../../scene/BattleScene.h"
 #include "BattleGeometry.h"

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）試合中メニューのページと一時停止・戻る操作の状態。
+ */
 #pragma once
 /** @brief （概要）試合の一時停止と、閉じた直後のクリック持ち越しを管理する。 */
 class GameMenuState {

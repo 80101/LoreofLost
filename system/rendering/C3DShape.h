@@ -4,7 +4,7 @@
 #include "../math/Transform.h"
 
 /**
- * @brief 3D図形の抽象基底クラス
+ * @brief （概要） 3D図形の抽象基底クラス
  *
  * すべての3D図形クラスはこのクラスを継承し、描画やサイズ設定のための
  * インターフェースを実装する必要があります。
@@ -14,54 +14,54 @@ protected:
 	static bool m_first;                // <-- 初期化フラグ
 public:
     /**
-     * @brief コンストラクタ
+     * @brief （概要） コンストラクタ
      */
     C3DShape();
 
     /**
-     * @brief デストラクタ
+     * @brief （概要） デストラクタ
      */
     virtual ~C3DShape() {}
 
     /**
-     * @brief SRT（Scale, Rotation, Translation）で図形を描画
-     * @param srt スケール・回転・平行移動情報
-     * @param col 描画色
+     * @brief （概要） SRT（Scale, Rotation, Translation）で図形を描画
+     * @param srt （引数）スケール・回転・平行移動情報
+     * @param col （引数）描画色
      */
     virtual void Draw(SRT srt, Color col) = 0;
 
     /**
-     * @brief 行列を使用して図形を描画
-     * @param mtx 描画に使用する変換行列
-     * @param col 描画色
+     * @brief （概要） 行列を使用して図形を描画
+     * @param mtx （引数）描画に使用する変換行列
+     * @param col （引数）描画色
      */
     virtual void Draw(Matrix4x4 mtx, Color col) = 0;
 
     /**
-     * @brief 図形のサイズを設定
-     * @param radius 半径または幅
-     * @param height 高さ
-     * @param depth 奥行き
+     * @brief （概要） 図形のサイズを設定
+     * @param radius （引数）半径または幅
+     * @param height （引数）高さ
+     * @param depth （引数）奥行き
      */
     virtual void SetSize(float radius, float height, float depth) = 0;
 
     /**
-     * @brief 図形の名前を取得
-     * @return 図形の名前文字列
+     * @brief （概要） 図形の名前を取得
+     * @return （戻り値） 図形の名前文字列
      */
     virtual std::string getName() const = 0;
 };
 
 /**
- * @brief 球体の3D図形クラス
+ * @brief （概要） 球体の3D図形クラス
  */
 class Sphere : public C3DShape {
 private:
     float m_radius;
 public:
     /**
-        * @brief コンストラクタ
-        * @param r 半径
+        * @brief （概要） コンストラクタ
+        * @param r （引数）半径
     */
     Sphere(float r) : m_radius(r) {}
 
@@ -69,8 +69,8 @@ public:
     void Draw(Matrix4x4 mtx, Color col) override;
 
     /**
-     * @brief 半径を設定
-    * @param r 半径
+     * @brief （概要） 半径を設定
+    * @param r （引数）半径
     */
 	void SetRadius(float r) {
 		m_radius = r;
@@ -86,7 +86,7 @@ public:
 };
 
 /**
- * @brief 円錐の3D図形クラス
+ * @brief （概要） 円錐の3D図形クラス
  */
 class Cone : public C3DShape {
 private:
@@ -109,7 +109,7 @@ public:
     }
 };
 /**
- * @brief ボックス（直方体）の3D図形クラス
+ * @brief （概要） ボックス（直方体）の3D図形クラス
  */
 class Box : public C3DShape {
 private:
@@ -135,7 +135,7 @@ public:
 };
 
 /**
- * @brief 円柱の3D図形クラス
+ * @brief （概要） 円柱の3D図形クラス
  */
 class Cylinder : public C3DShape {
 private:
@@ -167,7 +167,7 @@ public:
 };
 
 /**
- * @brief 線分（セグメント）の3D図形クラス
+ * @brief （概要） 線分（セグメント）の3D図形クラス
  */
 class Segment : public C3DShape {
 private:
@@ -201,7 +201,7 @@ public:
 };
 
 /**
- * @brief カプセル（円柱＋球）の3D図形クラス
+ * @brief （概要） カプセル（円柱＋球）の3D図形クラス
  */
 class Capsule : public C3DShape {
 private:

@@ -1,6 +1,6 @@
 /**
  * @file Renderer.cpp
- * @brief DirectX を用いたレンダリング処理を実装する Renderer クラスの定義（実装部）。
+ * @brief （概要） DirectX を用いたレンダリング処理を実装する Renderer クラスの定義（実装部）。
  *
  * このファイルでは、Direct3D デバイス、スワップチェーン、レンダーターゲット、定数バッファなどの
  * 初期化と解放、描画の開始・終了処理、各種レンダリング状態（深度、ブレンド、マトリックスなど）の設定を行います。
@@ -45,7 +45,7 @@ ComPtr<ID3D11Buffer> Renderer::g_outlinebuffer;
 //------------------------------------------------------------------------------
 
 /**
- * @brief Renderer の初期化処理を行います。
+ * @brief （概要） Renderer の初期化処理を行います。
  *
  * Direct3D デバイスとスワップチェーンの作成、レンダーターゲットビュー、デプスステンシルビュー、
  * ビューポート、ラスタライザ、ブレンドステート、深度ステンシルステート、サンプラーステート、
@@ -271,9 +271,9 @@ void Renderer::Init()
 }
 
 /**
- * @brief 使用していたリソースを全て解放します。
+ * @brief （概要） 使用していたリソースを全て解放します。
  *
- * @details
+ * @details （詳細）
  * Direct3Dのリソースは明示的に解放しないとメモリリークが発生するため、
  * ComPtr::Reset()で安全にリソースを開放しています。
  */
@@ -300,9 +300,9 @@ void Renderer::Dispose()
 }
 
 /**
- * @brief 1フレームの描画を開始します。
+ * @brief （概要） 1フレームの描画を開始します。
  *
- * @details
+ * @details （詳細）
  * - 画面を指定色（青色）でクリア
  * - 深度バッファも初期化
  *
@@ -317,9 +317,9 @@ void Renderer::Begin()
 }
 
 /**
- * @brief 描画を終了して、画面に表示します。
+ * @brief （概要） 描画を終了して、画面に表示します。
  *
- * @details
+ * @details （詳細）
  * Presentでバックバッファとフロントバッファを入れ替えます。
  */
 void Renderer::End()
@@ -328,9 +328,9 @@ void Renderer::End()
 }
 
 /**
- * @brief 深度テスト（Zバッファ）の有効/無効を切り替えます。
- * @param Enable trueなら有効、falseなら無効
- * @details
+ * @brief （概要） 深度テスト（Zバッファ）の有効/無効を切り替えます。
+ * @param Enable （引数）trueなら有効、falseなら無効
+ * @details （詳細）
  * 深度テストは、奥にあるものを正しく手前のものの裏に描画するための機能です。
  */
 void Renderer::SetDepthEnable(bool Enable)
@@ -340,9 +340,9 @@ void Renderer::SetDepthEnable(bool Enable)
 }
 
 /**
- * @brief Alpha To Coverage（半透明表現用）のON/OFFを切り替えます。
- * @param Enable trueならATC有効、falseなら無効
- * @details
+ * @brief （概要） Alpha To Coverage（半透明表現用）のON/OFFを切り替えます。
+ * @param Enable （引数）trueならATC有効、falseなら無効
+ * @details （詳細）
  * マルチサンプリング＋アルファブレンドの高度な合成を行う機能です。
  */
 void Renderer::SetATCEnable(bool Enable)
@@ -354,9 +354,9 @@ void Renderer::SetATCEnable(bool Enable)
 }
 
 /**
- * @brief 2D描画用に、単純なワールド・ビュー・プロジェクション行列をセットします。
+ * @brief （概要） 2D描画用に、単純なワールド・ビュー・プロジェクション行列をセットします。
  *
- * @details
+ * @details （詳細）
  * 画面左上を原点とする2D直交投影行列を生成し、各行列バッファに設定します。
  */
 void Renderer::SetWorldViewProjection2D()
@@ -380,8 +380,8 @@ void Renderer::SetWorldViewProjection2D()
 }
 
 /**
- * @brief 任意のワールド行列をシェーダーにセットします。
- * @param WorldMatrix ワールド行列へのポインタ
+ * @brief （概要） 任意のワールド行列をシェーダーにセットします。
+ * @param WorldMatrix （引数）ワールド行列へのポインタ
  */
 void Renderer::SetWorldMatrix(Matrix4x4* WorldMatrix)
 {
@@ -390,8 +390,8 @@ void Renderer::SetWorldMatrix(Matrix4x4* WorldMatrix)
 }
 
 /**
- * @brief 任意のビュー行列をシェーダーにセットします。
- * @param ViewMatrix ビュー行列へのポインタ
+ * @brief （概要） 任意のビュー行列をシェーダーにセットします。
+ * @param ViewMatrix （引数）ビュー行列へのポインタ
  */
 void Renderer::SetViewMatrix(Matrix4x4* ViewMatrix)
 {
@@ -400,8 +400,8 @@ void Renderer::SetViewMatrix(Matrix4x4* ViewMatrix)
 }
 
 /**
- * @brief 任意のプロジェクション行列をシェーダーにセットします。
- * @param ProjectionMatrix 射影行列へのポインタ
+ * @brief （概要） 任意のプロジェクション行列をシェーダーにセットします。
+ * @param ProjectionMatrix （引数）射影行列へのポインタ
  */
 void Renderer::SetProjectionMatrix(Matrix4x4* ProjectionMatrix)
 {
@@ -410,8 +410,8 @@ void Renderer::SetProjectionMatrix(Matrix4x4* ProjectionMatrix)
 }
 
 /**
- * @brief マテリアル（表面材質）情報をセットします。
- * @param Material マテリアル情報
+ * @brief （概要） マテリアル（表面材質）情報をセットします。
+ * @param Material （引数）マテリアル情報
  */
 void Renderer::SetMaterial(MATERIAL Material)
 {
@@ -419,8 +419,8 @@ void Renderer::SetMaterial(MATERIAL Material)
 }
 
 /**
- * @brief ライト（光源）情報をセットします。
- * @param Light ライト情報
+ * @brief （概要） ライト（光源）情報をセットします。
+ * @param Light （引数）ライト情報
  */
 void Renderer::SetLight(LIGHT Light)
 {
@@ -431,8 +431,8 @@ void Renderer::SetLight(LIGHT Light)
 }
 
 /**
- * @brief ライト（光源）情報を取得します
- * @param Light ライト情報
+ * @brief （概要） ライト（光源）情報を取得します
+ * @param Light （引数）ライト情報
  */
 LIGHT Renderer::GetLight()
 {
@@ -440,8 +440,8 @@ LIGHT Renderer::GetLight()
 }
 
 /**
- * @brief 指定したブレンドステートをセットします。
- * @param nBlendState 使用するブレンドステートの種類
+ * @brief （概要） 指定したブレンドステートをセットします。
+ * @param nBlendState （引数）使用するブレンドステートの種類
  */
 void Renderer::SetBlendState(int nBlendState)
 {
@@ -470,8 +470,8 @@ ID3D11Texture2D* Renderer::GetBackBufferTexture()
 }
 
 /**
- * @brief 面の除外（カリング）を無効または有効にします。
- * @param cullflag trueでカリングON（通常）、falseでカリングOFF（両面描画）
+ * @brief （概要） 面の除外（カリング）を無効または有効にします。
+ * @param cullflag （引数）trueでカリングON（通常）、falseでカリングOFF（両面描画）
  */
 void Renderer::DisableCulling(bool cullflag)
 {
@@ -496,8 +496,8 @@ void Renderer::DisableCulling(bool cullflag)
 
 
 /**
- * @brief ラスタライザステートのフィルモード（塗りつぶし/ワイヤーフレーム）を設定します。
- * @param FillMode D3D11_FILL_SOLID または D3D11_FILL_WIREFRAME
+ * @brief （概要） ラスタライザステートのフィルモード（塗りつぶし/ワイヤーフレーム）を設定します。
+ * @param FillMode （引数）D3D11_FILL_SOLID または D3D11_FILL_WIREFRAME
  */
 void Renderer::SetFillMode(D3D11_FILL_MODE FillMode)
 {
@@ -513,9 +513,9 @@ void Renderer::SetFillMode(D3D11_FILL_MODE FillMode)
 }
 
 /**
- * @brief 深度テストを常にパスさせる設定に変更します。
+ * @brief （概要） 深度テストを常にパスさせる設定に変更します。
  *
- * @details
+ * @details （詳細）
  * - 深度テストは有効（DepthEnable = TRUE）
  * - ただし、常に「描画OK」（DepthFunc = D3D11_COMPARISON_ALWAYS）
  * - 深度バッファにも書き込む（DepthWriteMask = ALL）

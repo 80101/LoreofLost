@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）守備敵の待機・追跡・攻撃・帰還の状態遷移とパラメータ。
+ */
 #include "FieldGuardianAi.h"
 #include <algorithm>
 #include <cmath>

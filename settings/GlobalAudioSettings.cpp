@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）タイトル・対戦・リザルトに共通のBGM・SE音量倍率と保存。
+ */
 #include "GlobalAudioSettings.h"
 #include "../system/platform/RuntimePaths.h"
 #include "../system/imgui/imgui.h"

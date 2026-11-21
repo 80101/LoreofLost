@@ -67,9 +67,9 @@ namespace myAssimp
 	};
 
 	/** @brief （概要）モデルを読み込み、指定された場合だけ元のテクスチャも読み込む。
-	 * @param （引数）filename モデルファイルのパス。
-	 * @param （引数）texturedirectory テクスチャを探すフォルダー。
-	 * @param （引数）loadTextures false の場合、モデルに記録されたテクスチャパスを参照しない。
+	 * @param filename （引数） モデルファイルのパス。
+	 * @param texturedirectory （引数） テクスチャを探すフォルダー。
+	 * @param loadTextures （引数） false の場合、モデルに記録されたテクスチャパスを参照しない。
 	 */
 	void GetModelData(std::string filename, std::string texturedirectory, bool loadTextures = true);
 
@@ -90,4 +90,4 @@ namespace myAssimp
 	CTreeNode<std::string> GetBoneNameTree();
 }
 }	
-} // namespace GM31::GE::AssimpPerse
+} // namespace GM31

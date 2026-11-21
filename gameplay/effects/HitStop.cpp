@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）65fps換算の指定フレーム数を実時間で管理するヒットストップ。
+ */
 #include "HitStop.h"
 
 void HitStop::Start(int frames)

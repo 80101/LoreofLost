@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）AIの行動状態と判断の切替。
+ */
 #pragma once
 
 /**

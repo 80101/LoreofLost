@@ -1,4 +1,7 @@
-﻿#include "../gameplay/session/GameSession.h"
+﻿/** @file
+ * @brief （概要）確定した対戦結果の表示、再戦・敵の選び直し・タイトルへの遷移。
+ */
+#include "../gameplay/session/GameSession.h"
 #include "../ui/UiRuntime.h"
 #include "../ui/CursorController.h"
 #include "ResultScene.h"

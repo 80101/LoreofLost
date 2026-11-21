@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）グリッド上の同期A*探索と、探索結果・開閉リストの保持。
+ */
 #include "AStar.h"
 #include "NavigationGrid.h"
 #include "Node.h"

@@ -1,4 +1,7 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）シーン切替予約・寿命管理、探索フィールドの保持と復帰。
+ */
+#pragma once
 #include <memory>
 #include <string>
 #include <cstdint>

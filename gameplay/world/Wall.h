@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）壁モデルの初期化と描画。
+ */
 #pragma once
 
 #include	<cstdint>
@@ -8,7 +11,7 @@
 
 class wall : public gameobject {
 public:
-	// ISceneのポインタを受け取るコンストラクタを追加
+	// 所属シーンは参照のみ保持する。シーンの所有権は取得しない。
 	wall(IScene* scene) :gameobject(scene) {}
 
 	void update(uint64_t delta) override;

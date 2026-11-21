@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）改良型AIの追加評価。通常判断と緊急対応の接続は呼び出し側が担当する。
+ */
 #pragma once
 
 #include "AiUtility.h"

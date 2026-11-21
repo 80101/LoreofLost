@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）WAVの読み込み、XAudio2の再生ボイスと音量・停止の管理。
+ */
 #include "Sound.h"
 #include <algorithm>
 #include <cmath>

@@ -1,4 +1,7 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）探索設定の数値読込補助。
+ */
+#pragma once
 #include <string>
 #include <cstdlib>
 #include <cmath>

@@ -10,7 +10,7 @@ class FieldBackdrop
 {
 public:
     /** @brief （概要）フィールド設定で編集する遠景の表示値。
-     * @details （詳細）この初期値が調整項目追加前の見た目に対応し、初期化ボタンも同じ値を使う。 */
+     * @details （詳細）設定がない場合と、初期値に戻す操作では同じ既定値を使う。 */
     struct Settings
     {
         bool showForest = true; ///< @brief （概要）森の背景を表示するか。

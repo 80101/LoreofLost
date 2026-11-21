@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）プレイヤーの移動・追跡・通常攻撃の準備から発射要求までの状態管理。
+ */
 #pragma once
 
 #include	<cstdint>
@@ -10,7 +13,7 @@
 
 class player : public gameobject {
 	//	
-	/* 本来のコード
+	/* 旧移動パラメータの参照用記録。現在の移動には直下の公開値を使用する。
 	static constexpr float VALUE_MOVE_MODEL = 2.0f;				// 移動量
 	static constexpr float VALUE_ROTATE_MODEL = PI * 0.02f;		// 回転量
 	static constexpr float RATE_ROTATE_MODEL = 0.4f;			// 回転割合	
@@ -25,7 +28,7 @@ public:
 
 public:
 	
-	// ISceneのポインタを受け取るコンストラクタを追加
+	// 所属シーンは参照のみ保持する。シーンの所有権は取得しない。
 	player(IScene* scene) :gameobject(scene) {}
 
 	void update(uint64_t delta) override;
@@ -49,20 +52,25 @@ public:
 	void ClearAttackTarget(); // 対象のみ解除し、発射済みの攻撃と後隙は維持
 	bool IsTargetInAttackRange(const DamageTarget* target) const;
 	uint64_t GetAttackSequence() const; // 攻撃開始ごとに増加する識別番号
-	DamageTarget* GetAttackTarget() const;  // ターゲット取得
+	DamageTarget* GetAttackTarget() const;
 	int GetAttackResourceGeneration() const { return m_attackResourceGeneration; }
 	float GetAttackReleaseOffset() const { return m_attackReleaseOffset; }
-	bool IsAttackRequest() const; // 攻撃可能状態判定取得
+	/** @brief （概要）通常攻撃の発射要求が保留されているかを返す。攻撃開始の可否は判定しない。
+     * @details （詳細）発射側が要求を処理した後にClearAttackRequestで消費する。 */
+    bool IsAttackRequest() const;
 	void ClearAttackRequest();
-	bool IsAttackWindup() const;
+	/** @brief （概要）通常攻撃が準備中、または発射確定後の段階にあるかを返す。後隙は含まない。 */
+    bool IsAttackWindup() const;
 	bool IsAttackRecovery() const;
 	bool IsMoving() const;
-	float GetAttackRecoveryTimeRemaining() const;    // 攻撃終了後呼び出し 攻撃可能状態をfalse
+	/** @brief （概要）現在の攻撃段階の残り時間とクールダウンの大きい方を秒で返す。状態は変更しない。 */
+    float GetAttackRecoveryTimeRemaining() const;
 	/** @brief （概要）通常攻撃の次の開始までの待ち時間を返す。 */
 	float GetSpacingAttackCooldown() const { return m_attackCooldownTimer; }
 	/** @brief （概要）現在の通常攻撃開始時に確定した周期を返す。 */
 	float GetSpacingAttackCycle() const { return m_currentAttackCooldown; }
-	float GetAttackRange() const; // 射程範囲取得
+	/** @brief （概要）XZ平面での通常攻撃射程をワールド単位で返す。 */
+	float GetAttackRange() const;
 	void StopAttack();            // 攻撃中止
 
 	// 通常攻撃：アタックムーブ（Aキー＋左クリック）

@@ -8,95 +8,95 @@
 #include "CIndexBuffer.h"
 
 /**
- * @brief 2Dスプライトを描画するクラス
+ * @brief （概要） 2Dスプライトを描画するクラス
  *
  * テクスチャ、マテリアル、頂点・インデックスバッファを利用して、
  * スプライト（矩形ポリゴン）を描画する機能を提供します。
  */
 class CSprite
 {
-	/// @brief スプライトで使用する共通シェーダ（全インスタンスで共有）
+	/// @brief （概要） スプライトで使用する共通シェーダ（全インスタンスで共有）
 	static CShader m_Shader;
 
-	/// @brief スプライトに使用されるテクスチャ
+	/// @brief （概要） スプライトに使用されるテクスチャ
 	CTexture m_Texture{};
 
-	/// @brief スプライトに適用されるマテリアル
+	/// @brief （概要） スプライトに適用されるマテリアル
 	CMaterial m_Material{};
 
-	/// @brief スプライトの横幅（ピクセル）
+	/// @brief （概要） スプライトの横幅（ピクセル）
 	int m_Width = 0;
 
-	/// @brief スプライトの縦幅（ピクセル）
+	/// @brief （概要） スプライトの縦幅（ピクセル）
 	int m_Height = 0;
 
-	/// @brief インデックスバッファ
+	/// @brief （概要） インデックスバッファ
 	CIndexBuffer m_IndexBuffer;
 
-	/// @brief 頂点バッファ（4頂点）
+	/// @brief （概要） 頂点バッファ（4頂点）
 	CVertexBuffer<VERTEX_3D> m_VertexBuffer;
 
-	/// @brief 頂点情報（位置・UV・カラーなど）
+	/// @brief （概要） 頂点情報（位置・UV・カラーなど）
 	std::vector<VERTEX_3D> m_Vertices{};
 
-	/// @brief マテリアルの生成（内部用）
+	/// @brief （概要） マテリアルの生成（内部用）
 	void CreateMtrl();
 
-	/// @brief シェーダの生成（内部用）
+	/// @brief （概要） シェーダの生成（内部用）
 	void CreateShader();
 
 	/**
-	 * @brief テクスチャの読み込みと初期化（内部用）
-	 * @param texfilename テクスチャファイル名
+	 * @brief （概要） テクスチャの読み込みと初期化（内部用）
+	 * @param texfilename （引数）テクスチャファイル名
 	 */
 	void CreateTexture(const std::string& texfilename);
 
 public:
 	/**
-	 * @brief スプライトのコンストラクタ
+	 * @brief （概要） スプライトのコンストラクタ
 	 *
-	 * @param width スプライトの幅
-	 * @param height スプライトの高さ
-	 * @param texfilename 使用するテクスチャファイルの名前
-	 * @param uv UV座標（左上、右上、左下、右下）の配列。省略時は全体（0,0〜1,1）。
+	 * @param width （引数）スプライトの幅
+	 * @param height （引数）スプライトの高さ
+	 * @param texfilename （引数）使用するテクスチャファイルの名前
+	 * @param uv （引数）UV座標（左上、右上、左下、右下）の配列。省略時は全体（0,0〜1,1）。
 	 */
 	CSprite(int width, int height, std::string texfilename,
 		std::array<Vector2, 4> uv = { Vector2(0,0), Vector2(1,0), Vector2(0,1), Vector2(1,1) });
 	
-	/// @brief デストラクタ
+	/// @brief （概要） デストラクタ
 	virtual ~CSprite() {}
 
 	/**
-	 * @brief スプライトを描画
+	 * @brief （概要） スプライトを描画
 	 *
-	 * @param scale スケール（X, Y, Z）
-	 * @param rotation 回転（ラジアン、X, Y, Z）
-	 * @param pos ワールド座標位置
+	 * @param scale （引数）スケール（X, Y, Z）
+	 * @param rotation （引数）回転（ラジアン、X, Y, Z）
+	 * @param pos （引数）ワールド座標位置
 	 */
 	void Draw(Vector3 scale, Vector3 rotation, Vector3 pos);
 
 	/**
-	 * @brief スプライトを描画
+	 * @brief （概要） スプライトを描画
 	 *
-	 * @param Matrix4x4 行列
+	 * @param Matrix4x4 （引数）行列
 	 */
 	void Draw(Matrix4x4 mtx);
 
 
-	/// @brief リソースの解放（明示的に呼び出すことを推奨）
+	/// @brief （概要） リソースの解放（明示的に呼び出すことを推奨）
 	void Dispose();
 
 	/**
-	 * @brief UV座標を変更
+	 * @brief （概要） UV座標を変更
 	 *
-	 * @param uv 新しいUV座標（配列長4、左上・右上・左下・右下の順）
+	 * @param uv （引数）新しいUV座標（配列長4、左上・右上・左下・右下の順）
 	 */
 	void ModifyUV(const Vector2* uv);
 
 	/**
-	 * @brief MATERIALを変更
+	 * @brief （概要） MATERIALを変更
 	 *
-	 * @param mtrl 新しいマテリアル
+	 * @param mtrl （引数）新しいマテリアル
 	 */
 	void ModifyMtrl(MATERIAL mtrl);
 

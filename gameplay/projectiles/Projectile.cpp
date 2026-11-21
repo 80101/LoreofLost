@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）指定した対象へ進むプレイヤー側の飛翔体。
+ */
 
 #include "Projectile.h"
 #include "../characters/Player.h"

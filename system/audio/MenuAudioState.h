@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）操作音の予約・優先順位・ホバー履歴と音量設定。
+ */
 #pragma once
 #include <algorithm>
 #include <cmath>

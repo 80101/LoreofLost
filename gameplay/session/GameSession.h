@@ -1,4 +1,7 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）シーンをまたいで保持する対戦相手・結果・練習・探索進行。
+ */
+#pragma once
 #include "FieldCampaignState.h"
 /** @brief （概要）シーンをまたいで共有する値と練習履歴の所有者。
  * @details （詳細）シーンやGPU素材を所有せず、シーン変更や破棄によって値を初期化しない。 */

@@ -1,6 +1,6 @@
 ﻿/** @file
  * @brief （概要）ミニマップの座標・画像・操作と描画。
- * @details （詳細）状態はFieldSceneが所有する。既存の順序・演算・保存形式を維持する。
+ * @details （詳細）探索状態はFieldSceneが所有する。移動・表示・設定で同じ状態を参照する。
  */
 #include "../../scene/FieldScene.h"
 #include "../../gameplay/session/GameSession.h"

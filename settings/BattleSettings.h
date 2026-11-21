@@ -9,7 +9,7 @@
 #include "../gameplay/battle/BattleCountdownTimeline.h"
 #include "../gameplay/battle/BattleEndingTimeline.h"
 /** @brief （概要）対戦設定の型と既定値。シーンの実行状態は保持しない。
- * @details （詳細）既存の項目・順序・初期値を維持し、保存形式の変更と分離する。 */
+ * @details （詳細）保存データで不足する項目は、ここで定義する既定値から補う。 */
 namespace BattleConfiguration {
 	enum OverlayLineId
 	{

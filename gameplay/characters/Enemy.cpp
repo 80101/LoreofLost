@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）敵の移動・経路追従・通常攻撃と被ダメージの基底動作。
+ */
 #include "../../system/core/FrameRate.h"
 #include	<cstdint>
 #include	<cmath>

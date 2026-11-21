@@ -1,4 +1,7 @@
-﻿#include "UiRuntime.h"
+﻿/** @file
+ * @brief （概要）本番HUDと開発画面の描画フレーム、コールバックとImGui基盤の寿命。
+ */
+#include "UiRuntime.h"
 #include "CursorController.h"
 #include "../diagnostics/DeveloperUi.h"
 #include "../system/rendering/Renderer.h"

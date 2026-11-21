@@ -2,7 +2,7 @@
 
 /**
  * @file Renderer.h
- * @brief DirectXレンダリングで使用する各種構造体とRendererクラスの宣言
+ * @brief （概要） DirectXレンダリングで使用する各種構造体とRendererクラスの宣言
  */
 
 #include "../core/CommonTypes.h"
@@ -20,7 +20,7 @@
 
 /**
  * @struct WEIGHT
- * @brief ボーンの影響情報を保持する構造体
+ * @brief （概要） ボーンの影響情報を保持する構造体
  * @date 20231225 追加
  */
 struct WEIGHT {
@@ -32,7 +32,7 @@ struct WEIGHT {
 
 /**
  * @struct BONE
- * @brief ボーン構造体（DX対応版）
+ * @brief （概要） ボーン構造体（DX対応版）
  * @date 20231231 修正（DX化）
  */
 struct BONE
@@ -51,7 +51,7 @@ struct BONE
 
 /**
  * @struct VERTEX_3D
- * @brief ３次元頂点データを格納する構造体
+ * @brief （概要） ３次元頂点データを格納する構造体
  */
 struct VERTEX_3D
 {
@@ -67,7 +67,7 @@ struct VERTEX_3D
 
 /**
  * @struct MATERIAL
- * @brief マテリアル情報を保持する構造体
+ * @brief （概要） マテリアル情報を保持する構造体
  */
 struct MATERIAL
 {
@@ -82,7 +82,7 @@ struct MATERIAL
 
 /**
  * @struct LIGHT
- * @brief 平行光源の情報を保持する構造体
+ * @brief （概要） 平行光源の情報を保持する構造体
  */
 struct LIGHT
 {
@@ -95,7 +95,7 @@ struct LIGHT
 
 /**
  * @struct SUBSET
- * @brief メッシュのサブセット（マテリアル毎）情報を保持する構造体
+ * @brief （概要） メッシュのサブセット（マテリアル毎）情報を保持する構造体
  */
 struct SUBSET {
     std::string MtrlName;      ///< マテリアル名
@@ -108,7 +108,7 @@ struct SUBSET {
 
 /**
  * @enum EBlendState
- * @brief ブレンドステートの種類
+ * @brief （概要） ブレンドステートの種類
  */
 enum EBlendState {
     BS_NONE = 0,      ///< 半透明合成無し
@@ -120,7 +120,7 @@ enum EBlendState {
 
 /**
  * @struct CBBoneCombMatrix
- * @brief ボーンコンビネーション行列を保持する構造体
+ * @brief （概要） ボーンコンビネーション行列を保持する構造体
  * @date 20240713
  */
 constexpr int MAX_BONE = 400;
@@ -140,7 +140,7 @@ struct OUTLINECBUFFER
 
 /**
  * @class Renderer
- * @brief DirectXレンダリング処理を管理するレンダラクラス
+ * @brief （概要） DirectXレンダリング処理を管理するレンダラクラス
  *
  * このクラスは、Direct3Dデバイス、コンテキスト、スワップチェーンなどの管理と、
  * レンダリング処理の初期化、開始、終了などの機能を提供します。

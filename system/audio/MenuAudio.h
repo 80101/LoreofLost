@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）ホバー・選択・決定・戻るの入力音を整理して、シーンをまたいで再生する。
+ */
 #pragma once
 #include "MenuAudioState.h"
 

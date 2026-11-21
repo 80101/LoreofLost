@@ -2,14 +2,14 @@
 #include	"CConeMesh.h"
 
 /**
- * @brief 円錐メッシュを初期化する
+ * @brief （概要） 円錐メッシュを初期化する
  *
  * 指定された分割数、半径、高さ、頂点カラーに基づいて、円錐の頂点・インデックスを生成します。
- * @param divx 横方向の分割数
- * @param radius 円錐底面の半径
- * @param height 円錐の高さ
- * @param color 頂点の色
- * @param bottomup true: 底面→頂点の順で頂点生成、false: 頂点→底面の順で頂点生成
+ * @param divx （引数）横方向の分割数
+ * @param radius （引数）円錐底面の半径
+ * @param height （引数）円錐の高さ
+ * @param color （引数）頂点の色
+ * @param bottomup （引数）true: 底面→頂点の順で頂点生成、false: 頂点→底面の順で頂点生成
  */
 void CConeMesh::Init(
 	int		divx,
@@ -39,7 +39,7 @@ void CConeMesh::Init(
 }
 
 /**
- * @brief 頂点を「底面→頂点」の順で生成する
+ * @brief （概要） 頂点を「底面→頂点」の順で生成する
  *
  * 円錐の頂点配列を底面から山頂に向かって構成し、インデックスも追加します。
  * 底面周辺の三角形および底面自体のポリゴンも含めて構築します。
@@ -161,7 +161,7 @@ void CConeMesh::CreateVertex()
 	}
 }
 /**
- * @brief 頂点を「頂点→底面」の順で生成する
+ * @brief （概要） 頂点を「頂点→底面」の順で生成する
  *
  * 円錐の頂点配列を山頂から底面に向かって構成し、インデックスも追加します。
  * 底面周辺の三角形および底面自体のポリゴンも含めて構築します。

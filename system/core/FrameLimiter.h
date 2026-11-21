@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）指定fpsから求めたフレーム終端まで待機するソフト側の制限。
+ */
 #pragma once
 #include <chrono>
 #include <thread>
@@ -6,15 +9,15 @@
 
 /**
  * @class FPS
- * @brief 指定したFPSでゲームループを動かすためのクラス
+ * @brief （概要） 指定したFPSでゲームループを動かすためのクラス
  */
 class FPS {
 public:
     FPS() = delete;
 
     /**
-     * @brief FPSを指定して初期化
-     * @param fps 目標FPS
+     * @brief （概要）目標周期をマイクロ秒の整数値として保持する。
+     * @param fps （引数）目標FPS。0より大きい値を渡す。
      */
     explicit FPS(uint64_t fps)
         : m_MicrosecondsPerFrame(1000000 / fps)
@@ -30,8 +33,8 @@ public:
     }
 
     /**
-     * @brief フレーム開始時に呼ぶ
-     * @return 前フレーム開始から今回フレーム開始までの経過時間 マイクロ秒
+     * @brief （概要） フレーム開始時に呼ぶ
+     * @return （戻り値） 前フレーム開始から今回フレーム開始までの経過時間 マイクロ秒
      */
     uint64_t BeginFrame() {
         auto now = std::chrono::steady_clock::now();
@@ -47,11 +50,6 @@ public:
         return static_cast<uint64_t>(delta_us);
     }
 
-    /**
-     * @brief フレーム終了時に呼ぶ
-     *
-     * 処理が早く終わった場合、目標FPSになるまで待機する。
-     */
     /** @brief （概要）フレーム末尾の待機の予定・実測・超過を返す。単位はミリ秒。 */
     struct WaitTiming
     {

@@ -3,7 +3,7 @@
 
 /**
  * @struct SRT
- * @brief スケール、回転、平行移動（Translation）情報を格納する構造体
+ * @brief （概要） スケール、回転、平行移動（Translation）情報を格納する構造体
  */
 struct SRT {
 	Vector3 scale = { 1.0f,1.0f,1.0f };  ///< スケール情報
@@ -40,7 +40,7 @@ struct SRT {
 
 /**
  * @struct SRTQ
- * @brief スケール、回転、平行移動（Translation）情報を格納する構造体の拡張（QUATERNION追加）
+ * @brief （概要） スケール、回転、平行移動（Translation）情報を格納する構造体の拡張（QUATERNION追加）
  */
 struct SRTQ :public SRT{
 	Quaternion	quat = { 0.0f,0.0f,0.0f,1.0f };

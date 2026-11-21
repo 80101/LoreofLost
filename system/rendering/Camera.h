@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）基準姿勢、ズーム、シェイク後の姿勢とビュー・投影行列の管理。
+ */
 #pragma once
 
 #include	"../core/CommonTypes.h"
@@ -14,7 +17,7 @@ protected:
 	Matrix4x4	m_viewmtx{};			// ビュー変換行列
 	Matrix4x4   m_projmtx{};			// プロジェクション行列
 
-    // シェイク前の基準カメラ
+    /** @details （詳細）シェイク前の基準姿勢を保存する。毎回ここから揺れを適用し、前回の揺れを次の基準へ累積しない。 */
 	Vector3 m_basePosition = Vector3(0.0f, 50.0f, -100.0f);
 	Vector3 m_baseLookat = { 0,0,0 };
 	Vector3 m_baseUp = { 0,1,0 };
@@ -63,7 +66,7 @@ public:
 	}
 	/** @brief （概要）ホイール操作の増減量を加え、共通のズーム範囲に収める。
 	 * @param rate （引数）現在の倍率へ加算する値。負数で拡大、正数で縮小する。
-	 * @details （詳細）従来の最小0.1と、無効化されていた最大1.0を両シーンで適用する。 */
+	 * @details （詳細）共通範囲は0.1～1.0。シーン固有の最小倍率は呼び出し側で別途制限する。 */
 	void SetZoomRate(const float& rate)
 	{
 		m_zoomRate += rate;
@@ -84,6 +87,8 @@ public:
 		m_lookat += offset;
 	}
 
+    /** @brief （概要）現在の視線軸まわりにUpベクトルを回す。
+     * @param angle （引数）回転角。単位はラジアン。 */
 	void AddRotationShake(float angle);
 
 	// シェイク専用処理

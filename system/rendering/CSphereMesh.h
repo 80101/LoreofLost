@@ -3,19 +3,19 @@
 #include "CMesh.h"
 
 /**
- * @brief 球体メッシュを生成・管理するクラス
+ * @brief （概要） 球体メッシュを生成・管理するクラス
  *
  * CMesh を継承し、指定された分割数と半径に基づいて球体の頂点・インデックスを生成します。
  */
 class CSphereMesh : public CMesh {
 public:
     /**
-     * @brief 球メッシュの初期化を行う
+     * @brief （概要） 球メッシュの初期化を行う
      *
-     * @param radius 球の半径
-     * @param color 頂点カラー
-     * @param division_horizontal 経度方向（横）の分割数
-     * @param division_vertical 緯度方向（縦）の分割数
+     * @param radius （引数）球の半径
+     * @param color （引数）頂点カラー
+     * @param division_horizontal （引数）経度方向（横）の分割数
+     * @param division_vertical （引数）緯度方向（縦）の分割数
      */
     void Init(float radius,
         Color color,
@@ -32,7 +32,7 @@ public:
     }
 
     /**
-     * @brief 球体の頂点データを生成する
+     * @brief （概要） 球体の頂点データを生成する
      *
      * 仰角と方位角に基づき球体の頂点位置と法線ベクトルを計算して格納します。
      */
@@ -66,7 +66,7 @@ public:
     }
 
     /**
-     * @brief 球体のインデックスデータを生成する
+     * @brief （概要） 球体のインデックスデータを生成する
      *
      * 頂点インデックスを三角形ポリゴンのリストとして生成します。
      */
@@ -96,10 +96,10 @@ public:
 
 private:
     /**
-     * @brief 法線ベクトルを正規化する
+     * @brief （概要） 法線ベクトルを正規化する
      *
-     * @param vec 入力ベクトル
-     * @param Normal 出力される正規化ベクトル（参照渡し）
+     * @param vec （引数）入力ベクトル
+     * @param Normal （引数）出力される正規化ベクトル（参照渡し）
      */
     void Normalize(Vector3 vec, Vector3& Normal) {
         vec.Normalize();

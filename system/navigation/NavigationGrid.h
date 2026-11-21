@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）床・壁・障害物から作る歩行グリッドと、その接続・可視化。
+ */
 #pragma once
 
 #include <vector>

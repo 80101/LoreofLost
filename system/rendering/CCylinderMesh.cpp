@@ -2,14 +2,14 @@
 #include	"CCylinderMesh.h"
 
 /**
- * @brief 円柱メッシュの初期化処理
+ * @brief （概要） 円柱メッシュの初期化処理
  *
  * 指定された分割数・半径・高さ・色に基づいて円柱の頂点とインデックスを生成します。
  *
- * @param divx 円周方向の分割数
- * @param radius 円柱の半径
- * @param height 円柱の高さ
- * @param color 頂点カラー
+ * @param divx （引数）円周方向の分割数
+ * @param radius （引数）円柱の半径
+ * @param height （引数）円柱の高さ
+ * @param color （引数）頂点カラー
  */
 void CCylinderMesh::Init(
 	int		divx,
@@ -33,12 +33,12 @@ void CCylinderMesh::Init(
 }
 
 /**
- * @brief 円柱メッシュの頂点とインデックスデータを生成する
+ * @brief （概要） 円柱メッシュの頂点とインデックスデータを生成する
  *
  * 側面、上面、底面を構成するすべての頂点・インデックスを計算し、
  * m_vertices および m_indices に格納します。
  *
- * @note
+ * @note （注記）
  * 側面・上面・底面では法線方向が異なるため、
  * 同じ座標でも頂点を共有しない。
  */

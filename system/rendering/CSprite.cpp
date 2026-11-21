@@ -2,11 +2,11 @@
 #include "CSprite.h"
 #include "Renderer.h"
 
-/// @brief スプライト用の共通シェーダ
+/// @brief （概要） スプライト用の共通シェーダ
 CShader CSprite::m_Shader{};
 
 /**
- * @brief マテリアルを初期化する
+ * @brief （概要） マテリアルを初期化する
  *
  * デフォルトのライティングなし白マテリアルを設定し、テクスチャを有効にします。
  */
@@ -23,7 +23,7 @@ void CSprite::CreateMtrl() {
 }
 
 /**
- * @brief マテリアルを初期化する
+ * @brief （概要） マテリアルを初期化する
  *
  * デフォルトのライティングなし白マテリアルを設定し、テクスチャを有効にします。
  */
@@ -31,7 +31,7 @@ void CSprite::ModifyMtrl(MATERIAL mtrl) {
 	m_Material.SetMaterial(mtrl);
 }
 /**
- * @brief スプライト用のシェーダを読み込み・生成する
+ * @brief （概要） スプライト用のシェーダを読み込み・生成する
  *
  * 頂点シェーダとピクセルシェーダをロードしてバインド可能な状態にします。
  */
@@ -40,11 +40,11 @@ void CSprite::CreateShader() {
 }
 
 /**
- * @brief テクスチャを読み込む
+ * @brief （概要） テクスチャを読み込む
  *
- * @param texfilename 読み込むテクスチャファイルのパス
+ * @param texfilename （引数）読み込むテクスチャファイルのパス
  *
- * @note 読み込みに失敗した場合は assert によりクラッシュします。
+ * @note （注記） 読み込みに失敗した場合は assert によりクラッシュします。
  */
 void CSprite::CreateTexture(const std::string& texfilename) {
 	bool sts = m_Texture.Load(texfilename);
@@ -52,14 +52,14 @@ void CSprite::CreateTexture(const std::string& texfilename) {
 }
 
 /**
- * @brief スプライトのコンストラクタ
+ * @brief （概要） スプライトのコンストラクタ
  *
  * 指定された幅・高さ・テクスチャ・UVでスプライトを初期化します。
  *
- * @param width スプライトの幅（ピクセル）
- * @param height スプライトの高さ（ピクセル）
- * @param texfilename 使用するテクスチャのファイル名
- * @param uv UV座標（左上、右上、左下、右下）の配列
+ * @param width （引数）スプライトの幅（ピクセル）
+ * @param height （引数）スプライトの高さ（ピクセル）
+ * @param texfilename （引数）使用するテクスチャのファイル名
+ * @param uv （引数）UV座標（左上、右上、左下、右下）の配列
  */
 
 CSprite::CSprite(int width, int height, std::string texfilename, std::array<Vector2, 4> uv)
@@ -91,11 +91,11 @@ CSprite::CSprite(int width, int height, std::string texfilename, std::array<Vect
 }
 
 /**
- * @brief UV座標を更新する
+ * @brief （概要） UV座標を更新する
  *
- * @param uv 新しいUV座標（配列長4：左上・右上・左下・右下）
+ * @param uv （引数）新しいUV座標（配列長4：左上・右上・左下・右下）
  *
- * @note 変更後は頂点バッファが再構築されます。
+ * @note （注記） 変更後は頂点バッファが再構築されます。
  */
 void CSprite::ModifyUV(const Vector2* uv)
 {
@@ -108,13 +108,13 @@ void CSprite::ModifyUV(const Vector2* uv)
 }
 
 /**
- * @brief スプライトを描画する
+ * @brief （概要） スプライトを描画する
  *
  * 指定されたスケール・回転・位置でスプライトを描画します。
  *
- * @param scale スケーリング（X, Y, Z）
- * @param rotation 回転角（X, Y, Z：ラジアン）
- * @param pos ワールド空間上の位置
+ * @param scale （引数）スケーリング（X, Y, Z）
+ * @param rotation （引数）回転角（X, Y, Z：ラジアン）
+ * @param pos （引数）ワールド空間上の位置
  */
 void CSprite::Draw(Vector3 scale, Vector3 rotation, Vector3 pos)
 {
@@ -144,9 +144,9 @@ void CSprite::Draw(Vector3 scale, Vector3 rotation, Vector3 pos)
 }
 
 /**
- * @brief スプライトを描画
+ * @brief （概要） スプライトを描画
  *
- * @param Matrix4x4 行列
+ * @param Matrix4x4 （引数）行列
  */
 void CSprite::Draw(Matrix4x4 mtx) 
 {
@@ -170,9 +170,9 @@ void CSprite::Draw(Matrix4x4 mtx)
 }
 
 /**
- * @brief 使用しているリソースを解放する
+ * @brief （概要） 使用しているリソースを解放する
  *
- * @note 現在は未実装ですが、明示的な解放処理を追加する際に使用します。
+ * @note （注記） 現在は未実装ですが、明示的な解放処理を追加する際に使用します。
  */
 void CSprite::Dispose()
 {

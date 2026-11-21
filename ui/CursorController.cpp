@@ -1,4 +1,7 @@
-﻿#include "CursorController.h"
+﻿/** @file
+ * @brief （概要）ゲーム窓・メニュー・演出の状態に応じたOSカーソル表示とクリッピング。
+ */
+#include "CursorController.h"
 #include "../Application.h"
 #include "../system/input/CDirectInput.h"
 namespace {

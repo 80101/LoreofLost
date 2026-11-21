@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）メッシュ・描画オブジェクト・シェーダー・テクスチャを文字列キーで保持する共有管理。
+ */
 #pragma once
 #include <memory>
 #include <unordered_map>

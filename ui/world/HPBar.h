@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）カメラに向けたHP外枠・ゲージ・遅延減少と破砕の表示。
+ */
 #pragma once
 
 #include "../../gameplay/objects/GameObject.h"

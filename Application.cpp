@@ -30,12 +30,6 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 // Application class
 ///////////////////////////////////////////////////////////////////////////////
 
-/**
- * @brief コンストラクタです.
- * @param width ウィンドウの横幅です.
- * @param height ウィンドウの縦幅です.
- * @details ウィンドウのサイズを初期化し、タイマー精度を設定します。
- */
 Application::Application(uint32_t width, uint32_t height)
 {
     m_Height = height;
@@ -44,18 +38,14 @@ Application::Application(uint32_t width, uint32_t height)
     timeBeginPeriod(1);
 }
 
-/**
- * @brief デストラクタです.
- * @details タイマー精度を元に戻します。
- */
 Application::~Application()
 {
     timeEndPeriod(1);
 }
 
 /**
- * @brief アプリケーションを実行します.
- * @details 初期化に成功した場合、メインループを開始します。
+ * @brief （概要） アプリケーションを実行します.
+ * @details （詳細） 初期化に成功した場合、メインループを開始します。
  */
 void Application::Run()
 {
@@ -68,9 +58,9 @@ void Application::Run()
 }
 
 /**
- * @brief アプリケーションの初期化を行います.
- * @return 初期化が成功した場合にtrueを返します。
- * @details ウィンドウの初期化が含まれます。
+ * @brief （概要） アプリケーションの初期化を行います.
+ * @return （戻り値） 初期化が成功した場合にtrueを返します。
+ * @details （詳細） ウィンドウの初期化が含まれます。
  */
 bool Application::InitApp()
 {
@@ -85,8 +75,8 @@ bool Application::InitApp()
 }
 
 /**
- * @brief アプリケーションの終了処理を行います.
- * @details ウィンドウの終了処理が含まれます。
+ * @brief （概要） アプリケーションの終了処理を行います.
+ * @details （詳細） ウィンドウの終了処理が含まれます。
  */
 void Application::TermApp()
 {
@@ -95,9 +85,9 @@ void Application::TermApp()
 }
 
 /**
- * @brief ウィンドウを初期化します.
- * @return 初期化に成功した場合にtrueを返します。
- * @details ウィンドウクラスの登録とウィンドウの生成を行います。
+ * @brief （概要） ウィンドウを初期化します.
+ * @return （戻り値） 初期化に成功した場合にtrueを返します。
+ * @details （詳細） ウィンドウクラスの登録とウィンドウの生成を行います。
  */
 bool Application::InitWnd()
 {
@@ -178,8 +168,8 @@ bool Application::InitWnd()
 }
 
 /**
- * @brief ウィンドウの終了処理を行います.
- * @details ウィンドウクラスの登録解除を行います。
+ * @brief （概要） ウィンドウの終了処理を行います.
+ * @details （詳細） ウィンドウクラスの登録解除を行います。
  */
 void Application::TermWnd()
 {
@@ -194,8 +184,8 @@ void Application::TermWnd()
 }
 
 /**
- * @brief メインループを実行します.
- * @details メッセージを処理します。WM_QUITメッセージを受け取るまで続きます。
+ * @brief （概要） メインループを実行します.
+ * @details （詳細） メッセージを処理します。WM_QUITメッセージを受け取るまで続きます。
  */
 void Application::MainLoop()
 {
@@ -231,13 +221,13 @@ void Application::MainLoop()
 }
 
 /**
- * @brief ウィンドウプロシージャです.
- * @param hWnd ウィンドウハンドルです.
- * @param msg メッセージです.
- * @param wp WPARAM パラメータです.
- * @param lp LPARAM パラメータです.
- * @return 処理結果を返します.
- * @details ウィンドウのメッセージを処理します。
+ * @brief （概要） ウィンドウプロシージャです.
+ * @param hWnd （引数）ウィンドウハンドルです.
+ * @param msg （引数）メッセージです.
+ * @param wp （引数）WPARAM パラメータです.
+ * @param lp （引数）LPARAM パラメータです.
+ * @return （戻り値） 処理結果を返します.
+ * @details （詳細） ウィンドウのメッセージを処理します。
  */
 LRESULT CALLBACK Application::WndProc(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp)
 {

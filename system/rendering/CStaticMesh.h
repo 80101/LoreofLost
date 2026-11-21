@@ -10,9 +10,9 @@
 class CStaticMesh : public CMesh {
 public:
 	/** @brief （概要）静的モデルを読み込む。元のテクスチャが不要なら読み込みを省略できる。
-	 * @param （引数）filename モデルファイルのパス。
-	 * @param （引数）texturedirectory テクスチャを探すフォルダー。
-	 * @param （引数）loadTextures 元のテクスチャを読み込む場合は true。
+	 * @param filename （引数） モデルファイルのパス。
+	 * @param texturedirectory （引数） テクスチャを探すフォルダー。
+	 * @param loadTextures （引数） 元のテクスチャを読み込む場合は true。
 	 */
 	void Load(std::string filename, std::string texturedirectory="", bool loadTextures = true);
 

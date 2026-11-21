@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）攻撃対象となる建造物のHP・当たり判定・表示の基底。
+ */
 #pragma once
 
 #include <cstdint>

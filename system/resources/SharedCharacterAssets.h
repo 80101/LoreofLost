@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）モデルとアニメーションの共有素材。シーン固有の再生状態とは分けて保持する。
+ */
 #pragma once
 
 #include "../animation/CAnimationData.h"
@@ -17,8 +20,9 @@ public:
     /** @brief （概要）弓使いモデルを初回だけ読み込み、共有する描画用モデルを返す。 */
     CAnimationMeshBlender& ArcherMesh();
     /** @brief （概要）モーションをファイルパス単位で読み込み、同じ素材を再利用する。
-     * @param （引数）path モーションのファイルパス。
-     * @return （戻り値）再生するモーション。読み込み失敗時はnullptr。 */
+     * @param path （引数） モーションのファイルパス。
+     * @return （戻り値）再生するモーション。読み込み失敗時はnullptr。
+     * @details （詳細）返すポインタは共有素材が所有する。Release後は使用できない。 */
     const aiAnimation* Animation(const char* path);
 
 private:

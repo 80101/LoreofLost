@@ -1,4 +1,7 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）本番HUDと開発画面の描画フレーム、コールバックとImGui基盤の寿命。
+ */
+#pragma once
 #include <d3d11.h>
 #include <functional>
 /** @brief （概要）本番UIの描画登録とImGui全体の寿命・描画順を管理する。 */
@@ -13,7 +16,8 @@ public:
     /** @brief （概要）本番UI→開発UI→描画確定の順に実行する。 */
     static void Render();
     /** @brief （概要）Releaseでも使う本番UIの描画を登録する。
-     * @param draw （引数）NewFrame後に呼ぶ処理。 */
+     * @param draw （引数）NewFrame後に呼ぶ処理。
+     * @details （詳細）登録順が表示順になる。シーンのthisを捕捉する場合は、破棄・保持前にClearSceneCallbacksで解除する。 */
     static void RegisterHUD(std::function<void(void)> draw);
     /** @brief （概要）シーン破棄・保持前に本番と開発の登録を一緒に解除する。 */
     static void ClearSceneCallbacks();

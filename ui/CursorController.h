@@ -1,4 +1,7 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）ゲーム窓・メニュー・演出の状態に応じたOSカーソル表示とクリッピング。
+ */
+#pragma once
 /** @brief （概要）ゲーム画面のOSカーソル・画像カーソル・移動制限を管理する。 */
 class CursorController {
 public:

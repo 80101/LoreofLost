@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）クリック地点の地形追従マーカーと時間経過による表示演出。
+ */
 #include "MoveIndicator.h"
 #include "../../system/collision/MapCollision.h"
 #include "../../system/resources/MeshManager.h"

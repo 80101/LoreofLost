@@ -1,4 +1,7 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）探索フィールドの状態・素材の寿命と、保持・復帰の入口。
+ */
+#pragma once
 #include "../system/scene/SceneClassFactory.h"
 #include "../system/rendering/Camera.h"
 #include "../system/core/CommonTypes.h"
@@ -418,8 +421,8 @@ private:
     /** @brief （概要）配置予定位置の床と歩行グリッドの状態。 */
     enum class PlacementStatus { Valid, NoFloor, OutsideGrid, Blocked, StructureOverlap };
     /** @brief （概要）反映済みの地形で、編集中の配置位置と状態を調べる。
-     * @param （引数）index プレイヤー0、守護敵1〜2、建造物3〜4。
-     * @param （引数）position マーカー描画に使う位置を受け取る。
+     * @param index （引数） プレイヤー0、守護敵1〜2、建造物3〜4。
+     * @param position （引数） マーカー描画に使う位置を受け取る。
      * @return （戻り値）床と歩行グリッドの判定結果。 */
     PlacementStatus CheckPlacement(std::size_t index, Vector3& position);
 
@@ -445,10 +448,15 @@ private:
     bool IsTraversalCurrent(const TraversalStamp& stamp) const;
     /** @brief （概要）確認済みのXZ線分上にいるかを、浮動小数点の微小な誤差だけ許容して確認する。 */
     bool IsOnCertifiedSegment(const Vector3& position,const CertifiedSegment& segment) const;
-    /** @brief （概要）確認済みの区間上では壁を調べ直さず、床の有無と現在の歩行可否を確認して接地する。
-     * @param position （引数）移動候補。成功した場合だけ床の高さへ更新する。
-     * @param segment （引数）この位置を覆う検査済みの線分。
-     * @return （戻り値）保証が有効で、実際の床もある場合にtrue。 */
+    /**
+     * @brief （概要）確認済み区間上の候補位置について、歩行可否と床を確認して接地する。
+     * @param[in,out] position （引数）ワールド座標の移動候補。成功時だけYを床の高さへ更新し、XZは変更しない。
+     * @param[in] segment （引数）通行確認済みの線分と、その確認時の地形・身体条件。
+     * @return （戻り値）区間の保証が現在も有効で、候補が区間上の歩行可能な場所にあり、有限の床高さを取得できた場合はtrue。
+     *         falseの場合はpositionを変更しない。
+     * @details （詳細）座標と床高さの単位はマップと共通のワールド単位。壁との接触計算・押し戻しは行わない。
+     *          グリッド・床・壁の更新番号、身体の半径または高さが変わった保証は受け付けない。
+     */
     bool TryCertifiedFloor(Vector3& position,const CertifiedSegment& segment);
     /** @brief （概要）検査に成功した現在位置を、次に移動を拒否した場合の復帰先として保存する。
      * @details （詳細）呼び出す前に床と全身の安全性、または有効な区間の保証を確認しておく。 */

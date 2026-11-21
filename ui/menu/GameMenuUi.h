@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）画像を使う操作説明・設定・試合中メニューの入力と表示。
+ */
 #pragma once
 #include "../../system/rendering/CTexture.h"
 #include "../../system/imgui/imgui.h"

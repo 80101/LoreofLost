@@ -1,6 +1,6 @@
 ﻿/** @file
  * @brief （概要）探索案内と遭遇前後の画面表示。
- * @details （詳細）状態はFieldSceneが所有する。既存の順序・演算・保存形式を維持する。
+ * @details （詳細）探索状態はFieldSceneが所有する。移動・表示・設定で同じ状態を参照する。
  */
 #include "../../scene/FieldScene.h"
 #include "../../gameplay/session/GameSession.h"
