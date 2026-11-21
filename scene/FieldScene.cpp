@@ -1,9 +1,11 @@
+﻿#include "../gameplay/session/GameSession.h"
+#include "../ui/UiRuntime.h"
+#include "../diagnostics/DeveloperUi.h"
 #include "FieldScene.h"
 #include "../system/scenemanager.h"
 #include "../system/Inputmanager.h"
 #include "../system/BoxDrawer.h"
 #include "../system/SphereDrawer.h"
-#include "../system/DebugUI.h"
 #include "../system/renderer.h"
 #include "../system/CShader.h"
 #include "../system/MeshManager.h"
@@ -239,10 +241,10 @@ void FieldScene::init()
         scale.y = (std::clamp)(scale.y, 0.05f, 1.5f);
     }
     if (validGaugeScales) m_gaugeScales = loadedGaugeScales;
-    DebugUI::SetFieldSettings(true);
+    DeveloperUi::SetFieldSettings(true);
     /** @details （詳細）フィールドを開くときはゲーム画面を前面にし、設定窓はF1で切り替えられる。 */
-    DebugUI::BringGameToFront();
-    DebugUI::RedistDebugFunction([this]() { DrawFieldSettings(); });
+    UiRuntime::BringGameToFront();
+    DeveloperUi::RegisterDraw([this]() { DrawFieldSettings(); });
     /** @details （詳細）保存した配置を読み、未保存なら既定の位置を使う。 */
     std::ifstream placement(RuntimePaths::Settings("field_positions.txt"));
     if (placement)
@@ -279,15 +281,15 @@ void FieldScene::init()
     m_editGuardians = m_guardians;
     m_editStructures = m_structures;
     m_player = m_playerStart;
-    /** @details （詳細）HUDのImGui呼び出しはDebugUI::RenderのNewFrame後に行う。 */
+    /** @details （詳細）HUDのImGui呼び出しはUiRuntime::RenderのNewFrame後に行う。 */
     m_objectiveHud.Load();
     /** @details （詳細）目標矢印はフィールドの保持中も画像を共有し、毎フレーム読み直さない。 */
     m_objectiveArrowTexture.Load("assets/UI/Objective/objective_arrow_gold.png");
-    DebugUI::RegisterHUD([this]() { DrawMiniMap(); DrawObjectiveHud(); DrawTutorialHud(); DrawEncounterTransition(); });
-    if (SceneManager::Campaign().fadeInOnReturn)
+    UiRuntime::RegisterHUD([this]() { DrawMiniMap(); DrawObjectiveHud(); DrawTutorialHud(); DrawEncounterTransition(); });
+    if (GameSession::Campaign().fadeInOnReturn)
     {
         m_returnFade=0.45f;
-        SceneManager::Campaign().fadeInOnReturn=false;
+        GameSession::Campaign().fadeInOnReturn=false;
     }
     BoxDrawerInit();
     LineDrawerInit();
@@ -456,13 +458,13 @@ void FieldScene::init()
         ShaderManager::Register<CShader>("OutlineSkinShader", std::move(shader));
     }
     /** @details （詳細）勝利時は遭遇地点へ、敗北時は開始地点へ戻る。 */
-    if (SceneManager::Campaign().playerHp <= 0) SceneManager::Campaign().playerHp = FieldCampaignState::kCharacterMaxHp;
-    if (SceneManager::Campaign().returnToEncounter)
+    if (GameSession::Campaign().playerHp <= 0) GameSession::Campaign().playerHp = FieldCampaignState::kCharacterMaxHp;
+    if (GameSession::Campaign().returnToEncounter)
     {
-        m_player.x = SceneManager::Campaign().returnX;
-        m_player.z = SceneManager::Campaign().returnZ;
+        m_player.x = GameSession::Campaign().returnX;
+        m_player.z = GameSession::Campaign().returnZ;
         m_player.y = m_floorCollision.GetGroundHeight(m_player.x, m_player.z);
-        SceneManager::Campaign().returnToEncounter = false;
+        GameSession::Campaign().returnToEncounter = false;
     }
     /** @details （詳細）初期配置は経路外からの不正な移動とは区別し、押し戻しなしで安全な足元を確定する。 */
     m_hasSafePlayerPosition=false;
@@ -486,8 +488,8 @@ void FieldScene::init()
         m_healthBars[i]->init();
         const int maxHp=i<3 ? FieldCampaignState::kCharacterMaxHp :
             i==3 ? FieldCampaignState::kTowerMaxHp : FieldCampaignState::kNexusMaxHp;
-        const int hp=i==0 ? SceneManager::Campaign().playerHp :
-            i<3 ? m_guardianPreviewHp[i-1] : SceneManager::Campaign().structureHp[i-3];
+        const int hp=i==0 ? GameSession::Campaign().playerHp :
+            i<3 ? m_guardianPreviewHp[i-1] : GameSession::Campaign().structureHp[i-3];
         m_healthBars[i]->SetMaxHP(maxHp);
         m_healthBars[i]->SetHP(hp);
         m_healthBars[i]->ResetVisual();
@@ -791,7 +793,7 @@ void FieldScene::DrawMiniMap()
                 ImVec2(uv.x,uv.y), ImVec2(uv.z,uv.y), ImVec2(uv.z,uv.w), ImVec2(uv.x,uv.w));
         }
     };
-    const auto& campaign = SceneManager::Campaign();
+    const auto& campaign = GameSession::Campaign();
     /** @details （詳細）視界制限は設けず、生存中の守護敵と未破壊の建造物を最初から表示する。 */
     for (int i = 0; i < 2; ++i)
         if (!campaign.guardianDefeated[i]) icon(3, m_guardians[i], 21.0f);
@@ -1832,7 +1834,7 @@ void FieldScene::RebuildNavigationGrid()
         m_navigationCacheStatus=reinterpret_cast<const char*>(u8"条件・整合性を検証してファイルから復元");
     }
     for (int i=0; i<2; ++i)
-        if (SceneManager::Campaign().structureHp[i] > 0)
+        if (GameSession::Campaign().structureHp[i] > 0)
             m_navigationGrid.AddObstacle(m_structures[i],40.0f);
     /** @details （詳細）構築直後にキャッシュの器を用意し、最初のクリックに初期確保を集中させない。 */
     RefreshNavigationCache();
@@ -1840,7 +1842,7 @@ void FieldScene::RebuildNavigationGrid()
 
 int FieldScene::AvailableTarget() const
 {
-    const auto& state = SceneManager::Campaign();
+    const auto& state = GameSession::Campaign();
     if (!state.guardianDefeated[0]) return 0;
     if (state.structureHp[0] > 0) return 2;
     if (!state.guardianDefeated[1]) return 1;
@@ -1875,7 +1877,7 @@ FieldScene::PlacementStatus FieldScene::CheckPlacement(std::size_t index, Vector
     for (std::size_t i=0; i<m_editStructures.size(); ++i)
     {
         if (!guardian && !player && i==objectIndex) continue;
-        if (SceneManager::Campaign().structureHp[i] <= 0) continue;
+        if (GameSession::Campaign().structureHp[i] <= 0) continue;
         if (FlatDistance(position,m_editStructures[i]) < radius+40.0f)
             return PlacementStatus::StructureOverlap;
     }
@@ -1954,7 +1956,7 @@ void FieldScene::UpdateCharacterAnimations(float dt)
  * @details （詳細）小さいウィンドウだけがマウスを受け取り、その他の場所ではゲームを操作できる。 */
 void FieldScene::DrawTutorialHud()
 {
-    auto& tutorial=SceneManager::Campaign();
+    auto& tutorial=GameSession::Campaign();
     if (tutorial.tutorialStep!=FieldCampaignState::TutorialStep::Move && tutorial.tutorialStep!=FieldCampaignState::TutorialStep::Attack) return;
     const ImGuiViewport* viewport=ImGui::GetMainViewport();
     if (!viewport) return;
@@ -1987,8 +1989,8 @@ void FieldScene::Fire(bool player, int target, const Vector3& direction, float f
 {
     if (target < 0) return;
     /** @details （詳細）敵への発射を確認しても、着弾するまで案内は閉じない。 */
-    if (player && target < 2 && SceneManager::Campaign().tutorialStep==FieldCampaignState::TutorialStep::Attack)
-        SceneManager::Campaign().tutorialArrowFired=true;
+    if (player && target < 2 && GameSession::Campaign().tutorialStep==FieldCampaignState::TutorialStep::Attack)
+        GameSession::Campaign().tutorialArrowFired=true;
     Shot shot{};
     shot.fromPlayer = player;
     shot.order = ++m_nextShotOrder;
@@ -2008,7 +2010,7 @@ void FieldScene::update(uint64_t delta)
     const auto finishBars=[this,delta,tutorialPreviousPosition](void*)
     {
         /** @details （詳細）クリックだけではなく、安全判定を通った実際の移動距離で次の案内へ進める。 */
-        auto& tutorial=SceneManager::Campaign();
+        auto& tutorial=GameSession::Campaign();
         if (tutorial.tutorialStep==FieldCampaignState::TutorialStep::Move)
         {
             tutorial.tutorialMoveDistance+=FlatDistance(tutorialPreviousPosition,m_player);
@@ -2016,7 +2018,7 @@ void FieldScene::update(uint64_t delta)
         }
         /** @details （詳細）移動・着弾・攻略状態を反映し終えた時点で更新する。早期returnでも暗転中の案内を確実に隠す。 */
         UpdateObjectiveHud((std::min)(0.05f,static_cast<float>(delta)/1000000.0f));
-        const auto& campaign=SceneManager::Campaign();
+        const auto& campaign=GameSession::Campaign();
         for(size_t i=0;i<m_healthBars.size();++i)
         {
             if(!m_healthBars[i]) continue;
@@ -2030,7 +2032,7 @@ void FieldScene::update(uint64_t delta)
     const float dt = (std::min)(0.05f, static_cast<float>(delta)/1000000.0f);
     m_time += dt;
     auto& input = CInputManager::GetInstance();
-    auto& state = SceneManager::Campaign();
+    auto& state = GameSession::Campaign();
     if (m_nexusEndHold >= 0.0f)
     {
         m_nexusEndHold -= dt;
@@ -2068,7 +2070,7 @@ void FieldScene::update(uint64_t delta)
     }
     m_arrowTrail.Advance(dt);
     /** @details （詳細）描画に使うカメラを先に確定し、同じ行列からクリック地点を求める。 */
-    const bool settingsCapturingMouse = DebugUI::WantCaptureMouse() || ImGui::GetIO().WantTextInput;
+    const bool settingsCapturingMouse = UiRuntime::WantCaptureMouse() || ImGui::GetIO().WantTextInput;
     /** @details （詳細）ミニマップ操作を先に処理し、同じクリックで背後の敵選択や移動をしない。 */
     const bool miniMapCapturingMouse = UpdateMiniMapInput(settingsCapturingMouse);
     const bool uiCapturingMouse = settingsCapturingMouse || miniMapCapturingMouse;
@@ -2533,7 +2535,7 @@ void FieldScene::draw(uint64_t delta)
         m_characters[index].Draw();
     };
     drawArcher(0, m_player, m_playerYaw);
-    const auto& state = SceneManager::Campaign();
+    const auto& state = GameSession::Campaign();
     for (int i=0; i<2; ++i)
     {
         if (!state.guardianDefeated[i])
@@ -2673,7 +2675,7 @@ void FieldScene::draw(uint64_t delta)
             }
         };
         capsule(m_player,m_bodyRadius,Color(0.1f,0.9f,1.0f,1.0f));
-        const auto& campaign = SceneManager::Campaign();
+        const auto& campaign = GameSession::Campaign();
         for (int i=0; i<2; ++i)
             if (!campaign.guardianDefeated[i])
             {
@@ -3035,7 +3037,7 @@ void FieldScene::DrawEncounterTransition()
 void FieldScene::dispose()
 {
     /** @details （詳細）シーン破棄後にHUDのラムダが古いthisを参照しないよう解除する。 */
-    DebugUI::ClearDebugFunctions();
+    UiRuntime::ClearSceneCallbacks();
 }
 
 void FieldScene::OnSuspend()
@@ -3044,19 +3046,19 @@ void FieldScene::OnSuspend()
     m_clickReactionPending=false;
     CancelNavigationJob();
     /** @details （詳細）描画資源は保持し、他のシーンで呼ばれるImGuiの登録だけ解除する。 */
-    DebugUI::ClearDebugFunctions();
+    UiRuntime::ClearSceneCallbacks();
 }
 
 void FieldScene::OnResume()
 {
     CancelNavigationJob();
     /** @details （詳細）フィールドの設定・HUDを再登録する。モデルや床、壁、グリッドは再作成しない。 */
-    DebugUI::SetFieldSettings(true);
+    DeveloperUi::SetFieldSettings(true);
     /** @details （詳細）対戦からフィールドへ戻る場合も、ゲーム画面を前面に戻す。 */
-    DebugUI::BringGameToFront();
-    DebugUI::RedistDebugFunction([this]() { DrawFieldSettings(); });
+    UiRuntime::BringGameToFront();
+    DeveloperUi::RegisterDraw([this]() { DrawFieldSettings(); });
     m_objectiveHud.Reset();
-    DebugUI::RegisterHUD([this]() { DrawMiniMap(); DrawObjectiveHud(); DrawTutorialHud(); DrawEncounterTransition(); });
+    UiRuntime::RegisterHUD([this]() { DrawMiniMap(); DrawObjectiveHud(); DrawTutorialHud(); DrawEncounterTransition(); });
     m_miniMapDragging = false;
     LoadAttackTiming();
     /** @details （詳細）対戦中にモデルサイズが変更された場合だけ、判定とグリッドを新しいサイズへ合わせる。 */
@@ -3078,7 +3080,7 @@ void FieldScene::OnResume()
             }
         }
     }
-    auto& campaign = SceneManager::Campaign();
+    auto& campaign = GameSession::Campaign();
     const bool won = campaign.returnToEncounter;
     if (won)
     {

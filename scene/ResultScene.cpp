@@ -1,7 +1,9 @@
+﻿#include "../gameplay/session/GameSession.h"
+#include "../ui/UiRuntime.h"
+#include "../ui/CursorController.h"
 #include "ResultScene.h"
 #include "../system/SceneClassFactory.h"
 #include "../system/scenemanager.h"
-#include "../system/DebugUI.h"
 #include "../system/ForestUi.h"
 #include "../system/MenuLightSettings.h"
 #include "../system/MenuAudio.h"
@@ -20,13 +22,13 @@ namespace {
 void ResultScene::init()
 {
     /** @details （詳細）読み込み中の古い画面にOSカーソルが重ならないよう、素材準備より先に両方を隠す。 */
-    DebugUI::SetCursorsHidden(true);
+    CursorController::SetCursorsHidden(true);
     m_cursorReadyDrawn=false; m_cursorRevealed=false;
     m_time=0; m_drawn=false; m_action=0; m_selected=0;
     m_exitTime=-1; m_bgmStarted=m_exitBlackDrawn=m_exitPresented=false;
     m_lightTime=0; MenuLightSettings::Get(); MenuLightSettings::debugOpen=false;
-    DebugUI::ClearDebugFunctions();
-    DebugUI::SetTitleScreen(true);
+    UiRuntime::ClearSceneCallbacks();
+    UiRuntime::SetTitleScreen(true);
     /** @details （詳細）既存の森背景とボタン枠を再利用し、新しい画像はシーン初期化時だけ読み込む。 */
     m_forest.Load(std::string("assets/UI/Title/title_forest_background.png"));
     m_buttonFrame.Load(std::string("assets/UI/Title/button_frame_normal.png"));
@@ -35,14 +37,14 @@ void ResultScene::init()
     m_table.Load(std::string("assets/UI/Result/result_comparison_panel_thin.png"));
     m_victory.Load(std::string("assets/UI/Result/victory_ornament_thin.png"));
     m_defeat.Load(std::string("assets/UI/Result/defeat_ornament_thin.png"));
-    DebugUI::RegisterHUD([this] { DrawHud(); });
+    UiRuntime::RegisterHUD([this] { DrawHud(); });
 }
 
 void ResultScene::dispose()
 {
-    DebugUI::SetCursorsHidden(false);
-    DebugUI::ClearDebugFunctions();
-    DebugUI::SetTitleScreen(false);
+    CursorController::SetCursorsHidden(false);
+    UiRuntime::ClearSceneCallbacks();
+    UiRuntime::SetTitleScreen(false);
 }
 
 void ResultScene::update(uint64_t delta)
@@ -58,16 +60,16 @@ void ResultScene::update(uint64_t delta)
     if(m_exitTime<.5f || !BgmManager::ResultSilent() || !m_exitPresented) return;
     /** @details （詳細）ボタン描画中にはシーンを破棄しない。再戦は設定を引き継ぎ、案内を繰り返さず開始カウントへ進む。 */
     if (m_action==1) {
-        auto& campaign=SceneManager::Campaign();
+        auto& campaign=GameSession::Campaign();
         campaign.directBattle=true;
         campaign.encounterPending=false;
         campaign.tutorialStep=FieldCampaignState::TutorialStep::Done;
         /** @details （詳細）ランダム選択でも再抽選せず、結果に記録した実際の相手を引き継ぐ。 */
-        SceneManager::Opponent().type=std::clamp(SceneManager::Result().enemyType,0,2);
+        GameSession::Opponent().type=std::clamp(GameSession::Result().enemyType,0,2);
         SceneManager::SetCurrentScene("BattleScene");
     } else {
-        SceneManager::Campaign()=FieldCampaignState{};
-        SceneManager::Opponent().openSelection=m_action==3;
+        GameSession::Campaign()=FieldCampaignState{};
+        GameSession::Opponent().openSelection=m_action==3;
         SceneManager::SetCurrentScene("TitleScene");
     }
 }
@@ -78,13 +80,13 @@ void ResultScene::OnFramePresented()
     /** @details （詳細）ロードではなく実際の画面提示から余韻待ちを始める。同じ状態の通知で曲を再開しない。 */
     if(!m_bgmStarted && !m_action) {
         m_bgmStarted=true;
-        BgmManager::SetPhase(SceneManager::Result().playerWon ? BgmState::Phase::ResultVictory : BgmState::Phase::ResultDefeat);
+        BgmManager::SetPhase(GameSession::Result().playerWon ? BgmState::Phase::ResultVictory : BgmState::Phase::ResultDefeat);
     }
     if(m_exitBlackDrawn) m_exitPresented=true;
     if (m_cursorReadyDrawn && !m_cursorRevealed)
     {
         m_cursorRevealed=true;
-        DebugUI::SetCursorsHidden(false);
+        CursorController::SetCursorsHidden(false);
     }
 }
 
@@ -92,7 +94,7 @@ void ResultScene::DrawHud()
 {
     const auto* viewport=ImGui::GetMainViewport();
     if (!viewport || viewport->Size.x<=0 || viewport->Size.y<=0) return;
-    const auto& result=SceneManager::Result();
+    const auto& result=GameSession::Result();
     const float scale=(std::min)(viewport->Size.x/1000.0f,viewport->Size.y/700.0f);
     const ImVec2 center(viewport->Pos.x+viewport->Size.x*0.5f,viewport->Pos.y+viewport->Size.y*0.5f);
     const auto p=[&](float x,float y) { return ImVec2(center.x+(x-500)*scale,center.y+(y-350)*scale); };

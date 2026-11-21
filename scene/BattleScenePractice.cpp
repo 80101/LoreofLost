@@ -1,7 +1,7 @@
+﻿#include "../ui/CursorController.h"
 #include "BattleScene.h"
 #include "../system/SceneManager.h"
 #include "../system/ControlMode.h"
-#include "../system/DebugUI.h"
 #include <algorithm>
 #include <cmath>
 
@@ -122,6 +122,6 @@ void BattleScene::DrawBattlePractice()
     const int action=m_gameMenuUi.DrawPractice(title,line1,line2,m_practice.successRemaining>0,m_practice.step==Step::Complete);
     /** @brief （概要）スキップ・完了後の移動では、この描画フレームから両方のカーソルを隠す。
      * @details （詳細）カーソル画像のないフレームをPresentしてから次の更新でロードする。通常カーソルはタイトル側の初回Present後に復帰する。 */
-    if(action==1){m_practiceExit=true;DebugUI::SetCursorsHidden(true);}
+    if(action==1){m_practiceExit=true;CursorController::SetCursorsHidden(true);}
     if(action==2)m_practiceRetry=true;
 }

@@ -54,4 +54,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Runtime path test compilation failed.' }
     & .\bld\foundation\runtime-tests.exe
     if ($LASTEXITCODE -ne 0) { throw 'Runtime path tests failed.' }
+    # @brief （概要）シーンと描画装置を作らず、共有状態と初回案内の保存形式を専用の一時保存先で検証する。
+    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\GameSessionTests.cpp gameplay\session\GameSession.cpp /Fobld\foundation\ /Febld\foundation\session-tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'Game session test compilation failed.' }
+    foreach ($mode in @('missing','existing','invalid')) {
+        & .\bld\foundation\session-tests.exe $mode
+        if ($LASTEXITCODE -ne 0) { throw "Game session tests failed: $mode" }
+    }
 } finally { Pop-Location }

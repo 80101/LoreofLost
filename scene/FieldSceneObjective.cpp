@@ -1,3 +1,4 @@
+﻿#include "../gameplay/session/GameSession.h"
 #include "FieldScene.h"
 #include "../system/scenemanager.h"
 #include "../Application.h"
@@ -5,7 +6,7 @@
 void FieldScene::UpdateObjectiveHud(float dt)
 {
     using Goal=FieldObjectiveHud::Goal;
-    const auto& campaign=SceneManager::Campaign();
+    const auto& campaign=GameSession::Campaign();
     const Goal goal=FieldObjectiveHud::SelectGoal(campaign);
     Vector3 anchor{};
     /** @details （詳細）守備敵は移動中の現在位置を追い、建造物はその上端を指す。HPバーと重ならないよう、バーより上を投影する。 */

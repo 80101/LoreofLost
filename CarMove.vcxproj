@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -192,7 +192,26 @@
     <ClCompile Include="scene\ResultScene.cpp" />
     <ClCompile Include="scene\TitleScene.cpp" />
     <ClCompile Include="scene\TitleSceneUI.cpp" />
+    <ClCompile Include="ui\battle\BattleHud.cpp"></ClCompile>
+    <ClCompile Include="ui\battle\BattleWorldDisplay.cpp"></ClCompile>
+    <ClCompile Include="ui\effects\BattleCombatFeedback.cpp"></ClCompile>
+    <ClCompile Include="ui\effects\BattleCountdown.cpp"></ClCompile>
+    <ClCompile Include="ui\effects\BattleEnding.cpp"></ClCompile>
+    <ClCompile Include="ui\battle\BattleOverlay.cpp"></ClCompile>
+    <ClCompile Include="gameplay\battle\BattleInput.cpp"></ClCompile>
+    <ClCompile Include="gameplay\battle\BattleMovement.cpp"></ClCompile>
+    <ClCompile Include="gameplay\battle\BattleActors.cpp"></ClCompile>
+    <ClCompile Include="gameplay\battle\BattleCombat.cpp"></ClCompile>
+    <ClCompile Include="gameplay\battle\BattleMatchFlow.cpp"></ClCompile>
+    <ClCompile Include="gameplay\ai\BattleAiConnection.cpp"></ClCompile>
+    <ClCompile Include="diagnostics\BattleAiDiagnostics.cpp"></ClCompile>
+    <ClCompile Include="gameplay\session\GameSession.cpp"></ClCompile>
+    <ClCompile Include="ui\UiRuntime.cpp"></ClCompile>
+    <ClCompile Include="ui\CursorController.cpp"></ClCompile>
+    <ClCompile Include="diagnostics\DeveloperUi.cpp"></ClCompile>
     <ClCompile Include="scene\BattleScene.cpp" />
+    <ClCompile Include="settings\BattleSettingsStorage.cpp" />
+    <ClCompile Include="settings\BattleSettingsEditor.cpp" />
     <ClCompile Include="scene\BattleScenePractice.cpp" />
     <ClCompile Include="scene\FieldScene.cpp" />
     <ClCompile Include="scene\FieldSceneObjective.cpp" />
@@ -321,6 +340,14 @@
     <ClInclude Include="system\BgmState.h" />
     <ClInclude Include="system\MenuAudioState.h" />
     <ClInclude Include="scene\TitleScene.h" />
+    <ClInclude Include="settings\BattleSettings.h" />
+    <ClInclude Include="settings\BattleSettingsDetail.h" />
+    <ClInclude Include="ui\battle\BattleUiText.h" />
+    <ClInclude Include="gameplay\battle\BattleGeometry.h" />
+    <ClInclude Include="gameplay\session\GameSession.h"></ClInclude>
+    <ClInclude Include="ui\UiRuntime.h"></ClInclude>
+    <ClInclude Include="ui\CursorController.h"></ClInclude>
+    <ClInclude Include="diagnostics\DeveloperUi.h"></ClInclude>
     <ClInclude Include="scene\BattleScene.h" />
     <ClInclude Include="scene\FieldScene.h" />
     <ClInclude Include="system\FieldCampaignState.h" />

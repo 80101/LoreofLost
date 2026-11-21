@@ -1,3 +1,4 @@
+﻿#include "../gameplay/session/GameSession.h"
 #include "FieldScene.h"
 #include "../system/scenemanager.h"
 #include "../system/RuntimePaths.h"
@@ -304,7 +305,7 @@ void FieldScene::DrawGuardianSettings()
         const char* why=reason==FieldGuardianAi::ReturnReason::Timeout ? label(u8"追跡時間超過") :
             reason==FieldGuardianAi::ReturnReason::Leash ? label(u8"守備範囲超過") :
             reason==FieldGuardianAi::ReturnReason::NoPath ? label(u8"追跡経路なし") : label(u8"なし");
-        const bool defeated=SceneManager::Campaign().guardianDefeated[i];
+        const bool defeated=GameSession::Campaign().guardianDefeated[i];
         ImGui::Text(label(u8"状態：%s / %s"),state,defeated ? label(u8"撃破済み") :
             !m_enemyAttackEnabled ? label(u8"AI停止中") : AvailableTarget()!=static_cast<int>(i) ? label(u8"攻略順待ち") : label(u8"行動中"));
         ImGui::Text(label(u8"帰還理由：%s / 追跡通算 %.2f 秒"),why,r.machine.elapsed);

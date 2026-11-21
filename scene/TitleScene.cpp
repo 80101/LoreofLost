@@ -1,8 +1,10 @@
+﻿#include "../gameplay/session/GameSession.h"
+#include "../ui/UiRuntime.h"
+#include "../ui/CursorController.h"
 #include "TitleScene.h"
 #include "../system/BgmManager.h"
 #include "../system/scenemanager.h"
 #include "../system/SharedCharacterAssets.h"
-#include "../system/DebugUI.h"
 #include "../system/RuntimePaths.h"
 #include "../system/MenuLightSettings.h"
 #include "../Application.h"
@@ -109,16 +111,16 @@ void TitleScene::init()
 {
     /** @details （詳細）素材読み込み中は直前の画面が残るため、ゲーム画像・OSカーソルとも非表示を保つ。 */
     m_cursorRevealPending=true;
-    DebugUI::SetCursorsHidden(true);
+    CursorController::SetCursorsHidden(true);
     /** @details （詳細）決定先の初期番号と演出の開始条件を分離し、未操作時の金色の波を止める。 */
     m_selected=0; m_hovered=-1; m_keyboardSelection=true;
     m_menuInteracted=false; m_menuInputWasActive=false;
     m_highlights={}; m_buttonEffectTime={}; m_buttonWasSelected={};
-    DebugUI::ClearDebugFunctions(); DebugUI::SetTitleScreen(true); LoadSettings();
+    UiRuntime::ClearSceneCallbacks(); UiRuntime::SetTitleScreen(true); LoadSettings();
     MenuLightSettings::Get(); MenuLightSettings::debugOpen=false;
     /** @details （詳細）旧選択ファイルは読み込まず、選び直しの予約があっても未選択で開く。 */
-    const bool openSelection=SceneManager::Opponent().openSelection;
-    SceneManager::Opponent().openSelection=false;
+    const bool openSelection=GameSession::Opponent().openSelection;
+    GameSession::Opponent().openSelection=false;
     OpenEnemySelection();
     if (!openSelection) m_page=Page::Menu;
     m_background=std::make_unique<CSprite>(1280,720,"assets/UI/Title/title_forest_background.png");
@@ -147,7 +149,7 @@ void TitleScene::init()
         m_animation.PlayAnimation(idle,true,1.0f,true); m_characterReady=true;
     }
     m_skinShader.Create("shader/vertexLightingOneSkinVS.hlsl","shader/vertexLightingPS.hlsl");
-    DebugUI::RegisterHUD([this]() { DrawMenu(); }); m_camera.Init();
+    UiRuntime::RegisterHUD([this]() { DrawMenu(); }); m_camera.Init();
 }
 
 void TitleScene::update(uint64_t delta)
@@ -170,12 +172,12 @@ void TitleScene::update(uint64_t delta)
     {
     case Action::Start:
         /** @details （詳細）初回の開始だけ練習の有無を選ぶ。選択済み状態は保存し、操作説明からは何度でも再練習できる。 */
-        if(!SceneManager::Practice().offered)m_page=Page::PracticeChoice;
+        if(!GameSession::Practice().offered)m_page=Page::PracticeChoice;
         else OpenEnemySelection();
         break;
     case Action::Practice:
-        SceneManager::Practice().requested=true;
-        SceneManager::MarkPracticeOffered();
+        GameSession::Practice().requested=true;
+        GameSession::MarkPracticeOffered();
         m_startFade=0;
         break;
     case Action::RollOpponent:
@@ -196,7 +198,7 @@ void TitleScene::update(uint64_t delta)
     case Action::ConfirmOpponent:
         if (m_page==Page::EnemySelection && m_drawState!=DrawState::Spinning && m_drawResult>=0 && m_drawResult<3 && m_startFade<0) {
             /** @details （詳細）手動選択か抽選済みのタイプだけを渡す。再戦はこのタイプを引き継ぎ、倍率は変更しない。 */
-            SceneManager::Opponent().type=m_drawResult;
+            GameSession::Opponent().type=m_drawResult;
             m_startFade=0;
         }
         break;
@@ -214,11 +216,11 @@ void TitleScene::update(uint64_t delta)
         m_startFade+=dt;
         if (m_startFade>=0.45f && m_loadingPresented)
         {
-            SceneManager::Campaign()=FieldCampaignState{};
+            GameSession::Campaign()=FieldCampaignState{};
             /** @brief （概要）直接対戦は勝利条件の操作待ちを挟まず、暗転解除後のカウントダウンから始める。
              * @details （詳細）実践チュートリアルの起動予約はPracticeで独立して保持し、練習の段階別案内を残す。 */
-            SceneManager::Campaign().directBattle=true;
-            SceneManager::Campaign().tutorialStep=FieldCampaignState::TutorialStep::Done;
+            GameSession::Campaign().directBattle=true;
+            GameSession::Campaign().tutorialStep=FieldCampaignState::TutorialStep::Done;
             SceneManager::SetCurrentScene("BattleScene");
         }
     }
@@ -282,14 +284,14 @@ void TitleScene::draw(uint64_t)
 
 void TitleScene::OnFramePresented()
 {
-    if(m_cursorRevealPending){m_cursorRevealPending=false;DebugUI::SetCursorsHidden(false);}
+    if(m_cursorRevealPending){m_cursorRevealPending=false;CursorController::SetCursorsHidden(false);}
 }
 
 void TitleScene::dispose()
 {
-    if(m_cursorRevealPending){m_cursorRevealPending=false;DebugUI::SetCursorsHidden(false);}
+    if(m_cursorRevealPending){m_cursorRevealPending=false;CursorController::SetCursorsHidden(false);}
     /** @details （詳細）HUDの参照を解除する。共有モデルは解放せず、フィールドや対戦で再利用する。 */
-    DebugUI::ClearDebugFunctions(); DebugUI::SetTitleScreen(false); m_camera.Dispose(); m_background.reset();
+    UiRuntime::ClearSceneCallbacks(); UiRuntime::SetTitleScreen(false); m_camera.Dispose(); m_background.reset();
 }
 
 REGISTER_CLASS(TitleScene)

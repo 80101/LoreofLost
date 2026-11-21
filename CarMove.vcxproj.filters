@@ -1,6 +1,51 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="ソース ファイル\gameplay\session">
+      <UniqueIdentifier>{8e46eb00-38bd-4bb6-b93a-de40ca667453}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\gameplay\session">
+      <UniqueIdentifier>{2af82c1e-8b67-40c0-b8ea-63568fb1eb8e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\diagnostics">
+      <UniqueIdentifier>{527c7459-ae0c-4fa1-baad-a3a727cb3a7a}</UniqueIdentifier>
+    </Filter>
+
+    <Filter Include="ソース ファイル\gameplay">
+      <UniqueIdentifier>{acf52b0c-63c7-4ef0-ac12-b9542ae4bf73}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\gameplay\battle">
+      <UniqueIdentifier>{2fedacaf-e165-426c-b530-e71e551ccfbe}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\gameplay\ai">
+      <UniqueIdentifier>{e61eb976-57b6-499e-a528-aa3338213fcb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\diagnostics">
+      <UniqueIdentifier>{2cd7a0bd-ac48-4197-bd64-e696c4a8bdd1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\gameplay">
+      <UniqueIdentifier>{1b22e7d0-5479-46b7-bf80-a63711f93d4c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\gameplay\battle">
+      <UniqueIdentifier>{ee3f599d-a7d6-4be0-a404-f8b9d89bea62}</UniqueIdentifier>
+    </Filter>
+
+    <Filter Include="ソース ファイル\ui">
+      <UniqueIdentifier>{7a8a4369-c5cf-40db-a805-27a5366ab7a1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\ui\battle">
+      <UniqueIdentifier>{b3732b4d-dd37-448e-ab5f-40c3b0b99c73}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\ui\effects">
+      <UniqueIdentifier>{18f2724d-a500-4aba-a0bc-ac1ab96126a1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\ui">
+      <UniqueIdentifier>{56652a47-fa1b-4d61-bf6b-b15887810a90}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\ui\battle">
+      <UniqueIdentifier>{bba04ab5-8991-4c9f-9f19-c5f85e58c48f}</UniqueIdentifier>
+    </Filter>
+
     <Filter Include="ソース ファイル">
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
@@ -189,9 +234,62 @@
     <ClCompile Include="system\utility.cpp">
       <Filter>ソース ファイル\system</Filter>
     </ClCompile>
+    <ClCompile Include="ui\battle\BattleHud.cpp">
+      <Filter>ソース ファイル\ui\battle</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\battle\BattleWorldDisplay.cpp">
+      <Filter>ソース ファイル\ui\battle</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\effects\BattleCombatFeedback.cpp">
+      <Filter>ソース ファイル\ui\effects</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\effects\BattleCountdown.cpp">
+      <Filter>ソース ファイル\ui\effects</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\effects\BattleEnding.cpp">
+      <Filter>ソース ファイル\ui\effects</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\battle\BattleOverlay.cpp">
+      <Filter>ソース ファイル\ui\battle</Filter>
+    </ClCompile>
+    <ClCompile Include="gameplay\battle\BattleInput.cpp">
+      <Filter>ソース ファイル\gameplay\battle</Filter>
+    </ClCompile>
+    <ClCompile Include="gameplay\battle\BattleMovement.cpp">
+      <Filter>ソース ファイル\gameplay\battle</Filter>
+    </ClCompile>
+    <ClCompile Include="gameplay\battle\BattleActors.cpp">
+      <Filter>ソース ファイル\gameplay\battle</Filter>
+    </ClCompile>
+    <ClCompile Include="gameplay\battle\BattleCombat.cpp">
+      <Filter>ソース ファイル\gameplay\battle</Filter>
+    </ClCompile>
+    <ClCompile Include="gameplay\battle\BattleMatchFlow.cpp">
+      <Filter>ソース ファイル\gameplay\battle</Filter>
+    </ClCompile>
+    <ClCompile Include="gameplay\ai\BattleAiConnection.cpp">
+      <Filter>ソース ファイル\gameplay\ai</Filter>
+    </ClCompile>
+    <ClCompile Include="diagnostics\BattleAiDiagnostics.cpp">
+      <Filter>ソース ファイル\diagnostics</Filter>
+    </ClCompile>
+    <ClCompile Include="gameplay\session\GameSession.cpp">
+      <Filter>ソース ファイル\gameplay\session</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\UiRuntime.cpp">
+      <Filter>ソース ファイル\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\CursorController.cpp">
+      <Filter>ソース ファイル\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="diagnostics\DeveloperUi.cpp">
+      <Filter>ソース ファイル\diagnostics</Filter>
+    </ClCompile>
     <ClCompile Include="scene\BattleScene.cpp">
       <Filter>ソース ファイル\scene</Filter>
     </ClCompile>
+    <ClCompile Include="settings\BattleSettingsStorage.cpp" />
+    <ClCompile Include="settings\BattleSettingsEditor.cpp" />
     <ClCompile Include="scene\BattleScenePractice.cpp">
       <Filter>ソース ファイル\scene</Filter>
     </ClCompile>
@@ -588,6 +686,26 @@
     </ClInclude>
     <ClInclude Include="system\utility.h">
       <Filter>ソース ファイル\system</Filter>
+    </ClInclude>
+    <ClInclude Include="settings\BattleSettings.h" />
+    <ClInclude Include="settings\BattleSettingsDetail.h" />
+    <ClInclude Include="ui\battle\BattleUiText.h">
+      <Filter>ヘッダー ファイル\ui\battle</Filter>
+    </ClInclude>
+    <ClInclude Include="gameplay\battle\BattleGeometry.h">
+      <Filter>ヘッダー ファイル\gameplay\battle</Filter>
+    </ClInclude>
+    <ClInclude Include="gameplay\session\GameSession.h">
+      <Filter>ヘッダー ファイル\gameplay\session</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\UiRuntime.h">
+      <Filter>ヘッダー ファイル\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\CursorController.h">
+      <Filter>ヘッダー ファイル\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="diagnostics\DeveloperUi.h">
+      <Filter>ヘッダー ファイル\diagnostics</Filter>
     </ClInclude>
     <ClInclude Include="scene\BattleScene.h">
       <Filter>ソース ファイル\scene</Filter>

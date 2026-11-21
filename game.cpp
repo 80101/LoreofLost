@@ -1,6 +1,9 @@
+﻿#include "ui/UiRuntime.h"
+#include "ui/CursorController.h"
+#include "Application.h"
+#include "diagnostics/DeveloperUi.h"
 #include	<cstdint>
 #include	"system/renderer.h"
-#include    "system/DebugUI.h"
 #include    "system/CDirectInput.h"
 #include	"system/scenemanager.h"
 #include	"fpscontrol.h"
@@ -14,7 +17,7 @@
 namespace
 {
     using FrameClock=std::chrono::steady_clock;
-    DebugUI::FrameTiming g_frameTiming; ///< @brief （概要）次フレーム開始時に全体時間を確定する計測値。
+    DeveloperUi::FrameTiming g_frameTiming; ///< @brief （概要）次フレーム開始時に全体時間を確定する計測値。
     /** @brief （概要）2時刻の差を小数ミリ秒で取得する。 */
     double ElapsedMs(FrameClock::time_point from,FrameClock::time_point to)
     { return std::chrono::duration<double,std::milli>(to-from).count(); }
@@ -38,7 +41,7 @@ void gameinit()
 	SphereDrawerInit();
 
 	// デバッグUIの初期化
-	DebugUI::Init(Renderer::GetDevice(), Renderer::GetDeviceContext());
+	UiRuntime::Init(Renderer::GetDevice(), Renderer::GetDeviceContext());
 
 	// シーンマネージャの初期化
 	SceneManager::Init();
@@ -47,7 +50,7 @@ void gameinit()
 	SceneManager::SetCurrentScene("TitleScene");
 
 	/** @details （詳細）カーソルの表示と制限は、設定画面との前後関係を管理する処理へまとめる。 */
-	DebugUI::UpdateCursorMode();
+	CursorController::UpdateCursorMode();
 
 }
 
@@ -58,9 +61,9 @@ void gameupdate(uint64_t deltatime)
 	if (CInputManager::GetInstance().IsKeyTriggered(DIK_ESCAPE) &&
 		(!SceneManager::GetCurrentScene() || !SceneManager::GetCurrentScene()->UsesGameMenu()))
 	{
-		DebugUI::ToggleCursorRelease();
+		CursorController::ToggleCursorRelease();
 	}
-	DebugUI::UpdateCursorMode();
+	CursorController::UpdateCursorMode();
 
 	SceneManager::ApplySceneChange();
 
@@ -81,12 +84,12 @@ void gamedraw(uint64_t deltatime)
 	SceneManager::Draw(deltatime);
 
 	// デバッグUIの描画
-	DebugUI::Render();
+	UiRuntime::Render();
 
 	// マウスカーソル描画
 	MouseCursor* mouseCursor = SceneManager::GetMouseCursor();
 
-	if (mouseCursor && DebugUI::IsGameMouseActive() && !DebugUI::AreCursorsHidden())
+	if (mouseCursor && CursorController::IsGameMouseActive() && !CursorController::AreCursorsHidden())
 	{
 		mouseCursor->draw(deltatime);
 	}
@@ -103,7 +106,7 @@ void gamedraw(uint64_t deltatime)
 void gamedispose() 
 {
 	// デバッグUIの終了処理
-	DebugUI::DisposeUI();
+	UiRuntime::DisposeUI();
 
 	// シーンマネージャの終了処理
 	SceneManager::Dispose();
@@ -127,12 +130,12 @@ void gameloop()
 		g_frameTiming.frameMs=ElapsedMs(previousStart,frameStart);
 		g_frameTiming.otherMs=(std::max)(0.0,g_frameTiming.frameMs-g_frameTiming.updateMs-
 			g_frameTiming.drawMs-g_frameTiming.presentMs-g_frameTiming.limitWaitMs);
-		DebugUI::RecordFrameTiming(g_frameTiming);
+		DeveloperUi::RecordFrameTiming(g_frameTiming);
 	}
 	previousStart=frameStart;
 	hasPrevious=true;
 	/** @details （詳細）フレーム途中のImGui操作では待機状態を変えず、次フレームから適用する。 */
-	g_frameTiming.limitEnabled=DebugUI::IsFrameLimitEnabled();
+	g_frameTiming.limitEnabled=DeveloperUi::IsFrameLimitEnabled();
 	uint64_t delta_time = 0;
 
 	// フレームの待ち時間を計算する

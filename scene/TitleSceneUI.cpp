@@ -1,3 +1,4 @@
+﻿#include "../gameplay/session/GameSession.h"
 #include "TitleScene.h"
 #include "../system/ControlMode.h"
 #include "../system/imgui/imgui.h"
@@ -398,7 +399,7 @@ void TitleScene::DrawMenu()
         const ImVec2 panel(origin.x+(width-1000*scale)*.5f,origin.y+(height-562*scale)*.5f);
         const int choice=m_gameMenuUi.DrawPracticeChoice(panel,scale);
         if(choice==1)m_action=Action::Practice;
-        if(choice==2){SceneManager::MarkPracticeOffered();SceneManager::Practice().requested=false;OpenEnemySelection();}
+        if(choice==2){GameSession::MarkPracticeOffered();GameSession::Practice().requested=false;OpenEnemySelection();}
         if(choice==3 || (foreground&&ImGui::IsKeyPressed(ImGuiKey_Escape,false))){m_page=Page::Menu;MenuAudio::Request(MenuAudio::Cue::Back);}
     }
     else if(m_page==Page::Help || m_page==Page::Settings)

@@ -1,4 +1,5 @@
-#pragma once
+﻿#pragma once
+#include "../diagnostics/DeveloperUi.h"
 
 #include <d3d11.h>
 #include <vector>
@@ -9,20 +10,12 @@
 #include "imgui/imgui_impl_dx11.h"
 #include "imgui/imgui_impl_win32.h"
 
+/** @brief （概要）旧コード向けの互換窓口。新しい処理はUiRuntime・DeveloperUi・CursorControllerを使う。
+ * @details （詳細）状態と描画コールバックを所有せず、それぞれの担当へ委譲する。 */
 class DebugUI {
 
-    static std::vector<std::function<void(void)>> m_debugfunction;
-    static std::vector<std::function<void(void)>> m_hudFunctions;
 public:
-    /** @brief （概要）完了した1フレームのCPU側経過時間。単位はミリ秒。
-     * @details （詳細）描画はメインPresentを除く命令発行・ImGui処理。GPUの実行時間とは異なる。
-     * frameMsは開始から次の開始まで、otherMsはメッセージ処理など各区間外の残り時間。 */
-    struct FrameTiming
-    {
-        double updateMs=0,drawMs=0,presentMs=0,limitWaitMs=0,otherMs=0,frameMs=0;
-        double limitPlannedMs=0,limitOvershootMs=0; ///< @brief （概要）ソフト側待機の予定と、実待機が予定を超えた時間。合計時間へは加算しない。
-        bool limitEnabled=true; ///< @brief （概要）このフレームで実際に使用した制限状態。ON/OFFの集計混在を防ぐ。
-    };
+    using FrameTiming=DeveloperUi::FrameTiming;
     /** @brief （概要）前フレームの全区間が確定した時点で計測を記録する。
      * @param timing （引数）同一フレームに対応した処理時間と実際のフレーム間隔。 */
     static void RecordFrameTiming(const FrameTiming& timing);

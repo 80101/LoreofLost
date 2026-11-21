@@ -1,25 +1,9 @@
-#include	"scenemanager.h"
+﻿#include	"scenemanager.h"
 #include	"SceneClassFactory.h"
 #include "MenuAudio.h"
 #include "BgmManager.h"
-#include "RuntimePaths.h"
-#include <fstream>
 
 std::unique_ptr<MouseCursor> SceneManager::m_mouseCursor;
-
-SceneManager::PracticeSession& SceneManager::Practice(){
-    static PracticeSession value=[](){PracticeSession loaded;int version=0,offered=0;
-        std::ifstream in(RuntimePaths::Settings("battle_practice_settings.txt"));
-        if(in>>version>>offered && version==1)loaded.offered=offered==1;
-        return loaded;}();
-    return value;
-}
-void SceneManager::MarkPracticeOffered(){
-    Practice().offered=true;
-    const auto path=RuntimePaths::Settings("battle_practice_settings.txt");
-    std::ofstream out(RuntimePaths::TemporarySettings(path));out<<"1 1\n";
-    RuntimePaths::CommitSettings(out,path);
-}
 
 // 登録されているシーンを全て破棄する
 void SceneManager::Dispose() 
@@ -71,7 +55,7 @@ void SceneManager::ApplySceneChange()
 
     /** @details （詳細）遭遇による探索から対戦への移動だけ、探索シーンを破棄せず保管する。 */
     const bool suspendField = m_currentScene && m_currentSceneName == "FieldScene" &&
-        m_nextSceneName == "BattleScene" && Campaign().encounterPending;
+        m_nextSceneName == "BattleScene" && GameSession::Campaign().encounterPending;
     const bool resumeField = m_currentSceneName == "BattleScene" &&
         m_nextSceneName == "FieldScene" && m_suspendedField != nullptr;
     if (suspendField)
