@@ -27,6 +27,8 @@ public:
     void draw(uint64_t deltatime) override;
     /** @brief （概要）タイトル用素材を準備し、ゲーム画面内のメニューHUDを登録する。 */
     void init() override;
+    /** @brief （概要）タイトル・敵選択の最初の画面提示を待って通常カーソルだけを復帰する。 */
+    void OnFramePresented() override;
     /** @brief （概要）HUDを解除し、共有モデルを保持したままタイトル専用資源を解放する。 */
     void dispose() override;
 
@@ -37,8 +39,8 @@ public:
     }
 
 private:
-    enum class Page { Menu, Help, Settings, EnemySelection }; ///< @brief （概要）敵選択・抽選・結果確認は同じページに表示する。
-    enum class Action { None, Start, Help, Settings, Exit, RollOpponent, SkipDraw, ConfirmOpponent }; ///< @brief （概要）HUDで選んだ操作を次の更新へ渡す。
+    enum class Page { Menu, Help, Settings, EnemySelection, PracticeChoice }; ///< @brief （概要）敵選択・抽選・結果確認は同じページに表示する。
+    enum class Action { None, Start, Help, Settings, Exit, RollOpponent, SkipDraw, ConfirmOpponent, Practice }; ///< @brief （概要）HUDで選んだ操作を次の更新へ渡す。
     enum class DrawState { None, Spinning, Result }; ///< @brief （概要）手動選択・抽選中・抽選結果の表示状態。
     DrawState m_drawState=DrawState::None;
     int m_enemyChoice=-1; ///< @brief （概要）今回確定した項目。-1は未選択、0～2は個性、3はランダム。保存しない。
@@ -75,6 +77,7 @@ private:
     float m_time=0,m_startFade=-1; ///< @brief （概要）演出の経過秒数と開始暗転。負値は開始前。
     float m_cameraTime=0; ///< @brief （概要）カメラ演出だけの時間。説明・設定中は現在位置で止め、復帰時も飛ばさない。
     bool m_loadingPresented=false,m_firstHud=true,m_saveFailed=false; ///< @brief （概要）ロード案内表示済み、初回HUD、設定保存失敗の各状態。
+    bool m_cursorRevealPending=false; ///< @brief （概要）古い対戦画面上で通常カーソルを表示しないための初回Present待ち。
     Camera m_camera;
     GameMenuUi m_gameMenuUi; ///< @brief （概要）操作説明と設定で共用する画像メニュー。
     std::unique_ptr<CSprite> m_background; ///< @brief （概要）文字・人物を含まない森の背景。

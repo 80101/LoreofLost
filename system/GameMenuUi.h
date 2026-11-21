@@ -14,7 +14,24 @@ public:
      * @param scale （引数）表示倍率。
      * @return （戻り値）戻るボタンが押されたか。 */
     bool DrawTitle(bool help,ImVec2 origin,float scale);
+    /** @brief （概要）操作説明から練習を開始する予約を一度だけ取り出す。
+     * @return （戻り値）練習ボタンが押されたか。 */
+    bool TakePracticeRequest(){const bool value=m_practiceRequested;m_practiceRequested=false;return value;}
+    /** @brief （概要）開始時に練習の有無を選ぶ画像画面を表示する。
+     * @param origin （引数）左上。
+     * @param scale （引数）倍率。
+     * @return （戻り値）0は待機、1は練習、2は練習せず敵選択、3はタイトルへ戻る。 */
+    int DrawPracticeChoice(ImVec2 origin,float scale);
+    /** @brief （概要）実践練習の課題・成功表示・スキップ・再練習ボタンを描く。
+     * @param title （引数）段階名。
+     * @param line1 （引数）操作説明。
+     * @param line2 （引数）補足。
+     * @param success （引数）成功演出中か。
+     * @param complete （引数）全課題が完了したか。
+     * @return （戻り値）0は待機、1はスキップまたは敵選択、2は再練習。 */
+    int DrawPractice(const char* title,const char* line1,const char* line2,bool success,bool complete);
     /** @brief （概要）右上のメニューボタンと、開いている右側パネルを描く。
+     * @details （詳細）操作音のBeginFrame・EndFrameは、練習案内とまとめてBattleSceneのHUD呼び出し元で管理する。
      * @param menu （引数）一時停止の状態。
      * @param available （引数）決着・ロード中以外でメニューを使えるか。
      * @return （戻り値）タイトルへ戻る操作が確認されたか。 */
@@ -23,6 +40,7 @@ public:
      * @return （戻り値）OSカーソルが右上ボタンの内側ならtrue。 */
     bool PointerOverMenuButton() const;
 private:
+    bool m_practiceRequested=false; ///< @brief （概要）操作説明から次の更新へ渡す練習予約。
     CTexture wide,side,buttons,sliders,icons,keycap,mouse,resource;
     /** @brief （概要）操作モード・勝利条件・補足説明を区切る文字なしの細金枠。 */
     CTexture modeFrame,victoryFrame,notesFrame;

@@ -6,6 +6,7 @@
 #include "../system/MenuLightSettings.h"
 #include "../system/MenuAudio.h"
 #include "../system/GlobalAudioSettings.h"
+#include "../system/SceneManager.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -319,7 +320,7 @@ void TitleScene::DrawMenu()
         const ImVec2 a=p(center-logoWidth*0.5f,height*0.09f),b=p(center+logoWidth*0.5f,height*0.09f+logoWidth*0.5f);
         if (auto* texture=m_logo.GetShaderResourceView()) draw->AddImage(reinterpret_cast<ImTextureID>(texture),a,b);
         else draw->AddText(ImGui::GetFont(),38*scale,a,IM_COL32(235,207,136,255),"Lore-of-Last");
-        const char* names[]={Text(u8"ゲーム開始"),Text(u8"操作説明"),Text(u8"設定"),Text(u8"終了")};
+        const char* names[]={Text(u8"ゲーム開始"),Text(u8"操作説明／チュートリアル"),Text(u8"設定"),Text(u8"終了")};
         const ImVec2 mouseDelta=ImGui::GetIO().MouseDelta;
         if (acceptMouseMotion && (mouseDelta.x!=0 || mouseDelta.y!=0))
         {
@@ -375,7 +376,12 @@ void TitleScene::DrawMenu()
                 draw->AddImage(reinterpret_cast<ImTextureID>(frame),low,high,ImVec2(80.f/2172,190.f/724),ImVec2(2092.f/2172,530.f/724),
                     IM_COL32(static_cast<int>(215+40*tint),static_cast<int>(209+43*tint),static_cast<int>(185+50*tint),255));
             }
-            const float fontSize=24*scale;
+            /** @brief （概要）長い操作説明・チュートリアルの名称も、左右の余白を保って中央に収める。
+             * @details （詳細）通常の24pxを維持し、実測幅がボタン内幅を超える場合だけ縮小する。 */
+            float fontSize=24*scale;
+            const float labelWidth=ImGui::GetFont()->CalcTextSizeA(fontSize,FLT_MAX,0,names[i]).x;
+            const float availableWidth=high.x-low.x-32*scale;
+            if(labelWidth>availableWidth && labelWidth>0)fontSize*=availableWidth/labelWidth;
             const ImVec2 textSize=ImGui::GetFont()->CalcTextSizeA(fontSize,FLT_MAX,0,names[i]);
             const ImVec2 textPosition((low.x+high.x-textSize.x)*0.5f,(low.y+high.y-textSize.y)*0.5f-1*scale);
             draw->AddText(ImGui::GetFont(),fontSize,ImVec2(textPosition.x+scale,textPosition.y+scale),IM_COL32(3,7,4,220),names[i]);
@@ -386,6 +392,15 @@ void TitleScene::DrawMenu()
         if (foreground && m_startFade<0 && ImGui::IsKeyPressed(ImGuiKey_Enter,false)) m_action=static_cast<Action>(m_selected+1);
         draw->AddText(ImGui::GetFont(),12*scale,p(30*scale,height-28*scale),IM_COL32(187,181,158,200),Text(u8"マウスで選択 / ↑↓・Enterで決定"));
     }
+    else if(m_page==Page::PracticeChoice)
+    {
+        draw->AddRectFilled(origin,p(width,height),IM_COL32(3,8,5,120));
+        const ImVec2 panel(origin.x+(width-1000*scale)*.5f,origin.y+(height-562*scale)*.5f);
+        const int choice=m_gameMenuUi.DrawPracticeChoice(panel,scale);
+        if(choice==1)m_action=Action::Practice;
+        if(choice==2){SceneManager::MarkPracticeOffered();SceneManager::Practice().requested=false;OpenEnemySelection();}
+        if(choice==3 || (foreground&&ImGui::IsKeyPressed(ImGuiKey_Escape,false))){m_page=Page::Menu;MenuAudio::Request(MenuAudio::Cue::Back);}
+    }
     else if(m_page==Page::Help || m_page==Page::Settings)
     {
         draw->AddRectFilled(origin,p(width,height),IM_COL32(3,8,5,120));
@@ -393,6 +408,7 @@ void TitleScene::DrawMenu()
         if(m_gameMenuUi.DrawTitle(m_page==Page::Help,panel,scale) || (foreground && ImGui::IsKeyPressed(ImGuiKey_Escape,false))) {
             GlobalAudio::Save();m_page=Page::Menu;MenuAudio::Request(MenuAudio::Cue::Back);
         }
+        if(m_gameMenuUi.TakePracticeRequest())m_action=Action::Practice;
     }
     else
     {
@@ -421,7 +437,7 @@ void TitleScene::DrawMenu()
             ForestUi::Text(heading,{low.x+size.x*0.5f,headingLow.y+headingHeight*0.5f},25*scale,IM_COL32(242,217,153,255),headingWidth-48*scale);
             ImGui::Dummy({0,65*scale});
         } else {
-            ImGui::TextColored(ImVec4(0.9f,0.77f,0.45f,1),"%s",m_page==Page::Help ? Text(u8"操作説明") : Text(u8"タイトル画面の設定"));
+            ImGui::TextColored(ImVec4(0.9f,0.77f,0.45f,1),"%s",m_page==Page::Help ? Text(u8"操作説明／チュートリアル") : Text(u8"タイトル画面の設定"));
             ImGui::Separator();
         }
         ImGui::BeginDisabled(m_startFade>=0);

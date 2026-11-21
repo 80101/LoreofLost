@@ -17,14 +17,15 @@ constexpr ImU32 Gold=IM_COL32(241,219,165,255),Ivory=IM_COL32(234,231,212,255);
  * @param uvLow （引数）透明余白を除く左上UV。
  * @param uvHigh （引数）透明余白を除く右下UV。
  * @param cornerUv （引数）元画像で維持する角のUV寸法。
- * @param corner （引数）画面上の角の寸法。 */
-void HelpPanel(const CTexture& tex,ImVec2 low,ImVec2 high,ImVec2 uvLow,ImVec2 uvHigh,ImVec2 cornerUv,float corner){
+ * @param corner （引数）画面上の角の寸法。
+ * @param targetDraw （引数）省略時は現在のウィンドウ。練習案内では最前面を指定する。 */
+void HelpPanel(const CTexture& tex,ImVec2 low,ImVec2 high,ImVec2 uvLow,ImVec2 uvHigh,ImVec2 cornerUv,float corner,ImDrawList* targetDraw=nullptr){
  const float x[]={low.x,low.x+corner,high.x-corner,high.x};
  const float y[]={low.y,low.y+corner,high.y-corner,high.y};
  const float u[]={uvLow.x,uvLow.x+cornerUv.x,uvHigh.x-cornerUv.x,uvHigh.x};
  const float v[]={uvLow.y,uvLow.y+cornerUv.y,uvHigh.y-cornerUv.y,uvHigh.y};
  for(int row=0;row<3;++row)for(int col=0;col<3;++col)
-  ForestUi::Image(tex,{x[col],y[row]},{x[col+1],y[row+1]},{u[col],v[row]},{u[col+1],v[row+1]});
+  ForestUi::Image(tex,{x[col],y[row]},{x[col+1],y[row+1]},{u[col],v[row]},{u[col+1],v[row+1]},IM_COL32_WHITE,targetDraw);
 }
 /** @brief （概要）説明文の左端をそろえ、指定した文字サイズを維持する。
  * @param text （引数）表示する文章。
@@ -114,7 +115,7 @@ bool GameMenuUi::DrawTitle(bool help,ImVec2 origin,float scale){
  m_drawList=ImGui::GetWindowDrawList();
  const auto p=[&](float x,float y){return ImVec2(origin.x+x*scale,origin.y+y*scale);};
  Image(wide,origin,p(1000,562));
- Text(T(help ? u8"操作説明" : u8"設定"),p(500,60),32*scale,Gold,850*scale);
+ Text(T(help ? u8"操作説明／チュートリアル" : u8"設定"),p(500,60),32*scale,Gold,850*scale);
  if(help)HelpPanel(modeFrame,p(50,112),p(950,199),{25.f/2172,262.f/724},{2148.f/2172,461.f/724},{80.f/2172,60.f/724},15*scale);
  /** @brief （概要）操作モードの見出しと選択ボタンを、帯の縦中央にそろえる。
   * @details （詳細）帯の上下112～199の中央を基準とし、高さ46のボタンの左上も同じ基準から求める。 */
@@ -155,8 +156,44 @@ bool GameMenuUi::DrawTitle(bool help,ImVec2 origin,float scale){
   HelpText(T(u8"攻撃移動：射程内を自動攻撃 ／ 直接指定で追跡"),p(356,447+notesOffsetY),18*scale);
   HelpText(T(easy ? u8"簡単操作：カメラ自動追従・射程を常時表示" : u8"通常操作：Aで射程表示 ／ Space：自分へ"),p(356,471+notesOffsetY),17*scale);
   HelpText(T(easy ? u8"ホイール：ズーム" : u8"画面端：カメラ移動 ／ ホイール：ズーム"),p(356,495+notesOffsetY),17*scale);
+  /** @brief （概要）練習への入口を勝利条件カードと同じ幅へ広げ、大きな文字だけで分かりやすく表示する。
+   * @details （詳細）文言は「チュートリアルで練習」のまま保ち、下の戻るボタンと補足欄には重ねない。 */
+  if(Button(T(u8"チュートリアルで練習"),p(45,437),{280*scale,48*scale}))m_practiceRequested=true;
  }else Audio(p(300,226),590*scale,.8f*scale);
  return Button(T(u8"タイトルに戻る"),p(65,493),{210*scale,43*scale});
+}
+int GameMenuUi::DrawPracticeChoice(ImVec2 origin,float scale){
+ m_drawList=ImGui::GetWindowDrawList();
+ const auto p=[&](float x,float y){return ImVec2(origin.x+x*scale,origin.y+y*scale);};
+ Image(wide,origin,p(1000,562));
+ Text(T(u8"短い練習をしますか？"),p(500,60),30*scale,Gold,850*scale);
+ Text(T(u8"移動 → 通常攻撃 → Q → 間合い → 資源取得"),p(500,224),24*scale,Ivory,850*scale);
+ Text(T(u8"実際の1対1ステージで練習できます。途中でスキップも可能です。"),p(500,272),19*scale,Ivory,850*scale);
+ if(Button(T(u8"練習してから始める"),p(270,326),{460*scale,64*scale}))return 1;
+ if(Button(T(u8"練習せず敵を選ぶ"),p(270,410),{460*scale,56*scale}))return 2;
+ if(Button(T(u8"タイトルに戻る"),p(65,493),{210*scale,43*scale}))return 3;
+ return 0;
+}
+int GameMenuUi::DrawPractice(const char* title,const char* line1,const char* line2,bool success,bool complete){
+ auto* vp=ImGui::GetMainViewport();if(!vp || vp->Size.x<=0 || vp->Size.y<=0)return 0;
+ const float scale=std::min(vp->Size.x/1280.f,vp->Size.y/720.f);
+ const ImVec2 origin(vp->Pos.x+24*scale,vp->Pos.y+18*scale);
+ const auto p=[&](float x,float y){return ImVec2(origin.x+x*scale,origin.y+y*scale);};
+ ImGui::SetNextWindowViewport(vp->ID);ImGui::SetNextWindowPos(origin);ImGui::SetNextWindowSize({650*scale,190*scale});
+ ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(0,0));
+ ImGui::Begin("###BattlePractice",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoBackground|ImGuiWindowFlags_NoFocusOnAppearing|ImGuiWindowFlags_NoScrollbar);
+ /** @details （詳細）課題表示も頭上UIの後へ描き、入力はパネル内だけで受け付ける。試合中メニューはさらにこの後へ描く。 */
+ m_drawList=ImGui::GetForegroundDrawList(vp);
+ HelpPanel(notesFrame,origin,p(650,190),{56.f/2172,193.f/724},{2115.f/2172,527.f/724},{80.f/2172,60.f/724},16*scale,DrawList());
+ Text(success ? T(u8"成功！ 次の練習へ") : title,p(325,30),25*scale,Gold,606*scale);
+ Text(line1,p(325,75),21*scale,Ivory,606*scale);
+ Text(line2,p(325,109),18*scale,Ivory,606*scale);
+ int action=0;
+ if(complete){
+  if(Button(T(u8"もう一度練習"),p(36,140),{260*scale,38*scale}))action=2;
+  if(Button(T(u8"敵を選んで対戦へ"),p(324,140),{290*scale,38*scale}))action=1;
+ }else if(Button(T(u8"練習をスキップ"),p(412,140),{202*scale,38*scale}))action=1;
+ ImGui::End();ImGui::PopStyleVar();return action;
 }
 bool GameMenuUi::PointerOverMenuButton() const {
  const auto* viewport=ImGui::GetMainViewport();POINT cursor{};
@@ -177,10 +214,9 @@ bool GameMenuUi::DrawBattle(GameMenuState& menu,bool available){
  ImGui::SetNextWindowSize(menu.Paused() ? viewport->Size : ImVec2(146*scale,38*scale));
  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(0,0));
  ImGui::Begin("###GamePauseMenu",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoBackground|ImGuiWindowFlags_NoBringToFrontOnFocus|ImGuiWindowFlags_NoFocusOnAppearing|ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse);
- MenuAudio::BeginFrame(300+static_cast<int>(menu.page),GetForegroundWindow()==Application::GetWindow());
  if(!menu.Paused()){
   if(Button(T(u8"メニュー"),{viewport->Pos.x+viewport->Size.x-164*scale,viewport->Pos.y+18*scale},{146*scale,38*scale}))menu.Open();
-  MenuAudio::EndFrame();ImGui::End();ImGui::PopStyleVar();return false;
+  ImGui::End();ImGui::PopStyleVar();return false;
  }
  auto* draw=DrawList();draw->AddRectFilled(viewport->Pos,{viewport->Pos.x+viewport->Size.x,viewport->Pos.y+viewport->Size.y},IM_COL32(1,8,5,155));
  const ImVec2 origin(viewport->Pos.x+viewport->Size.x-412*scale,viewport->Pos.y+(viewport->Size.y-550*scale)*.5f);
@@ -227,5 +263,5 @@ bool GameMenuUi::DrawBattle(GameMenuState& menu,bool available){
  }
  if(menu.Paused() && menu.page!=GameMenuState::Page::Main && Button(T(u8"戻る"),p(44,473),{150*scale,48*scale}))menu.page=GameMenuState::Page::Main;
  Text(T(u8"一時停止中　／　Escで戻る"),p(196,531),13*scale,Ivory,340*scale);
- MenuAudio::EndFrame();ImGui::End();ImGui::PopStyleVar();return title;
+ ImGui::End();ImGui::PopStyleVar();return title;
 }

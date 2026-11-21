@@ -1,7 +1,8 @@
-﻿#include "../system/FrameRate.h"
+#include "../system/FrameRate.h"
 #include "../system/RuntimePaths.h"
 #include "../system/BgmManager.h"
 #include "../system/GlobalAudioSettings.h"
+#include "../system/MenuAudio.h"
 #include "../system/ControlMode.h"
 #include "../system/AiTacticalEvaluator.h"
 #include    <memory>
@@ -713,7 +714,7 @@ void BattleScene::UpdateEnemyArcherAnimation(float dt)
 		return;
 	}
 	/** @details （詳細）デバッグ停止中も死亡演出は完走させる。生存中の姿勢だけを保持する。 */
-	if (m_debugEnemyStopped) return;
+	if (m_debugEnemyStopped && !m_practice.Active()) return;
 	if (UpdateQAnimation(m_enemyPoke, m_enemyArcherAnimation, m_enemyArcherAnimationState, m_enemyArcherSrt, dt))
 	{
 		// Retain the Q facing in the AI transform when the visual override ends.
@@ -798,46 +799,15 @@ void BattleScene::UpdateEnemyArcherAnimation(float dt)
 	m_enemyArcherSrt.pos = bossSrt.pos + Vector3(0.0f, m_archerGroundOffset, 0.0f);
 }
 
-/** @brief （概要）初めての対戦前に勝利条件を表示する。
- * @details （詳細）操作待ちの間は開始カウントを進めず、案内を閉じると通常のカウントへ戻る。 */
-void BattleScene::DrawTutorialHud()
-{
-	auto& tutorial=SceneManager::Campaign();
-	if ((!tutorial.encounterPending && !tutorial.directBattle) || m_matchStarted || m_campaignIntroPhase!=CampaignIntroPhase::Clear ||
-		tutorial.tutorialStep!=FieldCampaignState::TutorialStep::BattleIntro) return;
-	const ImGuiViewport* viewport=ImGui::GetMainViewport();
-	if (!viewport) return;
-	const float width=(std::min)(560.0f,viewport->Size.x*0.8f);
-	ImGui::SetNextWindowViewport(viewport->ID);
-	ImGui::SetNextWindowPos(ImVec2(viewport->Pos.x+viewport->Size.x*0.5f,viewport->Pos.y+viewport->Size.y*0.5f),ImGuiCond_Always,ImVec2(0.5f,0.5f));
-	ImGui::SetNextWindowSize(ImVec2(width,0));
-	ImGui::PushStyleColor(ImGuiCol_WindowBg,ImVec4(0.05f,0.08f,0.06f,0.97f));
-	ImGui::PushStyleColor(ImGuiCol_Border,ImVec4(0.72f,0.54f,0.25f,1));
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,2.0f);
-	ImGui::Begin("###BattleTutorial",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoBringToFrontOnFocus);
-	ImGui::TextColored(ImVec4(0.95f,0.79f,0.42f,1),"%s",UiUtf8(u8"1対1の勝利条件"));
-	ImGui::Separator();
-	ImGui::PushTextWrapPos(ImGui::GetCursorPosX()+width-35.0f);
-	ImGui::TextWrapped("%s",UiUtf8(u8"相手のHPを0にするか、資源を先に5個集めると勝利です。"));
-	ImGui::TextWrapped("%s",ControlMode::Get()==ControlMode::Mode::Easy ?
-		UiUtf8(u8"右クリックで移動・対象を攻撃。左クリックでアタックムーブ。Qは押して狙い、離して放ちます。") :
-		UiUtf8(u8"右クリックで移動・対象を攻撃。Aキーの後に左クリックでアタックムーブ。Qは押して狙い、離して放ちます。"));
-	ImGui::TextWrapped("%s",UiUtf8(u8"敵陣に長く留まるとダメージを受けます。相手との距離に気をつけましょう。"));
-	ImGui::PopTextWrapPos();
-	if (ImGui::Button(UiUtf8(u8"対戦へ進む"))) tutorial.tutorialStep=FieldCampaignState::TutorialStep::Done;
-	ImGui::SameLine();
-	if (ImGui::Button(UiUtf8(u8"案内をスキップ"))) tutorial.tutorialStep=FieldCampaignState::TutorialStep::Disabled;
-	ImGui::End();
-	ImGui::PopStyleVar();
-	ImGui::PopStyleColor(2);
-}
-
 BattleScene::BattleScene()
 {
 }
 
 void BattleScene::update(uint64_t deltatime)
 {
+	/** @details （詳細）描画中に破棄せず、次の更新で練習から敵選択へ戻る。練習のHPや弾は持ち越さない。 */
+	if(m_practiceExit){SceneManager::Practice().requested=false;SceneManager::Opponent().openSelection=true;SceneManager::Campaign()={};SceneManager::SetCurrentScene("TitleScene");return;}
+	if(m_practiceRetry){m_practiceRetry=false;m_practice.Start();m_practicePrepared=BattlePracticeState::Step::Inactive;}
 	/** @details （詳細）命中・取得・秒読み・勝敗音に同じ1対1用SE倍率を適用する。BGMは別管理する。 */
 	m_sound.SetMasterVolume(m_spacingSettings.seVolume);
 	/** @details （詳細）対戦時間を進める前に停止する。メニュー・BGMの共有管理だけは別途更新される。 */
@@ -880,9 +850,8 @@ void BattleScene::update(uint64_t deltatime)
 			if (m_campaignIntroPhase == CampaignIntroPhase::Clear)
 			{
 				if (!m_campaignClearPresented) return;
-				/** @details （詳細）案内を閉じるまで対戦とカウントを止め、暗転完了後に読める時間を確保する。 */
-				if (SceneManager::Campaign().tutorialStep==FieldCampaignState::TutorialStep::BattleIntro) return;
-				/** @details （詳細）暗転が完全に明けた画面を1フレーム表示してから「3」を出す。 */
+				/** @brief （概要）勝利条件ウィンドウの操作待ちを挟まず、自動で開始カウントへ進む。
+				 * @details （詳細）直前のPresent確認は維持し、暗転が完全に明けた画面を1フレーム提示してから「3」を出す。練習案内は開戦後に別途表示する。 */
 				m_campaignIntroPhase=CampaignIntroPhase::Countdown;
 				m_campaignIntroTime=0.0f;
 				m_countdown.Reset();
@@ -919,6 +888,10 @@ void BattleScene::update(uint64_t deltatime)
 		}
 		if (!m_matchStarted) return;
 	}
+	if(m_practice.Active()){
+		UpdateBattlePractice(static_cast<float>(deltatime)/1000000.f);
+		if(m_practice.step==BattlePracticeState::Step::Complete)return;
+	}
 	if (m_spacingMatchEnded && (SceneManager::Campaign().encounterPending || SceneManager::Campaign().directBattle))
 	{
 		UpdateMatchEnding(deltatime);
@@ -927,7 +900,7 @@ void BattleScene::update(uint64_t deltatime)
 	const bool menuInputBlocked=m_gameMenu.BlockInput(CInputManager::GetInstance().IsMousePressed(CInputManager::MOUSE_LEFT) ||
 		CInputManager::GetInstance().IsMousePressed(CInputManager::MOUSE_RIGHT) || CInputManager::GetInstance().IsKeyPressed(DIK_Q));
 	const bool uiCapturingInput = DebugUI::WantCaptureMouse() || ImGui::GetIO().WantTextInput || menuInputBlocked || m_gameMenuUi.PointerOverMenuButton();
-	if ((!m_spacingMatchEnded || m_matchResultReady) && (!uiCapturingInput || m_spacingMatchEnded) &&
+	if (!m_practice.Active() && (!m_spacingMatchEnded || m_matchResultReady) && (!uiCapturingInput || m_spacingMatchEnded) &&
 		CInputManager::GetInstance().IsKeyTriggered(DIK_R))
 	{
 		if (SceneManager::Campaign().encounterPending && m_matchResultReady)
@@ -1435,7 +1408,7 @@ void BattleScene::update(uint64_t deltatime)
 		for (auto& e : m_enemies)
 		{
 			/** @details （詳細）移動と通常攻撃の段階をまとめて停止し、再開時は途中から継続する。 */
-			if (!m_debugEnemyStopped || e->IsDead()) e->update(deltatime);
+			if (!m_debugEnemyStopped || m_practice.Active() || e->IsDead()) e->update(deltatime);
 		}
 
 		// 敵の高さを地面に
@@ -2950,8 +2923,12 @@ void BattleScene::init()
 	for (size_t i=0;i<m_overheadStatusTextures.size();++i)
 		m_overheadStatusTextures[i].Load(std::string("assets/UI/OverheadStatus/")+overheadPaths[i]);
 	m_gameMenuUi.Load();
-	DebugUI::RegisterHUD([this]() { ImGui::BeginDisabled(m_gameMenu.Paused());DrawAttackTargetMarkers(); DrawMatchHUD(); DrawCombatFeedback(); DrawOverheadStatus(); DrawMatchOverlay(); DrawTutorialHud();ImGui::EndDisabled();
-		if(m_gameMenuUi.DrawBattle(m_gameMenu,!m_spacingMatchEnded))m_menuReturnTitle=true; });
+	DebugUI::RegisterHUD([this]() {
+        /** @details （詳細）練習案内と右側メニューの操作音を一つのフレームとして扱い、ホバー履歴の相互リセットを防ぐ。 */
+        MenuAudio::BeginFrame(300+static_cast<int>(m_gameMenu.page),GetForegroundWindow()==Application::GetWindow());
+        ImGui::BeginDisabled(m_gameMenu.Paused());DrawAttackTargetMarkers();DrawMatchHUD();DrawCombatFeedback();DrawOverheadStatus();DrawMatchOverlay();if(m_practice.Active())DrawBattlePractice();ImGui::EndDisabled();
+        if(m_gameMenuUi.DrawBattle(m_gameMenu,!m_spacingMatchEnded))m_menuReturnTitle=true;
+        MenuAudio::EndFrame(); });
 
 	DebugUI::RedistDebugFunction([this]()
 		{
@@ -3156,6 +3133,7 @@ void BattleScene::init()
 
 void BattleScene::dispose()
 {
+	if(m_practice.Active())SceneManager::Practice().requested=false;
 	DebugUI::SetGameMenuOpen(false);
 	if (m_previousSceneLightSaved)
 	{
@@ -3613,6 +3591,8 @@ Vector3 BattleScene::ResolveMoveGoal(const Vector3& clickPos)
 void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 {
 	if (!boss || !m_player || m_spacingMatchEnded) return;
+	/** @details （詳細）練習では通常AIの判断と資源狙いを止め、間合い課題の予告付きQだけを別途進める。倍率と保存値は保持する。 */
+	if(m_practice.Active()){boss->SetPrototypePlan(boss->getPos(),false);boss->SetPrototypeResourceTarget(m_resource.getPos(),m_resource.GetGeneration(),false);return;}
 	/** @details （詳細）開始前の選択は実行時だけ優先し、保存済みのAI切替や倍率には代入しない。 */
 	const int selectedType=SceneManager::Opponent().type;
 	const bool selectedOpponent=SceneManager::Campaign().directBattle && selectedType>=0 && selectedType<3;
@@ -4236,7 +4216,7 @@ void BattleScene::UpdateSpacingMatch(float dt)
 {
 	if (!m_player) return;
 	const float step = (std::max)(0.0f, dt);
-	if (m_resource.IsDead())
+	if (m_resource.IsDead() && !m_practice.Active())
 	{
 		m_resourceTimer = (std::max)(0.0f, m_resourceTimer - step);
 		if (m_resourceTimer <= 0.0f)
@@ -4290,9 +4270,9 @@ void BattleScene::UpdateSpacingMatch(float dt)
 		}
 	};
 	advancePoke(m_playerPoke);
-	if (!m_debugEnemyStopped) advancePoke(m_enemyPoke);
+	if (!m_debugEnemyStopped || m_practice.Active()) advancePoke(m_enemyPoke);
 
-	if (boss && !boss->IsDead() && !m_spacingMatchEnded && !m_debugEnemyStopped)
+	if (boss && !boss->IsDead() && !m_spacingMatchEnded && (!m_debugEnemyStopped || m_practice.Active()))
 	{
 		UpdateEnemyAI(boss, step);
 		/** @details （詳細）資源への通常矢は実在する同一世代だけを対象にする。確定済みの矢は既存処理が世代を検査する。 */
@@ -4310,6 +4290,8 @@ void BattleScene::UpdateSpacingMatch(float dt)
         shot.previousPosition = state.start;
         shot.direction = state.direction;
         shot.remaining = m_spacingSettings.qRange;
+        /** @details （詳細）練習相手のQは狙った位置の少し先で終了し、回避結果を長い弾の寿命待ちにしない。本番の射程は維持する。 */
+        if(m_practice.Active()&&!fromPlayer)shot.remaining=(std::min)(shot.remaining,(m_practiceShotTarget-state.start).Length()+80.f);
         shot.fromPlayer = fromPlayer;
         shot.speed = m_spacingSettings.qProjectileSpeed;
         shot.radius = m_spacingSettings.qWidth;
@@ -4324,7 +4306,7 @@ void BattleScene::UpdateSpacingMatch(float dt)
     };
     releaseQ(m_playerPoke, true);
     /** @details （詳細）停止中はQのため時間と発射も止める。発射済みの矢と被ダメージは通常通り扱う。 */
-    if (!m_debugEnemyStopped) releaseQ(m_enemyPoke, false);
+    if (!m_debugEnemyStopped || m_practice.Active()) releaseQ(m_enemyPoke, false);
 
 	m_player->SetSpacingActionLock(
 		m_playerPoke.windingUp || m_playerPoke.recoveryTimer > 0.0f);
@@ -7405,6 +7387,7 @@ void BattleScene::UpdateAttackMove()
 
 void BattleScene::QueueTerritoryEvents(float dt, BossEnemy* boss)
 {
+	if(m_practice.Active())return;
     const auto queue = [this, dt](const Vector3& start, const Vector3& end, bool playerVictim,
         double& elapsed, TerritoryClock& clock)
     {
@@ -7539,6 +7522,7 @@ void BattleScene::ResolveCombatFrame(float dt)
             m_resource.Damage(1);
             int& resources = hit.fromPlayer ? m_playerResources : m_enemyResources;
             ++resources;
+            if(hit.fromPlayer && m_practice.Active())m_practice.CollectedResource();
             if (hit.q) m_qOutcomes.Succeed(hit.order);
             m_resourceFeedback[hit.fromPlayer ? 0 : 1][std::clamp(resources-1,0,4)]=0.75f;
             AddCombatFeedback(2,resourcePosition+Vector3(0,8,0),hit.direction,hit.fromPlayer);
@@ -7553,7 +7537,9 @@ void BattleScene::ResolveCombatFrame(float dt)
         {
             const int hp = hit.fromPlayer ? boss->GetHP() : m_player->GetHP();
             if (hp <= 0) continue;
-            const int damage = std::clamp(hit.damage, 0, hp);
+            /** @details （詳細）練習はHP1を残し、何度失敗しても死亡・勝敗・リザルトへ進まない。採点は実際の接触結果で行う。 */
+            const int damage = std::clamp(hit.damage, 0, m_practice.Active() ? (std::max)(0,hp-1) : hp);
+            if(m_practice.Active()&&!hit.territory){if(hit.fromPlayer)m_practice.PlayerHit(hit.q);else m_practice.EnemyHit();}
             if (damage<=0) continue;
             if (hit.q) m_qOutcomes.Succeed(hit.order);
             if (hit.fromPlayer)
@@ -7588,6 +7574,10 @@ void BattleScene::ResolveCombatFrame(float dt)
     /** @details （詳細）最終区間での命中も解決してから空振りを判定する。決着で消える弾は空振り扱いにしない。 */
     for (const auto& shot:finished)
     {
+        if(m_practice.Active()&&!shot.fromPlayer&&!shot.hitCharacter){
+            Vector3 moved=m_player->getPos()-m_practiceShotTarget;moved.y=0;
+            m_practice.DodgedQ(moved.LengthSquared()>=20.f*20.f);
+        }
         const bool missed=m_qOutcomes.Finish(shot.order);
         if (missed && m_matchWinner==0)
         {
@@ -7600,6 +7590,7 @@ void BattleScene::ResolveCombatFrame(float dt)
 
 bool BattleScene::TryEndMatch()
 {
+	if(m_practice.Active())return false;
 	if (m_spacingMatchEnded) return true;
 	if (!m_player) return false;
 	if (m_matchWinner == 0) return false;
@@ -7717,6 +7708,9 @@ void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 
 void BattleScene::ResetMatch()
 {
+    if(SceneManager::Practice().requested)m_practice.Start();else m_practice.Stop();
+    m_practicePrepared=BattlePracticeState::Step::Inactive;
+    m_practiceExit=m_practiceRetry=false;
 	m_gameMenu={};m_menuPauseApplied=m_menuReturnTitle=false;m_sound.SetPaused(false);DebugUI::SetGameMenuOpen(false);
 	m_battleEnding.Reset(); m_battleEndingBlackDrawn=false;
 	/** @details （詳細）前の勝敗音を止めてから新しい試合へ戻す。読み込み済みの単発素材は保持する。 */

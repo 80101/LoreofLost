@@ -40,6 +40,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Game menu test compilation failed.' }
     & .\bld\foundation\game-menu-tests.exe
     if ($LASTEXITCODE -ne 0) { throw 'Game menu tests failed.' }
+    # @brief （概要）実践練習の段階進行・回避反撃・再練習をゲームなしで検証する。
+    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\BattlePracticeTests.cpp /Fobld\foundation\ /Febld\foundation\practice-tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'Battle practice test compilation failed.' }
+    & .\bld\foundation\practice-tests.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Battle practice tests failed.' }
     # @brief （概要）ゲーム画面を開かず、ぼかし用画像の透明度と奇数寸法の端を検証する。
     & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\UiSoftTextureTests.cpp system\UiSoftTexture.cpp /Fobld\foundation\ /Febld\foundation\soft-texture-tests.exe /link d3d11.lib"
     if ($LASTEXITCODE -ne 0) { throw 'UI soft texture test compilation failed.' }

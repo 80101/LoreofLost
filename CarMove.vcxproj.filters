@@ -192,6 +192,9 @@
     <ClCompile Include="scene\BattleScene.cpp">
       <Filter>ソース ファイル\scene</Filter>
     </ClCompile>
+    <ClCompile Include="scene\BattleScenePractice.cpp">
+      <Filter>ソース ファイル\scene</Filter>
+    </ClCompile>
     <ClCompile Include="scene\FieldScene.cpp">
       <Filter>ソース ファイル\scene</Filter>
     </ClCompile>
@@ -664,6 +667,7 @@
     <ClInclude Include="system\MenuAudio.h" />
     <ClInclude Include="system\GameMenuUi.h" />
     <ClInclude Include="system\GameMenuState.h" />
+    <ClInclude Include="system\BattlePracticeState.h" />
     <ClInclude Include="system\GlobalAudioSettings.h" />
     <ClInclude Include="system\BgmManager.h" />
     <ClInclude Include="system\BgmState.h" />

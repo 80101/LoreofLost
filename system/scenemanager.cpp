@@ -2,8 +2,24 @@
 #include	"SceneClassFactory.h"
 #include "MenuAudio.h"
 #include "BgmManager.h"
+#include "RuntimePaths.h"
+#include <fstream>
 
 std::unique_ptr<MouseCursor> SceneManager::m_mouseCursor;
+
+SceneManager::PracticeSession& SceneManager::Practice(){
+    static PracticeSession value=[](){PracticeSession loaded;int version=0,offered=0;
+        std::ifstream in(RuntimePaths::Settings("battle_practice_settings.txt"));
+        if(in>>version>>offered && version==1)loaded.offered=offered==1;
+        return loaded;}();
+    return value;
+}
+void SceneManager::MarkPracticeOffered(){
+    Practice().offered=true;
+    const auto path=RuntimePaths::Settings("battle_practice_settings.txt");
+    std::ofstream out(RuntimePaths::TemporarySettings(path));out<<"1 1\n";
+    RuntimePaths::CommitSettings(out,path);
+}
 
 // 登録されているシーンを全て破棄する
 void SceneManager::Dispose() 

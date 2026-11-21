@@ -50,6 +50,13 @@ public:
 	};
 	/** @brief （概要）同じ敵との再戦にも利用する対戦相手の記録を取得する。 */
 	static BattleOpponent& Opponent() { static BattleOpponent opponent; return opponent; }
+	/** @brief （概要）練習の起動予約と初回案内の選択済み状態。本番の個性・倍率は変更しない。 */
+	struct PracticeSession {bool requested=false,offered=false;};
+	/** @brief （概要）初回案内の保存値を一度だけ読み込む。
+	 * @return （戻り値）練習予約と初回案内の状態。 */
+	static PracticeSession& Practice();
+	/** @brief （概要）初回の練習案内を選択済みとして保存する。再練習の入口は残す。 */
+	static void MarkPracticeOffered();
 	/** @brief （概要）シーンを作り直しても残る探索の進行状態を取得する。 */
 	static FieldCampaignState& Campaign() { static FieldCampaignState state; return state; }
 	// シーン変更を予約する

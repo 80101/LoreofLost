@@ -33,6 +33,7 @@
 #include "../system/AStar.h"
 #include "../system/Sound.h"
 #include "../system/GameMenuUi.h"
+#include "../system/BattlePracticeState.h"
 #include "../system/AiStateMachine.h"
 #include "../system/ArenaMapSettings.h"
 #include "../system/AiUtility.h"
@@ -600,8 +601,18 @@ public:
 	void DrawAttackTargetMarker(const Vector3& center, const Vector3& extent, uint32_t color, float extraPadding = 0.0f);
 	void DrawMatchHUD();
 	void DrawMatchOverlay();
-	/** @brief （概要）最初の対戦前に勝利条件と案内終了ボタンを表示する。 */
-	void DrawTutorialHud();
+    /** @brief （概要）実際の移動・命中に応じた練習の段階と補助AIを更新する。
+     * @param dt （引数）一時停止を除く経過秒数。 */
+    void UpdateBattlePractice(float dt);
+    /** @brief （概要）課題開始時に練習用配置・HP・弾・待ち時間を初期化する。本番設定は書き換えない。 */
+    void PrepareBattlePracticeStep();
+    /** @brief （概要）課題・移動目標・成功・スキップと再練習を表示する。 */
+    void DrawBattlePractice();
+    BattlePracticeState m_practice;
+    BattlePracticeState::Step m_practicePrepared=BattlePracticeState::Step::Inactive;
+    Vector3 m_practiceMoveGoal=Vector3::Zero,m_practiceShotTarget=Vector3::Zero;
+    float m_practiceShotTimer=2.f;
+    bool m_practiceExit=false,m_practiceRetry=false,m_practiceSuccessPlayed=false;
 	/** @brief （概要）操作方式に対応した非操作型の画面下ガイドを描く。 */
 	void DrawControlGuide();
 	/** @brief （概要）現在の操作方式のガイド配置を調整・保存する。 */

@@ -107,6 +107,9 @@ void TitleScene::InitializeStage()
 
 void TitleScene::init()
 {
+    /** @details （詳細）素材読み込み中は直前の画面が残るため、ゲーム画像・OSカーソルとも非表示を保つ。 */
+    m_cursorRevealPending=true;
+    DebugUI::SetCursorsHidden(true);
     /** @details （詳細）決定先の初期番号と演出の開始条件を分離し、未操作時の金色の波を止める。 */
     m_selected=0; m_hovered=-1; m_keyboardSelection=true;
     m_menuInteracted=false; m_menuInputWasActive=false;
@@ -166,7 +169,14 @@ void TitleScene::update(uint64_t delta)
     switch (m_action)
     {
     case Action::Start:
-        OpenEnemySelection();
+        /** @details （詳細）初回の開始だけ練習の有無を選ぶ。選択済み状態は保存し、操作説明からは何度でも再練習できる。 */
+        if(!SceneManager::Practice().offered)m_page=Page::PracticeChoice;
+        else OpenEnemySelection();
+        break;
+    case Action::Practice:
+        SceneManager::Practice().requested=true;
+        SceneManager::MarkPracticeOffered();
+        m_startFade=0;
         break;
     case Action::RollOpponent:
         if (m_page==Page::EnemySelection && m_startFade<0 && m_drawState!=DrawState::Spinning) {
@@ -205,9 +215,10 @@ void TitleScene::update(uint64_t delta)
         if (m_startFade>=0.45f && m_loadingPresented)
         {
             SceneManager::Campaign()=FieldCampaignState{};
-            /** @details （詳細）探索遭遇にはせず、直接対戦として開始前の案内を一度だけ表示する。 */
+            /** @brief （概要）直接対戦は勝利条件の操作待ちを挟まず、暗転解除後のカウントダウンから始める。
+             * @details （詳細）実践チュートリアルの起動予約はPracticeで独立して保持し、練習の段階別案内を残す。 */
             SceneManager::Campaign().directBattle=true;
-            SceneManager::Campaign().tutorialStep=FieldCampaignState::TutorialStep::BattleIntro;
+            SceneManager::Campaign().tutorialStep=FieldCampaignState::TutorialStep::Done;
             SceneManager::SetCurrentScene("BattleScene");
         }
     }
@@ -269,8 +280,14 @@ void TitleScene::draw(uint64_t)
     context->OMSetDepthStencilState(depth.Get(),stencil); context->RSSetState(raster.Get()); context->OMSetBlendState(blend.Get(),factor,mask);
 }
 
+void TitleScene::OnFramePresented()
+{
+    if(m_cursorRevealPending){m_cursorRevealPending=false;DebugUI::SetCursorsHidden(false);}
+}
+
 void TitleScene::dispose()
 {
+    if(m_cursorRevealPending){m_cursorRevealPending=false;DebugUI::SetCursorsHidden(false);}
     /** @details （詳細）HUDの参照を解除する。共有モデルは解放せず、フィールドや対戦で再利用する。 */
     DebugUI::ClearDebugFunctions(); DebugUI::SetTitleScreen(false); m_camera.Dispose(); m_background.reset();
 }
