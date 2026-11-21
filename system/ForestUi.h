@@ -83,11 +83,12 @@ inline void PerimeterLight(ImVec2 low,ImVec2 high,float cut,float progress,float
  * @param high （引数）描画先の右下。
  * @param uvLow （引数）画像内の切り出し左上。
  * @param uvHigh （引数）画像内の切り出し右下。
- * @param tint （引数）画像へ乗算する色と不透明度。 */
-inline void Image(const CTexture& texture,ImVec2 low,ImVec2 high,ImVec2 uvLow={0,0},ImVec2 uvHigh={1,1},ImU32 tint=IM_COL32_WHITE)
+ * @param tint （引数）画像へ乗算する色と不透明度。
+ * @param targetDraw （引数）描画先。省略時は現在のウィンドウ。 */
+inline void Image(const CTexture& texture,ImVec2 low,ImVec2 high,ImVec2 uvLow={0,0},ImVec2 uvHigh={1,1},ImU32 tint=IM_COL32_WHITE,ImDrawList* targetDraw=nullptr)
 {
     if (auto* srv=texture.GetShaderResourceView())
-        ImGui::GetWindowDrawList()->AddImage(reinterpret_cast<ImTextureID>(srv),low,high,uvLow,uvHigh,tint);
+        (targetDraw ? targetDraw : ImGui::GetWindowDrawList())->AddImage(reinterpret_cast<ImTextureID>(srv),low,high,uvLow,uvHigh,tint);
 }
 
 /** @brief （概要）文字を指定座標の中央に置き、指定幅を超える場合だけ縮小する。
@@ -95,13 +96,14 @@ inline void Image(const CTexture& texture,ImVec2 low,ImVec2 high,ImVec2 uvLow={0
  * @param center （引数）文字全体の中心。
  * @param size （引数）文字の高さ。
  * @param color （引数）文字色。
- * @param maxWidth （引数）文字の最大横幅。 */
-inline void Text(const char* text,ImVec2 center,float size,ImU32 color,float maxWidth=FLT_MAX)
+ * @param maxWidth （引数）文字の最大横幅。
+ * @param targetDraw （引数）描画先。省略時は現在のウィンドウ。 */
+inline void Text(const char* text,ImVec2 center,float size,ImU32 color,float maxWidth=FLT_MAX,ImDrawList* targetDraw=nullptr)
 {
     auto* font=ImGui::GetFont();
     ImVec2 extent=font->CalcTextSizeA(size,FLT_MAX,0,text);
     if (extent.x>maxWidth && extent.x>0) { size*=maxWidth/extent.x; extent=font->CalcTextSizeA(size,FLT_MAX,0,text); }
-    ImGui::GetWindowDrawList()->AddText(font,size,ImVec2(center.x-extent.x*0.5f,center.y-extent.y*0.5f),color,text);
+    (targetDraw ? targetDraw : ImGui::GetWindowDrawList())->AddText(font,size,ImVec2(center.x-extent.x*0.5f,center.y-extent.y*0.5f),color,text);
 }
 
 /** @brief （概要）四隅の葉と金枠を引き伸ばさず、9分割して共通パネルを描く。

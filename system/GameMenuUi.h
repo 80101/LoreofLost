@@ -28,6 +28,35 @@ private:
     CTexture modeFrame,victoryFrame,notesFrame;
     /** @brief （概要）通常・発光状態を収めた、独立した閉じるボタンの画像。 */
     CTexture closeButton;
+    ImDrawList* m_drawList=nullptr; ///< @brief （概要）各画面の描画開始時に選び直す描画先。試合中は最前面を使う。
+    /** @brief （概要）選択中の描画先を取得する。
+     * @return （戻り値）メニューの画像・文字・クリップで共用する描画リスト。 */
+    ImDrawList* DrawList() const;
+    /** @brief （概要）メニューの描画先に画像を描く。
+     * @param texture （引数）画像。
+     * @param low （引数）左上。
+     * @param high （引数）右下。
+     * @param uvLow （引数）切り出し左上。
+     * @param uvHigh （引数）切り出し右下。 */
+    void Image(const CTexture& texture,ImVec2 low,ImVec2 high,ImVec2 uvLow={0,0},ImVec2 uvHigh={1,1});
+    /** @brief （概要）画像と同じ描画先に中央寄せの文字を描く。
+     * @param text （引数）文章。
+     * @param center （引数）表示中央。
+     * @param size （引数）文字サイズ。
+     * @param color （引数）文字色。
+     * @param maxWidth （引数）最大横幅。 */
+    void Text(const char* text,ImVec2 center,float size,ImU32 color,float maxWidth=FLT_MAX);
+    /** @brief （概要）アトラスのピクセル矩形を選び、メニューと同じ描画先に描く。
+     * @param tex （引数）アトラス。
+     * @param low （引数）表示左上。
+     * @param high （引数）表示右下。
+     * @param x （引数）切り出し左端。
+     * @param y （引数）切り出し上端。
+     * @param w （引数）切り出し幅。
+     * @param h （引数）切り出し高さ。
+     * @param tw （引数）画像全幅。
+     * @param th （引数）画像全高。 */
+    void Sprite(const CTexture& tex,ImVec2 low,ImVec2 high,float x,float y,float w,float h,float tw,float th);
     /** @brief （概要）画像ボタンを表示する。
      * @param label （引数）表示文字・識別子。
      * @param low （引数）左上。
