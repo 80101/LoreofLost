@@ -1,0 +1,2696 @@
+{
+  "elapsed_seconds": 135.4,
+  "files": 1418869,
+  "access_errors": 467,
+  "folders": [
+    {
+      "path": "C:\\Users",
+      "GiB": 143.633,
+      "files": 476599
+    },
+    {
+      "path": "C:\\Users\\G8010",
+      "GiB": 143.417,
+      "files": 475998
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive",
+      "GiB": 95.541,
+      "files": 202374
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ",
+      "GiB": 95.179,
+      "files": 202058
+    },
+    {
+      "path": "C:\\Program Files",
+      "GiB": 81.903,
+      "files": 300520
+    },
+    {
+      "path": "C:\\Riot Games",
+      "GiB": 53.52,
+      "files": 39121
+    },
+    {
+      "path": "C:\\Windows",
+      "GiB": 44.392,
+      "files": 205586
+    },
+    {
+      "path": "C:\\Riot Games\\League of Legends",
+      "GiB": 41.056,
+      "files": 38816
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\二年",
+      "GiB": 37.313,
+      "files": 6435
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData",
+      "GiB": 32.563,
+      "files": 180761
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\二年\\後期",
+      "GiB": 31.265,
+      "files": 4713
+    },
+    {
+      "path": "C:\\Riot Games\\League of Legends\\Game",
+      "GiB": 30.322,
+      "files": 403
+    },
+    {
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA",
+      "GiB": 30.223,
+      "files": 394
+    },
+    {
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL",
+      "GiB": 30.223,
+      "files": 394
+    },
+    {
+      "path": "C:\\Program Files\\Unity",
+      "GiB": 28.513,
+      "files": 154373
+    },
+    {
+      "path": "C:\\Program Files\\Unity\\Hub",
+      "GiB": 28.513,
+      "files": 154373
+    },
+    {
+      "path": "C:\\Program Files\\Unity\\Hub\\Editor",
+      "GiB": 28.513,
+      "files": 154373
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local",
+      "GiB": 28.439,
+      "files": 158829
+    },
+    {
+      "path": "C:\\UE_5.6",
+      "GiB": 25.759,
+      "files": 218990
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine",
+      "GiB": 24.312,
+      "files": 213738
+    },
+    {
+      "path": "C:\\Program Files\\Adobe",
+      "GiB": 19.615,
+      "files": 39786
+    },
+    {
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Champions",
+      "GiB": 19.047,
+      "files": 348
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\GM31",
+      "GiB": 19.039,
+      "files": 7419
+    },
+    {
+      "path": "C:\\LoreofLost",
+      "GiB": 18.955,
+      "files": 14533
+    },
+    {
+      "path": "C:\\Program Files\\Unity\\Hub\\Editor\\6000.3.13f1",
+      "GiB": 18.627,
+      "files": 100922
+    },
+    {
+      "path": "C:\\Program Files\\Unity\\Hub\\Editor\\6000.3.13f1\\Editor",
+      "GiB": 18.627,
+      "files": 100921
+    },
+    {
+      "path": "C:\\Windows\\WinSxS",
+      "GiB": 18.482,
+      "files": 143349
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\一年",
+      "GiB": 17.453,
+      "files": 145546
+    },
+    {
+      "path": "C:\\Program Files (x86)",
+      "GiB": 13.095,
+      "files": 33441
+    },
+    {
+      "path": "C:\\Windows\\System32",
+      "GiB": 12.309,
+      "files": 25573
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins",
+      "GiB": 11.938,
+      "files": 94589
+    },
+    {
+      "path": "C:\\Riot Games\\Teamfight Tactics",
+      "GiB": 11.602,
+      "files": 173
+    },
+    {
+      "path": "C:\\Riot Games\\Teamfight Tactics\\Live",
+      "GiB": 11.602,
+      "files": 173
+    },
+    {
+      "path": "C:\\Riot Games\\Teamfight Tactics\\Live\\TFT",
+      "GiB": 11.256,
+      "files": 85
+    },
+    {
+      "path": "C:\\Riot Games\\Teamfight Tactics\\Live\\TFT\\Content",
+      "GiB": 10.977,
+      "files": 20
+    },
+    {
+      "path": "C:\\Riot Games\\Teamfight Tactics\\Live\\TFT\\Content\\Paks",
+      "GiB": 10.977,
+      "files": 20
+    },
+    {
+      "path": "C:\\Program Files\\Unity\\Hub\\Editor\\6000.3.22f1",
+      "GiB": 9.886,
+      "files": 53451
+    },
+    {
+      "path": "C:\\Program Files\\Unity\\Hub\\Editor\\6000.3.22f1\\Editor",
+      "GiB": 9.886,
+      "files": 53450
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\GM31\\課題",
+      "GiB": 9.389,
+      "files": 2745
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk",
+      "GiB": 9.277,
+      "files": 32836
+    },
+    {
+      "path": "C:\\ProgramData",
+      "GiB": 9.268,
+      "files": 32088
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\HEW2025team",
+      "GiB": 8.714,
+      "files": 39564
+    },
+    {
+      "path": "C:\\Program Files\\Common Files",
+      "GiB": 8.017,
+      "files": 7565
+    },
+    {
+      "path": "C:\\US3S_Work",
+      "GiB": 8.006,
+      "files": 42183
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Premiere Pro 2027",
+      "GiB": 7.839,
+      "files": 18108
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Microsoft",
+      "GiB": 7.822,
+      "files": 66152
+    },
+    {
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Maps",
+      "GiB": 7.765,
+      "files": 12
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe",
+      "GiB": 7.748,
+      "files": 6668
+    },
+    {
+      "path": "C:\\US3S_Work\\US3S_Test",
+      "GiB": 7.575,
+      "files": 42179
+    },
+    {
+      "path": "C:\\US3S_Work\\US3S_Test\\Library",
+      "GiB": 7.556,
+      "files": 41898
+    },
+    {
+      "path": "C:\\LoreofLost\\.vs",
+      "GiB": 7.448,
+      "files": 68
+    },
+    {
+      "path": "C:\\LoreofLost\\.vs\\LoreofLost",
+      "GiB": 7.448,
+      "files": 68
+    },
+    {
+      "path": "C:\\LoreofLost\\.vs\\LoreofLost\\v17",
+      "GiB": 7.447,
+      "files": 63
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Visual Studio",
+      "GiB": 7.266,
+      "files": 28624
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Visual Studio\\2022",
+      "GiB": 7.266,
+      "files": 28624
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Enterprise",
+      "GiB": 7.266,
+      "files": 28624
+    },
+    {
+      "path": "C:\\Riot Games\\League of Legends\\Plugins",
+      "GiB": 7.012,
+      "files": 94
+    },
+    {
+      "path": "C:\\Windows\\System32\\DriverStore",
+      "GiB": 6.774,
+      "files": 4982
+    },
+    {
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository",
+      "GiB": 6.771,
+      "files": 3997
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft",
+      "GiB": 6.633,
+      "files": 5123
+    },
+    {
+      "path": "C:\\UE31_Work",
+      "GiB": 6.129,
+      "files": 2151
+    },
+    {
+      "path": "C:\\Riot Games\\League of Legends\\Plugins\\rcp-be-lol-game-data",
+      "GiB": 6.059,
+      "files": 4
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\二年\\前期",
+      "GiB": 6.048,
+      "files": 1722
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Media Encoder 2027",
+      "GiB": 5.976,
+      "files": 9907
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Binaries",
+      "GiB": 5.971,
+      "files": 13804
+    },
+    {
+      "path": "C:\\UE31_Work\\CppProject",
+      "GiB": 5.763,
+      "files": 1458
+    },
+    {
+      "path": "C:\\US3S_Work\\US3S_Test\\Library\\Bee",
+      "GiB": 5.574,
+      "files": 6178
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\一年\\CP11",
+      "GiB": 5.523,
+      "files": 1221
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027",
+      "GiB": 5.44,
+      "files": 8608
+    },
+    {
+      "path": "C:\\Users\\G8010\\.codex",
+      "GiB": 5.061,
+      "files": 8498
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\HEW2025team\\HEW2025_B06_Takahashi",
+      "GiB": 5.022,
+      "files": 470
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\SP31",
+      "GiB": 4.88,
+      "files": 687
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\一年\\専科",
+      "GiB": 4.864,
+      "files": 92662
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Office",
+      "GiB": 4.83,
+      "files": 12100
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Office\\root",
+      "GiB": 4.808,
+      "files": 12065
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Temp",
+      "GiB": 4.569,
+      "files": 2635
+    },
+    {
+      "path": "C:\\LoreofLost\\.vs\\LoreofLost\\v17\\ipch",
+      "GiB": 4.544,
+      "files": 37
+    },
+    {
+      "path": "C:\\LoreofLost\\.vs\\LoreofLost\\v17\\ipch\\AutoPCH",
+      "GiB": 4.544,
+      "files": 37
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\GM31\\前期",
+      "GiB": 4.496,
+      "files": 2856
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Maya2025",
+      "GiB": 4.35,
+      "files": 22464
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\GM31\\プロジェクト一覧",
+      "GiB": 4.216,
+      "files": 1179
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Packages",
+      "GiB": 4.134,
+      "files": 29333
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\SP31\\初期プロジェクト",
+      "GiB": 3.985,
+      "files": 586
+    },
+    {
+      "path": "C:\\LoreofLost\\bld",
+      "GiB": 3.96,
+      "files": 1892
+    },
+    {
+      "path": "C:\\US3S_Work\\US3S_Test\\Library\\Bee\\artifacts",
+      "GiB": 3.842,
+      "files": 4397
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Microsoft\\Edge",
+      "GiB": 3.824,
+      "files": 22517
+    },
+    {
+      "path": "C:\\Windows\\assembly",
+      "GiB": 3.82,
+      "files": 2654
+    },
+    {
+      "path": "C:\\ProgramData\\Microsoft",
+      "GiB": 3.808,
+      "files": 6597
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits",
+      "GiB": 3.786,
+      "files": 19092
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits\\10",
+      "GiB": 3.779,
+      "files": 19030
+    },
+    {
+      "path": "C:\\Users\\G8010\\intern-2026-output",
+      "GiB": 3.771,
+      "files": 19856
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Enterprise\\VC",
+      "GiB": 3.77,
+      "files": 4024
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\HEW2025team\\god_game_test",
+      "GiB": 3.692,
+      "files": 39094
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Enterprise\\VC\\Tools",
+      "GiB": 3.628,
+      "files": 3546
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Required",
+      "GiB": 3.523,
+      "files": 7687
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Premiere Pro",
+      "GiB": 3.498,
+      "files": 113
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Premiere Pro\\27.0",
+      "GiB": 3.498,
+      "files": 113
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Binaries\\Win64",
+      "GiB": 3.319,
+      "files": 1323
+    },
+    {
+      "path": "C:\\Riot Games\\League of Legends\\Saved",
+      "GiB": 3.215,
+      "files": 38031
+    },
+    {
+      "path": "C:\\Riot Games\\League of Legends\\Saved\\webcache",
+      "GiB": 3.215,
+      "files": 38031
+    },
+    {
+      "path": "C:\\ProgramData\\Microsoft\\VisualStudio",
+      "GiB": 3.179,
+      "files": 1472
+    },
+    {
+      "path": "C:\\ProgramData\\Microsoft\\VisualStudio\\Packages",
+      "GiB": 3.173,
+      "files": 1455
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\有償インターンシップ",
+      "GiB": 3.079,
+      "files": 1046
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Roaming",
+      "GiB": 3.052,
+      "files": 19492
+    },
+    {
+      "path": "C:\\Autodesk",
+      "GiB": 2.995,
+      "files": 133
+    },
+    {
+      "path": "C:\\Autodesk\\WI",
+      "GiB": 2.995,
+      "files": 133
+    },
+    {
+      "path": "C:\\US3S_Work\\US3S_Test\\Library\\Bee\\artifacts\\Android",
+      "GiB": 2.926,
+      "files": 1260
+    },
+    {
+      "path": "C:\\LoreofLost\\.vs\\LoreofLost\\v17\\intellisense-backup-20261022",
+      "GiB": 2.829,
+      "files": 16
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\Experimental",
+      "GiB": 2.784,
+      "files": 18712
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Enterprise\\Common7",
+      "GiB": 2.774,
+      "files": 18058
+    },
+    {
+      "path": "C:\\Riot Games\\League of Legends\\Saved\\webcache\\Service Worker",
+      "GiB": 2.726,
+      "files": 1024
+    },
+    {
+      "path": "C:\\Riot Games\\League of Legends\\Saved\\webcache\\Service Worker\\CacheStorage",
+      "GiB": 2.726,
+      "files": 1024
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Office\\root\\Office16",
+      "GiB": 2.717,
+      "files": 8336
+    },
+    {
+      "path": "C:\\UE31_Work\\CppProject\\.vs",
+      "GiB": 2.711,
+      "files": 33
+    },
+    {
+      "path": "C:\\UE31_Work\\CppProject\\.vs\\CppProject",
+      "GiB": 2.711,
+      "files": 33
+    },
+    {
+      "path": "C:\\Users\\G8010\\.cache",
+      "GiB": 2.663,
+      "files": 22456
+    },
+    {
+      "path": "C:\\Users\\G8010\\.cache\\codex-runtimes",
+      "GiB": 2.663,
+      "files": 22456
+    },
+    {
+      "path": "C:\\intern_compass",
+      "GiB": 2.643,
+      "files": 53257
+    },
+    {
+      "path": "C:\\intern_compass\\unity_2610_Boom",
+      "GiB": 2.643,
+      "files": 53257
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\EdgeCore",
+      "GiB": 2.603,
+      "files": 1485
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\SquirrelTemp",
+      "GiB": 2.578,
+      "files": 14115
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Enterprise\\Common7\\IDE",
+      "GiB": 2.563,
+      "files": 17382
+    },
+    {
+      "path": "C:\\Windows\\Installer",
+      "GiB": 2.557,
+      "files": 608
+    },
+    {
+      "path": "C:\\LoreofLost\\.vs\\LoreofLost\\v17\\intellisense-backup-20261022\\ipch",
+      "GiB": 2.537,
+      "files": 14
+    },
+    {
+      "path": "C:\\UE31_Work\\CppProject\\.vs\\CppProject\\v17",
+      "GiB": 2.527,
+      "files": 6
+    },
+    {
+      "path": "C:\\LoreofLost\\submission",
+      "GiB": 2.521,
+      "files": 2863
+    },
+    {
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvlt.inf_amd64_949baa7b659dc7f0",
+      "GiB": 2.493,
+      "files": 205
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\一年\\CL11",
+      "GiB": 2.479,
+      "files": 874
+    },
+    {
+      "path": "C:\\UE31_Work\\CppProject\\Intermediate",
+      "GiB": 2.478,
+      "files": 531
+    },
+    {
+      "path": "C:\\Users\\G8010\\.codex\\visualizations",
+      "GiB": 2.442,
+      "files": 1530
+    },
+    {
+      "path": "C:\\Users\\G8010\\.codex\\visualizations\\2026",
+      "GiB": 2.442,
+      "files": 1530
+    },
+    {
+      "path": "C:\\Windows\\assembly\\NativeImages_v4.0.30319_64",
+      "GiB": 2.431,
+      "files": 1559
+    },
+    {
+      "path": "C:\\intern_compass\\unity_2610_Boom\\Library",
+      "GiB": 2.405,
+      "files": 52262
+    },
+    {
+      "path": "C:\\UE31_Work\\CppProject\\Intermediate\\Build",
+      "GiB": 2.353,
+      "files": 515
+    },
+    {
+      "path": "C:\\UE31_Work\\CppProject\\Intermediate\\Build\\Win64",
+      "GiB": 2.349,
+      "files": 509
+    },
+    {
+      "path": "C:\\UE31_Work\\CppProject\\Intermediate\\Build\\Win64\\x64",
+      "GiB": 2.347,
+      "files": 418
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\AdODIS",
+      "GiB": 2.315,
+      "files": 474
+    },
+    {
+      "path": "C:\\ProgramData\\Adobe",
+      "GiB": 2.275,
+      "files": 9198
+    },
+    {
+      "path": "C:\\ProgramData\\Adobe\\CameraRaw",
+      "GiB": 2.263,
+      "files": 9189
+    },
+    {
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\iigd_dch.inf_amd64_0ef1b60d464b7740",
+      "GiB": 2.201,
+      "files": 179
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Intermediate",
+      "GiB": 2.124,
+      "files": 11544
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Intermediate\\Build",
+      "GiB": 2.123,
+      "files": 11498
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Intermediate\\Build\\Win64",
+      "GiB": 2.122,
+      "files": 11492
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Intermediate\\Build\\Win64\\x64",
+      "GiB": 2.093,
+      "files": 3117
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Packages\\MSTeams_8wekyb3d8bbwe",
+      "GiB": 2.075,
+      "files": 15295
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\Runtime",
+      "GiB": 2.07,
+      "files": 20784
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Unity",
+      "GiB": 2.068,
+      "files": 24440
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\一年\\GE11",
+      "GiB": 2.067,
+      "files": 49712
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Temp\\1qvohmf1",
+      "GiB": 1.99,
+      "files": 570
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Office\\root\\vfs",
+      "GiB": 1.926,
+      "files": 1466
+    },
+    {
+      "path": "C:\\Users\\G8010\\.codex\\visualizations\\2026\\10",
+      "GiB": 1.843,
+      "files": 896
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Premiere Pro 2027\\PlugIns",
+      "GiB": 1.843,
+      "files": 1021
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Adobe Media Encoder",
+      "GiB": 1.797,
+      "files": 59
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Adobe Media Encoder\\27.0",
+      "GiB": 1.797,
+      "files": 59
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Unity\\cache",
+      "GiB": 1.786,
+      "files": 22404
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\Copilot",
+      "GiB": 1.718,
+      "files": 1333
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\Copilot\\Application",
+      "GiB": 1.714,
+      "files": 1332
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Premiere Pro\\27.0\\SpeechESL",
+      "GiB": 1.703,
+      "files": 84
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Microsoft\\Office",
+      "GiB": 1.699,
+      "files": 23403
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Lib",
+      "GiB": 1.68,
+      "files": 3378
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Source",
+      "GiB": 1.619,
+      "files": 62492
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\MetaHuman",
+      "GiB": 1.603,
+      "files": 3731
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Temp\\odis_download_dest",
+      "GiB": 1.601,
+      "files": 5
+    },
+    {
+      "path": "C:\\Users\\G8010\\intern-2026-output\\Game",
+      "GiB": 1.597,
+      "files": 4420
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Maya2025\\Examples",
+      "GiB": 1.576,
+      "files": 2187
+    },
+    {
+      "path": "C:\\US3S_Work\\US3S_Test\\Library\\Bee\\Android",
+      "GiB": 1.566,
+      "files": 1274
+    },
+    {
+      "path": "C:\\US3S_Work\\US3S_Test\\Library\\Bee\\Android\\Prj",
+      "GiB": 1.566,
+      "files": 1274
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Premiere Pro 2027\\PlugIns\\Common",
+      "GiB": 1.557,
+      "files": 121
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Media Encoder 2027\\PlugIns",
+      "GiB": 1.555,
+      "files": 120
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Media Encoder 2027\\PlugIns\\Common",
+      "GiB": 1.555,
+      "files": 120
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Premiere Pro 2027\\PlugIns\\Common\\FilmImpact",
+      "GiB": 1.549,
+      "files": 118
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Media Encoder 2027\\PlugIns\\Common\\FilmImpact",
+      "GiB": 1.549,
+      "files": 118
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\一年\\CL12",
+      "GiB": 1.526,
+      "files": 439
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Binaries\\ThirdParty",
+      "GiB": 1.525,
+      "files": 10920
+    },
+    {
+      "path": "C:\\Users\\G8010\\intern-2026-output\\.git",
+      "GiB": 1.518,
+      "files": 86
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\GitHubDesktop",
+      "GiB": 1.517,
+      "files": 2073
+    },
+    {
+      "path": "C:\\Users\\G8010\\intern-2026-output\\.git\\objects",
+      "GiB": 1.517,
+      "files": 49
+    },
+    {
+      "path": "C:\\Users\\G8010\\intern-2026-output\\.git\\objects\\pack",
+      "GiB": 1.517,
+      "files": 3
+    },
+    {
+      "path": "C:\\intern_compass\\unity_2610_Boom\\Library\\PackageCache",
+      "GiB": 1.415,
+      "files": 31402
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\有償インターンシップ\\要らないけど保存",
+      "GiB": 1.406,
+      "files": 1026
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Roaming\\Adobe",
+      "GiB": 1.401,
+      "files": 5236
+    },
+    {
+      "path": "C:\\LoreofLost\\bld\\submission",
+      "GiB": 1.392,
+      "files": 347
+    },
+    {
+      "path": "C:\\US3S_Work\\US3S_Test\\Library\\PackageCache",
+      "GiB": 1.39,
+      "files": 25331
+    },
+    {
+      "path": "C:\\Windows\\SystemApps",
+      "GiB": 1.366,
+      "files": 7204
+    },
+    {
+      "path": "C:\\Users\\G8010\\intern-2026-output\\Game\\202609-oiput",
+      "GiB": 1.353,
+      "files": 2961
+    },
+    {
+      "path": "C:\\Users\\G8010\\.cache\\codex-runtimes\\codex-primary-runtime",
+      "GiB": 1.346,
+      "files": 22432
+    },
+    {
+      "path": "C:\\Users\\G8010\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies",
+      "GiB": 1.344,
+      "files": 22228
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\DerivedDataCache",
+      "GiB": 1.319,
+      "files": 1
+    },
+    {
+      "path": "C:\\Users\\G8010\\AT11A406_12_AL11_kadai2",
+      "GiB": 1.285,
+      "files": 21519
+    },
+    {
+      "path": "C:\\Users\\G8010\\AT11A406_12_AL11_kadai2\\Library",
+      "GiB": 1.254,
+      "files": 21446
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\NVIDIA",
+      "GiB": 1.254,
+      "files": 184
+    },
+    {
+      "path": "C:\\ProgramData\\Package Cache",
+      "GiB": 1.251,
+      "files": 434
+    },
+    {
+      "path": "C:\\UE31_Work\\CppProject\\.vs\\CppProject\\v17\\ipch",
+      "GiB": 1.217,
+      "files": 1
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\NVIDIA\\DXCache",
+      "GiB": 1.21,
+      "files": 144
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\有償インターンシップ\\データ",
+      "GiB": 1.204,
+      "files": 14
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Source\\ThirdParty",
+      "GiB": 1.199,
+      "files": 31795
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\AdODIS\\odis-cache",
+      "GiB": 1.192,
+      "files": 225
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\AdODIS\\odis-cache\\self-update",
+      "GiB": 1.192,
+      "files": 225
+    },
+    {
+      "path": "C:\\Windows\\SysWOW64",
+      "GiB": 1.177,
+      "files": 5370
+    },
+    {
+      "path": "C:\\ProgramData\\Lenovo",
+      "GiB": 1.17,
+      "files": 13355
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\Edge",
+      "GiB": 1.153,
+      "files": 933
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application",
+      "GiB": 1.148,
+      "files": 932
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\AdODIS\\odis-cache\\self-update\\Setup",
+      "GiB": 1.142,
+      "files": 191
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\158.0.4370.33",
+      "GiB": 1.135,
+      "files": 926
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\Copilot\\Application\\158.0.4370.33",
+      "GiB": 1.127,
+      "files": 924
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Content",
+      "GiB": 1.124,
+      "files": 28465
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\AdODIS\\V1",
+      "GiB": 1.123,
+      "files": 249
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Binaries\\DotNET",
+      "GiB": 1.112,
+      "files": 1560
+    },
+    {
+      "path": "C:\\Users\\G8010\\.codex\\sessions",
+      "GiB": 1.093,
+      "files": 40
+    },
+    {
+      "path": "C:\\Users\\G8010\\.codex\\sessions\\2026",
+      "GiB": 1.093,
+      "files": 40
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Bifrost",
+      "GiB": 1.084,
+      "files": 5289
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Bifrost\\Maya2025",
+      "GiB": 1.084,
+      "files": 5289
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Bifrost\\Maya2025\\2.11.0.0",
+      "GiB": 1.084,
+      "files": 5289
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\LocalLow",
+      "GiB": 1.072,
+      "files": 2440
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Bifrost\\Maya2025\\2.11.0.0\\bifrost",
+      "GiB": 1.06,
+      "files": 5256
+    },
+    {
+      "path": "C:\\Users\\G8010\\Videos",
+      "GiB": 1.06,
+      "files": 31
+    },
+    {
+      "path": "C:\\Users\\G8010\\Videos\\画面録画",
+      "GiB": 1.06,
+      "files": 29
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Office\\root\\vfs\\ProgramFilesCommonX64",
+      "GiB": 1.047,
+      "files": 941
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Office\\root\\vfs\\ProgramFilesCommonX64\\Microsoft Shared",
+      "GiB": 1.046,
+      "files": 937
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\AdODIS\\V1\\Setup",
+      "GiB": 1.036,
+      "files": 185
+    },
+    {
+      "path": "C:\\Windows\\assembly\\NativeImages_v4.0.30319_32",
+      "GiB": 1.014,
+      "files": 560
+    },
+    {
+      "path": "C:\\LoreofLost\\提出用",
+      "GiB": 1.01,
+      "files": 2
+    },
+    {
+      "path": "C:\\LoreofLost\\bld\\submission\\Release",
+      "GiB": 1.006,
+      "files": 174
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\VirtualProduction",
+      "GiB": 1.004,
+      "files": 14103
+    },
+    {
+      "path": "C:\\LoreofLost\\bld\\submission\\Release\\obj",
+      "GiB": 1.002,
+      "files": 153
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Required\\DynamicLinkMediaServer",
+      "GiB": 0.999,
+      "files": 602
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Required\\sensei_models",
+      "GiB": 0.989,
+      "files": 74
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\LINE",
+      "GiB": 0.981,
+      "files": 2932
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Maya2025\\bin",
+      "GiB": 0.963,
+      "files": 792
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Binaries\\DotNET\\AutomationTool",
+      "GiB": 0.962,
+      "files": 1325
+    },
+    {
+      "path": "C:\\Program Files\\NVIDIA Corporation",
+      "GiB": 0.961,
+      "files": 1985
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\EdgeCore\\Optimized",
+      "GiB": 0.955,
+      "files": 495
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\EdgeCore\\158.0.4370.33",
+      "GiB": 0.955,
+      "files": 495
+    },
+    {
+      "path": "C:\\Users\\G8010\\AT11A406_12_AL11_kadai2\\Library\\PackageCache",
+      "GiB": 0.947,
+      "files": 13871
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Lib\\10.0.22621.0",
+      "GiB": 0.931,
+      "files": 1924
+    },
+    {
+      "path": "C:\\ProgramData\\Adobe\\CameraRaw\\ModelZoo",
+      "GiB": 0.926,
+      "files": 62
+    },
+    {
+      "path": "C:\\LoreofLost\\LoreofLost",
+      "GiB": 0.901,
+      "files": 277
+    },
+    {
+      "path": "C:\\LoreofLost\\LoreofLost\\x64",
+      "GiB": 0.901,
+      "files": 277
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\SP31\\授業資料",
+      "GiB": 0.895,
+      "files": 101
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\特定インターンシップ",
+      "GiB": 0.866,
+      "files": 12
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\特定インターンシップ\\データ",
+      "GiB": 0.866,
+      "files": 9
+    },
+    {
+      "path": "C:\\Riot Games\\Riot Client",
+      "GiB": 0.862,
+      "files": 132
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView",
+      "GiB": 0.859,
+      "files": 1262
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application",
+      "GiB": 0.859,
+      "files": 1262
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\157.0.4341.60",
+      "GiB": 0.857,
+      "files": 918
+    },
+    {
+      "path": "C:\\LoreofLost\\submission\\展開確認 日本語",
+      "GiB": 0.856,
+      "files": 900
+    },
+    {
+      "path": "C:\\Windows\\servicing",
+      "GiB": 0.854,
+      "files": 10719
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\GM31\\2026_09_10(木) キーフレームアニメーション",
+      "GiB": 0.85,
+      "files": 622
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Adobe Media Encoder\\27.0\\SpeechESL",
+      "GiB": 0.848,
+      "files": 45
+    },
+    {
+      "path": "C:\\ProgramData\\Adobe\\CameraRaw\\CameraProfiles",
+      "GiB": 0.847,
+      "files": 4440
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Premiere Pro\\27.0\\269D396B-30D3-44E5-96A4-9D4D2E74D7BF",
+      "GiB": 0.846,
+      "files": 15
+    },
+    {
+      "path": "C:\\Program Files\\Epic Games",
+      "GiB": 0.844,
+      "files": 5595
+    },
+    {
+      "path": "C:\\Program Files\\Epic Games\\Launcher",
+      "GiB": 0.836,
+      "files": 5574
+    },
+    {
+      "path": "C:\\Users\\G8010\\intern-2026-output\\Game\\202609-oiput\\team-b",
+      "GiB": 0.833,
+      "files": 1459
+    },
+    {
+      "path": "C:\\US3S_Work\\US3S_Test\\Library\\PackageCache\\com.unity.burst@6bb9aca3ef38",
+      "GiB": 0.831,
+      "files": 323
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Microsoft\\Olk",
+      "GiB": 0.826,
+      "files": 11009
+    },
+    {
+      "path": "C:\\Users\\G8010\\.codex\\sessions\\2026\\11",
+      "GiB": 0.825,
+      "files": 17
+    },
+    {
+      "path": "C:\\US3S_Work\\US3S_Test\\Library\\PackageCache\\com.unity.burst@6bb9aca3ef38\\.Runtime",
+      "GiB": 0.824,
+      "files": 79
+    },
+    {
+      "path": "C:\\UE_5.6\\Templates",
+      "GiB": 0.818,
+      "files": 4968
+    },
+    {
+      "path": "C:\\LoreofLost\\bld\\submission-sourcecheck",
+      "GiB": 0.813,
+      "files": 265
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Binaries\\DotNET\\AutomationTool\\AutomationScripts",
+      "GiB": 0.803,
+      "files": 1173
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Epic Games",
+      "GiB": 0.787,
+      "files": 236
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Epic Games\\Epic Online Services",
+      "GiB": 0.787,
+      "files": 236
+    },
+    {
+      "path": "C:\\Windows\\WinSxS\\amd64_microsoft-edge-webview_31bf3856ad364e35_10.0.26100.9711_none_2e9083253adbaceb",
+      "GiB": 0.78,
+      "files": 548
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Office\\root\\Office16\\sdxs",
+      "GiB": 0.778,
+      "files": 6356
+    },
+    {
+      "path": "C:\\Windows\\Microsoft.NET",
+      "GiB": 0.778,
+      "files": 3588
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Maya2025\\plug-ins",
+      "GiB": 0.778,
+      "files": 3510
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\OpenAI",
+      "GiB": 0.776,
+      "files": 2471
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\OpenAI\\Codex",
+      "GiB": 0.776,
+      "files": 2471
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\FX",
+      "GiB": 0.775,
+      "files": 4268
+    },
+    {
+      "path": "C:\\Users\\G8010\\AT11A406_12_AL11_kadai2\\Library\\PackageCache\\com.unity.burst@1.8.13",
+      "GiB": 0.773,
+      "files": 508
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\MetaHuman\\MetaHumanAnimator",
+      "GiB": 0.763,
+      "files": 1225
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Lib\\10.0.26100.0",
+      "GiB": 0.749,
+      "files": 1454
+    },
+    {
+      "path": "C:\\LoreofLost\\submission\\展開確認 日本語\\LoreofLost-Source",
+      "GiB": 0.736,
+      "files": 737
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\MetaHuman\\MetaHumanAnimator\\Content",
+      "GiB": 0.734,
+      "files": 435
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Common Files",
+      "GiB": 0.734,
+      "files": 3845
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Binaries\\ThirdParty\\DotNet",
+      "GiB": 0.731,
+      "files": 5219
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Binaries\\ThirdParty\\DotNet\\8.0.300",
+      "GiB": 0.731,
+      "files": 5218
+    },
+    {
+      "path": "C:\\intern_compass\\unity_2610_Boom\\Library\\PackageCache\\com.unity.burst@2f3d916873ea",
+      "GiB": 0.729,
+      "files": 321
+    },
+    {
+      "path": "C:\\intern_compass\\unity_2610_Boom\\Library\\PackageCache\\com.unity.burst@2f3d916873ea\\.Runtime",
+      "GiB": 0.722,
+      "files": 77
+    },
+    {
+      "path": "C:\\Windows\\Panther",
+      "GiB": 0.722,
+      "files": 232
+    },
+    {
+      "path": "C:\\ProgramData\\Lenovo\\Vantage",
+      "GiB": 0.719,
+      "files": 2495
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Maya2025\\Examples\\Tutorials",
+      "GiB": 0.718,
+      "files": 186
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\OH_AT13C629_10_岸倭杜_夏の3Dゲーム学内コンテスト",
+      "GiB": 0.707,
+      "files": 5
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\Animation",
+      "GiB": 0.705,
+      "files": 6034
+    },
+    {
+      "path": "C:\\LoreofLost\\x64",
+      "GiB": 0.703,
+      "files": 827
+    },
+    {
+      "path": "C:\\US3S_Work\\US3S_Test\\Library\\Bee\\artifacts\\objcopy_5lmi",
+      "GiB": 0.703,
+      "files": 4
+    },
+    {
+      "path": "C:\\ProgramData\\Adobe\\CameraRaw\\CameraProfiles\\Camera",
+      "GiB": 0.698,
+      "files": 2936
+    },
+    {
+      "path": "C:\\LoreofLost\\assets",
+      "GiB": 0.694,
+      "files": 633
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\EdgeCore\\157.0.4341.60",
+      "GiB": 0.693,
+      "files": 494
+    },
+    {
+      "path": "C:\\Users\\G8010\\Downloads",
+      "GiB": 0.69,
+      "files": 965
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\SquirrelTemp\\tempm",
+      "GiB": 0.68,
+      "files": 1132
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\SquirrelTemp\\temph",
+      "GiB": 0.68,
+      "files": 1132
+    },
+    {
+      "path": "C:\\Program Files\\Riot Vanguard",
+      "GiB": 0.673,
+      "files": 1508
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Adobe Photoshop 2027",
+      "GiB": 0.665,
+      "files": 17
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Adobe Photoshop 2027\\AddOnModules",
+      "GiB": 0.665,
+      "files": 17
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Adobe Photoshop 2027\\AddOnModules\\sensei_model_cache",
+      "GiB": 0.665,
+      "files": 17
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\MetaHuman\\MetaHumanCharacter",
+      "GiB": 0.66,
+      "files": 1205
+    },
+    {
+      "path": "C:\\ProgramData\\Lenovo\\Vantage\\Addins",
+      "GiB": 0.659,
+      "files": 2306
+    },
+    {
+      "path": "C:\\Windows\\WinSxS\\amd64_microsoft-edge-webview_31bf3856ad364e35_10.0.26100.9974_none_2e80a0b13ae6c9ba",
+      "GiB": 0.653,
+      "files": 257
+    },
+    {
+      "path": "C:\\Windows\\System32\\Microsoft-Edge-WebView",
+      "GiB": 0.653,
+      "files": 257
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Include",
+      "GiB": 0.646,
+      "files": 9487
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Maya2025\\plug-ins\\ATF",
+      "GiB": 0.644,
+      "files": 465
+    },
+    {
+      "path": "C:\\LoreofLost\\.git",
+      "GiB": 0.643,
+      "files": 3989
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Maya2025\\plug-ins\\ATF\\ATF",
+      "GiB": 0.643,
+      "files": 460
+    },
+    {
+      "path": "C:\\LoreofLost\\.git\\objects",
+      "GiB": 0.643,
+      "files": 3926
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\MetaHuman\\MetaHumanCharacter\\Content",
+      "GiB": 0.636,
+      "files": 717
+    },
+    {
+      "path": "C:\\LoreofLost\\LoreofLost\\x64\\Release",
+      "GiB": 0.629,
+      "files": 117
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\GitHubDesktop\\app-3.6.11",
+      "GiB": 0.624,
+      "files": 1029
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\GitHubDesktop\\app-3.6.10",
+      "GiB": 0.624,
+      "files": 1029
+    },
+    {
+      "path": "C:\\LoreofLost\\bld\\submission-sourcecheck\\Release",
+      "GiB": 0.621,
+      "files": 133
+    },
+    {
+      "path": "C:\\LoreofLost\\bld\\tutorial-release",
+      "GiB": 0.619,
+      "files": 133
+    },
+    {
+      "path": "C:\\LoreofLost\\bld\\submission-sourcecheck\\Release\\obj",
+      "GiB": 0.618,
+      "files": 112
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\LINE\\Data",
+      "GiB": 0.617,
+      "files": 511
+    },
+    {
+      "path": "C:\\LoreofLost\\bld\\tutorial-release\\obj",
+      "GiB": 0.615,
+      "files": 112
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Epic Games\\Epic Online Services\\managedArtifacts",
+      "GiB": 0.615,
+      "files": 167
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Epic Games\\Epic Online Services\\managedArtifacts\\98bc04bc842e4906993fd6d6644ffb8d",
+      "GiB": 0.611,
+      "files": 153
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\一年\\その他",
+      "GiB": 0.609,
+      "files": 574
+    },
+    {
+      "path": "C:\\Windows\\WinSxS\\Temp",
+      "GiB": 0.608,
+      "files": 540
+    },
+    {
+      "path": "C:\\Windows\\WinSxS\\Temp\\InFlight",
+      "GiB": 0.608,
+      "files": 540
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Premiere Pro 2027\\PTX",
+      "GiB": 0.603,
+      "files": 3730
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Media Encoder 2027\\PTX",
+      "GiB": 0.603,
+      "files": 3730
+    },
+    {
+      "path": "C:\\Users\\G8010\\.codex\\visualizations\\2026\\11",
+      "GiB": 0.599,
+      "files": 634
+    },
+    {
+      "path": "C:\\UE_5.6\\Samples",
+      "GiB": 0.598,
+      "files": 267
+    },
+    {
+      "path": "C:\\UE_5.6\\Samples\\StarterContent",
+      "GiB": 0.598,
+      "files": 267
+    },
+    {
+      "path": "C:\\UE_5.6\\Samples\\StarterContent\\Content",
+      "GiB": 0.598,
+      "files": 267
+    },
+    {
+      "path": "C:\\UE_5.6\\Samples\\StarterContent\\Content\\StarterContent",
+      "GiB": 0.598,
+      "files": 267
+    },
+    {
+      "path": "C:\\Windows\\servicing\\Sessions",
+      "GiB": 0.597,
+      "files": 21
+    },
+    {
+      "path": "C:\\Riot Games\\Riot Client\\RiotClientElectron",
+      "GiB": 0.595,
+      "files": 111
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Roaming\\Adobe\\UXP",
+      "GiB": 0.59,
+      "files": 2773
+    },
+    {
+      "path": "C:\\Users\\G8010\\.gradle",
+      "GiB": 0.587,
+      "files": 6212
+    },
+    {
+      "path": "C:\\Users\\G8010\\.gradle\\caches",
+      "GiB": 0.585,
+      "files": 6198
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Premiere Pro 2027\\PTX\\CUDA",
+      "GiB": 0.581,
+      "files": 309
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Media Encoder 2027\\PTX\\CUDA",
+      "GiB": 0.581,
+      "files": 309
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\Copilot\\Application\\undocked_copilot",
+      "GiB": 0.579,
+      "files": 347
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Microsoft",
+      "GiB": 0.579,
+      "files": 170
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Microsoft\\EdgeWebView",
+      "GiB": 0.579,
+      "files": 170
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Arnold",
+      "GiB": 0.578,
+      "files": 2201
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Arnold\\Maya2025",
+      "GiB": 0.578,
+      "files": 2201
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Discord",
+      "GiB": 0.578,
+      "files": 1623
+    },
+    {
+      "path": "C:\\Users\\G8010\\intern-2026-output\\Training",
+      "GiB": 0.577,
+      "files": 15334
+    },
+    {
+      "path": "C:\\Users\\G8010\\intern-2026-output\\Training\\O-kishi-yamato",
+      "GiB": 0.576,
+      "files": 15079
+    },
+    {
+      "path": "C:\\Users\\G8010\\intern-2026-output\\Training\\O-kishi-yamato\\unity",
+      "GiB": 0.576,
+      "files": 15078
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Content\\Localization",
+      "GiB": 0.569,
+      "files": 105
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Premiere Pro\\27.0\\BDF51B2F-B955-4656-A3A1-AC21D050C229",
+      "GiB": 0.567,
+      "files": 9
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Adobe Media Encoder\\27.0\\BDF51B2F-B955-4656-A3A1-AC21D050C229",
+      "GiB": 0.567,
+      "files": 9
+    },
+    {
+      "path": "C:\\LoreofLost\\x64\\Debug",
+      "GiB": 0.561,
+      "files": 652
+    },
+    {
+      "path": "C:\\LoreofLost\\external",
+      "GiB": 0.534,
+      "files": 449
+    },
+    {
+      "path": "C:\\Windows\\Fonts",
+      "GiB": 0.534,
+      "files": 560
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\LocalLow\\NVIDIA",
+      "GiB": 0.533,
+      "files": 451
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\LocalLow\\NVIDIA\\PerDriverVersion",
+      "GiB": 0.533,
+      "files": 451
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\UnrealEngine",
+      "GiB": 0.533,
+      "files": 236
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Lib\\10.0.22621.0\\um",
+      "GiB": 0.529,
+      "files": 1890
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Reference Assemblies",
+      "GiB": 0.528,
+      "files": 2518
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Reference Assemblies\\Microsoft",
+      "GiB": 0.528,
+      "files": 2518
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Reference Assemblies\\Microsoft\\Framework",
+      "GiB": 0.525,
+      "files": 2500
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Packages\\OpenAI.Codex_2p2nqsd0c76g0",
+      "GiB": 0.523,
+      "files": 4463
+    },
+    {
+      "path": "C:\\Windows\\WinSxS\\amd64_microsoft-edge-webview_31bf3856ad364e35_10.0.26100.1_none_8fe1c356f34a19ca",
+      "GiB": 0.521,
+      "files": 170
+    },
+    {
+      "path": "C:\\Program Files\\Epic Games\\Launcher\\Portal",
+      "GiB": 0.516,
+      "files": 1154
+    },
+    {
+      "path": "C:\\LoreofLost\\external\\directxtk",
+      "GiB": 0.512,
+      "files": 256
+    },
+    {
+      "path": "C:\\LoreofLost\\external\\directxtk\\lib",
+      "GiB": 0.512,
+      "files": 234
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Maya2025\\Examples\\Tutorials\\Basics",
+      "GiB": 0.509,
+      "files": 122
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits\\10\\bin",
+      "GiB": 0.503,
+      "files": 1562
+    },
+    {
+      "path": "C:\\Program Files\\NVIDIA Corporation\\Installer2",
+      "GiB": 0.496,
+      "files": 1161
+    },
+    {
+      "path": "C:\\Users\\G8010\\.codex\\plugins",
+      "GiB": 0.492,
+      "files": 804
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\Media",
+      "GiB": 0.485,
+      "files": 3589
+    },
+    {
+      "path": "C:\\UE_5.6\\Templates\\TemplateResources",
+      "GiB": 0.485,
+      "files": 2271
+    },
+    {
+      "path": "C:\\UE_5.6\\Samples\\StarterContent\\Content\\StarterContent\\Textures",
+      "GiB": 0.483,
+      "files": 103
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Reference Assemblies\\Microsoft\\Framework\\.NETFramework",
+      "GiB": 0.482,
+      "files": 2357
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\FX\\NiagaraFluids",
+      "GiB": 0.48,
+      "files": 529
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Packages\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy",
+      "GiB": 0.48,
+      "files": 2474
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\FX\\NiagaraFluids\\Content",
+      "GiB": 0.48,
+      "files": 513
+    },
+    {
+      "path": "C:\\LoreofLost\\assets\\model",
+      "GiB": 0.471,
+      "files": 442
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Microsoft\\VisualStudio",
+      "GiB": 0.471,
+      "files": 1205
+    },
+    {
+      "path": "C:\\LoreofLost\\submission\\2026-10-30",
+      "GiB": 0.466,
+      "files": 9
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\UnrealEngine\\Common",
+      "GiB": 0.465,
+      "files": 195
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\MayaUSD",
+      "GiB": 0.462,
+      "files": 2128
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\MayaUSD\\Maya2025",
+      "GiB": 0.462,
+      "files": 2128
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\MayaUSD\\Maya2025\\0.30.0",
+      "GiB": 0.462,
+      "files": 2128
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\MayaUSD\\Maya2025\\0.30.0\\mayausd",
+      "GiB": 0.462,
+      "files": 2126
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Autodesk",
+      "GiB": 0.461,
+      "files": 931
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Discord\\app-1.0.9268",
+      "GiB": 0.461,
+      "files": 1615
+    },
+    {
+      "path": "C:\\LoreofLost\\submission\\展開確認 日本語\\LoreofLost-Source\\LoreofLost",
+      "GiB": 0.459,
+      "files": 204
+    },
+    {
+      "path": "C:\\LoreofLost\\submission\\展開確認 日本語\\LoreofLost-Source\\LoreofLost\\x64",
+      "GiB": 0.459,
+      "files": 204
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\２年～３年外部コンテスト",
+      "GiB": 0.453,
+      "files": 235
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\２年～３年外部コンテスト\\最終ビルド2026_07_01",
+      "GiB": 0.453,
+      "files": 233
+    },
+    {
+      "path": "C:\\ProgramData\\Microsoft\\Windows Defender",
+      "GiB": 0.451,
+      "files": 599
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Required\\UXP",
+      "GiB": 0.45,
+      "files": 2883
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\SquirrelTemp\\tempb",
+      "GiB": 0.448,
+      "files": 962
+    },
+    {
+      "path": "C:\\Users\\G8010\\.codex\\plugins\\.plugin-appserver",
+      "GiB": 0.445,
+      "files": 4
+    },
+    {
+      "path": "C:\\ProgramData\\Adobe\\CameraRaw\\LensProfiles",
+      "GiB": 0.444,
+      "files": 3654
+    },
+    {
+      "path": "C:\\ProgramData\\Adobe\\CameraRaw\\LensProfiles\\1.0",
+      "GiB": 0.441,
+      "files": 3653
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Roaming\\Adobe\\Common",
+      "GiB": 0.441,
+      "files": 1425
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Office\\root\\Office16\\ADDINS",
+      "GiB": 0.439,
+      "files": 428
+    },
+    {
+      "path": "C:\\UE31_Work\\CppProject\\Binaries",
+      "GiB": 0.438,
+      "files": 18
+    },
+    {
+      "path": "C:\\UE31_Work\\CppProject\\Binaries\\Win64",
+      "GiB": 0.438,
+      "files": 18
+    },
+    {
+      "path": "C:\\Riot Games\\League of Legends\\Saved\\webcache\\Code Cache",
+      "GiB": 0.438,
+      "files": 36768
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Packages\\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe",
+      "GiB": 0.438,
+      "files": 512
+    },
+    {
+      "path": "C:\\Program Files\\Unity Hub",
+      "GiB": 0.435,
+      "files": 345
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\CG検定",
+      "GiB": 0.434,
+      "files": 118
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance Toolkit",
+      "GiB": 0.431,
+      "files": 537
+    },
+    {
+      "path": "C:\\US3S_Work\\課題",
+      "GiB": 0.43,
+      "files": 2
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\LocalLow\\Adobe",
+      "GiB": 0.42,
+      "files": 168
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Premiere Pro 2027\\OpenColorIO-Configs",
+      "GiB": 0.42,
+      "files": 100
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Required\\DynamicLinkMediaServer\\OpenColorIO-Configs",
+      "GiB": 0.42,
+      "files": 100
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Media Encoder 2027\\OpenColorIO-Configs",
+      "GiB": 0.42,
+      "files": 100
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Premiere Pro 2027\\OpenColorIO-Configs\\ACES 1.2",
+      "GiB": 0.42,
+      "files": 94
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Media Encoder 2027\\OpenColorIO-Configs\\ACES 1.2",
+      "GiB": 0.42,
+      "files": 94
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\LocalLow\\Adobe\\GrowthSDK",
+      "GiB": 0.42,
+      "files": 37
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Premiere Pro 2027\\OpenColorIO-Configs\\ACES 1.2\\luts",
+      "GiB": 0.419,
+      "files": 91
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Media Encoder 2027\\OpenColorIO-Configs\\ACES 1.2\\luts",
+      "GiB": 0.419,
+      "files": 91
+    },
+    {
+      "path": "C:\\Riot Games\\League of Legends\\Saved\\webcache\\Code Cache\\wasm",
+      "GiB": 0.416,
+      "files": 135
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Lib\\10.0.26100.0\\um",
+      "GiB": 0.416,
+      "files": 1428
+    },
+    {
+      "path": "C:\\Windows\\WinSxS\\Backup",
+      "GiB": 0.403,
+      "files": 3786
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Lib\\10.0.22621.0\\ucrt",
+      "GiB": 0.401,
+      "files": 32
+    },
+    {
+      "path": "C:\\Program Files\\Git",
+      "GiB": 0.399,
+      "files": 9620
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Microsoft\\Windows",
+      "GiB": 0.394,
+      "files": 1651
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Maya2025\\presets",
+      "GiB": 0.394,
+      "files": 604
+    },
+    {
+      "path": "C:\\ProgramData\\Lenovo\\UserGuide",
+      "GiB": 0.389,
+      "files": 10645
+    },
+    {
+      "path": "C:\\ProgramData\\Lenovo\\UserGuide\\UserGuide_html",
+      "GiB": 0.389,
+      "files": 10645
+    },
+    {
+      "path": "C:\\LoreofLost\\bld\\submission\\Debug",
+      "GiB": 0.386,
+      "files": 173
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Enterprise\\dotnet",
+      "GiB": 0.378,
+      "files": 1241
+    },
+    {
+      "path": "C:\\LoreofLost\\bld\\submission\\Debug\\obj",
+      "GiB": 0.377,
+      "files": 152
+    },
+    {
+      "path": "C:\\Windows\\System32\\winevt",
+      "GiB": 0.373,
+      "files": 256
+    },
+    {
+      "path": "C:\\Windows\\System32\\winevt\\Logs",
+      "GiB": 0.373,
+      "files": 256
+    },
+    {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Required\\CEP",
+      "GiB": 0.371,
+      "files": 993
+    },
+    {
+      "path": "C:\\Windows\\SoftwareDistribution",
+      "GiB": 0.369,
+      "files": 69
+    },
+    {
+      "path": "C:\\Windows\\System32\\drivers",
+      "GiB": 0.369,
+      "files": 1120
+    },
+    {
+      "path": "C:\\UE31_Work\\UE31_TPS",
+      "GiB": 0.366,
+      "files": 693
+    },
+    {
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\就職作品アピール",
+      "GiB": 0.366,
+      "files": 19
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Premiere Pro\\27.0\\73A9F96D-60D1-469A-91A9-5188FB8FDEC4",
+      "GiB": 0.365,
+      "files": 3
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Adobe Media Encoder\\27.0\\73A9F96D-60D1-469A-91A9-5188FB8FDEC4",
+      "GiB": 0.365,
+      "files": 3
+    },
+    {
+      "path": "C:\\Users\\G8010\\.gradle\\caches\\8.13",
+      "GiB": 0.365,
+      "files": 5599
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Common Files\\Adobe",
+      "GiB": 0.364,
+      "files": 1904
+    },
+    {
+      "path": "C:\\Windows\\System32\\lxss",
+      "GiB": 0.364,
+      "files": 19
+    },
+    {
+      "path": "C:\\Windows\\System32\\lxss\\lib",
+      "GiB": 0.364,
+      "files": 18
+    },
+    {
+      "path": "C:\\Users\\G8010\\.gradle\\caches\\8.13\\transforms",
+      "GiB": 0.36,
+      "files": 5444
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\Runtime\\GeoReferencing",
+      "GiB": 0.356,
+      "files": 688
+    },
+    {
+      "path": "C:\\Users\\G8010\\.codex\\.sandbox-bin",
+      "GiB": 0.352,
+      "files": 2
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Roaming\\com.adobe.dunamis",
+      "GiB": 0.352,
+      "files": 84
+    },
+    {
+      "path": "C:\\Autodesk\\WI\\17951700352871177344",
+      "GiB": 0.346,
+      "files": 2
+    },
+    {
+      "path": "C:\\Riot Games\\Teamfight Tactics\\Live\\Engine",
+      "GiB": 0.345,
+      "files": 84
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\Runtime\\GeoReferencing\\Source",
+      "GiB": 0.34,
+      "files": 618
+    },
+    {
+      "path": "C:\\Riot Games\\Teamfight Tactics\\Live\\Engine\\Binaries",
+      "GiB": 0.339,
+      "files": 77
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\Online",
+      "GiB": 0.338,
+      "files": 1842
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.26100.0",
+      "GiB": 0.337,
+      "files": 4771
+    },
+    {
+      "path": "C:\\Program Files\\Microsoft Office\\root\\Office16\\ADDINS\\Microsoft Power Query for Excel Integrated",
+      "GiB": 0.337,
+      "files": 203
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Common Files\\Autodesk Shared",
+      "GiB": 0.336,
+      "files": 1694
+    },
+    {
+      "path": "C:\\Riot Games\\Teamfight Tactics\\Live\\Engine\\Binaries\\ThirdParty",
+      "GiB": 0.335,
+      "files": 76
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Lib\\10.0.26100.0\\ucrt",
+      "GiB": 0.334,
+      "files": 24
+    },
+    {
+      "path": "C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy",
+      "GiB": 0.333,
+      "files": 1540
+    },
+    {
+      "path": "C:\\Program Files\\Zoom",
+      "GiB": 0.327,
+      "files": 3948
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Epic Games\\Epic Online Services\\managedArtifacts\\98bc04bc842e4906993fd6d6644ffb8d\\Win64",
+      "GiB": 0.325,
+      "files": 72
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\LINE\\bin",
+      "GiB": 0.322,
+      "files": 455
+    },
+    {
+      "path": "C:\\LoreofLost\\submission\\final-2026-10-30",
+      "GiB": 0.322,
+      "files": 654
+    },
+    {
+      "path": "C:\\LoreofLost\\submission\\stage-02",
+      "GiB": 0.322,
+      "files": 651
+    },
+    {
+      "path": "C:\\LoreofLost\\submission\\stage-01",
+      "GiB": 0.322,
+      "files": 647
+    },
+    {
+      "path": "C:\\Program Files\\Autodesk\\Genuine Service",
+      "GiB": 0.321,
+      "files": 129
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Roaming\\riot-client-ux",
+      "GiB": 0.32,
+      "files": 497
+    },
+    {
+      "path": "C:\\Program Files\\Epic Games\\Launcher\\Engine",
+      "GiB": 0.32,
+      "files": 4420
+    },
+    {
+      "path": "C:\\UE_5.6\\Templates\\TemplateResources\\Standard",
+      "GiB": 0.32,
+      "files": 2037
+    },
+    {
+      "path": "C:\\Windows\\SoftwareDistribution\\Download",
+      "GiB": 0.319,
+      "files": 50
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Roaming\\riot-client-ux\\Cache",
+      "GiB": 0.318,
+      "files": 207
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Epic Games",
+      "GiB": 0.318,
+      "files": 4237
+    },
+    {
+      "path": "C:\\UE_5.6\\Engine\\Plugins\\VirtualProduction\\Avalanche",
+      "GiB": 0.317,
+      "files": 3280
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Adobe Desktop Common",
+      "GiB": 0.317,
+      "files": 156
+    },
+    {
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Epic Games\\EOSOverlay",
+      "GiB": 0.314,
+      "files": 4038
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\CEP",
+      "GiB": 0.31,
+      "files": 1831
+    },
+    {
+      "path": "C:\\Program Files\\Common Files\\Adobe\\CEP\\extensions",
+      "GiB": 0.31,
+      "files": 1831
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0",
+      "GiB": 0.31,
+      "files": 4716
+    },
+    {
+      "path": "C:\\Windows\\Microsoft.NET\\Framework64",
+      "GiB": 0.304,
+      "files": 1420
+    },
+    {
+      "path": "C:\\Windows\\WinSxS\\Catalogs",
+      "GiB": 0.302,
+      "files": 6521
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Microsoft\\EdgeUpdate",
+      "GiB": 0.3,
+      "files": 110
+    },
+    {
+      "path": "C:\\Program Files\\Zoom\\bin",
+      "GiB": 0.297,
+      "files": 242
+    }
+  ],
+  "largest_files": [
+    {
+      "GiB": 9.801,
+      "path": "C:\\Riot Games\\Teamfight Tactics\\Live\\TFT\\Content\\Paks\\pakchunk1-WindowsClient.ucas"
+    },
+    {
+      "GiB": 3.399,
+      "path": "C:\\Riot Games\\League of Legends\\Plugins\\rcp-be-lol-game-data\\default-assets2.wad"
+    },
+    {
+      "GiB": 2.64,
+      "path": "C:\\Riot Games\\League of Legends\\Plugins\\rcp-be-lol-game-data\\default-assets.wad"
+    },
+    {
+      "GiB": 2.564,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Maps\\Shipping\\Map22.wad.client"
+    },
+    {
+      "GiB": 2.334,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Maps\\Shipping\\Map11.wad.client"
+    },
+    {
+      "GiB": 2.181,
+      "path": "C:\\UE31_Work\\CppProject\\Intermediate\\Build\\Win64\\x64\\CppProjectEditor\\Development\\UnrealEd\\SharedPCH.UnrealEd.Project.ValApi.ValExpApi.Cpp20.h.pch"
+    },
+    {
+      "GiB": 1.517,
+      "path": "C:\\Users\\G8010\\intern-2026-output\\.git\\objects\\pack\\pack-e76a3cfaf974a39dcf135127eecd43213572a8ab.pack"
+    },
+    {
+      "GiB": 1.319,
+      "path": "C:\\UE_5.6\\Engine\\DerivedDataCache\\Compressed.ddp"
+    },
+    {
+      "GiB": 1.319,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Maps\\Shipping\\Map12.wad.client"
+    },
+    {
+      "GiB": 1.217,
+      "path": "C:\\UE31_Work\\CppProject\\.vs\\CppProject\\v17\\ipch\\744eddbc58b18716.ipch"
+    },
+    {
+      "GiB": 1.158,
+      "path": "C:\\UE31_Work\\CppProject\\.vs\\CppProject\\v17\\Browse.VC.db"
+    },
+    {
+      "GiB": 1.104,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Companions.wad.client"
+    },
+    {
+      "GiB": 1.09,
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\二年\\後期\\DX22\\コピー\\2025年 10月 20日 (月) DX三校.zip"
+    },
+    {
+      "GiB": 0.96,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Global.wad.client"
+    },
+    {
+      "GiB": 0.842,
+      "path": "C:\\Riot Games\\Teamfight Tactics\\Live\\TFT\\Content\\Paks\\pakchunk2-videos1080-WindowsClient.pak"
+    },
+    {
+      "GiB": 0.743,
+      "path": "C:\\Program Files\\Adobe\\Adobe Premiere Pro 2027\\Adobe Premiere Pro.exe"
+    },
+    {
+      "GiB": 0.714,
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\GM31\\課題\\OT\\OT3A_No02「エルデンリング分析」済\\【株式会社フロム・ソフトウェア_宮内淳・森田鉄平】CEDEC+KYUSHU 2022 CEDiL\\動画\\ELDEN RING_Launch trailer.mp4"
+    },
+    {
+      "GiB": 0.653,
+      "path": "C:\\LoreofLost\\提出用\\実行環境.zip"
+    },
+    {
+      "GiB": 0.603,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Maps\\Shipping\\Map30.wad.client"
+    },
+    {
+      "GiB": 0.579,
+      "path": "C:\\Program Files\\Adobe\\Adobe Premiere Pro 2027\\PProHeadless.exe"
+    },
+    {
+      "GiB": 0.534,
+      "path": "C:\\US3S_Work\\US3S_Test\\Library\\Bee\\artifacts\\objcopy_5lmi\\libil2cpp.dbg.so"
+    },
+    {
+      "GiB": 0.534,
+      "path": "C:\\US3S_Work\\US3S_Test\\Library\\Bee\\artifacts\\Android\\il2cppOutput\\build\\arm64-v8a\\libil2cpp.dbg.so"
+    },
+    {
+      "GiB": 0.534,
+      "path": "C:\\US3S_Work\\US3S_Test\\Library\\Bee\\artifacts\\Android\\d8kzr\\libil2cpp.so"
+    },
+    {
+      "GiB": 0.519,
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\HEW2025team\\god_game_test\\.git\\objects\\pack\\pack-c61f55ab6e3dcd8ef06a88f11efa589f4f672fa8.pack"
+    },
+    {
+      "GiB": 0.479,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Maps\\Shipping\\Map453.wad.client"
+    },
+    {
+      "GiB": 0.468,
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\有償インターンシップ\\202605113-有償インターンシップ応募資料の作成注意.pptx"
+    },
+    {
+      "GiB": 0.457,
+      "path": "C:\\Program Files\\Unity\\Hub\\Editor\\6000.3.13f1\\Editor\\Data\\Resources\\PackageManager\\Editor\\com.unity.burst-1.8.29.tgz"
+    },
+    {
+      "GiB": 0.435,
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\GM31\\課題\\GM\\GM31_No04「平面上の移動」済\\車の移動\\CarMove\\x64\\Debug\\LoreofLost.pdb"
+    },
+    {
+      "GiB": 0.432,
+      "path": "C:\\Program Files\\Unity\\Hub\\Editor\\6000.3.13f1\\Editor\\Data\\PlaybackEngines\\AndroidPlayer\\Variations\\il2cpp\\Development\\Symbols\\armv9\\libunity.dbg.so"
+    },
+    {
+      "GiB": 0.429,
+      "path": "C:\\Program Files\\Unity\\Hub\\Editor\\6000.3.13f1\\Editor\\Data\\PlaybackEngines\\AndroidPlayer\\Variations\\il2cpp\\Development\\Symbols\\arm64-v8a\\libunity.dbg.so"
+    },
+    {
+      "GiB": 0.421,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\UI.wad.client"
+    },
+    {
+      "GiB": 0.401,
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Temp\\odis_download_dest\\7CD87A4A-3177-3C72-901C-8FE72FD87EFD\\pkg.odis.tar"
+    },
+    {
+      "GiB": 0.401,
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Temp\\odis_download_dest\\7CD87A4A-3177-3C72-901C-8FE72FD87EFD\\ODIS\\AdODIS-installer.exe"
+    },
+    {
+      "GiB": 0.4,
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Temp\\odis_download_dest\\29421846-DF68-3880-9427-4F539040F31B\\pkg.odis.tar"
+    },
+    {
+      "GiB": 0.4,
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Temp\\odis_download_dest\\29421846-DF68-3880-9427-4F539040F31B\\ODIS\\AdODIS-installer.exe"
+    }
+  ],
+  "recent_large_files": [
+    {
+      "GiB": 9.801,
+      "path": "C:\\Riot Games\\Teamfight Tactics\\Live\\TFT\\Content\\Paks\\pakchunk1-WindowsClient.ucas",
+      "modified": "2026-11-21 23:08"
+    },
+    {
+      "GiB": 2.564,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Maps\\Shipping\\Map22.wad.client",
+      "modified": "2026-11-21 23:10"
+    },
+    {
+      "GiB": 2.334,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Maps\\Shipping\\Map11.wad.client",
+      "modified": "2026-11-21 23:10"
+    },
+    {
+      "GiB": 1.319,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Maps\\Shipping\\Map12.wad.client",
+      "modified": "2026-11-21 23:10"
+    },
+    {
+      "GiB": 1.104,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Companions.wad.client",
+      "modified": "2026-11-21 23:10"
+    },
+    {
+      "GiB": 0.96,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Global.wad.client",
+      "modified": "2026-11-21 23:10"
+    },
+    {
+      "GiB": 0.479,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Maps\\Shipping\\Map453.wad.client",
+      "modified": "2026-11-21 23:10"
+    },
+    {
+      "GiB": 0.401,
+      "path": "C:\\Users\\G8010\\AppData\\Local\\Temp\\odis_download_dest\\7CD87A4A-3177-3C72-901C-8FE72FD87EFD\\pkg.odis.tar",
+      "modified": "2026-11-23 15:04"
+    },
+    {
+      "GiB": 0.287,
+      "path": "C:\\Program Files (x86)\\Microsoft\\Copilot\\Application\\undocked_copilot\\Installer\\msedge.7z",
+      "modified": "2026-11-22 16:22"
+    },
+    {
+      "GiB": 0.275,
+      "path": "C:\\Users\\G8010\\.codex\\thread_history_1.sqlite",
+      "modified": "2026-11-23 18:34"
+    },
+    {
+      "GiB": 0.25,
+      "path": "C:\\Users\\G8010\\AppData\\Local\\NVIDIA\\DXCache\\871aa9d856d03245.nvph",
+      "modified": "2026-11-23 00:13"
+    },
+    {
+      "GiB": 0.229,
+      "path": "C:\\Users\\G8010\\AppData\\LocalLow\\Adobe\\GrowthSDK\\Production\\x64\\content\\000.072\\assets.db",
+      "modified": "2026-11-23 15:13"
+    },
+    {
+      "GiB": 0.228,
+      "path": "C:\\LoreofLost\\.vs\\LoreofLost\\v17\\ipch\\AutoPCH\\f505f65298caea7\\ENEMY.ipch",
+      "modified": "2026-11-21 22:14"
+    },
+    {
+      "GiB": 0.228,
+      "path": "C:\\LoreofLost\\.vs\\LoreofLost\\v17\\ipch\\AutoPCH\\bb7368533d9546ae\\BATTLEACTORS.ipch",
+      "modified": "2026-11-21 22:33"
+    },
+    {
+      "GiB": 0.228,
+      "path": "C:\\LoreofLost\\.vs\\LoreofLost\\v17\\ipch\\AutoPCH\\1bf3b629874d82a8\\BATTLECOMBAT.ipch",
+      "modified": "2026-11-21 22:33"
+    },
+    {
+      "GiB": 0.227,
+      "path": "C:\\LoreofLost\\.git\\objects\\pack\\pack-dc6853a763664ba76cfef1407c086c4c840b4881.pack",
+      "modified": "2026-11-21 22:38"
+    },
+    {
+      "GiB": 0.226,
+      "path": "C:\\LoreofLost\\bld\\submission\\Release\\obj\\LoreofLost.iobj",
+      "modified": "2026-11-21 23:01"
+    },
+    {
+      "GiB": 0.224,
+      "path": "C:\\Riot Games\\Teamfight Tactics\\Live\\Engine\\Binaries\\ThirdParty\\CEF3\\Win64\\128.4.13+ge76af7e+chromium-128.0.6613.138\\libcef.dll",
+      "modified": "2026-11-21 23:08"
+    },
+    {
+      "GiB": 0.223,
+      "path": "C:\\LoreofLost\\.vs\\LoreofLost\\v17\\ipch\\AutoPCH\\b789f638a15d4267\\RESULTSCENE.ipch",
+      "modified": "2026-11-21 17:33"
+    },
+    {
+      "GiB": 0.223,
+      "path": "C:\\LoreofLost\\.vs\\LoreofLost\\v17\\ipch\\AutoPCH\\493a22e6634491c1\\RESULTSCENE.ipch",
+      "modified": "2026-11-23 18:08"
+    },
+    {
+      "GiB": 0.223,
+      "path": "C:\\Riot Games\\Riot Client\\RiotClientElectron\\Riot Client.exe",
+      "modified": "2026-11-20 22:04"
+    },
+    {
+      "GiB": 0.223,
+      "path": "C:\\LoreofLost\\.vs\\LoreofLost\\v17\\ipch\\AutoPCH\\35cd900521daa58c\\APPLICATION.ipch",
+      "modified": "2026-11-21 22:35"
+    },
+    {
+      "GiB": 0.205,
+      "path": "C:\\LoreofLost\\.vs\\LoreofLost\\v17\\ipch\\AutoPCH\\29889c7dcfd6cb0d\\MAIN.ipch",
+      "modified": "2026-11-21 22:35"
+    },
+    {
+      "GiB": 0.203,
+      "path": "C:\\Riot Games\\Teamfight Tactics\\Live\\TFT\\Binaries\\Win64\\TFTClient-Win64-Shipping.exe",
+      "modified": "2026-11-21 23:08"
+    },
+    {
+      "GiB": 0.199,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Champions\\Ahri.wad.client",
+      "modified": "2026-11-21 23:08"
+    },
+    {
+      "GiB": 0.192,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Champions\\Kayle.wad.client",
+      "modified": "2026-11-21 23:10"
+    },
+    {
+      "GiB": 0.192,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Champions\\Akali.wad.client",
+      "modified": "2026-11-21 23:08"
+    },
+    {
+      "GiB": 0.18,
+      "path": "C:\\Users\\G8010\\.codex\\sessions\\2026\\11\\18\\rollout-2026-11-18T12-27-49-01a15946-dd3d-7bf3-acca-8c29dc1c351a_01a1ecb2-4979-7770-bea1-016476401cac.jsonl",
+      "modified": "2026-11-21 22:16"
+    },
+    {
+      "GiB": 0.169,
+      "path": "C:\\Riot Games\\League of Legends\\libcef.dll",
+      "modified": "2026-11-21 23:08"
+    },
+    {
+      "GiB": 0.157,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Champions\\Senna.wad.client",
+      "modified": "2026-11-21 23:10"
+    },
+    {
+      "GiB": 0.157,
+      "path": "C:\\LoreofLost\\.vs\\LoreofLost\\v17\\ipch\\AutoPCH\\547584ec1149e608\\FIELDSCENE.ipch",
+      "modified": "2026-11-21 23:02"
+    },
+    {
+      "GiB": 0.153,
+      "path": "C:\\Riot Games\\League of Legends\\Game\\DATA\\FINAL\\Champions\\Morgana.wad.client",
+      "modified": "2026-11-21 23:10"
+    },
+    {
+      "GiB": 0.148,
+      "path": "C:\\Program Files\\Riot Vanguard\\vgc.exe",
+      "modified": "2026-11-21 02:45"
+    },
+    {
+      "GiB": 0.145,
+      "path": "C:\\Riot Games\\Riot Client\\RiotClientElectron\\resources\\app.asar",
+      "modified": "2026-11-20 22:04"
+    },
+    {
+      "GiB": 0.144,
+      "path": "C:\\Users\\G8010\\OneDrive\\デスクトップ\\HEW2025team\\HEW2025_B06_Takahashi\\.git\\objects\\pack\\pack-55d444582aa3678130a37c5271fedc4f2e986a26.pack",
+      "modified": "2026-11-20 22:39"
+    }
+  ]
+}
