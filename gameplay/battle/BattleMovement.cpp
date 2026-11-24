@@ -58,6 +58,40 @@ void BattleScene::MovePlayerWithPath(const Vector3& goal)
 	// 経路をスムーズ化
 	path = SmoothPath(path, m_player->GetWorldBoundingSphere().radius);
 
+	/** @details （詳細）探索ノードはセル中心なので、そのまま終点にするとクリック表示と停止地点がずれる。
+	 *          最後の区間だけ実座標へ接続する。高さは床から求め、身体が壁に重なる地点は終点に採用しない。 */
+	const float radius = m_player->GetWorldBoundingSphere().radius;
+	Vector3 exactGoal = goal;
+	float goalHeight = 0.0f;
+	if (!path.empty() && std::isfinite(goal.x) && std::isfinite(goal.z) &&
+		m_floorCollision.GetGroundHeight(goal.x, goal.z, goalHeight) && std::isfinite(goalHeight))
+	{
+		exactGoal.y = goalHeight;
+		/** @brief （概要）終点へつなぐ短い区間の床・グリッド・身体の壁接触を確認する。
+		 * @param from （引数）経由点または現在位置。XZを接続の始点に使う。
+		 * @return （戻り値）区間全体が歩行可能ならtrue。
+		 * @details （詳細）確認間隔はワールド単位で最大5。各点を実際の接地後と同じ球中心へ変換する。 */
+		const auto canConnect = [&](const Vector3& from)
+		{
+			Vector3 offset = exactGoal - from;
+			offset.y = 0.0f;
+			const int samples = (std::max)(1, static_cast<int>(std::ceil(offset.Length() / 5.0f)));
+			for (int i = 0; i <= samples; ++i)
+			{
+				Vector3 point = from + offset * (static_cast<float>(i) / samples);
+				float height = 0.0f;
+				if (!m_floorCollision.GetGroundHeight(point.x, point.z, height) || !std::isfinite(height)) return false;
+				point.y = height + radius;
+				if (!m_navigationGrid.IsWalkable(point, radius)) return false;
+			}
+			return true;
+		};
+		/** @details （詳細）SetPathは先頭の開始セルを飛ばす。残りが終点だけの場合も、実際の現在位置から確認する。 */
+		const Vector3 from = path.size() > 2 ? path[path.size() - 2] : m_player->getPos();
+		if (canConnect(from)) path.back() = exactGoal;
+		else if (path.size() > 1 && canConnect(path.back())) path.push_back(exactGoal);
+	}
+
 	// スムーズ化後の経路を保存
 	m_smoothPath = path;
 
