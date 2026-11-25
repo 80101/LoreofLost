@@ -227,11 +227,15 @@ void BattleScene::UpdateSpacingMatch(float dt)
 /** @brief （概要）陣地内の滞在区間から時刻付きのペナルティを追加する。 */
 void BattleScene::QueueTerritoryEvents(float dt, BossEnemy* boss)
 {
-	if(m_practice.Active())return;
+	/** @details （詳細）練習は陣地課題だけ有効。無効化・成功時に猶予を捨て、次の課題へダメージを持ち越さない。 */
+	if(m_practice.Active()&&!m_practice.TerritoryDamageEnabled(false)){
+		m_playerTerritoryTimer=m_enemyTerritoryTimer=0;
+		m_playerTerritoryClock=TerritoryClock{};m_enemyTerritoryClock=TerritoryClock{};return;
+	}
     const auto queue = [this, dt](const Vector3& start, const Vector3& end, bool playerVictim,
         double& elapsed, TerritoryClock& clock)
     {
-        if (!m_spacingSettings.territoryPenaltyEnabled)
+        if (!m_practice.TerritoryDamageEnabled(m_spacingSettings.territoryPenaltyEnabled))
         {
             elapsed = 0; clock = TerritoryClock{}; return;
         }
@@ -265,7 +269,8 @@ void BattleScene::QueueTerritoryEvents(float dt, BossEnemy* boss)
         if (b <= 0) { elapsed = 0; clock = TerritoryClock{}; }
     };
     queue(m_playerFrameStart, m_player->getPos(), true, m_playerTerritoryTimer, m_playerTerritoryClock);
-    if (boss) queue(m_enemyFrameStart, boss->getPos(), false, m_enemyTerritoryTimer, m_enemyTerritoryClock);
+    /** @details （詳細）練習相手の陣地被害は無効。プレイヤーの被害は既存の練習用HP1保護を通す。 */
+    if (boss && !m_practice.Active()) queue(m_enemyFrameStart, boss->getPos(), false, m_enemyTerritoryTimer, m_enemyTerritoryClock);
 }
 
 /** @brief （概要）通常矢・Q・資源・陣地ダメージを命中時刻の順に確定する。 */

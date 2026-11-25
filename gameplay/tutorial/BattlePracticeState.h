@@ -8,13 +8,24 @@
 /** @brief （概要）1対1の実際の操作結果だけで進む練習の状態機械。描画・保存・本番AIから独立する。 */
 class BattlePracticeState {
 public:
-    enum class Step { Inactive, Move, AutoAttack, Q, Spacing, Resource, Complete };
+    enum class Step { Inactive, Move, Territory, AutoAttack, Q, Spacing, Resource, Complete };
     Step step=Step::Inactive;
     float successRemaining=0, counterRemaining=0;
+    bool enteredEnemyTerritory=false; ///< @brief （概要）陣地課題で敵陣へ入った記録。戻るだけでは成功させない。
     /** @brief （概要）移動から練習を開始・再開始する。 */
-    void Start(){step=Step::Move;successRemaining=counterRemaining=0;}
+    void Start(){step=Step::Move;successRemaining=counterRemaining=0;enteredEnemyTerritory=false;}
     /** @brief （概要）練習を終了し、本番へ状態を持ち越さない。 */
-    void Stop(){step=Step::Inactive;successRemaining=counterRemaining=0;}
+    void Stop(){step=Step::Inactive;successRemaining=counterRemaining=0;enteredEnemyTerritory=false;}
+    /** @brief （概要）敵陣への侵入後、陣地の外へ戻った実際の位置から課題を採点する。
+     * @param inside （引数）本番と同じ境界判定で敵陣内ならtrue。ダメージを待つ必要はない。 */
+    void ObserveTerritory(bool inside){
+        if(step!=Step::Territory || successRemaining>0)return;
+        if(inside)enteredEnemyTerritory=true;
+        else if(enteredEnemyTerritory)Succeed();
+    }
+    /** @brief （概要）練習中は陣地課題の未完了時だけダメージと警告を有効にする。
+     * @param configured （引数）本番の設定値。練習用の上書きを保存値へ書き込まない。 */
+    bool TerritoryDamageEnabled(bool configured) const{return Active() ? step==Step::Territory&&successRemaining==0 : configured;}
     /** @brief （概要）練習中か確認する。
      * @return （戻り値）完了画面を含む練習中ならtrue。 */
     bool Active() const{return step!=Step::Inactive;}

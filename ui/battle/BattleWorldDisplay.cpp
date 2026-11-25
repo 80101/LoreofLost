@@ -141,7 +141,7 @@ void BattleScene::DrawSpacingMatch()
 	DrawAttackRanges();
 	/** @brief （概要）敵陣の残り猶予を、プレイヤーの足元の地面に沿う円弧で描く。 */
 	if (m_player && !m_player->IsDead() && m_matchStarted && !m_spacingMatchEnded &&
-		m_spacingSettings.territoryPenaltyEnabled && m_spacingSettings.showTerritoryRing &&
+		m_practice.TerritoryDamageEnabled(m_spacingSettings.territoryPenaltyEnabled) && m_spacingSettings.showTerritoryRing &&
 		m_playerTerritoryTimer > 0.0)
 	{
 		const float remaining = std::clamp(1.0f - static_cast<float>(m_playerTerritoryTimer) /

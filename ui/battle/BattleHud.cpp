@@ -282,7 +282,7 @@ void BattleScene::DrawMatchHUD()
 		(std::min)(viewport->Size.x / 900.0f, viewport->Size.y / 600.0f)) * m_spacingSettings.hudScale;
 	ImDrawList* draw = ImGui::GetBackgroundDrawList(ImGui::GetMainViewport());
 	/** @brief （概要）敵陣の危険を、画面の四辺から内側へ薄くなる色で伝える。 */
-	if (m_spacingSettings.territoryPenaltyEnabled && m_playerTerritoryTimer > 0.0f)
+	if (m_practice.TerritoryDamageEnabled(m_spacingSettings.territoryPenaltyEnabled) && m_playerTerritoryTimer > 0.0f)
 	{
 		const float remaining = std::clamp(1.0f - static_cast<float>(m_playerTerritoryTimer) /
 			(std::max)(0.01f, m_spacingSettings.territoryGraceSeconds), 0.0f, 1.0f);
