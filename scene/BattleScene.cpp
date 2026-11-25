@@ -65,23 +65,37 @@ using BattleGeometry::transformBCapsule;
 
 // 無名名前空間
 namespace {
+	/** @brief （概要）草地から見分けられ、背景から浮きすぎない陣地目印の青・赤。不透明色で輪郭を保つ。 */
+	const Color kPlayerTerritoryStoneColor(0.24f, 0.52f, 0.78f, 1.0f);
+	const Color kEnemyTerritoryStoneColor(0.76f, 0.28f, 0.23f, 1.0f);
+
 	/**
 	 * @brief （概要）地面になじむ石の目印を描き、陣地境界を示す。
 	 * @param minZ （引数）マップの手前側のZ座標。
 	 * @param maxZ （引数）マップの奥側のZ座標。
 	 * @param boundaryX （引数）左右の陣地を分ける境界のX座標。
+	 * @param color （引数）石の表示色。中立地帯のあるマップでは境界ごとに陣営色を指定する。
+	 * @param sharedBoundary （引数）trueなら1本の境界を左半分は指定色、右半分は敵の赤で描く。
 	 * @details （詳細）通路と草地は一枚の地面テクスチャ内で自然に混ざる。
 	 *  石の目印は見た目専用で、移動や攻撃の当たり判定には使わない。
 	 */
-	void DrawArenaDecoration(float minZ, float maxZ, float boundaryX)
+	void DrawArenaDecoration(float minZ, float maxZ, float boundaryX, const Color& color, bool sharedBoundary = false)
 	{
 		const Vector3 groundRotation(PI * 0.5f, 0.0f, 0.0f);
 		/// @details （詳細）境界は連続した線で描かず、地面になじむ小さな石の目印で示す。
 		constexpr float markerSpacing = 34.0f;
 		for (float z = minZ + 14.0f; z < maxZ - 10.0f; z += markerSpacing)
 		{
-			PlaneDrawerDraw(groundRotation, 7.0f, 13.0f,
-				Color(0.40f, 0.39f, 0.34f, 1.0f), boundaryX, 1.3f, z);
+			if (sharedBoundary)
+			{
+				/** @details （詳細）旧マップは境界が同じXにある。元の幅7を半分ずつ塗り分け、重ね描きのちらつきと境界位置のずれを防ぐ。単位はワールド単位。 */
+				PlaneDrawerDraw(groundRotation, 3.5f, 13.0f, color, boundaryX - 1.75f, 1.3f, z);
+				PlaneDrawerDraw(groundRotation, 3.5f, 13.0f, kEnemyTerritoryStoneColor, boundaryX + 1.75f, 1.3f, z);
+			}
+			else
+			{
+				PlaneDrawerDraw(groundRotation, 7.0f, 13.0f, color, boundaryX, 1.3f, z);
+			}
 		}
 	}
 
@@ -559,8 +573,8 @@ void BattleScene::draw(uint64_t deltatime)
 				drawFootShadow(e->getPos());
 		}
 	}
-	DrawArenaDecoration(m_mapMinZ, m_mapMaxZ, m_activeArenaMap.Left());
-	if (m_activeArenaMap.map == 1) DrawArenaDecoration(m_mapMinZ, m_mapMaxZ, m_activeArenaMap.Right());
+	DrawArenaDecoration(m_mapMinZ, m_mapMaxZ, m_activeArenaMap.Left(), kPlayerTerritoryStoneColor, m_activeArenaMap.map == 0);
+	if (m_activeArenaMap.map == 1) DrawArenaDecoration(m_mapMinZ, m_mapMaxZ, m_activeArenaMap.Right(), kEnemyTerritoryStoneColor);
 	DrawSpacingMatch();
 
 	// 床用コリジョンマップ描画
