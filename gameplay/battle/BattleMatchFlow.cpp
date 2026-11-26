@@ -188,6 +188,8 @@ void BattleScene::update(uint64_t deltatime)
 	// 操作
 	//----------------------------------
 
+	/** @details （詳細）地形編集・身体サイズ変更は入力処理前に反映し、古い通行保証を使わない。通常は版と半径の比較だけで終わる。 */
+	if(m_useWallClickCache)PrepareWallClickCache();
 	/** @details （詳細）簡単操作は常に自分を中心にし、通常操作だけ画面端移動とSpace追従を使う。 */
 	const bool easyControls=ControlMode::Get()==ControlMode::Mode::Easy;
 	UpdateBattleCameraInput(deltatime, uiCapturingInput, easyControls);

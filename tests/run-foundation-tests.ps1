@@ -5,6 +5,16 @@ if (-not $installation) { throw 'Visual Studio 2022 C++ tools are required.' }
 $vcvars = Join-Path $installation 'VC\Auxiliary\Build\vcvars64.bat'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
+    # @brief （概要）壁内・範囲外クリックの補正と、近い壁でも接線方向へ進めることをゲームなしで検証する。
+    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\BattleMoveGoalTests.cpp /Fobld\foundation\ /Febld\foundation\move-goal-tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'Move goal test compilation failed.' }
+    & .\bld\foundation\move-goal-tests.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Move goal tests failed.' }
+    # @brief （概要）壁クリックの事前接続・領域分類・候補削減・旧補正との一致をゲームなしで検証する。
+    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\BattleWallClickCacheTests.cpp /Fobld\foundation\ /Febld\foundation\wall-click-cache-tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'Wall click cache test compilation failed.' }
+    & .\bld\foundation\wall-click-cache-tests.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Wall click cache tests failed.' }
     New-Item -ItemType Directory -Force bld/foundation | Out-Null
     & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT /Iexternal\directxtk\include /Iexternal\assimp\5.2.5\include tests\MatchCombatRulesTests.cpp system\collision\Collision.cpp /Fobld\foundation\ /Febld\foundation\combat-tests.exe /link /LIBPATH:external\directxtk\lib\x64\Release DirectXTK.lib"
     if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed.' }

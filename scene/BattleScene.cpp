@@ -1006,10 +1006,10 @@ void BattleScene::draw(uint64_t deltatime)
 	}
 
 	// 地形グリッド描画
-	if (m_drawNavigationGrid)
+	if (m_drawNavigationGrid || m_drawWalkableGrid)
 	{
-		// グリッド描画
-		m_navigationGrid.Draw(m_player->getPos(), 400.0f);
+		/** @details （詳細）陣営の移動仕様とは独立した確認表示。表示範囲を変えても探索対象の範囲は変えない。 */
+		m_navigationGrid.DrawWalkability(m_player->getPos(), 400.0f, m_drawNearbyGridOnly, m_drawWalkableGrid, m_drawNavigationGrid);
 	}
 
 	// プレイヤーA*経路探索描画
@@ -1711,6 +1711,8 @@ void BattleScene::init()
 				s->GetLocalBoundingCapsule(),
 				s->getSRT()));
 	}
+	/** @details （詳細）壁クリック用の安全接続はロード中に生成し、最初のクリックに全域検査を持ち込まない。 */
+	PrepareWallClickCache();
 	// フォント
 	Renderer::GetDirectWrite().SetFonts(
 		FontList::FontName::BeaufortJP,

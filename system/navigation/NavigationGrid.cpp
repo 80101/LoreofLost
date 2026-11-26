@@ -729,6 +729,31 @@ void NavigationGrid::Draw(const Vector3& center, float drawRadius)
     }
 }
 
+void NavigationGrid::DrawWalkability(const Vector3& center, float drawRadius, bool nearbyOnly, bool showWalkable, bool showBlocked)
+{
+    if ((!showWalkable && !showBlocked) || m_nodes.empty()) return;
+    int minX=0,maxX=m_width-1,minZ=0,maxZ=m_height-1;
+    /** @details （詳細）周辺表示では最初に添字範囲を絞り、全セルを毎回走査しない。全体表示では距離制限を適用しない。 */
+    if (nearbyOnly && !GetBoundsInRadius(center,drawRadius,minX,maxX,minZ,maxZ)) return;
+    const float radiusSquared=drawRadius*drawRadius;
+    const Color green(0.15f,1.0f,0.25f,1.0f),red(1.0f,0.15f,0.1f,1.0f);
+    for (int z=minZ;z<=maxZ;++z)
+    {
+        for (int x=minX;x<=maxX;++x)
+        {
+            const Node& node=m_nodes[static_cast<size_t>(z)*m_width+x];
+            if (node.walkable ? !showWalkable : !showBlocked) continue;
+            const float dx=node.worldPos.x-center.x,dz=node.worldPos.z-center.z;
+            if (nearbyOnly && dx*dx+dz*dz>radiusSquared) continue;
+            SRT srt;
+            srt.pos=node.worldPos+Vector3(0,0.2f,0);
+            /** @details （詳細）セルの90%を占める枠を描き、隣接セルの区切りを残す。高さは登録済みノードを基準にする。 */
+            srt.scale=Vector3(m_cellSize/20.0f,1.0f,m_cellSize/20.0f);
+            m_blockBox.Draw(srt,node.walkable ? green : red);
+        }
+    }
+}
+
 bool NavigationGrid::IsLineWalkable(const Vector3& start, const Vector3& end, float radius)
 {
     Vector3 direction = end - start;

@@ -190,6 +190,25 @@ void BattleScene::DebugSpacingMatch()
 		? u8"敵は停止中。移動・通常攻撃・Q・生存中のモーションを一時停止します。発射済みの矢・被ダメージ・死亡演出は継続します。"
 		: u8"敵は行動中。この停止状態は保存されません。"));
 	ImGui::Separator();
+	if (ImGui::CollapsingHeader(UiUtf8(u8"デバッグ：歩行グリッド")))
+	{
+		ImGui::Checkbox(UiUtf8(u8"歩行可能グリッドを表示（緑）"), &m_drawWalkableGrid);
+		ImGui::Checkbox(UiUtf8(u8"歩行不可グリッドを表示（赤）"), &m_drawNavigationGrid);
+		ImGui::Checkbox(UiUtf8(u8"プレイヤー周辺だけ表示"), &m_drawNearbyGridOnly);
+		ImGui::TextWrapped(UiUtf8(u8"周辺表示は半径400ワールド単位。OFFで全グリッドを表示します。色は登録済みの歩行可否を示し、移動時の追加判定結果とは異なる場合があります。確認用の切替状態は保存しません。"));
+	}
+	ImGui::Separator();
+	if(ImGui::CollapsingHeader(UiUtf8(u8"デバッグ：壁クリックの処理時間"))){
+		ImGui::Checkbox(UiUtf8(u8"壁クリックの事前計算を利用（OFFで従来処理）"),&m_useWallClickCache);
+		const auto& c=m_wallClickCache;
+		ImGui::Text(UiUtf8(u8"事前計算 %.3f ms / 領域 %zu / セル %zu"),c.buildMs,c.regions.size(),c.centers.size());
+		ImGui::Text(UiUtf8(u8"移動先補正：直近 %.3f ms / 最大 %.3f ms"),c.lastResolveMs,c.peakResolveMs);
+		ImGui::Text(UiUtf8(u8"経路探索・短縮：直近 %.3f ms / 最大 %.3f ms"),c.lastRouteMs,c.peakRouteMs);
+		ImGui::Text(UiUtf8(u8"候補 %zu / 精密確認 %zu / 位置検査 %zu / 再利用 %zu"),c.available,c.refined,c.pointChecks,c.pointHits);
+		if(ImGui::Button(UiUtf8(u8"壁クリック計測の最大値をリセット")))m_wallClickCache.peakResolveMs=m_wallClickCache.peakRouteMs=0;
+		ImGui::TextWrapped(UiUtf8(u8"実処理時間のみ。移動先補正は追跡・初期配置などからの呼び出しも含みます。OFFは比較用で保存しません。入力の時間分割や待ち行列は追加せず、現在の更新内で移動先を反映します。"));
+	}
+	ImGui::Separator();
 	ImGui::TextUnformatted(UiUtf8(u8"アリーナの森・外周・斜面"));
 	ImGui::Checkbox(UiUtf8(u8"森の背景を表示"), &m_spacingSettings.arenaBackdrop.showForest);
 	ImGui::SliderFloat(UiUtf8(u8"森の明るさ倍率"), &m_spacingSettings.arenaBackdrop.brightness, 0.0f, 2.0f, "%.2f");
@@ -753,7 +772,7 @@ void BattleScene::DebugDrawOption()
 
 	ImGui::Checkbox(UiUtf8(u8"床の当たり判定"), &m_drawFloorCollision);
 	ImGui::Checkbox(UiUtf8(u8"壁の当たり判定"), &m_drawWallCollision);
-	ImGui::Checkbox(UiUtf8(u8"経路探索グリッド"), &m_drawNavigationGrid);
+	ImGui::Checkbox(UiUtf8(u8"歩行不可グリッドを表示（赤）"), &m_drawNavigationGrid);
 	ImGui::Checkbox(UiUtf8(u8"自分の経路探索グリッド"), &m_drawPlayerNavigationGrid);
 	ImGui::Checkbox(UiUtf8(u8"AIの経路探索グリッド"), &m_drawEnemyNavigationGrid);
 	ImGui::Checkbox(UiUtf8(u8"自分の当たり判定"), &m_drawPlayerBS);

@@ -2,6 +2,7 @@
  * @brief （概要）対戦の状態・素材の寿命と、更新・描画の入口。
  */
 #pragma once
+#include "../gameplay/battle/BattleWallClickCache.h"
 #include "../settings/BattleSettings.h"
 #include <memory>
 #include <array>
@@ -124,6 +125,14 @@ public:
 	void MoveEnemyWithPath(enemy* e); // A*経路探索でエネミー移動
 
 	Vector3 ResolveMoveGoal(const Vector3& clickPos); // ゴールノードが壁の中にある時
+	/** @brief （概要）比較・取り消し用として、最適化前の補正処理を保持する。 */
+	Vector3 ResolveMoveGoalLegacy(const Vector3& clickPos);
+	/** @brief （概要）固定地形と身体条件が変わった場合だけ、クリック前に安全接続を再生成する。 */
+	void PrepareWallClickCache();
+	/** @brief （概要）実座標の床・歩行可否・球接触を確認し、同一条件の結果を再利用する。 */
+	bool WallClickSafePoint(BattleMoveGoal::Point point);
+	/** @brief （概要）最大5ワールド単位の間隔で区間を安全確認する。 */
+	bool WallClickCanMove(BattleMoveGoal::Point from,BattleMoveGoal::Point to);
 
 
 	/** @brief （概要）既存の型名を保ち、設定定義を専用ファイルから参照する。 */
@@ -577,6 +586,8 @@ private:
 	float m_mapMaxZ = 210.0f;
 
 	NavigationGrid m_navigationGrid;
+	BattleWallClickCache m_wallClickCache; ///< @brief （概要）対戦シーンの寿命に従う、固定地形の補正用キャッシュと処理時間（ms）。
+	bool m_useWallClickCache=true; ///< @brief （概要）比較用の一時切替。OFFで最適化前の補正を使用し、保存しない。
 	AStar          m_playerAstar;
 	AStar          m_enemyAster;
 	std::vector<Vector3> m_smoothPath;
@@ -598,7 +609,9 @@ private:
 	// imgui描画切り替え
 	bool m_drawFloorCollision = false; // 床コリジョンマップ
 	bool m_drawWallCollision = false;  // 壁コリジョンマップ
-	bool m_drawNavigationGrid = false;  // 地形グリッド
+	bool m_drawNavigationGrid = false; ///< @brief （概要）歩行不可セルの赤表示。開発用の一時切替で保存しない。
+	bool m_drawWalkableGrid = false; ///< @brief （概要）歩行可能セルの緑表示。初期OFFでゲーム画面を隠さない。
+	bool m_drawNearbyGridOnly = true; ///< @brief （概要）trueならプレイヤー周辺400ワールド単位のみ表示。falseなら全体表示。
 	bool m_drawPlayerNavigationGrid = false; // プレイヤーA*全般
 	bool m_drawEnemyNavigationGrid = false;  // 敵A*
 	bool m_drawPlayerBS = false;       // プレイヤーの当たり判定

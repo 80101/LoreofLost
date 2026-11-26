@@ -50,6 +50,9 @@ public:
         return m_width;
     }
 
+    /** @brief （概要）実座標の移動先をセル内へ補正するためのセル幅をワールド単位で返す。 */
+    float GetCellSize() const { return m_cellSize; }
+
     int GetHeight() const
     {
         return m_height;
@@ -108,6 +111,15 @@ public:
 
     // グリッドをプレイヤーの回りだけ描画
     void Draw(const Vector3& center, float drawRadius);
+
+    /** @brief （概要）登録済みの歩行可能セルを緑、歩行不可セルを赤で描画する。
+     * @param center （引数）周辺表示の中心となるワールド座標。
+     * @param drawRadius （引数）周辺表示のXZ半径。単位はワールド単位。
+     * @param nearbyOnly （引数）trueは半径内のみ、falseは全セルを対象にする。
+     * @param showWalkable （引数）歩行可能セルを描画するか。
+     * @param showBlocked （引数）歩行不可セルを描画するか。
+     * @details （詳細）表示はnode.walkableの記録値。経路探索・床・身体の追加判定や歩行可否の変更は行わない。 */
+    void DrawWalkability(const Vector3& center, float drawRadius, bool nearbyOnly, bool showWalkable, bool showBlocked);
 
     // 2点間を直接歩けるか判定
     bool IsLineWalkable(

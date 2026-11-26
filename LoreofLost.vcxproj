@@ -361,6 +361,8 @@
     <ClInclude Include="ui\CursorController.h"></ClInclude>
     <ClInclude Include="diagnostics\DeveloperUi.h"></ClInclude>
     <ClInclude Include="scene\BattleScene.h" />
+    <ClInclude Include="gameplay\battle\BattleMoveGoal.h" />
+    <ClInclude Include="gameplay\battle\BattleWallClickCache.h" />
     <ClInclude Include="gameplay\field\FieldConstants.h"></ClInclude>
     <ClInclude Include="gameplay\field\FieldMath.h"></ClInclude>
     <ClInclude Include="gameplay\field\FieldNavigationDetail.h"></ClInclude>

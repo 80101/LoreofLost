@@ -3,14 +3,23 @@
  * @details （詳細）対戦状態はBattleSceneが所有する。このファイルでは担当する処理だけを実装する。
  */
 #include "../../scene/BattleScene.h"
+#include "BattleMoveGoal.h"
 #include <algorithm>
 #include <cmath>
 #include <cfloat>
 #include <utility>
+#include <bit>
+#include <chrono>
 
 /** @brief （概要）現在位置から移動先まで探索し、短縮した経路をプレイヤーへ渡す。 */
 void BattleScene::MovePlayerWithPath(const Vector3& goal)
 {
+	const auto routeStart=std::chrono::steady_clock::now();
+	const auto finishRoute=[&](void*){
+		m_wallClickCache.lastRouteMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-routeStart).count();
+		m_wallClickCache.peakRouteMs=(std::max)(m_wallClickCache.peakRouteMs,m_wallClickCache.lastRouteMs);
+	};
+	std::unique_ptr<void,decltype(finishRoute)> routeTimer(this,finishRoute);
 	m_smoothPath.clear();
 	auto clearCurrentPath = [this]()
 	{
@@ -216,27 +225,138 @@ void BattleScene::MoveEnemyWithPath(enemy* e)
 	e->SetPath(path);
 }
 
-/** @brief （概要）クリック位置の周辺から従来の規則で歩行可能な移動先を決める。 */
+bool BattleScene::WallClickSafePoint(BattleMoveGoal::Point p)
+{
+	auto& cache=m_wallClickCache;
+	const uint64_t key=(static_cast<uint64_t>(std::bit_cast<uint32_t>(p.x))<<32)|std::bit_cast<uint32_t>(p.z);
+	if(auto it=cache.points.find(key);it!=cache.points.end()){++cache.pointHits;return it->second;}
+	++cache.pointChecks;
+	float y=0;
+	const bool safe=std::isfinite(p.x)&&std::isfinite(p.z)&&
+		p.x>=m_mapMinX&&p.x<m_mapMaxX&&p.z>=m_mapMinZ&&p.z<m_mapMaxZ&&
+		m_floorCollision.GetGroundHeight(p.x,p.z,y)&&std::isfinite(y)&&
+		m_navigationGrid.IsWalkable(Vector3(p.x,y+cache.radius,p.z),cache.radius);
+	/** @details （詳細）上限では新規登録だけを止める。クリック中の一括解放による負荷を発生させない。 */
+	if(cache.points.size()<65536)cache.points.emplace(key,safe);
+	return safe;
+}
+
+bool BattleScene::WallClickCanMove(BattleMoveGoal::Point a,BattleMoveGoal::Point b)
+{
+	if(!WallClickSafePoint(a)||!WallClickSafePoint(b))return false;
+	const int samples=(std::max)(1,static_cast<int>(std::ceil(std::sqrt(BattleMoveGoal::DistanceSquared(a,b))/5.f)));
+	for(int i=0;i<=samples;++i){const float t=static_cast<float>(i)/samples;
+		if(!WallClickSafePoint({a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t}))return false;}
+	return true;
+}
+
+void BattleScene::PrepareWallClickCache()
+{
+	if(!m_player||m_navigationGrid.GetWidth()<=0||m_navigationGrid.GetHeight()<=0)return;
+	auto& cache=m_wallClickCache;
+	const float radius=m_player->GetWorldBoundingSphere().radius;
+	if(cache.Matches(m_navigationGrid.GetRevision(),m_floorCollision.GetRevision(),m_wallCollision.GetRevision(),radius))return;
+	const auto begin=std::chrono::steady_clock::now();
+	cache.ready=false;cache.points.clear();cache.points.reserve(8192);cache.radius=radius;
+	std::vector<BattleMoveGoal::Point> positions;
+	std::vector<bool> safe;
+	const int width=m_navigationGrid.GetWidth(),height=m_navigationGrid.GetHeight();
+	positions.reserve(static_cast<size_t>(width)*height);safe.reserve(positions.capacity());
+	for(int z=0;z<height;++z)for(int x=0;x<width;++x){
+		const Vector3 p=m_navigationGrid.GetNode(x,z)->worldPos;
+		positions.push_back({p.x,p.z});safe.push_back(WallClickSafePoint(positions.back()));
+	}
+	std::vector<Node*> nodes;
+	cache.Build(positions,safe,[&](int index,std::vector<int>& output){
+		m_navigationGrid.GetNeighbors(m_navigationGrid.GetNode(index%width,index/width),nodes);
+		output.clear();for(Node* n:nodes)output.push_back(n->z*width+n->x);
+	},[&](auto a,auto b){return WallClickCanMove(a,b);});
+	cache.grid=m_navigationGrid.GetRevision();cache.floor=m_floorCollision.GetRevision();cache.wall=m_wallCollision.GetRevision();
+	cache.ready=true;
+	cache.buildMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
+}
+
+/** @brief （概要）事前分類した到達領域と距離下限を使い、壁付近の補正先を同じ更新内で決める。
+ * @param clickPos （引数）壁内・範囲外も含むクリック座標。単位はワールド単位。
+ * @return （戻り値）現在位置から接続できる安全地点。
+ * @details （詳細）処理時間はsteady_clockによる実測ms。入力を翌フレームへ保留せず、古いクリックの計算結果も保持しない。 */
 Vector3 BattleScene::ResolveMoveGoal(const Vector3& clickPos)
 {
-	if (m_navigationGrid.IsWalkable(clickPos))
-	{
-		return clickPos;
+	const auto begin=std::chrono::steady_clock::now();
+	auto& cache=m_wallClickCache;
+	cache.pointChecks=cache.pointHits=cache.available=cache.refined=0;
+	const auto finish=[&](void*){
+		cache.lastResolveMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
+		cache.peakResolveMs=(std::max)(cache.peakResolveMs,cache.lastResolveMs);
+	};
+	std::unique_ptr<void,decltype(finish)> timer(this,finish);
+	if(!m_useWallClickCache)return ResolveMoveGoalLegacy(clickPos);
+	PrepareWallClickCache();
+	const Vector3 start=m_player->getPos();
+	if(!cache.ready||!std::isfinite(clickPos.x)||!std::isfinite(clickPos.z))return start;
+	/** @details （詳細）任意位置は丸めずビット単位で再利用する。キャッシュの一括破棄は地形・身体条件の変更時だけ行う。 */
+	using BattleMoveGoal::Point;
+	const Point origin{start.x,start.z},click{clickPos.x,clickPos.z};
+	if(WallClickSafePoint(click))return clickPos;
+	if(!WallClickSafePoint(origin))return start;
+	auto& seeds=cache.seeds;seeds.clear();
+	if(Node* node=m_navigationGrid.GetNodeFromWorld(start))
+		for(int z=-1;z<=1;++z)for(int x=-1;x<=1;++x){
+			Node* next=m_navigationGrid.GetNode(node->x+x,node->z+z);
+			if(!next)continue;
+			const int index=next->z*m_navigationGrid.GetWidth()+next->x;
+			if(cache.region[index]>=0&&WallClickCanMove(origin,cache.centers[index]))seeds.push_back(index);
+		}
+	cache.Prepare(seeds,click,m_navigationGrid.GetCellSize());
+	const Point goal=cache.Resolve(origin,click,m_navigationGrid.GetCellSize(),[&](auto a,auto b){return WallClickCanMove(a,b);});
+	float y=0;
+	if(!m_floorCollision.GetGroundHeight(goal.x,goal.z,y)||!std::isfinite(y))return start;
+	return Vector3(goal.x,y,goal.z);
+}
+
+/** @brief （概要）最適化前の全域探索を、比較と変更取り消し用に保持する。 */
+Vector3 BattleScene::ResolveMoveGoalLegacy(const Vector3& clickPos)
+{
+	using BattleMoveGoal::Point;
+	const Vector3 start=m_player->getPos();
+	if(!std::isfinite(clickPos.x)||!std::isfinite(clickPos.z))return start;
+	const float radius=m_player->GetWorldBoundingSphere().radius;
+	const auto safePoint=[&](Point p){
+		float y=0;
+		return p.x>=m_mapMinX&&p.x<m_mapMaxX&&p.z>=m_mapMinZ&&p.z<m_mapMaxZ &&
+			m_floorCollision.GetGroundHeight(p.x,p.z,y)&&std::isfinite(y)&&
+			m_navigationGrid.IsWalkable(Vector3(p.x,y+radius,p.z),radius);
+	};
+	if(safePoint({clickPos.x,clickPos.z}))return clickPos;
+	/** @details （詳細）壁への入力だけ補助探索する。各区間を最大5ワールド単位で調べ、床欠落・身体の接触を拒否する。 */
+	const auto canMove=[&](Point a,Point b){
+		if(!safePoint(a)||!safePoint(b))return false;
+		const int samples=(std::max)(1,static_cast<int>(std::ceil(std::sqrt(BattleMoveGoal::DistanceSquared(a,b))/5.f)));
+		for(int i=0;i<=samples;++i){const float t=static_cast<float>(i)/samples;
+			if(!safePoint({a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t}))return false;}
+		return true;
+	};
+	const Point origin{start.x,start.z};
+	if(!safePoint(origin))return start;
+	std::vector<Node*> reachable,neighbors;
+	std::vector<Point> centers;
+	std::vector<bool> seen(static_cast<size_t>(m_navigationGrid.GetWidth())*m_navigationGrid.GetHeight(),false);
+	const auto add=[&](Node* node,Point from){
+		if(!node||!node->walkable)return;
+		const size_t index=static_cast<size_t>(node->z)*m_navigationGrid.GetWidth()+node->x;
+		if(seen[index]||!canMove(from,{node->worldPos.x,node->worldPos.z}))return;
+		seen[index]=true;reachable.push_back(node);centers.push_back({node->worldPos.x,node->worldPos.z});
+	};
+	/** @details （詳細）壁際で現在セルの中心へ接続できなくても、周囲の安全な中心から探索を開始できる。 */
+	if(Node* node=m_navigationGrid.GetNodeFromWorld(start))
+		for(int z=-1;z<=1;++z)for(int x=-1;x<=1;++x)add(m_navigationGrid.GetNode(node->x+x,node->z+z),origin);
+	for(size_t i=0;i<reachable.size();++i){
+		Node* node=reachable[i];m_navigationGrid.GetNeighbors(node,neighbors);
+		for(Node* next:neighbors)add(next,{node->worldPos.x,node->worldPos.z});
 	}
-
-	Node* node =
-		m_navigationGrid.GetNodeFromWorld(clickPos);
-
-	Node* nearNode =
-		m_navigationGrid.FindAdjacentWalkableNode(node);
-
-	if (nearNode)
-	{
-		return nearNode->worldPos;
-	}
-
-	return m_navigationGrid.FindReachablePoint(
-		m_player->getPos(),
-		clickPos);
+	const Point goal=BattleMoveGoal::Resolve(origin,{clickPos.x,clickPos.z},centers,m_navigationGrid.GetCellSize(),canMove);
+	float height=0;
+	if(!m_floorCollision.GetGroundHeight(goal.x,goal.z,height))return start;
+	return Vector3(goal.x,height,goal.z);
 }
 
