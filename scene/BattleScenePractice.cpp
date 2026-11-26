@@ -100,7 +100,8 @@ void BattleScene::UpdateBattlePractice(float dt)
         direction.Normalize();m_practiceShotTarget=m_player->getPos();
         /** @details （詳細）方向を開始時に固定し、1秒の予告を見て移動する余地を作る。弾と命中判定は本番のQ処理を使う。 */
         m_enemyPoke.windingUp=true;m_enemyPoke.windupFresh=false;m_enemyPoke.activeRecovery=GetQRecoveryDuration();
-        m_enemyPoke.windupTimer=m_enemyPoke.windupDuration=(std::max)(1.f,GetQWindupDuration());
+        /** @details （詳細）敵用の基準ため時間を使うが、回避練習では最低1秒の予告を確保する。 */
+        m_enemyPoke.windupTimer=m_enemyPoke.windupDuration=(std::max)(1.f,GetQWindupDuration(true));
         m_enemyPoke.releaseTiming=std::clamp(m_spacingSettings.qReleaseTiming,0.f,1.f);
         m_enemyPoke.direction=direction;
         m_enemyPoke.start=boss->getPos()+Vector3::Transform(m_spacingSettings.enemyQSpawnOffset,Matrix4x4::CreateRotationY(std::atan2(-direction.x,-direction.z)));

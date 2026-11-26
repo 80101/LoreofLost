@@ -604,13 +604,16 @@ void BattleScene::DebugSpacingMatch()
 	}
 	ImGui::Checkbox(UiUtf8(u8"Qの弾を表示"), &m_spacingSettings.showQProjectile);
 	ImGui::Checkbox(UiUtf8(u8"Qの当たり判定を白いカプセルで表示"), &m_spacingSettings.showQHitbox);
-	ImGui::SliderFloat(UiUtf8(u8"Qの基準ため時間（モーション全体）"), &m_spacingSettings.qWindup, 0.0f, 2.5f, UiUtf8(u8"%.2f秒"));
+	ImGui::SliderFloat(UiUtf8(u8"プレイヤーのQ基準ため時間（モーション全体）"), &m_spacingSettings.qWindup, 0.0f, 2.5f, UiUtf8(u8"%.2f秒"));
+	ImGui::SliderFloat(UiUtf8(u8"敵のQ基準ため時間（モーション全体）"), &m_spacingSettings.enemyQWindup, 0.0f, 2.5f, UiUtf8(u8"%.2f秒"));
 	if (ImGui::SliderFloat(UiUtf8(u8"Qのためアニメーション再生速度"), &m_spacingSettings.qAnimationSpeed, 0.1f, 4.0f, UiUtf8(u8"%.2f倍")))
 		m_spacingSettings.qAnimationSpeed = std::clamp(m_spacingSettings.qAnimationSpeed, 0.1f, 4.0f);
 	float qReleasePercent = m_spacingSettings.qReleaseTiming * 100.0f;
 	if (ImGui::SliderFloat(UiUtf8(u8"Qの矢の発射タイミング"), &qReleasePercent, 0.0f, 100.0f, "%.0f%%"))
 		m_spacingSettings.qReleaseTiming = std::clamp(qReleasePercent / 100.0f, 0.0f, 1.0f);
-	ImGui::Text(UiUtf8(u8"Qを離してから発射まで %.2f秒（基準ため時間 × 発射%% ÷ 再生速度）"), GetQWindupDuration());
+	ImGui::Text(UiUtf8(u8"プレイヤー：Qを離してから発射まで %.2f秒"), GetQWindupDuration(false));
+	ImGui::Text(UiUtf8(u8"敵：発動開始から発射まで %.2f秒"), GetQWindupDuration(true));
+	ImGui::TextWrapped(UiUtf8(u8"実時間＝各陣営の基準ため時間 × 発射%% ÷ 再生速度。変更は次のQ発動から反映します。再生速度・発射割合は共通です。「対戦設定を保存」で両者の値を保存します。"));
 	ImGui::TextWrapped(UiUtf8(u8"発射タイミングはプレイヤー・AIの両方に適用。プレイヤーはQを離した時にためモーションを開始し、指定位置で矢を発射します。"));
 	ImGui::SliderFloat(UiUtf8(u8"Qの基準硬直時間（反動全体）"), &m_spacingSettings.qRecovery, 0.0f, 3.0f, UiUtf8(u8"%.2f秒"));
 	if (ImGui::SliderFloat(UiUtf8(u8"Qの反動アニメーション再生速度"), &m_spacingSettings.qRecoilAnimationSpeed, 0.1f, 4.0f, UiUtf8(u8"%.2f倍")))

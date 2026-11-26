@@ -391,6 +391,9 @@ bool BattleScene::LoadSpacingSettings()
 	ReadJsonFloat(json, "resourcePreviewScale", m_spacingSettings.resourcePreviewScale);
 	ReadJsonFloat(json, "resourceAppearSeconds", m_spacingSettings.resourceAppearSeconds);
 	ReadJsonFloat(json, "qWindup", m_spacingSettings.qWindup);
+	/** @details （詳細）旧ファイルには敵用の項目がないため、保存済みの共通時間を両者へ引き継ぐ。新項目がある場合だけ敵を上書きする。 */
+	m_spacingSettings.enemyQWindup = m_spacingSettings.qWindup;
+	ReadJsonFloat(json, "enemyQWindup", m_spacingSettings.enemyQWindup);
 	ReadJsonFloat(json, "qAnimationSpeed", m_spacingSettings.qAnimationSpeed);
 	ReadJsonFloat(json, "qReleaseTiming", m_spacingSettings.qReleaseTiming);
 	ReadJsonFloat(json, "qRecovery", m_spacingSettings.qRecovery);
@@ -486,6 +489,8 @@ bool BattleScene::LoadSpacingSettings()
 	m_spacingSettings.enemyAttackCycle = std::clamp(m_spacingSettings.enemyAttackCycle, 0.2f, 3.0f);
 	m_spacingSettings.enemyTerritoryAttackCycle = std::clamp(m_spacingSettings.enemyTerritoryAttackCycle, 0.2f, 5.0f);
 	m_spacingSettings.qWindup = std::clamp(m_spacingSettings.qWindup, 0.0f, 2.5f);
+	m_spacingSettings.enemyQWindup = std::isfinite(m_spacingSettings.enemyQWindup)
+		? std::clamp(m_spacingSettings.enemyQWindup, 0.0f, 2.5f) : m_spacingSettings.qWindup;
 	m_spacingSettings.qAnimationSpeed = std::clamp(m_spacingSettings.qAnimationSpeed, 0.1f, 4.0f);
 	m_spacingSettings.qReleaseTiming = std::clamp(m_spacingSettings.qReleaseTiming, 0.0f, 1.0f);
 	m_spacingSettings.qRecovery = std::clamp(m_spacingSettings.qRecovery, 0.0f, 3.0f);
@@ -749,6 +754,7 @@ bool BattleScene::SaveSpacingSettings() const
 		<< "  \"resourcePreviewScale\": " << m_spacingSettings.resourcePreviewScale << ",\n"
 		<< "  \"resourceAppearSeconds\": " << m_spacingSettings.resourceAppearSeconds << ",\n"
 		<< "  \"qWindup\": " << m_spacingSettings.qWindup << ",\n"
+		<< "  \"enemyQWindup\": " << m_spacingSettings.enemyQWindup << ",\n"
 		<< "  \"qAnimationSpeed\": " << m_spacingSettings.qAnimationSpeed << ",\n"
 		<< "  \"qReleaseTiming\": " << m_spacingSettings.qReleaseTiming << ",\n"
 		<< "  \"qRecovery\": " << m_spacingSettings.qRecovery << ",\n"

@@ -209,7 +209,8 @@ namespace BattleConfiguration {
 		float resourcePreviewSeconds = 1.0f;
 		float resourcePreviewScale = 0.3f;
 		float resourceAppearSeconds = 0.6f;
-		float qWindup = 0.5f;
+		float qWindup = 0.5f; ///< @brief （概要）プレイヤーのQ基準ため時間（秒）。旧保存キーqWindupを引き継ぐ。
+		float enemyQWindup = 0.5f; ///< @brief （概要）敵のQ基準ため時間（秒）。発射割合と再生速度は両者共通。
 		float qAnimationSpeed = 1.0f;
 		float qReleaseTiming = 1.0f;
 		float qRecovery = 0.9f;

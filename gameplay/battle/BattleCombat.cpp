@@ -12,10 +12,10 @@
 #include <utility>
 using BattleGeometry::ShotSpawnPosition;
 
-/** @brief （概要）設定した再生速度からQのため時間を求める。 */
-float BattleScene::GetQWindupDuration() const
+/** @details （詳細）陣営ごとの基準秒数を選び、発射割合と再生速度を掛け合わせる。発動中はPokeStateに確定した時間を使う。 */
+float BattleScene::GetQWindupDuration(bool enemy) const
 {
-	return (std::max)(0.0f, m_spacingSettings.qWindup) *
+	return (std::max)(0.0f, enemy ? m_spacingSettings.enemyQWindup : m_spacingSettings.qWindup) *
 		std::clamp(m_spacingSettings.qReleaseTiming, 0.0f, 1.0f) /
 		std::clamp(m_spacingSettings.qAnimationSpeed, 0.1f, 4.0f);
 }

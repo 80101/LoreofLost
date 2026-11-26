@@ -496,7 +496,9 @@ private:
 	void UpdateDeathAnimation(CAnimationObject& animation, ArcherAnimationState& state, float dt);
 	bool UpdateQAnimation(const PokeState& poke, CAnimationObject& animation,
 		ArcherAnimationState& state, SRT& transform, float dt);
-	float GetQWindupDuration() const;
+	/** @brief （概要）陣営ごとの基準時間からQ発射までの実時間を秒で返す。
+	 * @param enemy （引数）trueは敵、falseはプレイヤー。発射割合・再生速度は共通値を使う。 */
+	float GetQWindupDuration(bool enemy = false) const;
 	float GetQRecoveryDuration() const;
 	ArcherAnimationState m_archerAnimationState = ArcherAnimationState::None;
 	ArcherAnimationState m_enemyArcherAnimationState = ArcherAnimationState::None;

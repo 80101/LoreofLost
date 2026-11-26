@@ -151,9 +151,9 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 		(std::max)(0.0f, utilityContext.resourceDistance - utilityContext.attackRange) /
 		(std::max)(1.0f, utilityContext.enemyMoveSpeed)) + cycle * (phases.prepare + phases.commit) / phaseTotal +
 		utilityContext.resourceDistance / (std::max)(1.0f, m_spacingSettings.autoProjectileSpeed);
-	utilityContext.qResourceSeconds = GetQWindupDuration() + resourceFraction * m_spacingSettings.qRange /
+	utilityContext.qResourceSeconds = GetQWindupDuration(true) + resourceFraction * m_spacingSettings.qRange /
 		(std::max)(1.0f, m_spacingSettings.qProjectileSpeed);
-	utilityContext.qExposureSeconds = GetQWindupDuration() + GetQRecoveryDuration();
+	utilityContext.qExposureSeconds = GetQWindupDuration(true) + GetQRecoveryDuration();
 	/** @details （詳細）同じ観測から共通評価の診断材料を作る。診断の点数は旧AIの操作へ渡さない。 */
 	AiDecisionDiagnostics::Input diagnostic;
 	diagnostic.observed = utilityContext;
@@ -168,7 +168,7 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 	diagnostic.playerReleaseSeconds = playerCycle * (playerPhases.prepare + playerPhases.commit) /
 		(std::max)(0.001f, playerPhases.prepare + playerPhases.commit + playerPhases.recovery);
 	diagnostic.autoSpeed = m_spacingSettings.autoProjectileSpeed;
-	diagnostic.qWindupSeconds = GetQWindupDuration(); diagnostic.qRecoverySeconds = GetQRecoveryDuration();
+	diagnostic.qWindupSeconds = GetQWindupDuration(true); diagnostic.qRecoverySeconds = GetQRecoveryDuration();
 	diagnostic.qCooldownSeconds = m_enemyPoke.cooldownTimer; diagnostic.qSpeed = m_spacingSettings.qProjectileSpeed;
 	diagnostic.playerQCooldownSeconds = observed.pokeCooldown; diagnostic.playerQWindupSeconds = observed.pokeWindup;
 	diagnostic.playerAttackCycle = playerCycle;
@@ -327,7 +327,7 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
             m_enemyPoke.activeRecovery = GetQRecoveryDuration();
             m_enemyPoke.releaseOffset = dt;
 			++m_enemyPoke.castId;
-			m_enemyPoke.windupTimer = GetQWindupDuration();
+			m_enemyPoke.windupTimer = GetQWindupDuration(true);
 			m_enemyPoke.releaseTiming = std::clamp(m_spacingSettings.qReleaseTiming, 0.0f, 1.0f);
 			m_enemyPoke.windupDuration = m_enemyPoke.windupTimer;
 			m_enemyPoke.cooldownTimer = (std::max)(0.0f, m_spacingSettings.qCooldown);
