@@ -1,0 +1,22 @@
+{"kind":"deck","id":"pr/9suhho","name":"Deck"}
+{"kind":"layout","id":"ly/za9o7qdo","editable":false,"name":"Master","type":"master"}
+{"kind":"layout","id":"ly/sfqx8rip","editable":false,"name":"Title Slide","type":"title","placeholders":[{"name":"title","type":"title"},{"name":"subtitle","type":"subtitle"}]}
+{"kind":"layout","id":"ly/sna14r6h","editable":false,"name":"Section Header","type":"sectionHeader","placeholders":[{"name":"title","type":"title"}]}
+{"kind":"layout","id":"ly/8nml4ni1","editable":false,"name":"Title and Body","type":"tx","placeholders":[{"name":"title","type":"title"},{"name":"body","type":"body"}]}
+{"kind":"layout","id":"ly/zel8zqdg","editable":false,"name":"Title and Two Column","type":"twoColTx","placeholders":[{"name":"title","type":"title"},{"name":"Left column","type":"body"},{"name":"Right column","type":"body"}]}
+{"kind":"layout","id":"ly/qpgnapgb","editable":false,"name":"Title and One Column","type":"tx","placeholders":[{"name":"title","type":"title"},{"name":"body","type":"body"}]}
+{"kind":"layout","id":"ly/8bet0rmd","editable":false,"name":"Blank","type":"blank"}
+{"kind":"layout","id":"ly/210zud0r","editable":false,"name":"Cover master","type":"master"}
+{"kind":"layout","id":"ly/qtczqhsn","editable":false,"name":"Lore-of-Last cover","type":"","placeholders":[{"name":"title","type":"title","textPreview":"Title"}]}
+{"kind":"slide","id":"sl/f0z778","slideIndex":0,"layout":{"id":"ly/qtczqhsn","name":"Lore-of-Last cover"},"title":"技術解説・実装紹介","textShapes":7,"backgroundColor":"#FFFFFF"}
+{"kind":"textbox","id":"sh/bux8zex8","slideIndex":0,"position":{"left":101,"top":119,"width":350,"height":42},"name":"Panel heading","text":"技術解説・実装紹介","geometry":"rect","lineWidth":0,"style":{"fontSize":30.67,"typeface":"Yu Gothic","color":"#F5F0E4","bold":true}}
+{"kind":"textbox","id":"sh/qtorq9wn","slideIndex":0,"position":{"left":74,"top":209,"width":565,"height":104},"name":"Title","placeholder":"title","text":"Lore-of-Last","style":{"fontSize":65.33,"typeface":"Yu Gothic","color":"#233C31","bold":true}}
+{"kind":"textbox","id":"sh/l0za5ofa","slideIndex":0,"position":{"left":78,"top":332,"width":535,"height":94},"name":"Subtitle","text":"相手の狙いを読む駆け引きを\n支える設計と実装","geometry":"rect","lineWidth":0,"style":{"fontSize":34.67,"typeface":"Yu Gothic","color":"#233C31","bold":true}}
+{"kind":"textbox","id":"sh/0zq9wjep","slideIndex":0,"position":{"left":80,"top":457,"width":510,"height":112},"name":"Technical focus","text":"敵AIの行動選択\n判断の可視化と調整\n移動処理の最適化","geometry":"rect","lineWidth":0,"style":{"fontSize":25.33,"typeface":"Yu Gothic","color":"#526050"}}
+{"kind":"textbox","id":"sh/9oza98f6","slideIndex":0,"position":{"left":676,"top":609,"width":510,"height":37},"name":"Development environment","text":"C++ ／ DirectX 11　個人制作","geometry":"rect","lineWidth":0,"style":{"fontSize":24,"typeface":"Yu Gothic","color":"#526050"}}
+{"kind":"textbox","id":"sh/8nq903el","slideIndex":0,"position":{"left":80,"top":612,"width":570,"height":29},"name":"Author school","text":"HAL大阪 ゲーム4年制学科","geometry":"rect","lineWidth":0,"style":{"fontSize":21.33,"typeface":"Yu Gothic","color":"#526050"}}
+{"kind":"textbox","id":"sh/utknmp8n","slideIndex":0,"position":{"left":80,"top":645,"width":550,"height":43},"name":"Author name","text":"岸 倭杜","geometry":"rect","lineWidth":0,"style":{"fontSize":33.33,"typeface":"Yu Gothic","color":"#233C31","bold":true}}
+{"kind":"image","id":"im/xs7ux0va","slideIndex":0,"position":{"left":61,"top":64,"width":438,"height":142},"fit":"contain","name":""}
+{"kind":"image","id":"im/ytgvq5cf","slideIndex":0,"position":{"left":666,"top":227,"width":525,"height":308},"fit":"contain","name":""}
+{"kind":"image","id":"im/zupczad0","slideIndex":0,"position":{"left":636,"top":172,"width":586,"height":440},"fit":"contain","name":""}
+{"kind":"notes","id":"nt/f0z778","slideIndex":0,"text":"本資料では、相手の狙いを読む駆け引きを支える設計と実装について説明します。\n背景・枠：本チャットで生成した画像。\nゲーム画面：C:/LoreofLost/output/portfolio-ai/gameplay.png（既存の実機キャプチャ）。"}

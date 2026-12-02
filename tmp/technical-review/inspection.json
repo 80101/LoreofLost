@@ -1,0 +1,2679 @@
+[
+  {
+    "page": 1,
+    "shapes": [
+      {
+        "name": "Panel heading",
+        "id": "2",
+        "text": "技術解説・実装紹介",
+        "position": {
+          "left": 202,
+          "top": 126,
+          "width": 327,
+          "height": 36
+        }
+      },
+      {
+        "name": "Title",
+        "id": "3",
+        "text": "Lore-of-Last",
+        "position": {
+          "left": 185,
+          "top": 222,
+          "width": 490,
+          "height": 82
+        }
+      },
+      {
+        "name": "Subtitle",
+        "id": "4",
+        "text": "相手の狙いを読む駆け引きを\n支える設計と実装",
+        "position": {
+          "left": 190,
+          "top": 337,
+          "width": 470,
+          "height": 85
+        }
+      },
+      {
+        "name": "Technical focus",
+        "id": "5",
+        "text": "敵AIの行動選択\n判断の可視化と調整\n移動処理の最適化",
+        "position": {
+          "left": 192,
+          "top": 453,
+          "width": 455,
+          "height": 102
+        }
+      },
+      {
+        "name": "Development environment",
+        "id": "8",
+        "text": "C++ ／ DirectX 11　個人制作",
+        "position": {
+          "left": 710,
+          "top": 568,
+          "width": 465,
+          "height": 35
+        }
+      },
+      {
+        "name": "Author school",
+        "id": "9",
+        "text": "HAL大阪 ゲーム4年制学科",
+        "position": {
+          "left": 285,
+          "top": 600,
+          "width": 590,
+          "height": 28
+        }
+      },
+      {
+        "name": "Author name",
+        "id": "10",
+        "text": "岸 倭杜",
+        "position": {
+          "left": 285,
+          "top": 637,
+          "width": 430,
+          "height": 39
+        }
+      }
+    ],
+    "images": [
+      {
+        "position": {
+          "left": 164,
+          "top": 75,
+          "width": 399,
+          "height": 133
+        }
+      },
+      {
+        "position": {
+          "left": 709,
+          "top": 232,
+          "width": 443,
+          "height": 260
+        }
+      },
+      {
+        "position": {
+          "left": 685,
+          "top": 182,
+          "width": 490,
+          "height": 367.5000524934383
+        }
+      }
+    ],
+    "notes": "本資料では、相手の狙いを読む駆け引きを支える設計と実装について説明します。\n背景・枠：本チャットで生成した画像。\nゲーム画面：C:/LoreofLost/output/portfolio-ai/gameplay.png（既存の実機キャプチャ）。"
+  },
+  {
+    "page": 2,
+    "shapes": [
+      {
+        "name": "Title",
+        "id": "24",
+        "text": "作品概要・開発範囲",
+        "position": {
+          "left": 190,
+          "top": 83,
+          "width": 990,
+          "height": 60
+        }
+      },
+      {
+        "name": "Subtitle",
+        "id": "2",
+        "text": "1対1の読み合いを題材にしたトップダウン型3Dアクション",
+        "position": {
+          "left": 126,
+          "top": 149,
+          "width": 1040,
+          "height": 37
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "7",
+        "text": "制作環境",
+        "position": {
+          "left": 129,
+          "top": 229,
+          "width": 300,
+          "height": 33
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "8",
+        "text": "担当した設計・実装",
+        "position": {
+          "left": 693,
+          "top": 229,
+          "width": 300,
+          "height": 33
+        }
+      },
+      {
+        "name": "Environment 0",
+        "id": "9",
+        "text": "制作形態：1人（個人制作）",
+        "position": {
+          "left": 128,
+          "top": 280,
+          "width": 475,
+          "height": 31
+        }
+      },
+      {
+        "name": "Environment 1",
+        "id": "10",
+        "text": "対象環境：Windows x64",
+        "position": {
+          "left": 128,
+          "top": 317,
+          "width": 475,
+          "height": 31
+        }
+      },
+      {
+        "name": "Environment 2",
+        "id": "11",
+        "text": "開発言語：C++20",
+        "position": {
+          "left": 128,
+          "top": 354,
+          "width": 475,
+          "height": 31
+        }
+      },
+      {
+        "name": "Environment 3",
+        "id": "12",
+        "text": "描画API：DirectX 11",
+        "position": {
+          "left": 128,
+          "top": 391,
+          "width": 475,
+          "height": 31
+        }
+      },
+      {
+        "name": "Environment 4",
+        "id": "13",
+        "text": "開発環境：Visual Studio 2022",
+        "position": {
+          "left": 128,
+          "top": 428,
+          "width": 475,
+          "height": 31
+        }
+      },
+      {
+        "name": "Environment 5",
+        "id": "14",
+        "text": "ツールセット：MSVC v143",
+        "position": {
+          "left": 128,
+          "top": 465,
+          "width": 475,
+          "height": 31
+        }
+      },
+      {
+        "name": "Library label",
+        "id": "15",
+        "text": "主な利用ライブラリ",
+        "position": {
+          "left": 128,
+          "top": 519,
+          "width": 470,
+          "height": 28
+        }
+      },
+      {
+        "name": "Libraries",
+        "id": "16",
+        "text": "DirectXTK、Assimp、Dear ImGui",
+        "position": {
+          "left": 128,
+          "top": 550,
+          "width": 474,
+          "height": 28
+        }
+      },
+      {
+        "name": "Scope heading game",
+        "id": "17",
+        "text": "ゲーム固有の設計・実装",
+        "position": {
+          "left": 692,
+          "top": 280,
+          "width": 470,
+          "height": 29
+        }
+      },
+      {
+        "name": "Scope game",
+        "id": "18",
+        "text": "勝利条件、攻撃・資源獲得の処理、\n敵AIの行動選択",
+        "position": {
+          "left": 692,
+          "top": 318,
+          "width": 470,
+          "height": 61
+        }
+      },
+      {
+        "name": "Scope heading movement",
+        "id": "19",
+        "text": "移動処理の改善",
+        "position": {
+          "left": 692,
+          "top": 389,
+          "width": 470,
+          "height": 29
+        }
+      },
+      {
+        "name": "Scope movement",
+        "id": "20",
+        "text": "移動先補正、A*による経路生成、\n壁クリック時の応答改善",
+        "position": {
+          "left": 692,
+          "top": 426,
+          "width": 470,
+          "height": 61
+        }
+      },
+      {
+        "name": "Scope heading tools",
+        "id": "21",
+        "text": "調整・検証環境",
+        "position": {
+          "left": 692,
+          "top": 477,
+          "width": 470,
+          "height": 29
+        }
+      },
+      {
+        "name": "Scope tools",
+        "id": "22",
+        "text": "ImGuiでの評価値表示・倍率調整、\n移動処理の実行時間の計測",
+        "position": {
+          "left": 692,
+          "top": 514,
+          "width": 470,
+          "height": 61
+        }
+      },
+      {
+        "name": "Asset scope",
+        "id": "23",
+        "text": "モデル・音源等は外部素材を利用し、ゲーム固有の処理と区別して紹介します。",
+        "position": {
+          "left": 285,
+          "top": 638,
+          "width": 780,
+          "height": 44
+        }
+      }
+    ],
+    "images": [
+      {
+        "position": {
+          "left": 94,
+          "top": 204,
+          "width": 529,
+          "height": 396.7500262467192
+        }
+      },
+      {
+        "position": {
+          "left": 103,
+          "top": 186,
+          "width": 315,
+          "height": 105
+        }
+      },
+      {
+        "position": {
+          "left": 658,
+          "top": 204,
+          "width": 529,
+          "height": 396.7500262467192
+        }
+      },
+      {
+        "position": {
+          "left": 667,
+          "top": 186,
+          "width": 315,
+          "height": 105
+        }
+      }
+    ],
+    "notes": "制作情報：LoreofLost.vcxproj（C++20、v143）、packaging/README-Development.txt（Visual Studio 2022、Windows x64）、third_party/README.txt（DirectXTK、Assimp、Dear ImGui）。担当範囲は本会話で確認した制作内容と現行実装に基づく。個々の外部素材の出典は各素材のクレジットを参照。"
+  },
+  {
+    "page": 3,
+    "shapes": [
+      {
+        "name": "Title",
+        "id": "23",
+        "text": "コンセプトと技術的な課題",
+        "position": {
+          "left": 190,
+          "top": 83,
+          "width": 990,
+          "height": 60
+        }
+      },
+      {
+        "name": "Subtitle",
+        "id": "2",
+        "text": "相手の狙いを読み、有利な状況をつくる「スペーシング」",
+        "position": {
+          "left": 126,
+          "top": 147,
+          "width": 1040,
+          "height": 40
+        }
+      },
+      {
+        "name": "Concept definition",
+        "id": "3",
+        "text": "相手の狙いを予測し、移動や攻撃を選ぶことで、その読みを行動に移す体験を目指しました。",
+        "position": {
+          "left": 126,
+          "top": 193,
+          "width": 1030,
+          "height": 35
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "8",
+        "text": "目指すプレイヤー体験",
+        "position": {
+          "left": 129,
+          "top": 262,
+          "width": 300,
+          "height": 33
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "9",
+        "text": "対応する技術的課題",
+        "position": {
+          "left": 693,
+          "top": 262,
+          "width": 300,
+          "height": 33
+        }
+      },
+      {
+        "name": "Experience heading 0",
+        "id": "10",
+        "text": "① 相手の狙いを読む",
+        "position": {
+          "left": 128,
+          "top": 310,
+          "width": 475,
+          "height": 29
+        }
+      },
+      {
+        "name": "Experience explanation 0",
+        "id": "11",
+        "text": "動きや状況を手掛かりに、\n次に何を狙っているかを予測する。",
+        "position": {
+          "left": 128,
+          "top": 346,
+          "width": 475,
+          "height": 60
+        }
+      },
+      {
+        "name": "Challenge heading 0",
+        "id": "12",
+        "text": "状況が行動に表れる判断",
+        "position": {
+          "left": 692,
+          "top": 310,
+          "width": 475,
+          "height": 29
+        }
+      },
+      {
+        "name": "Challenge explanation 0",
+        "id": "13",
+        "text": "距離・攻撃の隙・資源状況を比較し、\n緊急条件を優先して行動を選択する。",
+        "position": {
+          "left": 692,
+          "top": 346,
+          "width": 475,
+          "height": 60
+        }
+      },
+      {
+        "name": "Experience heading 1",
+        "id": "14",
+        "text": "② 読みを行動に移す",
+        "position": {
+          "left": 128,
+          "top": 409,
+          "width": 475,
+          "height": 29
+        }
+      },
+      {
+        "name": "Experience explanation 1",
+        "id": "15",
+        "text": "接近・後退・攻撃を選び、\n自分に有利な状況をつくる。",
+        "position": {
+          "left": 128,
+          "top": 445,
+          "width": 475,
+          "height": 60
+        }
+      },
+      {
+        "name": "Challenge heading 1",
+        "id": "16",
+        "text": "反応・判断維持と移動の応答性",
+        "position": {
+          "left": 692,
+          "top": 409,
+          "width": 475,
+          "height": 29
+        }
+      },
+      {
+        "name": "Challenge explanation 1",
+        "id": "17",
+        "text": "AIの即時反応や過度な判断変更を抑え、\nプレイヤーの移動指示には速やかに応答する。",
+        "position": {
+          "left": 692,
+          "top": 445,
+          "width": 475,
+          "height": 60
+        }
+      },
+      {
+        "name": "Experience heading 2",
+        "id": "18",
+        "text": "③ 相手に合わせて戦い方を変える",
+        "position": {
+          "left": 128,
+          "top": 508,
+          "width": 475,
+          "height": 29
+        }
+      },
+      {
+        "name": "Experience explanation 2",
+        "id": "19",
+        "text": "相手の行動傾向を捉え、\n自分の立ち回りを調整する。",
+        "position": {
+          "left": 128,
+          "top": 544,
+          "width": 475,
+          "height": 60
+        }
+      },
+      {
+        "name": "Challenge heading 2",
+        "id": "20",
+        "text": "行動傾向を調整・検証できる構成",
+        "position": {
+          "left": 692,
+          "top": 508,
+          "width": 475,
+          "height": 29
+        }
+      },
+      {
+        "name": "Challenge explanation 2",
+        "id": "21",
+        "text": "評価倍率を調整できるようにし、\n評価値と実際の挙動を確認する。",
+        "position": {
+          "left": 692,
+          "top": 544,
+          "width": 475,
+          "height": 60
+        }
+      },
+      {
+        "name": "Development objective",
+        "id": "22",
+        "text": "各体験に必要な条件を整理し、敵AI・調整環境・移動処理の設計へ落とし込みました。",
+        "position": {
+          "left": 285,
+          "top": 646,
+          "width": 790,
+          "height": 38
+        }
+      }
+    ],
+    "images": [
+      {
+        "position": {
+          "left": 94,
+          "top": 237,
+          "width": 529,
+          "height": 396.7500262467192
+        }
+      },
+      {
+        "position": {
+          "left": 103,
+          "top": 219,
+          "width": 315,
+          "height": 105
+        }
+      },
+      {
+        "position": {
+          "left": 658,
+          "top": 237,
+          "width": 529,
+          "height": 396.7500262467192
+        }
+      },
+      {
+        "position": {
+          "left": 667,
+          "top": 219,
+          "width": 315,
+          "height": 105
+        }
+      }
+    ],
+    "notes": "左の①〜③と右の技術的課題を対応させ、次ページ以降で設計・実装・検証の根拠を説明する。即時反応は敵AIの情報参照、移動指示への応答性はプレイヤー操作を指し、異なる目的で管理する。相手の傾向の調整と検証はUtility AIの評価倍率・ImGuiの表示機能に対応する。"
+  },
+  {
+    "page": 4,
+    "shapes": [
+      {
+        "name": "",
+        "id": "26",
+        "text": "",
+        "position": {
+          "left": 228,
+          "top": 451,
+          "width": 164,
+          "height": 103,
+          "horizontalFlip": true,
+          "verticalFlip": true
+        }
+      },
+      {
+        "name": "",
+        "id": "25",
+        "text": "",
+        "position": {
+          "left": 887,
+          "top": 451,
+          "width": 166,
+          "height": 103,
+          "horizontalFlip": true
+        }
+      },
+      {
+        "name": "",
+        "id": "18",
+        "text": "",
+        "position": {
+          "left": 890,
+          "top": 364,
+          "width": 51,
+          "height": 0
+        }
+      },
+      {
+        "name": "",
+        "id": "17",
+        "text": "",
+        "position": {
+          "left": 615,
+          "top": 364,
+          "width": 51,
+          "height": 0
+        }
+      },
+      {
+        "name": "",
+        "id": "16",
+        "text": "",
+        "position": {
+          "left": 340,
+          "top": 364,
+          "width": 51,
+          "height": 0
+        }
+      },
+      {
+        "name": "Title",
+        "id": "28",
+        "text": "処理の全体構成",
+        "position": {
+          "left": 0,
+          "top": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "name": "Subtitle",
+        "id": "2",
+        "text": "BattleSceneが対戦状態を保持し、判断・実行・結果確定を接続",
+        "position": {
+          "left": 126,
+          "top": 153,
+          "width": 1045,
+          "height": 38
+        }
+      },
+      {
+        "name": "Player input route",
+        "id": "3",
+        "text": "プレイヤー入力：移動先・攻撃指示を、AIの行動選択を介さず実行処理へ渡す",
+        "position": {
+          "left": 128,
+          "top": 214,
+          "width": 1035,
+          "height": 34
+        }
+      },
+      {
+        "name": "① 観測",
+        "id": "4",
+        "text": "",
+        "position": {
+          "left": 116,
+          "top": 277,
+          "width": 224,
+          "height": 174
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "5",
+        "text": "① 観測",
+        "position": {
+          "left": 130,
+          "top": 292,
+          "width": 200,
+          "height": 34
+        }
+      },
+      {
+        "name": "Node explanation",
+        "id": "6",
+        "text": "位置・攻撃状態等を\n時刻付きで記録\n過去の観測を参照",
+        "position": {
+          "left": 130,
+          "top": 339,
+          "width": 198,
+          "height": 104
+        }
+      },
+      {
+        "name": "② 行動選択",
+        "id": "7",
+        "text": "",
+        "position": {
+          "left": 391,
+          "top": 277,
+          "width": 224,
+          "height": 174
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "8",
+        "text": "② 行動選択",
+        "position": {
+          "left": 405,
+          "top": 292,
+          "width": 200,
+          "height": 34
+        }
+      },
+      {
+        "name": "Node explanation",
+        "id": "9",
+        "text": "Utility AIで採点\n緊急条件を優先\n狙い・目的地を決定",
+        "position": {
+          "left": 405,
+          "top": 339,
+          "width": 198,
+          "height": 104
+        }
+      },
+      {
+        "name": "③ 移動・攻撃",
+        "id": "10",
+        "text": "",
+        "position": {
+          "left": 666,
+          "top": 277,
+          "width": 224,
+          "height": 174
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "11",
+        "text": "③ 移動・攻撃",
+        "position": {
+          "left": 680,
+          "top": 292,
+          "width": 200,
+          "height": 34
+        }
+      },
+      {
+        "name": "Node explanation",
+        "id": "12",
+        "text": "経路に沿って移動\n攻撃段階を更新\n発射時に矢を生成",
+        "position": {
+          "left": 680,
+          "top": 339,
+          "width": 198,
+          "height": 104
+        }
+      },
+      {
+        "name": "④ 命中・確定",
+        "id": "13",
+        "text": "",
+        "position": {
+          "left": 941,
+          "top": 277,
+          "width": 224,
+          "height": 174
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "14",
+        "text": "④ 命中・確定",
+        "position": {
+          "left": 955,
+          "top": 292,
+          "width": 200,
+          "height": 34
+        }
+      },
+      {
+        "name": "Node explanation",
+        "id": "15",
+        "text": "接触をイベント化\n命中時刻順に処理\nHP・資源数を反映",
+        "position": {
+          "left": 955,
+          "top": 339,
+          "width": 198,
+          "height": 104
+        }
+      },
+      {
+        "name": "Observation data",
+        "id": "19",
+        "text": "観測データ",
+        "position": {
+          "left": 320,
+          "top": 252,
+          "width": 142,
+          "height": 25
+        }
+      },
+      {
+        "name": "Plan data",
+        "id": "20",
+        "text": "行動計画",
+        "position": {
+          "left": 598,
+          "top": 252,
+          "width": 120,
+          "height": 25
+        }
+      },
+      {
+        "name": "Attack data",
+        "id": "21",
+        "text": "位置・発射情報",
+        "position": {
+          "left": 855,
+          "top": 252,
+          "width": 160,
+          "height": 25
+        }
+      },
+      {
+        "name": "Battle state feedback",
+        "id": "22",
+        "text": "",
+        "position": {
+          "left": 392,
+          "top": 520,
+          "width": 495,
+          "height": 68
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "23",
+        "text": "更新された対戦状態を次の判断へ",
+        "position": {
+          "left": 409,
+          "top": 529,
+          "width": 460,
+          "height": 28
+        }
+      },
+      {
+        "name": "Feedback values",
+        "id": "24",
+        "text": "位置・攻撃状態・HP・資源数・勝敗",
+        "position": {
+          "left": 409,
+          "top": 561,
+          "width": 460,
+          "height": 26
+        }
+      },
+      {
+        "name": "Diagram qualification",
+        "id": "27",
+        "text": "役割とデータの関係を示す図です。厳密な関数呼出順はノートを参照。",
+        "position": {
+          "left": 285,
+          "top": 645,
+          "width": 790,
+          "height": 44
+        }
+      }
+    ],
+    "images": [],
+    "notes": "実装根拠：gameplay/battle/BattleMatchFlow.cppの対戦更新はProcessBattleCommands→UpdateSpacingMatch→UpdateBattleActors→UpdateBattleAttackRequests→ResolveCombatFrame。UpdateSpacingMatch内でQ進行・AI判断・Q発射等を処理するため、図は厳密な逐次呼出順ではなく責務とデータの関係を示す。観測履歴はgameplay/ai/BattleAiConnection.cpp、選択はAiUtility・AiStateMachine、通常矢とQの接触判定・CombatEventの時刻順確定はBattleCombat.cpp。HP等には現在値を参照するものもあり、対戦状態の全情報を遅延させる設計ではない。命中処理は資源世代も照合し、取得・HP0で決着を確定する。"
+  },
+  {
+    "page": 5,
+    "shapes": [
+      {
+        "name": "",
+        "id": "18",
+        "text": "",
+        "position": {
+          "left": 360,
+          "top": 538,
+          "width": 0,
+          "height": 18
+        }
+      },
+      {
+        "name": "",
+        "id": "17",
+        "text": "",
+        "position": {
+          "left": 360,
+          "top": 398,
+          "width": 0,
+          "height": 40
+        }
+      },
+      {
+        "name": "Title",
+        "id": "33",
+        "text": "敵AIの行動選択",
+        "position": {
+          "left": 0,
+          "top": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "name": "Subtitle",
+        "id": "2",
+        "text": "緊急時の優先順位を固定し、通常時の狙いを評価値で選択",
+        "position": {
+          "left": 126,
+          "top": 153,
+          "width": 1040,
+          "height": 38
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "7",
+        "text": "役割分担と選択の流れ",
+        "position": {
+          "left": 129,
+          "top": 232,
+          "width": 310,
+          "height": 31
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "8",
+        "text": "実装コード：優先判定",
+        "position": {
+          "left": 693,
+          "top": 232,
+          "width": 330,
+          "height": 31
+        }
+      },
+      {
+        "name": "Emergency priority",
+        "id": "9",
+        "text": "",
+        "position": {
+          "left": 128,
+          "top": 298,
+          "width": 464,
+          "height": 100
+        }
+      },
+      {
+        "name": "Flow label",
+        "id": "10",
+        "text": "ステートマシン：緊急条件で遷移\n① 陣地ダメージの危険なら帰還\n② 牽制攻撃が命中しそうなら回避",
+        "position": {
+          "left": 140,
+          "top": 306,
+          "width": 440,
+          "height": 88
+        }
+      },
+      {
+        "name": "Normal condition",
+        "id": "11",
+        "text": "緊急条件なし",
+        "position": {
+          "left": 145,
+          "top": 404,
+          "width": 180,
+          "height": 26
+        }
+      },
+      {
+        "name": "Reevaluation timing",
+        "id": "12",
+        "text": "再判断時",
+        "position": {
+          "left": 392,
+          "top": 404,
+          "width": 160,
+          "height": 26
+        }
+      },
+      {
+        "name": "Utility selection",
+        "id": "13",
+        "text": "",
+        "position": {
+          "left": 128,
+          "top": 438,
+          "width": 464,
+          "height": 100
+        }
+      },
+      {
+        "name": "Flow label",
+        "id": "14",
+        "text": "Utility AI：実行可能な候補を採点\n距離、相手の隙、HP、資源状況を評価\nAIタイプの倍率を反映し、最高点を選択",
+        "position": {
+          "left": 140,
+          "top": 446,
+          "width": 440,
+          "height": 88
+        }
+      },
+      {
+        "name": "Adopt intent",
+        "id": "15",
+        "text": "",
+        "position": {
+          "left": 128,
+          "top": 556,
+          "width": 464,
+          "height": 36
+        }
+      },
+      {
+        "name": "Flow label",
+        "id": "16",
+        "text": "選択した状態を保持し、移動・攻撃へ",
+        "position": {
+          "left": 140,
+          "top": 564,
+          "width": 440,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 0",
+        "id": "19",
+        "text": "// 緊急条件が成立したら、その状態を返す",
+        "position": {
+          "left": 690,
+          "top": 303,
+          "width": 471,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 1",
+        "id": "20",
+        "text": "for (const TransitionRule& transition :",
+        "position": {
+          "left": 690,
+          "top": 326,
+          "width": 471,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 2",
+        "id": "21",
+        "text": "     kEmergencyTransitions)",
+        "position": {
+          "left": 690,
+          "top": 349,
+          "width": 471,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 3",
+        "id": "22",
+        "text": "{",
+        "position": {
+          "left": 690,
+          "top": 372,
+          "width": 471,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 4",
+        "id": "23",
+        "text": "    if (transition.condition(context))",
+        "position": {
+          "left": 690,
+          "top": 395,
+          "width": 471,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 5",
+        "id": "24",
+        "text": "        return { transition.next,",
+        "position": {
+          "left": 690,
+          "top": 418,
+          "width": 471,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 6",
+        "id": "25",
+        "text": "                 transition.reason, false };",
+        "position": {
+          "left": 690,
+          "top": 441,
+          "width": 471,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 7",
+        "id": "26",
+        "text": "}",
+        "position": {
+          "left": 690,
+          "top": 464,
+          "width": 471,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 8",
+        "id": "27",
+        "text": "// 緊急条件がなければ、採点結果を採用",
+        "position": {
+          "left": 690,
+          "top": 487,
+          "width": 471,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 9",
+        "id": "28",
+        "text": "return { utilityChoice, RuleId::UtilityChoice,",
+        "position": {
+          "left": 690,
+          "top": 510,
+          "width": 471,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 10",
+        "id": "29",
+        "text": "         utilityChoice == State::Poke };",
+        "position": {
+          "left": 690,
+          "top": 533,
+          "width": 471,
+          "height": 24
+        }
+      },
+      {
+        "name": "Code source",
+        "id": "30",
+        "text": "AiStateMachine.cpp  48–54行（コメントを補足）",
+        "position": {
+          "left": 690,
+          "top": 568,
+          "width": 470,
+          "height": 24
+        }
+      },
+      {
+        "name": "Reason heading",
+        "id": "31",
+        "text": "採用理由",
+        "position": {
+          "left": 285,
+          "top": 619,
+          "width": 115,
+          "height": 28
+        }
+      },
+      {
+        "name": "Selection rationale",
+        "id": "32",
+        "text": "緊急時の優先順位を明確にしながら、通常行動は条件の追加や\n評価値の調整で変えられる構成にしました。",
+        "position": {
+          "left": 405,
+          "top": 619,
+          "width": 690,
+          "height": 63
+        }
+      }
+    ],
+    "images": [
+      {
+        "position": {
+          "left": 94,
+          "top": 229,
+          "width": 529,
+          "height": 396.7500262467192
+        }
+      },
+      {
+        "position": {
+          "left": 103,
+          "top": 189,
+          "width": 315,
+          "height": 105
+        }
+      },
+      {
+        "position": {
+          "left": 658,
+          "top": 229,
+          "width": 529,
+          "height": 396.7500262467192
+        }
+      },
+      {
+        "position": {
+          "left": 667,
+          "top": 189,
+          "width": 315,
+          "height": 105
+        }
+      }
+    ],
+    "notes": "Notes\n採用理由はゲーム内の危険回避を確実に優先しつつ、通常時の行動傾向を評価値で調整できること。FSMが行動の目的を表す状態と緊急遷移を管理し、Utility AIが通常時の候補を比較する。攻撃モーションの進行状態は別処理。\n図の緊急優先順位は意味上の順位。実装の配列はQThreatが先だが、QThreatは!territoryDangerを条件に含むため、同時成立時は陣地からの帰還が優先される。\nUpdateEnemyAIは通常攻撃の発射前動作、Q予告、Q硬直中は早期returnして動作を維持する。その後に緊急回避を扱い、通常判断は維持タイマーが切れたときに行う。\n掲載コードはEvaluateの実際の実行文を使用し、改行とコメントのみ資料向けに変更。ソースファイル自体は変更していない。\n通常選択の設定によりAiUtility::EvaluateBehaviorとEvaluateを切り替える。EvaluateBehaviorでは行動ごとの実行可否を確認し、状況評価やタイプ倍率を反映した点数を比較する。候補配列にはContestResourceもあるが、現行EvaluateBehaviorのdefaultでは選択不可。全候補が常に選べるとは説明しない。\n\n\nSources\nC:/LoreofLost/gameplay/ai/AiStateMachine.cpp:11–35 緊急条件と遷移表、45–55 Evaluate。掲載実行文は48–54。\nC:/LoreofLost/gameplay/ai/AiStateMachine.h: 状態、Context、Decision、現在状態の保持。\nC:/LoreofLost/gameplay/ai/BattleAiConnection.cpp:197–202、229–321 緊急判定、動作固定、再判断、Utilityの選択と状態設定。\nC:/LoreofLost/gameplay/ai/AiUtility.cpp:264–336 EvaluateBehaviorの実行可否、採点、最大値比較。"
+  },
+  {
+    "page": 6,
+    "shapes": [
+      {
+        "name": "Title",
+        "id": "26",
+        "text": "AIの個性と調整",
+        "position": {
+          "left": 0,
+          "top": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "name": "Subtitle",
+        "id": "2",
+        "text": "同じ評価処理を共有し、6項目の倍率で行動傾向を調整",
+        "position": {
+          "left": 126,
+          "top": 153,
+          "width": 1040,
+          "height": 38
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "7",
+        "text": "タイプ別の初期倍率",
+        "position": {
+          "left": 129,
+          "top": 232,
+          "width": 310,
+          "height": 31
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "8",
+        "text": "評価への反映と調整",
+        "position": {
+          "left": 693,
+          "top": 232,
+          "width": 310,
+          "height": 31
+        }
+      },
+      {
+        "name": "Pursuit tendency",
+        "id": "10",
+        "text": "追撃型：接近し、下がる相手を追いやすい",
+        "position": {
+          "left": 129,
+          "top": 529,
+          "width": 468,
+          "height": 26
+        }
+      },
+      {
+        "name": "Resource tendency",
+        "id": "11",
+        "text": "資源型：通常攻撃とQで資源取得を優先",
+        "position": {
+          "left": 129,
+          "top": 553,
+          "width": 468,
+          "height": 26
+        }
+      },
+      {
+        "name": "Intercept tendency",
+        "id": "12",
+        "text": "迎撃型：相手の接近や攻撃後の隙を狙う",
+        "position": {
+          "left": 129,
+          "top": 577,
+          "width": 468,
+          "height": 26
+        }
+      },
+      {
+        "name": "Source code 0",
+        "id": "13",
+        "text": "// 相手の隙には迎撃倍率で攻撃を加点",
+        "position": {
+          "left": 690,
+          "top": 300,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 1",
+        "id": "14",
+        "text": "if(counter || contest)",
+        "position": {
+          "left": 690,
+          "top": 323,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 2",
+        "id": "15",
+        "text": "    score.value+=0.45f*b.intercept;",
+        "position": {
+          "left": 690,
+          "top": 346,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 3",
+        "id": "16",
+        "text": "",
+        "position": {
+          "left": 690,
+          "top": 369,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 4",
+        "id": "17",
+        "text": "// Q使用積極性が高いほどコストを下げる",
+        "position": {
+          "left": 690,
+          "top": 392,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 5",
+        "id": "18",
+        "text": "const float qCost=0.18f/b.qUse;",
+        "position": {
+          "left": 690,
+          "top": 415,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Code source",
+        "id": "19",
+        "text": "AiUtility.cpp  310行／277行（コメントを補足）",
+        "position": {
+          "left": 690,
+          "top": 445,
+          "width": 475,
+          "height": 24
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "20",
+        "text": "調整と確認の流れ",
+        "position": {
+          "left": 690,
+          "top": 477,
+          "width": 470,
+          "height": 30
+        }
+      },
+      {
+        "name": "Adjustment step 0",
+        "id": "21",
+        "text": "① ImGuiで倍率を変更（0.5～2.0倍）",
+        "position": {
+          "left": 690,
+          "top": 516,
+          "width": 474,
+          "height": 28
+        }
+      },
+      {
+        "name": "Adjustment step 1",
+        "id": "22",
+        "text": "② 評価点・選択理由と実際の挙動を確認",
+        "position": {
+          "left": 690,
+          "top": 543,
+          "width": 474,
+          "height": 28
+        }
+      },
+      {
+        "name": "Adjustment step 2",
+        "id": "23",
+        "text": "③ 「対戦設定を保存」で次回起動へ引継ぎ",
+        "position": {
+          "left": 690,
+          "top": 570,
+          "width": 474,
+          "height": 28
+        }
+      },
+      {
+        "name": "Effect heading",
+        "id": "24",
+        "text": "体験への狙い",
+        "position": {
+          "left": 285,
+          "top": 625,
+          "width": 150,
+          "height": 28
+        }
+      },
+      {
+        "name": "Design aim",
+        "id": "25",
+        "text": "行動傾向を手掛かりに、相手に合わせて立ち回りを変える\n読み合いを目指しました。",
+        "position": {
+          "left": 450,
+          "top": 625,
+          "width": 660,
+          "height": 59
+        }
+      }
+    ],
+    "images": [
+      {
+        "position": {
+          "left": 94,
+          "top": 229,
+          "width": 529,
+          "height": 396.7500262467192
+        }
+      },
+      {
+        "position": {
+          "left": 103,
+          "top": 189,
+          "width": 315,
+          "height": 105
+        }
+      },
+      {
+        "position": {
+          "left": 658,
+          "top": 229,
+          "width": 529,
+          "height": 396.7500262467192
+        }
+      },
+      {
+        "position": {
+          "left": 667,
+          "top": 189,
+          "width": 315,
+          "height": 105
+        }
+      }
+    ],
+    "notes": "Notes\n表はBehaviorPresetが返す初期倍率であり、ユーザーが保存した現在値の実測表示ではない。列は追撃型0、資源型1、迎撃型2。項目順はengage、pursue、resource、intercept、safety、qUse。\n6項目は同じ評価処理の入力。すべての行動の最終点へ一律に掛ける設計ではない。攻め込みと追撃は射程外からの接近に使い、迎撃は反撃時の攻撃加点にも使う。安全優先は撤退価値とQ中の反撃リスクに反映する。Q使用積極性は消費コストを下げ、発動条件を解除するものではない。\ncounterは攻撃の発射が相手の隙に間に合う状況、contestは相手が資源へ通常攻撃を準備している状況。掲載コードは異なる位置の実行文を抜粋。277行のqCostと310行の迎撃加点を説明順に並べ、コメントのみ資料用に補足した。ゲームのソースは変更しない。\nImGuiでは個性別の倍率を保持し、変更時に判断維持タイマーを0にして評価結果を無効化する。攻撃動作固定の制約を守った次の判断で反映する。個性切替は保存値を復元し、プリセット適用ボタンだけが値を上書きする。\n倍率は有限な0.5～2.0へ制限。タイプごとの設定は対戦設定を保存すると次回起動で復元する。緊急の陣地帰還とQ回避は通常採点より優先される。\n\n\nSources\nC:/LoreofLost/gameplay/ai/AiUtility.h:18–31 Behaviorの6項目とタイプ番号。\nC:/LoreofLost/gameplay/ai/AiUtility.cpp:254–262 BehaviorPresetの初期値、264–336 EvaluateBehavior、277行Qコスト、310行迎撃の攻撃加点、338以降CanCounter。\nC:/LoreofLost/settings/BattleSettingsEditor.cpp:341–371 個性別倍率UIと変更時の再判断、468–500 評価点表示、320–322 狙い表示、760以降保存ボタン。\nC:/LoreofLost/settings/BattleSettings.h:187–189、BattleSettingsStorage.cpp:342–351と728–731 タイプ別の保存と復元。"
+  },
+  {
+    "page": 7,
+    "shapes": [
+      {
+        "name": "",
+        "id": "20",
+        "text": "",
+        "position": {
+          "left": 309,
+          "top": 349,
+          "width": 234,
+          "height": 0,
+          "horizontalFlip": true
+        }
+      },
+      {
+        "name": "",
+        "id": "17",
+        "text": "",
+        "position": {
+          "left": 164,
+          "top": 363,
+          "width": 372,
+          "height": 0
+        }
+      },
+      {
+        "name": "Title",
+        "id": "49",
+        "text": "AIの反応と行動の一貫性",
+        "position": {
+          "left": 0,
+          "top": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "name": "Subtitle",
+        "id": "2",
+        "text": "過去の観測で反応し、選んだ狙いと目的地を一定時間維持",
+        "position": {
+          "left": 126,
+          "top": 153,
+          "width": 1040,
+          "height": 38
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "7",
+        "text": "観測と判断の時間軸",
+        "position": {
+          "left": 129,
+          "top": 232,
+          "width": 330,
+          "height": 31
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "8",
+        "text": "実装コード：履歴と維持",
+        "position": {
+          "left": 693,
+          "top": 232,
+          "width": 330,
+          "height": 31
+        }
+      },
+      {
+        "name": "Observation heading",
+        "id": "9",
+        "text": "観測遅延：どの時点の情報を使うか",
+        "position": {
+          "left": 129,
+          "top": 292,
+          "width": 465,
+          "height": 29
+        }
+      },
+      {
+        "name": "Observation storage",
+        "id": "10",
+        "text": "時刻付き履歴（std::deque）",
+        "position": {
+          "left": 140,
+          "top": 324,
+          "width": 322,
+          "height": 25
+        }
+      },
+      {
+        "name": "Observation sample 0",
+        "id": "11",
+        "text": "",
+        "position": {
+          "left": 156,
+          "top": 359,
+          "width": 8,
+          "height": 8
+        }
+      },
+      {
+        "name": "Observation sample 1",
+        "id": "12",
+        "text": "",
+        "position": {
+          "left": 232,
+          "top": 359,
+          "width": 8,
+          "height": 8
+        }
+      },
+      {
+        "name": "Observation sample 2",
+        "id": "13",
+        "text": "",
+        "position": {
+          "left": 308,
+          "top": 359,
+          "width": 8,
+          "height": 8
+        }
+      },
+      {
+        "name": "Observation sample 3",
+        "id": "14",
+        "text": "",
+        "position": {
+          "left": 384,
+          "top": 359,
+          "width": 8,
+          "height": 8
+        }
+      },
+      {
+        "name": "Observation sample 4",
+        "id": "15",
+        "text": "",
+        "position": {
+          "left": 460,
+          "top": 359,
+          "width": 8,
+          "height": 8
+        }
+      },
+      {
+        "name": "Observation sample 5",
+        "id": "16",
+        "text": "",
+        "position": {
+          "left": 536,
+          "top": 359,
+          "width": 8,
+          "height": 8
+        }
+      },
+      {
+        "name": "Reaction target",
+        "id": "18",
+        "text": "",
+        "position": {
+          "left": 308,
+          "top": 348,
+          "width": 1,
+          "height": 2
+        }
+      },
+      {
+        "name": "Current time",
+        "id": "19",
+        "text": "",
+        "position": {
+          "left": 543,
+          "top": 348,
+          "width": 1,
+          "height": 2
+        }
+      },
+      {
+        "name": "Reaction interval",
+        "id": "21",
+        "text": "反応時間",
+        "position": {
+          "left": 382,
+          "top": 322,
+          "width": 150,
+          "height": 25
+        }
+      },
+      {
+        "name": "Past observation",
+        "id": "22",
+        "text": "過去を参照",
+        "position": {
+          "left": 263,
+          "top": 377,
+          "width": 160,
+          "height": 26
+        }
+      },
+      {
+        "name": "Present label",
+        "id": "23",
+        "text": "現在",
+        "position": {
+          "left": 515,
+          "top": 377,
+          "width": 75,
+          "height": 26
+        }
+      },
+      {
+        "name": "Observation selection",
+        "id": "24",
+        "text": "「現在 − 反応時間」以前の最新履歴を参照",
+        "position": {
+          "left": 140,
+          "top": 400,
+          "width": 454,
+          "height": 24
+        }
+      },
+      {
+        "name": "Commitment heading",
+        "id": "25",
+        "text": "判断維持：いつ狙いを選び直すか",
+        "position": {
+          "left": 129,
+          "top": 433,
+          "width": 465,
+          "height": 28
+        }
+      },
+      {
+        "name": "Intent band 撤退を維持",
+        "id": "26",
+        "text": "",
+        "position": {
+          "left": 140,
+          "top": 472,
+          "width": 168,
+          "height": 35
+        }
+      },
+      {
+        "name": "Intent band label",
+        "id": "27",
+        "text": "撤退を維持",
+        "position": {
+          "left": 150,
+          "top": 478,
+          "width": 148,
+          "height": 27
+        }
+      },
+      {
+        "name": "Intent band 再判断",
+        "id": "28",
+        "text": "",
+        "position": {
+          "left": 308,
+          "top": 472,
+          "width": 100,
+          "height": 35
+        }
+      },
+      {
+        "name": "Intent band label",
+        "id": "29",
+        "text": "再判断",
+        "position": {
+          "left": 318,
+          "top": 478,
+          "width": 80,
+          "height": 27
+        }
+      },
+      {
+        "name": "Intent band 攻撃を維持",
+        "id": "30",
+        "text": "",
+        "position": {
+          "left": 408,
+          "top": 472,
+          "width": 168,
+          "height": 35
+        }
+      },
+      {
+        "name": "Intent band label",
+        "id": "31",
+        "text": "攻撃を維持",
+        "position": {
+          "left": 418,
+          "top": 478,
+          "width": 148,
+          "height": 27
+        }
+      },
+      {
+        "name": "Commitment duration",
+        "id": "32",
+        "text": "タイマー満了後に再判断\n3タイプの通常判断維持は最大0.20秒",
+        "position": {
+          "left": 140,
+          "top": 514,
+          "width": 450,
+          "height": 43
+        }
+      },
+      {
+        "name": "Commitment exceptions",
+        "id": "33",
+        "text": "緊急判断は維持に割込み。\n発射前動作やQの予告・硬直は固定。",
+        "position": {
+          "left": 140,
+          "top": 559,
+          "width": 452,
+          "height": 39
+        }
+      },
+      {
+        "name": "Source code 0",
+        "id": "34",
+        "text": "// 「現在－反応時間」以前の履歴を選ぶ",
+        "position": {
+          "left": 690,
+          "top": 290,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 1",
+        "id": "35",
+        "text": "while (m_aiObservations.size() > 1 &&",
+        "position": {
+          "left": 690,
+          "top": 311,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 2",
+        "id": "36",
+        "text": "    m_aiObservations[1].time <=",
+        "position": {
+          "left": 690,
+          "top": 332,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 3",
+        "id": "37",
+        "text": "        m_aiTime - m_spacingSettings.aiReaction)",
+        "position": {
+          "left": 690,
+          "top": 353,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 4",
+        "id": "38",
+        "text": "    m_aiObservations.pop_front();",
+        "position": {
+          "left": 690,
+          "top": 374,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 5",
+        "id": "39",
+        "text": "const AIObservation& observed =",
+        "position": {
+          "left": 690,
+          "top": 395,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 6",
+        "id": "40",
+        "text": "    m_aiObservations.front();",
+        "position": {
+          "left": 690,
+          "top": 416,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 7",
+        "id": "41",
+        "text": "",
+        "position": {
+          "left": 690,
+          "top": 437,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 8",
+        "id": "42",
+        "text": "// 3タイプの通常判断維持は最大0.20秒",
+        "position": {
+          "left": 690,
+          "top": 458,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 9",
+        "id": "43",
+        "text": "if (behaviorEnabled)",
+        "position": {
+          "left": 690,
+          "top": 479,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 10",
+        "id": "44",
+        "text": "    m_aiIntentRemaining =",
+        "position": {
+          "left": 690,
+          "top": 500,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 11",
+        "id": "45",
+        "text": "        (std::min)(m_aiIntentRemaining,0.20f);",
+        "position": {
+          "left": 690,
+          "top": 521,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Code source",
+        "id": "46",
+        "text": "BattleAiConnection.cpp  43–46行／359行\n実行文を抜粋し、改行・コメントを調整",
+        "position": {
+          "left": 690,
+          "top": 557,
+          "width": 472,
+          "height": 39
+        }
+      },
+      {
+        "name": "Purpose heading",
+        "id": "47",
+        "text": "実装の目的",
+        "position": {
+          "left": 285,
+          "top": 632,
+          "width": 145,
+          "height": 28
+        }
+      },
+      {
+        "name": "Purpose explanation",
+        "id": "48",
+        "text": "即時反応と細かな狙いの変更を抑え、相手の行動を読んで\n対応できる余地をつくります。",
+        "position": {
+          "left": 450,
+          "top": 632,
+          "width": 660,
+          "height": 58
+        }
+      }
+    ],
+    "images": [
+      {
+        "position": {
+          "left": 94,
+          "top": 229,
+          "width": 529,
+          "height": 396.7500262467192
+        }
+      },
+      {
+        "position": {
+          "left": 103,
+          "top": 189,
+          "width": 315,
+          "height": 105
+        }
+      },
+      {
+        "position": {
+          "left": 658,
+          "top": 229,
+          "width": 529,
+          "height": 396.7500262467192
+        }
+      },
+      {
+        "position": {
+          "left": 667,
+          "top": 189,
+          "width": 315,
+          "height": 105
+        }
+      }
+    ],
+    "notes": "Notes\n観測遅延と判断維持は独立した時間制御。前者は判断に使う入力の時刻、後者は行動の目的と目的地を更新する間隔を扱う。時間軸の帯は概念図であり、特定プレイの計測結果ではない。\nAIObservationには位置、攻撃状態、Q方向や識別番号、資源情報などを時刻付きで保存する。次の履歴が現在時刻から反応時間を引いた時刻以前なら先頭を削除し、先頭を参照する。開始直後に十分な履歴がない場合は最も古い利用可能な履歴を使う。\nプレイヤーHP、資源取得数などには現在値を読むものもある。全ての対戦情報を遅延させる構成ではない。\nm_aiIntentRemainingを毎フレーム減算し、0以下のとき通常行動の採点と目的地決定を行う。3タイプではaiCommitmentに設定した値を最大0.20秒へ制限する。撤退時は攻撃クールダウン残り時間によってさらに短くなる場合がある。Q発動と回避は個別の維持時間を使う。\n通常の判断維持中でもQ脅威なら回避し、陣地危険ならタイマーを0にして帰還へ切り替える。ただし通常攻撃の発射前動作、Qの予告、Q硬直中は先にreturnし、選択済みの動作と予告方向を保護する。Q回避後は相手Qの硬直を観測すると維持を解除する。\n掲載コードは43–46行と359行の実行文を抜粋。意味を変えずに改行とコメントのみ資料向けに調整し、ゲームソースは変更しない。\n\n\nSources\nC:/LoreofLost/gameplay/ai/BattleAiConnection.cpp:34–46 観測追加と履歴選択、35行タイマー減算。\nC:/LoreofLost/gameplay/ai/BattleAiConnection.cpp:228–239 動作固定と陣地危険、284–298 回避の維持と通常再判断、353–359 通常維持時間の設定。\nC:/LoreofLost/gameplay/ai/BattleAiConnection.cpp:363–444 再判断時の目的地更新と計画の実行への接続。\nC:/LoreofLost/scene/BattleScene.h:181以降 AIObservation、319行 std::deque<AIObservation>。"
+  },
+  {
+    "page": 8,
+    "shapes": [
+      {
+        "name": "",
+        "id": "23",
+        "text": "",
+        "position": {
+          "left": 360,
+          "top": 513,
+          "width": 0,
+          "height": 15
+        }
+      },
+      {
+        "name": "",
+        "id": "22",
+        "text": "",
+        "position": {
+          "left": 360,
+          "top": 433,
+          "width": 0,
+          "height": 15
+        }
+      },
+      {
+        "name": "",
+        "id": "21",
+        "text": "",
+        "position": {
+          "left": 360,
+          "top": 353,
+          "width": 0,
+          "height": 15
+        }
+      },
+      {
+        "name": "Title",
+        "id": "38",
+        "text": "経路探索と移動処理の改善",
+        "position": {
+          "left": 0,
+          "top": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "name": "Subtitle",
+        "id": "2",
+        "text": "壁クリック時の移動先補正を事前計算で軽くし、A*で経路を生成",
+        "position": {
+          "left": 126,
+          "top": 153,
+          "width": 1040,
+          "height": 38
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "7",
+        "text": "移動先の補正と経路生成",
+        "position": {
+          "left": 129,
+          "top": 232,
+          "width": 330,
+          "height": 31
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "8",
+        "text": "実装コードと改善の要点",
+        "position": {
+          "left": 693,
+          "top": 232,
+          "width": 330,
+          "height": 31
+        }
+      },
+      {
+        "name": "Precomputation",
+        "id": "9",
+        "text": "",
+        "position": {
+          "left": 136,
+          "top": 288,
+          "width": 448,
+          "height": 65
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "10",
+        "text": "ロード時：通行可能な領域を事前計算",
+        "position": {
+          "left": 149,
+          "top": 294,
+          "width": 423,
+          "height": 26
+        }
+      },
+      {
+        "name": "Flow description",
+        "id": "11",
+        "text": "安全なセル・隣接接続・連結領域を保持",
+        "position": {
+          "left": 149,
+          "top": 323,
+          "width": 423,
+          "height": 25
+        }
+      },
+      {
+        "name": "Goal correction",
+        "id": "12",
+        "text": "",
+        "position": {
+          "left": 136,
+          "top": 368,
+          "width": 448,
+          "height": 65
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "13",
+        "text": "クリック時：壁内の移動先を補正",
+        "position": {
+          "left": 149,
+          "top": 374,
+          "width": 423,
+          "height": 26
+        }
+      },
+      {
+        "name": "Flow description",
+        "id": "14",
+        "text": "到達できる領域の候補を距離下限順に精査",
+        "position": {
+          "left": 149,
+          "top": 403,
+          "width": 423,
+          "height": 25
+        }
+      },
+      {
+        "name": "A star route",
+        "id": "15",
+        "text": "",
+        "position": {
+          "left": 136,
+          "top": 448,
+          "width": 448,
+          "height": 65
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "16",
+        "text": "A*：補正した移動先まで経路を探索",
+        "position": {
+          "left": 149,
+          "top": 454,
+          "width": 423,
+          "height": 26
+        }
+      },
+      {
+        "name": "Flow description",
+        "id": "17",
+        "text": "f = g + h が小さい候補から探索を進める",
+        "position": {
+          "left": 149,
+          "top": 483,
+          "width": 423,
+          "height": 25
+        }
+      },
+      {
+        "name": "Path smoothing",
+        "id": "18",
+        "text": "",
+        "position": {
+          "left": 136,
+          "top": 528,
+          "width": 448,
+          "height": 65
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "19",
+        "text": "経路短縮：直線で通れる区間を接続",
+        "position": {
+          "left": 149,
+          "top": 534,
+          "width": 423,
+          "height": 26
+        }
+      },
+      {
+        "name": "Flow description",
+        "id": "20",
+        "text": "身体半径で通行可否を確認し、SetPathへ",
+        "position": {
+          "left": 149,
+          "top": 563,
+          "width": 423,
+          "height": 25
+        }
+      },
+      {
+        "name": "Source code 0",
+        "id": "24",
+        "text": "// A*：移動コスト＋目標までの推定距離",
+        "position": {
+          "left": 690,
+          "top": 291,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 1",
+        "id": "25",
+        "text": "n->gCost = newG;",
+        "position": {
+          "left": 690,
+          "top": 313,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 2",
+        "id": "26",
+        "text": "n->hCost = GetDistance(n, goal);",
+        "position": {
+          "left": 690,
+          "top": 335,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 3",
+        "id": "27",
+        "text": "n->fCost = n->gCost + n->hCost;",
+        "position": {
+          "left": 690,
+          "top": 357,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 4",
+        "id": "28",
+        "text": "",
+        "position": {
+          "left": 690,
+          "top": 379,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 5",
+        "id": "29",
+        "text": "// 距離下限順に並べた候補を検査する",
+        "position": {
+          "left": 690,
+          "top": 401,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 6",
+        "id": "30",
+        "text": "// 最良候補を改善できなければ終了",
+        "position": {
+          "left": 690,
+          "top": 423,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 7",
+        "id": "31",
+        "text": "if(candidate.lowerBound>distance+.0001f)",
+        "position": {
+          "left": 690,
+          "top": 445,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Source code 8",
+        "id": "32",
+        "text": "    break;",
+        "position": {
+          "left": 690,
+          "top": 467,
+          "width": 472,
+          "height": 24
+        }
+      },
+      {
+        "name": "Code source",
+        "id": "33",
+        "text": "AStar.cpp  105–107行\nBattleWallClickCache.h  93行（コメントを補足）",
+        "position": {
+          "left": 690,
+          "top": 497,
+          "width": 472,
+          "height": 40
+        }
+      },
+      {
+        "name": "Before optimization",
+        "id": "34",
+        "text": "改善前：クリックごとに全域の安全性を検査",
+        "position": {
+          "left": 690,
+          "top": 545,
+          "width": 475,
+          "height": 25
+        }
+      },
+      {
+        "name": "After optimization",
+        "id": "35",
+        "text": "改善後：安全接続と位置の確認結果を再利用",
+        "position": {
+          "left": 690,
+          "top": 575,
+          "width": 475,
+          "height": 25
+        }
+      },
+      {
+        "name": "Validation heading",
+        "id": "36",
+        "text": "確認方法",
+        "position": {
+          "left": 285,
+          "top": 632,
+          "width": 145,
+          "height": 28
+        }
+      },
+      {
+        "name": "Validation explanation",
+        "id": "37",
+        "text": "補正と経路探索・短縮の処理時間を別々に計測し、\n事前計算のON／OFFで比較できるようにしました。",
+        "position": {
+          "left": 450,
+          "top": 632,
+          "width": 660,
+          "height": 58
+        }
+      }
+    ],
+    "images": [
+      {
+        "position": {
+          "left": 94,
+          "top": 229,
+          "width": 529,
+          "height": 396.7500262467192
+        }
+      },
+      {
+        "position": {
+          "left": 103,
+          "top": 189,
+          "width": 315,
+          "height": 105
+        }
+      },
+      {
+        "position": {
+          "left": 658,
+          "top": 229,
+          "width": 529,
+          "height": 396.7500262467192
+        }
+      },
+      {
+        "position": {
+          "left": 667,
+          "top": 189,
+          "width": 315,
+          "height": 105
+        }
+      }
+    ],
+    "notes": "Notes\n課題は壁クリック時の移動先補正で、毎回安全なセルや隣接区間を全域検査していたこと。A*自体の最適化によって改善したと説明しない。図はプレイヤーの移動処理の責務を示す。ロード時の事前計算は毎クリック実行する工程ではない。\nPrepareWallClickCacheで各セル中心の床と身体を含む安全性、隣接接続、連結領域を生成する。地形・グリッド・身体半径が同一なら再利用し、変更時は入力前に再生成する。\n通常の歩行可能なクリックは元の座標を使う。壁クリックでは現在位置から周囲3×3への実座標の安全接続を調べ、到達領域内の候補をクリック位置への距離下限順に並べる。候補数で固定的に打ち切らず、残りの候補が現在の最良距離を改善できない場合のみ終了する。\n任意座標の安全判定結果はfloatのビット列をキーとして再利用する。65,536件に達した場合は新規登録のみ止め、クリック中の一括解放を避ける。候補の精密補正には従来と同じ通行条件を使う。\nAStar::FindPathはオープンリストからfCostが最小のノードを線形走査で選ぶ。gCostは開始からの累積距離、hCostは目標までのXZユークリッド距離。経路復元後、SmoothPathが身体半径を考慮したIsLineWalkableで経路を短縮する。終点は床と身体の安全性を確認した実座標へ接続する。\n掲載実行文はAStar.cpp105–107行とBattleWallClickCache.h93行の抜粋。改行とコメントのみ資料向けに調整し、ゲームソースは変更していない。\n補正計算は同じ更新内で完了し、新しい入力待ち行列やフレーム分割は追加していない。ただし攻撃確定動作中の移動指示は既存の動作保護に従って実行が保留される。\n処理時間の比較UIは補正と経路探索・短縮のlast/peak msを別々に表示する。呼び出しには追跡や配置も含まれる。この資料には実測改善値を掲載しておらず、一定のフレーム時間や改善率を保証しない。\n\n\nSources\nC:/LoreofLost/system/navigation/AStar.cpp:8–130 同期A*、49–56 最小f候補、105–107 掲載コスト計算、132–139 距離。\nC:/LoreofLost/gameplay/battle/BattleMovement.cpp:15–107 経路生成と実座標終点、110–153 経路短縮、228–276 キャッシュ構築、283–314 移動先補正。\nC:/LoreofLost/gameplay/battle/BattleWallClickCache.h:Build、Prepare、Resolve、93行 距離下限による終了判定。\nC:/LoreofLost/scene/BattleScene.cpp:1715 ロード時の構築、gameplay/battle/BattleMatchFlow.cpp:192 入力前の更新確認。\nC:/LoreofLost/settings/BattleSettingsEditor.cpp:200付近 壁クリック処理時間とON/OFF比較、docs/WallClickOptimization.md 改善対象と検証上の範囲。"
+  },
+  {
+    "page": 9,
+    "shapes": [
+      {
+        "name": "Title",
+        "id": "23",
+        "text": "制作を通じて得た学びと今後の課題",
+        "position": {
+          "left": 0,
+          "top": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      {
+        "name": "Subtitle",
+        "id": "2",
+        "text": "体験を支える制御の設計から、調整と検証の仕組みへ",
+        "position": {
+          "left": 126,
+          "top": 153,
+          "width": 1040,
+          "height": 38
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "7",
+        "text": "実装と改善から得た学び",
+        "position": {
+          "left": 129,
+          "top": 232,
+          "width": 330,
+          "height": 31
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "8",
+        "text": "今後改善したい点",
+        "position": {
+          "left": 693,
+          "top": 232,
+          "width": 330,
+          "height": 31
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "9",
+        "text": "① 体験を制御条件へ落とし込む",
+        "position": {
+          "left": 129,
+          "top": 291,
+          "width": 470,
+          "height": 29
+        }
+      },
+      {
+        "name": "Learning explanation 0",
+        "id": "10",
+        "text": "観測遅延と判断維持を分け、\n体験の狙いを時間制御へ落とし込みました。",
+        "position": {
+          "left": 129,
+          "top": 325,
+          "width": 470,
+          "height": 69
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "11",
+        "text": "① 読み合いの成立を検証する",
+        "position": {
+          "left": 693,
+          "top": 291,
+          "width": 470,
+          "height": 29
+        }
+      },
+      {
+        "name": "Next step explanation 0",
+        "id": "12",
+        "text": "行動選択率や勝利条件の達成率を集計し、\n相手に応じた立ち回りが生まれるか検証します。",
+        "position": {
+          "left": 693,
+          "top": 325,
+          "width": 470,
+          "height": 69
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "13",
+        "text": "② 判断の根拠を見える形にする",
+        "position": {
+          "left": 129,
+          "top": 394,
+          "width": 470,
+          "height": 29
+        }
+      },
+      {
+        "name": "Learning explanation 1",
+        "id": "14",
+        "text": "評価点と選択理由を表示し、行動の原因を\n条件や倍率から確認できる環境を整えました。",
+        "position": {
+          "left": 129,
+          "top": 428,
+          "width": 470,
+          "height": 69
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "15",
+        "text": "② 調整後の比較ケースを拡充する",
+        "position": {
+          "left": 693,
+          "top": 394,
+          "width": 470,
+          "height": 29
+        }
+      },
+      {
+        "name": "Next step explanation 1",
+        "id": "16",
+        "text": "同じ観測条件での比較ケースを増やし、\n倍率変更後も緊急判断や反撃条件を確認します。",
+        "position": {
+          "left": 693,
+          "top": 428,
+          "width": 470,
+          "height": 69
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "17",
+        "text": "③ 負荷の発生箇所を分けて改善する",
+        "position": {
+          "left": 129,
+          "top": 497,
+          "width": 470,
+          "height": 29
+        }
+      },
+      {
+        "name": "Learning explanation 2",
+        "id": "18",
+        "text": "補正と経路探索を切り分け、繰り返す検査を\n事前計算へ移す改善方法を学びました。",
+        "position": {
+          "left": 129,
+          "top": 531,
+          "width": 470,
+          "height": 69
+        }
+      },
+      {
+        "name": "Panel heading",
+        "id": "19",
+        "text": "③ 同じ条件で処理時間を比較する",
+        "position": {
+          "left": 693,
+          "top": 497,
+          "width": 470,
+          "height": 29
+        }
+      },
+      {
+        "name": "Next step explanation 2",
+        "id": "20",
+        "text": "マップ・開始位置・クリック位置をそろえて\n反復測定し、平均・最大処理時間を比較します。",
+        "position": {
+          "left": 693,
+          "top": 531,
+          "width": 470,
+          "height": 69
+        }
+      },
+      {
+        "name": "Policy heading",
+        "id": "21",
+        "text": "今後の方針",
+        "position": {
+          "left": 285,
+          "top": 632,
+          "width": 145,
+          "height": 28
+        }
+      },
+      {
+        "name": "Development policy",
+        "id": "22",
+        "text": "目指す体験と実装を結び付け、挙動と計測結果を根拠に\n改善を続けます。",
+        "position": {
+          "left": 450,
+          "top": 632,
+          "width": 660,
+          "height": 58
+        }
+      }
+    ],
+    "images": [
+      {
+        "position": {
+          "left": 94,
+          "top": 229,
+          "width": 529,
+          "height": 396.7500262467192
+        }
+      },
+      {
+        "position": {
+          "left": 103,
+          "top": 189,
+          "width": 315,
+          "height": 105
+        }
+      },
+      {
+        "position": {
+          "left": 658,
+          "top": 229,
+          "width": 529,
+          "height": 396.7500262467192
+        }
+      },
+      {
+        "position": {
+          "left": 667,
+          "top": 189,
+          "width": 315,
+          "height": 105
+        }
+      }
+    ],
+    "notes": "Notes\nこのページの左列は今回の制作内容を振り返った学び、右列は今後行う改善と検証の方針。右列に記したプレイテスト、行動選択率・勝利条件達成率の集計、同条件での平均時間比較は、この資料内で既に完了した実績として扱わない。\n観測遅延、判断維持、攻撃動作固定を別々に設計した経験を、体験の要件を具体的な制御条件へ落とし込む学びとして整理した。次の検証では数値だけで読み合いの成立を判断せず、プレイヤーが相手の傾向を把握して立ち回りを変えられるかを確認する。\nAI評価点・選択理由・診断情報の可視化と個性倍率UIは実装済み。今後の比較ケースの拡充は、既存の検証やテストが無いという意味ではなく、倍率変更時の確認条件を増やし継続的に比較する方針。\n壁クリック改善は移動先補正の事前計算とキャッシュ再利用。経路探索・短縮とは分けて計測できる。現状のUIは直近値と最大値を表示するため、同条件での反復測定・平均値の集計を今後の検証として挙げた。\n学びは制作経験の総括案として文章化したものであり、外部評価や定量的な効果が確認されたと主張していない。\n\n\nSources\n本資料5–7ページ：緊急遷移、通常採点、個性倍率、可視化と調整、観測遅延と判断維持。\nC:/LoreofLost/gameplay/ai/BattleAiConnection.cpp:34–46、228–359 観測・動作固定・判断維持。\nC:/LoreofLost/settings/BattleSettingsEditor.cpp:341–371 個性調整、468–500 評価点と診断、200–209 移動処理の直近・最大時間。\n本資料8ページ、C:/LoreofLost/docs/WallClickOptimization.md：改善対象、キャッシュと事前計算、計測・比較機能。"
+  }
+]
