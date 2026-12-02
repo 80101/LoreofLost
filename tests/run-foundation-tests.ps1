@@ -5,6 +5,12 @@ if (-not $installation) { throw 'Visual Studio 2022 C++ tools are required.' }
 $vcvars = Join-Path $installation 'VC\Auxiliary\Build\vcvars64.bat'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
+    New-Item -ItemType Directory -Force bld/foundation | Out-Null
+    # @brief （概要）共有寿命・JSONとバイナリ復元・条件不一致・破損復旧・補正点の一致をゲームなしで検証する。
+    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\BattleNavigationStoreTests.cpp /Fobld\foundation\ /Febld\foundation\battle-navigation-store-tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'Battle navigation storage test compilation failed.' }
+    & .\bld\foundation\battle-navigation-store-tests.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Battle navigation storage tests failed.' }
     # @brief （概要）壁内・範囲外クリックの補正と、近い壁でも接線方向へ進めることをゲームなしで検証する。
     & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\BattleMoveGoalTests.cpp /Fobld\foundation\ /Febld\foundation\move-goal-tests.exe"
     if ($LASTEXITCODE -ne 0) { throw 'Move goal test compilation failed.' }

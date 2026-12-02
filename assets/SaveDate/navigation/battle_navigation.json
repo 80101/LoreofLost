@@ -1,0 +1,6 @@
+{
+  "formatVersion": 1,
+  "conditions": {"rulesVersion":1,"floorHash":"2536852017249797205","wallHash":"9342027184958949085","gridHash":"1892550106807227487","width":29,"height":20,"cellBits":1101004800,"radiusBits":1093846507,"sampleStepBits":1084227584,"boundsBits":[3281219393,1133735745,3276888019,1129404371]},
+  "cellCount": 580,
+  "binaryChecksum": "12724319284656729742"
+}

@@ -1,5 +1,8 @@
 #pragma once
 #include "BattleMoveGoal.h"
+#include "BattleNavigationData.h"
+#include <memory>
+#include <string>
 #include <cstdint>
 #include <unordered_map>
 
@@ -12,14 +15,14 @@ struct BattleWallClickCache {
     uint64_t grid=0,floor=0,wall=0;
     float radius=0;
     bool ready=false;
-    std::vector<Point> centers;
-    std::vector<std::vector<int>> links,regions;
-    std::vector<int> region;
+    std::shared_ptr<const BattleNavigationData> data=std::make_shared<BattleNavigationData>(); ///< @brief （概要）シーン間共有する読み取り専用の固定情報。
     std::vector<Candidate> candidates;
     std::vector<bool> allowed;
     std::vector<int> seeds;
     std::unordered_map<uint64_t,bool> points;
     double buildMs=0,lastResolveMs=0,peakResolveMs=0,lastRouteMs=0,peakRouteMs=0;
+    double acquireMs=0,ioMs=0,identityMs=0; ///< @brief （概要）今回の取得全体・入出力・条件識別時間。単位はms。
+    std::string source="未取得"; ///< @brief （概要）今回の固定データの取得元。ファイル復元と再生成を区別する。
     size_t pointChecks=0,pointHits=0,available=0,refined=0;
 
     /** @brief （概要）地形・グリッドの版と身体半径が同一の事前計算だけを再利用する。 */
@@ -35,6 +38,8 @@ struct BattleWallClickCache {
      * @details （詳細）接続は往復で共有し、クリックごとの全域探索と区間の再検査を省く。 */
     template<class Neighbors,class CanMove>
     void Build(const std::vector<Point>& positions,const std::vector<bool>& safe,Neighbors neighbors,CanMove canMove){
+        auto generated=std::make_shared<BattleNavigationData>();
+        auto& centers=generated->centers;auto& links=generated->links;auto& region=generated->region;auto& regions=generated->regions;
         centers=positions;links.assign(centers.size(),{});region.assign(centers.size(),-1);regions.clear();
         std::vector<int> adjacent;
         for(size_t i=0;i<centers.size();++i){
@@ -52,7 +57,14 @@ struct BattleWallClickCache {
             for(size_t head=0;head<group.size();++head)
                 for(int j:links[group[head]])if(region[j]<0){region[j]=id;group.push_back(j);}
         }
-        allowed.resize(regions.size());candidates.reserve(centers.size());seeds.reserve(9);
+        Attach(generated);
+    }
+
+    /** @brief （概要）検証・生成済みの固定情報を共有し、クリック固有の作業領域だけ初期化する。
+     * @details （詳細）固定配列はコピーせず参照を保持する。任意座標キャッシュはシーン側で条件変更時に破棄する。 */
+    void Attach(std::shared_ptr<const BattleNavigationData> fixed){
+        data=std::move(fixed);allowed.assign(data->regions.size(),false);candidates.clear();seeds.clear();
+        candidates.reserve(data->centers.size());seeds.reserve(9);
     }
 
     /** @brief （概要）接続できた領域の候補を、クリック位置からの距離下限順に並べる。
@@ -61,6 +73,7 @@ struct BattleWallClickCache {
      * @param cell （引数）セル幅。単位はワールド単位。
      * @details （詳細）ここでは幾何学的な距離だけを計算し、床・壁の精密判定を行わない。 */
     void Prepare(const std::vector<int>& connectedSeeds,Point click,float cell){
+        const auto& centers=data->centers;const auto& region=data->region;const auto& regions=data->regions;
         std::fill(allowed.begin(),allowed.end(),false);candidates.clear();
         for(int seed:connectedSeeds)if(seed>=0&&static_cast<size_t>(seed)<region.size()&&region[seed]>=0)allowed[region[seed]]=true;
         const float half=(std::max)(0.f,cell*.5f-.001f);

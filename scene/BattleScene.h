@@ -586,7 +586,7 @@ private:
 	float m_mapMaxZ = 210.0f;
 
 	NavigationGrid m_navigationGrid;
-	BattleWallClickCache m_wallClickCache; ///< @brief （概要）対戦シーンの寿命に従う、固定地形の補正用キャッシュと処理時間（ms）。
+	BattleWallClickCache m_wallClickCache; ///< @brief （概要）共有固定データへの参照と、シーン固有の壁クリック作業領域・処理時間（ms）。
 	bool m_useWallClickCache=true; ///< @brief （概要）比較用の一時切替。OFFで最適化前の補正を使用し、保存しない。
 	AStar          m_playerAstar;
 	AStar          m_enemyAster;

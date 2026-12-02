@@ -201,7 +201,14 @@ void BattleScene::DebugSpacingMatch()
 	if(ImGui::CollapsingHeader(UiUtf8(u8"デバッグ：壁クリックの処理時間"))){
 		ImGui::Checkbox(UiUtf8(u8"壁クリックの事前計算を利用（OFFで従来処理）"),&m_useWallClickCache);
 		const auto& c=m_wallClickCache;
-		ImGui::Text(UiUtf8(u8"事前計算 %.3f ms / 領域 %zu / セル %zu"),c.buildMs,c.regions.size(),c.centers.size());
+		ImGui::Text(UiUtf8(u8"固定データの取得元：%s"),c.source.c_str());
+		ImGui::Text(UiUtf8(u8"取得全体 %.3f ms / 条件識別 %.3f ms / ファイル入出力 %.3f ms"),c.acquireMs,c.identityMs,c.ioMs);
+		/** @details （詳細）提出用プロファイルで保存先が変わるため、実際のユーザー保存先も表示する。 */
+		const auto cachePath=(RuntimePaths::userData/"navigation").u8string();
+		ImGui::TextWrapped(UiUtf8(u8"ユーザー保存先：%s"),reinterpret_cast<const char*>(cachePath.c_str()));
+		ImGui::TextUnformatted(UiUtf8(u8"同梱先：assets/SaveDate/navigation/battle_navigation.json / .bin"));
+		ImGui::TextWrapped(UiUtf8(u8"時間は今回の取得分。生成済みデータはメモリ→ユーザー保存→同梱ファイルの順で検証して利用します。再戦時も条件が同じ場合だけ共有し、床・壁・身体サイズなどの変更時は再取得します。"));
+		ImGui::Text(UiUtf8(u8"事前計算 %.3f ms / 領域 %zu / セル %zu"),c.buildMs,c.data->regions.size(),c.data->centers.size());
 		ImGui::Text(UiUtf8(u8"移動先補正：直近 %.3f ms / 最大 %.3f ms"),c.lastResolveMs,c.peakResolveMs);
 		ImGui::Text(UiUtf8(u8"経路探索・短縮：直近 %.3f ms / 最大 %.3f ms"),c.lastRouteMs,c.peakRouteMs);
 		ImGui::Text(UiUtf8(u8"候補 %zu / 精密確認 %zu / 位置検査 %zu / 再利用 %zu"),c.available,c.refined,c.pointChecks,c.pointHits);

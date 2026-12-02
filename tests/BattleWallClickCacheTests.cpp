@@ -18,7 +18,7 @@ int main(){
     const auto safe=[](Point a,Point b){return a.x>=2&&b.x>=2&&a.x<400&&b.x<400&&a.z>=0&&b.z>=0&&a.z<400&&b.z<400;};
     BattleWallClickCache cache;
     cache.Build(centers,std::vector<bool>(centers.size(),true),neighbors,safe);
-    assert(cache.regions.size()==1);
+    assert(cache.data->regions.size()==1);
     // 近い壁・遠い壁・真正面・右上角で、旧処理と補正点が一致することを検証する。
     for(Point click:{Point{-4,57},Point{-100,87},Point{-10,50},Point{440,440},Point{-200,199}}){
         Point start{2.1f,50};cache.Prepare({40},click,20);
@@ -32,7 +32,7 @@ int main(){
     for(int z=0;z<height;++z)walkable[z*width+10]=false;
     const auto split=[](Point a,Point b){return (a.x<200&&b.x<200)||(a.x>=220&&b.x>=220);};
     cache.Build(centers,walkable,neighbors,split);
-    assert(cache.regions.size()==2);
+    assert(cache.data->regions.size()==2);
     cache.Prepare({0},{350,100},20);
     for(const auto& candidate:cache.candidates)assert(candidate.center.x<200);
     cache.Prepare({0,19},{350,100},20);assert(cache.available==380);

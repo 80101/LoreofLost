@@ -590,6 +590,12 @@
     <ClInclude Include="gameplay\battle\BattleMoveGoal.h">
       <Filter>ソース ファイル\gameplay\battle</Filter>
     </ClInclude>
+    <ClInclude Include="gameplay\battle\BattleNavigationData.h">
+      <Filter>ソース ファイル\gameplay\battle</Filter>
+    </ClInclude>
+    <ClInclude Include="gameplay\battle\BattleNavigationStore.h">
+      <Filter>ソース ファイル\gameplay\battle</Filter>
+    </ClInclude>
     <ClInclude Include="gameplay\battle\BattleWallClickCache.h">
       <Filter>ソース ファイル\gameplay\battle</Filter>
     </ClInclude>

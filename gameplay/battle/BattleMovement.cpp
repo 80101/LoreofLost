@@ -4,6 +4,9 @@
  */
 #include "../../scene/BattleScene.h"
 #include "BattleMoveGoal.h"
+#include "BattleNavigationStore.h"
+#include "../../system/platform/RuntimePaths.h"
+#include <sstream>
 #include <algorithm>
 #include <cmath>
 #include <cfloat>
@@ -259,21 +262,51 @@ void BattleScene::PrepareWallClickCache()
 	const auto begin=std::chrono::steady_clock::now();
 	cache.ready=false;cache.points.clear();cache.points.reserve(8192);cache.radius=radius;
 	std::vector<BattleMoveGoal::Point> positions;
-	std::vector<bool> safe;
 	const int width=m_navigationGrid.GetWidth(),height=m_navigationGrid.GetHeight();
-	positions.reserve(static_cast<size_t>(width)*height);safe.reserve(positions.capacity());
+	positions.reserve(static_cast<size_t>(width)*height);
+	/** @details （詳細）実行中の更新番号は別起動と比較できないため、永続識別には実座標・歩行フラグと
+	 * 床・壁の三角形内容を使う。座標と半径は丸めずfloatのビット値を記録する。 */
+	uint64_t gridHash=14695981039346656037ull;
+	const auto hashWord=[&](uint32_t word){for(int i=0;i<4;++i){gridHash^=(word>>(8*i))&255;gridHash*=1099511628211ull;}};
 	for(int z=0;z<height;++z)for(int x=0;x<width;++x){
-		const Vector3 p=m_navigationGrid.GetNode(x,z)->worldPos;
-		positions.push_back({p.x,p.z});safe.push_back(WallClickSafePoint(positions.back()));
+		const auto* node=m_navigationGrid.GetNode(x,z);const Vector3 p=node->worldPos;
+		positions.push_back({p.x,p.z});
+		for(float value:{p.x,p.y,p.z})hashWord(std::bit_cast<uint32_t>(value));
+		hashWord(node->walkable?1u:0u);
 	}
-	std::vector<Node*> nodes;
-	cache.Build(positions,safe,[&](int index,std::vector<int>& output){
-		m_navigationGrid.GetNeighbors(m_navigationGrid.GetNode(index%width,index/width),nodes);
-		output.clear();for(Node* n:nodes)output.push_back(n->z*width+n->x);
-	},[&](auto a,auto b){return WallClickCanMove(a,b);});
+	std::ostringstream signature;
+	signature.imbue(std::locale::classic());
+	signature<<"{\"rulesVersion\":"<<BattleNavigationStore::Version<<",\"floorHash\":\""<<m_floorCollision.GetContentFingerprint()
+		<<"\",\"wallHash\":\""<<m_wallCollision.GetContentFingerprint()<<"\",\"gridHash\":\""<<gridHash
+		<<"\",\"width\":"<<width<<",\"height\":"<<height<<",\"cellBits\":"<<std::bit_cast<uint32_t>(m_navigationGrid.GetCellSize())
+		<<",\"radiusBits\":"<<std::bit_cast<uint32_t>(radius)<<",\"sampleStepBits\":"<<std::bit_cast<uint32_t>(5.f)<<",\"boundsBits\":[";
+	bool first=true;for(float value:{m_mapMinX,m_mapMaxX,m_mapMinZ,m_mapMaxZ}){if(!first)signature<<',';first=false;signature<<std::bit_cast<uint32_t>(value);}signature<<"]}";
+	cache.identityMs=BattleNavigationStore::Milliseconds(begin);
+	const auto result=BattleNavigationStore::Acquire(signature.str(),positions,width,
+		RuntimePaths::userData/"navigation",RuntimePaths::root/"assets/SaveDate/navigation",[&](){
+			// @details （詳細）復元できなかった場合だけ従来と同じ床・身体・隣接判定を全件実行する。
+			std::vector<bool> safe;safe.reserve(positions.size());
+			for(auto point:positions)safe.push_back(WallClickSafePoint(point));
+			std::vector<Node*> nodes;
+			cache.Build(positions,safe,[&](int index,std::vector<int>& output){
+				m_navigationGrid.GetNeighbors(m_navigationGrid.GetNode(index%width,index/width),nodes);
+				output.clear();for(Node* n:nodes)output.push_back(n->z*width+n->x);
+			},[&](auto a,auto b){return WallClickCanMove(a,b);});
+			return cache.data;
+		});
+	if(!result.data)return;
+	cache.Attach(result.data);
+	cache.buildMs=result.buildMs;cache.ioMs=result.ioMs;
+	switch(result.source){
+	case BattleNavigationStore::Source::Memory:cache.source="メモリ共有";break;
+	case BattleNavigationStore::Source::UserFile:cache.source="ユーザー保存ファイル";break;
+	case BattleNavigationStore::Source::BundledFile:cache.source="同梱ファイル（assets）";break;
+	default:cache.source=result.saved?"再生成・ユーザー保存完了":"再生成・保存失敗（メモリで継続）";break;
+	}
+
 	cache.grid=m_navigationGrid.GetRevision();cache.floor=m_floorCollision.GetRevision();cache.wall=m_wallCollision.GetRevision();
 	cache.ready=true;
-	cache.buildMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
+	cache.acquireMs=BattleNavigationStore::Milliseconds(begin);
 }
 
 /** @brief （概要）事前分類した到達領域と距離下限を使い、壁付近の補正先を同じ更新内で決める。
@@ -305,7 +338,7 @@ Vector3 BattleScene::ResolveMoveGoal(const Vector3& clickPos)
 			Node* next=m_navigationGrid.GetNode(node->x+x,node->z+z);
 			if(!next)continue;
 			const int index=next->z*m_navigationGrid.GetWidth()+next->x;
-			if(cache.region[index]>=0&&WallClickCanMove(origin,cache.centers[index]))seeds.push_back(index);
+			if(cache.data->region[index]>=0&&WallClickCanMove(origin,cache.data->centers[index]))seeds.push_back(index);
 		}
 	cache.Prepare(seeds,click,m_navigationGrid.GetCellSize());
 	const Point goal=cache.Resolve(origin,click,m_navigationGrid.GetCellSize(),[&](auto a,auto b){return WallClickCanMove(a,b);});
