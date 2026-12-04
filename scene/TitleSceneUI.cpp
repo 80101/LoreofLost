@@ -19,6 +19,63 @@
 
 namespace
 {
+    /** @brief （概要）全回転の時間内へ収めた加速・減速区間。単位は秒。 */
+    struct IconSpinTiming { float duration,acceleration,deceleration; };
+
+    /** @brief （概要）加速と減速の合計が全体時間を超える場合だけ、両者の比率を保って縮める。
+     * @param duration （引数）一回転時間×回数。正の秒数。
+     * @param acceleration （引数）開始の加速秒数。0なら省略。
+     * @param deceleration （引数）終了の減速秒数。0なら省略。 */
+    IconSpinTiming MakeIconSpinTiming(float duration,float acceleration,float deceleration)
+    {
+        const float sum=acceleration+deceleration;
+        const float scale=sum>duration ? duration/sum : 1.0f;
+        return {duration,acceleration*scale,deceleration*scale};
+    }
+
+    /** @brief （概要）速度の積分から回転進捗を求め、指定した加速・等速・減速を連続につなぐ。
+     * @param time （引数）クリック開始からの秒数。
+     * @param timing （引数）全体時間に収めた加速・減速区間。
+     * @param strength （引数）等速との補間強度。0は等速、1は区間指定を完全適用。
+     * @return （戻り値）0～1の回転進捗。加減速を非対称にしても始点0と終点1は変わらない。
+     * @details （詳細）各ランプの速度をsmoothstepで変化させ、積分値u^3-u^4/2を使う。
+     * 全速度面積で正規化し、回転数と全体時間を維持する。0秒の区間では除算しない。 */
+    float IconSpinProgress(float time,const IconSpinTiming& timing,float strength)
+    {
+        const float t=std::clamp(time,0.0f,timing.duration);
+        const float area=timing.duration-(timing.acceleration+timing.deceleration)*0.5f;
+        const auto integral=[](float u){return u*u*u*(1.0f-u*0.5f);};
+        float curved;
+        if(timing.acceleration>0 && t<timing.acceleration)
+            curved=timing.acceleration*integral(t/timing.acceleration)/area;
+        else if(timing.deceleration>0 && t>timing.duration-timing.deceleration)
+            curved=1.0f-timing.deceleration*integral((timing.duration-t)/timing.deceleration)/area;
+        else curved=(t-timing.acceleration*0.5f)/area;
+        const float linear=t/timing.duration;
+        return std::clamp(linear+(curved-linear)*strength,0.0f,1.0f);
+    }
+
+    /** @brief （概要）画像の一部分を中心基準で回転させ、縦横比を保って描画する。
+     * @param texture （引数）描画する透過画像。
+     * @param center （引数）画面上の回転中心。
+     * @param halfSize （引数）表示する幅と高さの半分。
+     * @param angle （引数）時計回りの回転角度。単位はラジアン。
+     * @param uvLow （引数）切り出す画像範囲の左上UV。
+     * @param uvHigh （引数）切り出す画像範囲の右下UV。
+     * @param tint （引数）画像に掛ける色と不透明度。 */
+    void DrawRotatedImage(CTexture& texture,ImVec2 center,ImVec2 halfSize,float angle,
+        ImVec2 uvLow,ImVec2 uvHigh,ImU32 tint=IM_COL32_WHITE)
+    {
+        auto* resource=texture.GetShaderResourceView();
+        if (!resource) return;
+        const float c=std::cos(angle),s=std::sin(angle);
+        const auto point=[&](float x,float y) { return ImVec2(center.x+x*c-y*s,center.y+x*s+y*c); };
+        ImGui::GetWindowDrawList()->AddImageQuad(reinterpret_cast<ImTextureID>(resource),
+            point(-halfSize.x,-halfSize.y),point(halfSize.x,-halfSize.y),
+            point(halfSize.x,halfSize.y),point(-halfSize.x,halfSize.y),
+            uvLow,ImVec2(uvHigh.x,uvLow.y),uvHigh,ImVec2(uvLow.x,uvHigh.y),tint);
+    }
+
     const char* Text(const char8_t* text) { return reinterpret_cast<const char*>(text); }
     /** @brief （概要）金枠画像と同じ、四隅を斜めに落とした八角形を作る。 */
     std::array<ImVec2,8> ButtonShape(ImVec2 low,ImVec2 high,float cut)
@@ -271,6 +328,84 @@ void TitleScene::DrawOpponentSelection(float scale,bool foreground)
     m_drawPresented=true;
     m_selectionPresented=true;
 }
+/** @brief （概要）6種類の葉を16枚に分散し、揺れ・回転・薄い遠近差を付けて落とす。
+ * @param scale （引数）画面サイズに合わせた表示倍率。
+ * @details （詳細）画像は3列2行のUVで切り出す。出現と消滅を透過でなじませ、
+ * 木の上部から地面付近まで落ちたら再出現する。既存の粒表示設定でまとめて切り替える。 */
+void TitleScene::DrawTitleLeaves(float scale)
+{
+    if (!m_settings.leaves) return;
+    const auto* viewport=ImGui::GetMainViewport();
+    for (int i=0;i<m_settings.leafCount;++i)
+    {
+        const double duration=m_settings.leafFallSeconds+i%6;
+        const double progress=m_titleEffectTime/duration+i*0.173;
+        const float phase=static_cast<float>(progress-std::floor(progress));
+        const float seed=static_cast<float>(i)+static_cast<float>(std::fmod(std::floor(progress),97.0))*7.0f;
+        const float startX=0.08f+0.84f*(0.5f+0.5f*std::sin(seed*2.39996f));
+        const float startY=0.02f+0.15f*(0.5f+0.5f*std::cos(seed*1.71f));
+        const float sway=std::sin(phase*PI*24/m_settings.leafSwayPeriod+i)*m_settings.leafSwayAmplitude*scale;
+        const ImVec2 center(viewport->Pos.x+viewport->Size.x*(startX+phase*m_settings.leafDrift)+sway,
+            viewport->Pos.y+viewport->Size.y*(startY+phase*0.77f));
+        const float opacity=(std::min)(1.0f,(std::min)(phase/0.12f,(1-phase)/0.2f));
+        const float size=(14+i%4*3.0f)*scale*m_settings.leafSize;
+        const float flutter=0.35f+0.65f*std::abs(std::cos(phase*PI*3+i));
+        const int variant=i%6,col=variant%3,row=variant/3;
+        DrawRotatedImage(m_leafTexture,center,{size*flutter*0.5f,size*1.5f*0.5f},
+            i*0.7f+phase*PI*(i%2==0 ? 1.5f : -1.5f)*m_settings.leafRotationSpeed,
+            {col/3.0f,row/2.0f},{(col+1)/3.0f,(row+1)/2.0f},
+            IM_COL32(220,226,199,static_cast<int>(opacity*(120+i%4*20)*m_settings.leafOpacity)));
+    }
+}
+
+/** @brief （概要）分離画像を元のロゴと同じ配置で描き、弓矢だけを浮遊・クリック回転させる。
+ * @param scale （引数）画面サイズに合わせた表示倍率。
+ * @param interactive （引数）クリックを受け付ける前面メニューの状態。
+ * @details （詳細）浮遊振幅・周期と縦軸回転の時間は設定に従う。初期値は上下4px・約3.5秒周期、一回転0.8秒。
+ * 透明な余白を除いた楕円でクリックを判定し、回転中は追加の回転を積み重ねない。 */
+void TitleScene::DrawTitleLogo(float scale,bool interactive)
+{
+    const auto* viewport=ImGui::GetMainViewport();
+    const float logoWidth=460*scale,ratio=logoWidth/1774.0f;
+    const ImVec2 low(viewport->Pos.x+viewport->Size.x*0.22f-logoWidth*0.5f,
+        viewport->Pos.y+viewport->Size.y*0.09f);
+    auto* draw=ImGui::GetWindowDrawList();
+    if (auto* texture=m_logo.GetShaderResourceView())
+        draw->AddImage(reinterpret_cast<ImTextureID>(texture),low,{low.x+logoWidth,low.y+logoWidth*0.5f});
+    else draw->AddText(ImGui::GetFont(),38*scale,low,IM_COL32(235,207,136,255),"Lore-of-Last");
+    const ImVec2 center(low.x+887.0f*ratio,
+        low.y+313.0f*ratio+static_cast<float>(std::sin(m_titleEffectTime*2*PI/m_settings.iconFloatPeriod))*(m_settings.iconFloat ? m_settings.iconFloatAmplitude : 0.0f)*scale);
+    const ImVec2 halfSize(347.0f*ratio,303.0f*ratio);
+    /** @details （詳細）全回転を一つの加減速曲線で進め、途中の一周ごとには停止しない。
+     * 全体時間は一回転時間×回数。整数回転の終端と待機時は同じ正面になる。 */
+    const float spinDuration=m_settings.iconSpinSeconds*m_settings.iconSpinCount;
+    const auto timing=MakeIconSpinTiming(spinDuration,m_settings.iconSpinAcceleration,m_settings.iconSpinDeceleration);
+    const float easedProgress=IconSpinProgress((std::max)(0.0f,m_iconSpinTime),timing,m_settings.iconSpinEasing);
+    const float angle=2*PI*m_settings.iconSpinCount*easedProgress;
+    /** @details （詳細）縮小版も元画像と同じ縦横比・余白配置なので、元の座標から求めた正規化UVを共用する。
+     * 表示寸法と回転中心を保ち、画像の解像度変更でクリック範囲や固定ロゴとの位置関係を変えない。 */
+    /** @details （詳細）縦軸回転を横幅×|cos(角度)|で表現し、高さと中心は変えない。
+     * 裏向きはUVの左右だけを交換する。幅を正に保つことで頂点の並びが反転せず、裏面も安定して描画できる。
+     * 真横のごく薄い状態は描かず、ほぼゼロ幅の矩形を送らない。クリック範囲は元の楕円を維持する。 */
+    const float facing=std::cos(angle);
+    const float halfWidth=halfSize.x*std::abs(facing);
+    if (auto* resource=m_logoIcon.GetShaderResourceView(); resource && halfWidth>0.01f)
+    {
+        ImVec2 uvLow(540.f/1774,10.f/887),uvHigh(1234.f/1774,616.f/887);
+        if (facing<0) std::swap(uvLow.x,uvHigh.x);
+        draw->AddImage(reinterpret_cast<ImTextureID>(resource),
+            {center.x-halfWidth,center.y-halfSize.y},{center.x+halfWidth,center.y+halfSize.y},uvLow,uvHigh);
+    }
+    if (!interactive || !m_logoIcon.GetShaderResourceView()) return;
+    const ImVec2 mouse=ImGui::GetIO().MousePos;
+    const float x=(mouse.x-center.x)/halfSize.x,y=(mouse.y-center.y)/halfSize.y;
+    if (ImGui::IsWindowHovered() && x*x+y*y<=1)
+    {
+        if(m_settings.iconSpin) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        if (m_settings.iconSpin && m_iconSpinTime<0 && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) m_iconSpinRequested=true;
+    }
+}
+
 void TitleScene::DrawMenu()
 {
     const ImGuiViewport* viewport=ImGui::GetMainViewport();
@@ -311,6 +446,7 @@ void TitleScene::DrawMenu()
             draw->AddCircleFilled(p(x,y),((i%3)*0.35f+0.8f)*scale,IM_COL32(233,215,147,alpha),8);
         }
     }
+    DrawTitleLeaves(scale);
     const bool foreground=GetForegroundWindow()==Application::GetWindow() && !MenuLightSettings::debugOpen;
     /** @details （詳細）ページごとに初期ホバーを除外し、描画中に集めた操作から最後に1音だけ選ぶ。 */
     MenuAudio::BeginFrame(100+static_cast<int>(m_page),foreground && m_startFade<0);
@@ -320,10 +456,8 @@ void TitleScene::DrawMenu()
     m_menuInputWasActive=menuInputActive;
     if (m_page==Page::Menu)
     {
-        const float center=width*0.22f,logoWidth=460*scale;
-        const ImVec2 a=p(center-logoWidth*0.5f,height*0.09f),b=p(center+logoWidth*0.5f,height*0.09f+logoWidth*0.5f);
-        if (auto* texture=m_logo.GetShaderResourceView()) draw->AddImage(reinterpret_cast<ImTextureID>(texture),a,b);
-        else draw->AddText(ImGui::GetFont(),38*scale,a,IM_COL32(235,207,136,255),"Lore-of-Last");
+        const float center=width*0.22f;
+        DrawTitleLogo(scale,menuInputActive);
         const char* names[]={Text(u8"ゲーム開始"),Text(u8"操作説明／チュートリアル"),Text(u8"設定"),Text(u8"終了")};
         const ImVec2 mouseDelta=ImGui::GetIO().MouseDelta;
         if (acceptMouseMotion && (mouseDelta.x!=0 || mouseDelta.y!=0))
@@ -485,10 +619,63 @@ void TitleScene::DrawMenu()
 void TitleScene::DrawDeveloperSettings()
 {
             ImGui::Checkbox(Text(u8"ゆっくりしたカメラ移動"),&m_settings.cameraMotion);
-            ImGui::Checkbox(Text(u8"森を漂う光の粒"),&m_settings.particles);
+            ImGui::Checkbox(Text(u8"光の粒を表示"),&m_settings.particles);
             ImGui::Checkbox(Text(u8"薄い霧"),&m_settings.mist);
             ImGui::SliderFloat(Text(u8"背景の明るさ"),&m_settings.brightness,0.35f,1.2f,"%.2f");
             ImGui::SliderFloat(Text(u8"霧の濃さ"),&m_settings.mistOpacity,0,1,"%.2f");
+            ImGui::Separator();
+            /** @details （詳細）葉は光の粒から独立させる。初期値は既存の個体差・落下経路を保つ倍率1を使う。 */
+            ImGui::TextUnformatted(Text(u8"森を舞う葉"));
+            ImGui::Checkbox(Text(u8"葉を表示"),&m_settings.leaves);
+            ImGui::SliderInt(Text(u8"葉の枚数"),&m_settings.leafCount,0,64);
+            ImGui::SliderFloat(Text(u8"葉の大きさ"),&m_settings.leafSize,0.1f,4,"%.2f 倍");
+            ImGui::SliderFloat(Text(u8"葉の不透明度"),&m_settings.leafOpacity,0,1,"%.2f 倍");
+            ImGui::SliderFloat(Text(u8"葉の基準落下時間"),&m_settings.leafFallSeconds,2,60,"%.2f 秒");
+            ImGui::SliderFloat(Text(u8"葉の横流れ（画面幅比）"),&m_settings.leafDrift,-0.5f,0.5f,"%.3f");
+            ImGui::SliderFloat(Text(u8"葉の左右の揺れ幅"),&m_settings.leafSwayAmplitude,0,100,"%.1f px");
+            ImGui::SliderFloat(Text(u8"葉の左右の揺れ周期（基準）"),&m_settings.leafSwayPeriod,0.5f,30,"%.2f 秒");
+            ImGui::SliderFloat(Text(u8"葉の回転速度"),&m_settings.leafRotationSpeed,-4,4,"%.2f 倍");
+            ImGui::TextWrapped(Text(u8"落下時間には葉ごとに0～5秒の差があります。揺れ周期は落下12秒の葉の基準値で、各葉の落下時間に比例します。横流れと回転速度は負値で方向が反転します。"));
+            ImGui::Separator();
+            ImGui::TextUnformatted(Text(u8"弓矢アイコン"));
+            ImGui::Checkbox(Text(u8"弓矢アイコンの浮遊"),&m_settings.iconFloat);
+            ImGui::SliderFloat(Text(u8"弓矢の浮遊振幅"),&m_settings.iconFloatAmplitude,0,30,"%.1f px");
+            ImGui::SliderFloat(Text(u8"弓矢の浮遊周期"),&m_settings.iconFloatPeriod,0.5f,20,"%.2f 秒");
+            if(ImGui::Checkbox(Text(u8"弓矢のクリック回転"),&m_settings.iconSpin) && !m_settings.iconSpin) {
+                m_iconSpinTime=-1;m_iconSpinRequested=false;
+            }
+            ImGui::SliderFloat(Text(u8"弓矢の一回転時間"),&m_settings.iconSpinSeconds,0.1f,5,"%.2f 秒");
+            if(ImGui::SliderInt(Text(u8"弓矢の回転回数（1クリック）"),&m_settings.iconSpinCount,1,10)) {
+                m_iconSpinTime=-1;m_iconSpinRequested=false;
+            }
+            ImGui::Text(Text(u8"1クリックの回転時間：%.2f 秒"),m_settings.iconSpinSeconds*m_settings.iconSpinCount);
+            bool timingChanged=ImGui::SliderFloat(Text(u8"弓矢の開始の加速時間"),&m_settings.iconSpinAcceleration,0,50,"%.2f 秒");
+            timingChanged|=ImGui::SliderFloat(Text(u8"弓矢の終了の減速時間"),&m_settings.iconSpinDeceleration,0,50,"%.2f 秒");
+            if(timingChanged){m_iconSpinTime=-1;m_iconSpinRequested=false;}
+            const auto timing=MakeIconSpinTiming(m_settings.iconSpinSeconds*m_settings.iconSpinCount,
+                m_settings.iconSpinAcceleration,m_settings.iconSpinDeceleration);
+            ImGui::Text(Text(u8"適用時間：加速 %.2f 秒 / 等速 %.2f 秒 / 減速 %.2f 秒"),timing.acceleration,
+                (std::max)(0.0f,timing.duration-timing.acceleration-timing.deceleration),timing.deceleration);
+            if(ImGui::SliderFloat(Text(u8"弓矢の加速・減速の強さ（共通）"),&m_settings.iconSpinEasing,0,1,"%.2f")) {
+                m_iconSpinTime=-1;m_iconSpinRequested=false;
+            }
+            ImGui::TextWrapped(Text(u8"加速・減速は個別の秒数です。合計が全体時間を超える場合は比率を保って縮めます。強さ0は等速で時間指定は効かず、1で完全に適用します。時間・強さ変更時は正面へ戻します。"));
+            if(ImGui::Button(Text(u8"葉・弓矢の演出を初期値に戻す"))) {
+                const Settings defaults;
+                m_settings.leaves=defaults.leaves;m_settings.leafCount=defaults.leafCount;
+                m_settings.leafSize=defaults.leafSize;m_settings.leafOpacity=defaults.leafOpacity;
+                m_settings.leafFallSeconds=defaults.leafFallSeconds;m_settings.leafDrift=defaults.leafDrift;
+                m_settings.leafSwayAmplitude=defaults.leafSwayAmplitude;m_settings.leafSwayPeriod=defaults.leafSwayPeriod;
+                m_settings.leafRotationSpeed=defaults.leafRotationSpeed;
+                m_settings.iconFloat=defaults.iconFloat;m_settings.iconFloatAmplitude=defaults.iconFloatAmplitude;
+                m_settings.iconFloatPeriod=defaults.iconFloatPeriod;m_settings.iconSpin=defaults.iconSpin;
+                m_settings.iconSpinSeconds=defaults.iconSpinSeconds;m_settings.iconSpinCount=defaults.iconSpinCount;
+                m_settings.iconSpinEasing=defaults.iconSpinEasing;
+                m_settings.iconSpinAcceleration=defaults.iconSpinAcceleration;m_settings.iconSpinDeceleration=defaults.iconSpinDeceleration;
+                m_iconSpinTime=-1;m_iconSpinRequested=false;
+                MenuAudio::Request(MenuAudio::Cue::Confirm);
+            }
+            MenuAudio::HoverItem();
             ImGui::Separator();
             ImGui::TextUnformatted(Text(u8"ボタンの選択演出"));
             ImGui::SliderFloat(Text(u8"枠の発光の強さ"),&m_settings.buttonGlow,0,2,"%.2f 倍");
@@ -499,7 +686,7 @@ void TitleScene::DrawDeveloperSettings()
                 1.15f/m_settings.buttonLightSpeed,1.15f/m_settings.buttonLightSpeed+m_settings.buttonLightPause);
             if (ImGui::Button(Text(u8"設定を保存"))) { SaveSettings(); MenuAudio::Request(MenuAudio::Cue::Confirm); }
             MenuAudio::HoverItem();
-            ImGui::SameLine(); if (ImGui::Button(Text(u8"初期値に戻す"))) { m_settings={}; MenuAudio::Request(MenuAudio::Cue::Confirm); }
+            ImGui::SameLine(); if (ImGui::Button(Text(u8"初期値に戻す"))) { m_settings={}; m_iconSpinTime=-1;m_iconSpinRequested=false; MenuAudio::Request(MenuAudio::Cue::Confirm); }
             MenuAudio::HoverItem();
             if (m_saveFailed) ImGui::TextUnformatted(Text(u8"設定を保存できませんでした。"));
             ImGui::TextWrapped(Text(u8"ボタンなどの演出設定はタイトル画面だけに適用されます。操作方式は1対1でも共通です。"));

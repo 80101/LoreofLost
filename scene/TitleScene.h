@@ -67,6 +67,18 @@ private:
         float buttonLightSpeed=1; ///< @brief （概要）内側を流れる光の速度倍率。1倍なら約1.15秒で通過する。
         float buttonLightOpacity=1; ///< @brief （概要）流れる光の濃さの倍率。0で帯だけを非表示にする。
         float buttonLightPause=1.85f; ///< @brief （概要）光が流れ終わってから、次に流れ始めるまでの待機秒数。
+        bool leaves=true,iconFloat=true,iconSpin=true; ///< @brief （概要）葉・弓矢の浮遊・クリック回転を個別に有効化する。
+        int leafCount=16; ///< @brief （概要）葉の枚数。0～64に制限し、調整による無制限な描画増加を防ぐ。
+        float leafSize=1,leafOpacity=1; ///< @brief （概要）既存のサイズ・個体別透明度へ掛ける倍率。
+        float leafFallSeconds=12; ///< @brief （概要）基準落下時間。個体差として0～5秒を加える。
+        float leafDrift=0.075f; ///< @brief （概要）落下中に横へ流れる距離。画面幅に対する比率。
+        float leafSwayAmplitude=18,leafSwayPeriod=6; ///< @brief （概要）揺れ幅は基準画面のpx。周期は落下12秒の葉の秒数で、個体の落下時間に比例する。
+        float leafRotationSpeed=1; ///< @brief （概要）葉の画面内回転速度倍率。負値で方向を反転する。
+        float iconFloatAmplitude=4,iconFloatPeriod=3.4906585f; ///< @brief （概要）浮遊振幅は基準画面のpx、周期は秒。旧角速度1.8rad/sに対応する初期値。
+        float iconSpinSeconds=0.8f; ///< @brief （概要）表裏の一回転に必要な秒数。正値に制限する。
+        int iconSpinCount=1; ///< @brief （概要）1クリックの回転回数。1～10の整数とし、最後は正面で停止する。全体時間は一回転時間×回数。
+        float iconSpinEasing=1; ///< @brief （概要）加減速の強度。0は等速、1は設定した加速・減速区間を完全に適用する。
+        float iconSpinAcceleration=0.4f,iconSpinDeceleration=0.4f; ///< @brief （概要）開始の加速・終了の減速の秒数。合計が全体時間を超える場合は同比率で縮める。
     } m_settings;
     Page m_page=Page::Menu;
     Action m_action=Action::None;
@@ -85,6 +97,10 @@ private:
     GameMenuUi m_gameMenuUi; ///< @brief （概要）操作説明と設定で共用する画像メニュー。
     std::unique_ptr<CSprite> m_background; ///< @brief （概要）文字・人物を含まない森の背景。
     CTexture m_logo,m_buttonFrame,m_groundTexture;
+    CTexture m_logoIcon,m_leafTexture; ///< @brief （概要）固定ロゴと分けて動かす弓矢と、6種類の葉の画像。
+    double m_titleEffectTime=0; ///< @brief （概要）初回表示後から進める浮遊・落葉の経過秒数。
+    float m_iconSpinTime=-1; ///< @brief （概要）クリック回転の経過秒数。負値は待機中。
+    bool m_iconSpinRequested=false,m_titleEffectsPresented=false; ///< @brief （概要）描画中の回転予約と初回表示の完了状態。
     CTexture m_selectionPanel,m_enemyCard,m_enemyIcons,m_selectedBadge; ///< @brief （概要）敵選択のパネル・カード・役割アイコン・選択中バッジ画像。
     CTexture m_selectionHeading,m_selectionDescription; ///< @brief （概要）見出しプレートと、攻略ヒントの区切りを持つ説明パネル。
     CAnimationMeshBlender* m_archer=nullptr; ///< @brief （概要）共有管理者が所有する、本編と同じプレイヤーモデル。
@@ -103,6 +119,13 @@ private:
     void InitializeStage();
     /** @brief （概要）NewFrame後にロゴ・金枠ボタン・操作説明と設定を描く。 */
     void DrawMenu();
+    /** @brief （概要）木の枝付近から落ちる葉を、メニューより奥に描く。
+     * @param scale （引数）画面サイズに合わせた表示倍率。 */
+    void DrawTitleLeaves(float scale);
+    /** @brief （概要）固定ロゴと浮遊する弓矢を重ね、弓矢へのクリックを回転予約に変える。
+     * @param scale （引数）画面サイズに合わせた表示倍率。
+     * @param interactive （引数）前面のメニューでクリックを受け付けてよいか。 */
+    void DrawTitleLogo(float scale,bool interactive);
     /** @brief （概要）既存のタイトル演出調整をF2の開発用設定へ表示する。 */
     void DrawDeveloperSettings();
     /** @brief （概要）4枚のカードで選択・抽選・結果確認を行い、金枠のボタンで進む。

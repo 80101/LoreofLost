@@ -22,19 +22,59 @@ void TitleScene::LoadSettings()
 {
     std::ifstream in(RuntimePaths::Settings("title_screen_settings.txt"));
     int version=0,camera=1,particles=1,mist=1; Settings s;
-    if (in>>version>>camera>>particles>>mist>>s.brightness>>s.mistOpacity && (version==1 || version==2) &&
+    if (in>>version>>camera>>particles>>mist>>s.brightness>>s.mistOpacity && (version>=1 && version<=6) &&
         (camera==0 || camera==1) && (particles==0 || particles==1) && (mist==0 || mist==1) &&
         std::isfinite(s.brightness) && std::isfinite(s.mistOpacity))
     {
         /** @details （詳細）旧形式ではボタン演出を既定値に保つ。新形式は全値が正常な場合だけ反映する。 */
-        if (version==2 && (!(in>>s.buttonGlow>>s.buttonLightSpeed>>s.buttonLightOpacity>>s.buttonLightPause) ||
+        if (version>=2 && (!(in>>s.buttonGlow>>s.buttonLightSpeed>>s.buttonLightOpacity>>s.buttonLightPause) ||
             !std::isfinite(s.buttonGlow) || !std::isfinite(s.buttonLightSpeed) ||
             !std::isfinite(s.buttonLightOpacity) || !std::isfinite(s.buttonLightPause))) return;
+        /** @details （詳細）v1/v2は追加項目を現在の初期値で補完する。v3以降は末尾の全項目が正常な場合だけ採用し、
+         * 非有限値・欠損で設定の一部だけを反映しない。時間は0除算を防ぐ正値へ制限する。 */
+        if (version>=3) {
+            int leaves=1,floating=1,spin=1;
+            if (!(in>>leaves>>floating>>spin>>s.leafCount>>s.leafSize>>s.leafOpacity>>s.leafFallSeconds
+                >>s.leafDrift>>s.leafSwayAmplitude>>s.leafSwayPeriod>>s.leafRotationSpeed
+                >>s.iconFloatAmplitude>>s.iconFloatPeriod>>s.iconSpinSeconds) ||
+                (leaves!=0 && leaves!=1) || (floating!=0 && floating!=1) || (spin!=0 && spin!=1)) return;
+            for(float value:{s.leafSize,s.leafOpacity,s.leafFallSeconds,s.leafDrift,s.leafSwayAmplitude,
+                s.leafSwayPeriod,s.leafRotationSpeed,s.iconFloatAmplitude,s.iconFloatPeriod,s.iconSpinSeconds})
+                if(!std::isfinite(value))return;
+            s.leaves=leaves!=0;s.iconFloat=floating!=0;s.iconSpin=spin!=0;
+            s.leafCount=std::clamp(s.leafCount,0,64);
+            s.leafSize=std::clamp(s.leafSize,0.1f,4.0f);s.leafOpacity=std::clamp(s.leafOpacity,0.0f,1.0f);
+            s.leafFallSeconds=std::clamp(s.leafFallSeconds,2.0f,60.0f);s.leafDrift=std::clamp(s.leafDrift,-0.5f,0.5f);
+            s.leafSwayAmplitude=std::clamp(s.leafSwayAmplitude,0.0f,100.0f);s.leafSwayPeriod=std::clamp(s.leafSwayPeriod,0.5f,30.0f);
+            s.leafRotationSpeed=std::clamp(s.leafRotationSpeed,-4.0f,4.0f);
+            s.iconFloatAmplitude=std::clamp(s.iconFloatAmplitude,0.0f,30.0f);s.iconFloatPeriod=std::clamp(s.iconFloatPeriod,0.5f,20.0f);
+            s.iconSpinSeconds=std::clamp(s.iconSpinSeconds,0.1f,5.0f);
+        }
+        /** @details （詳細）v1～v3の回転回数は従来どおり1回。v4は整数の欠損を拒否し、設定範囲内へ収める。 */
+        if(version>=4){
+            if(!(in>>s.iconSpinCount))return;
+            s.iconSpinCount=std::clamp(s.iconSpinCount,1,10);
+        }
+        /** @details （詳細）v1～v4は従来の対称加減速を維持する。v5の強度は有限値だけを採用し0～1へ制限する。 */
+        if(version>=5){
+            if(!(in>>s.iconSpinEasing)||!std::isfinite(s.iconSpinEasing))return;
+            s.iconSpinEasing=std::clamp(s.iconSpinEasing,0.0f,1.0f);
+        }
+        /** @details （詳細）v1～v5は開始と終了を同じ長さで補完する。v6の時間は有限値かつ0～50秒へ制限する。
+         * 0秒はその側の加減速を省略する指定。全体時間との調整は描画時に行い、保存した比率は失わない。 */
+        if(version>=6){
+            if(!(in>>s.iconSpinAcceleration>>s.iconSpinDeceleration)||!std::isfinite(s.iconSpinAcceleration)||
+                !std::isfinite(s.iconSpinDeceleration))return;
+            s.iconSpinAcceleration=std::clamp(s.iconSpinAcceleration,0.0f,50.0f);
+            s.iconSpinDeceleration=std::clamp(s.iconSpinDeceleration,0.0f,50.0f);
+        }else s.iconSpinAcceleration=s.iconSpinDeceleration=s.iconSpinSeconds*s.iconSpinCount*0.5f;
         s.buttonGlow=(std::clamp)(s.buttonGlow,0.0f,2.0f);
         s.buttonLightSpeed=(std::clamp)(s.buttonLightSpeed,0.25f,3.0f);
         s.buttonLightOpacity=(std::clamp)(s.buttonLightOpacity,0.0f,3.0f);
         s.buttonLightPause=(std::clamp)(s.buttonLightPause,0.0f,10.0f);
         s.cameraMotion=camera!=0; s.particles=particles!=0; s.mist=mist!=0;
+        /** @details （詳細）旧形式では葉と光の粒が共通ON/OFFだったため、その表示状態も引き継ぐ。 */
+        if(version<3)s.leaves=s.particles;
         s.brightness=(std::clamp)(s.brightness,0.35f,1.2f); s.mistOpacity=(std::clamp)(s.mistOpacity,0.0f,1.0f);
         m_settings=s;
     }
@@ -44,9 +84,16 @@ void TitleScene::SaveSettings()
 {
     const auto path=RuntimePaths::Settings("title_screen_settings.txt");
     std::ofstream out(RuntimePaths::TemporarySettings(path)); out.precision(9);
-    out<<2<<' '<<m_settings.cameraMotion<<' '<<m_settings.particles<<' '<<m_settings.mist<<' '
+    out<<6<<' '<<m_settings.cameraMotion<<' '<<m_settings.particles<<' '<<m_settings.mist<<' '
         <<m_settings.brightness<<' '<<m_settings.mistOpacity<<' '
         <<m_settings.buttonGlow<<' '<<m_settings.buttonLightSpeed<<' '<<m_settings.buttonLightOpacity<<' '<<m_settings.buttonLightPause<<'\n';
+    /** @details （詳細）追加演出はv3の末尾に順序を固定して保存し、既存の設定値も同じ一時ファイルで確定する。 */
+    out<<m_settings.leaves<<' '<<m_settings.iconFloat<<' '<<m_settings.iconSpin<<' '<<m_settings.leafCount<<' '
+        <<m_settings.leafSize<<' '<<m_settings.leafOpacity<<' '<<m_settings.leafFallSeconds<<' '<<m_settings.leafDrift<<' '
+        <<m_settings.leafSwayAmplitude<<' '<<m_settings.leafSwayPeriod<<' '<<m_settings.leafRotationSpeed<<' '
+        <<m_settings.iconFloatAmplitude<<' '<<m_settings.iconFloatPeriod<<' '<<m_settings.iconSpinSeconds<<' '
+        <<m_settings.iconSpinCount<<' '<<m_settings.iconSpinEasing<<' '
+        <<m_settings.iconSpinAcceleration<<' '<<m_settings.iconSpinDeceleration<<'\n';
     m_saveFailed=!RuntimePaths::CommitSettings(out,path);
 }
 
@@ -127,7 +174,14 @@ void TitleScene::init()
     OpenEnemySelection();
     if (!openSelection) m_page=Page::Menu;
     m_background=std::make_unique<CSprite>(1280,720,"assets/UI/Title/title_forest_background.png");
-    m_logo.Load(std::string("assets/UI/Title/logo_lore_of_last.png"));
+    /** @details （詳細）分離済みの画像を同じ座標系で重ね、元の文字や装飾の配置を維持する。 */
+    m_logo.Load(std::string("assets/UI/Title/logo_lore_of_last_fixed.png"));
+    /** @brief （概要）通常表示幅460pxに合わせ、透明度を考慮して縮小済みの弓矢画像を使う。
+     * @details （詳細）移動時に元の高解像度画像を大幅縮小して描くことによる、細い輪郭のちらつきを抑える。 */
+    m_logoIcon.Load(std::string("assets/UI/Title/logo_lore_of_last_icon_small.png"));
+    m_leafTexture.Load(std::string("assets/UI/Title/leaf_particles.png"));
+    m_titleEffectTime=0; m_iconSpinTime=-1;
+    m_iconSpinRequested=false; m_titleEffectsPresented=false;
     m_buttonFrame.Load(std::string("assets/UI/Title/button_frame_normal.png"));
     m_gameMenuUi.Load();
     /** @details （詳細）選択画面の画像は初期化時だけ読み、ホバーや抽選の途中では再読み込みしない。 */
@@ -158,6 +212,16 @@ void TitleScene::init()
 void TitleScene::update(uint64_t delta)
 {
     const float dt=(std::min)(0.05f,static_cast<float>(delta)/1000000.0f); m_time+=dt;
+    /** @details （詳細）初期読み込み時間を除外し、浮遊と設定した回数の回転を秒数で更新する。
+     * 回転中の追加クリックは予約せず、完了時に元の角度へ正確に戻す。 */
+    if (m_titleEffectsPresented) m_titleEffectTime+=dt;
+    if (m_settings.iconSpin && m_iconSpinRequested && m_iconSpinTime<0) m_iconSpinTime=0;
+    m_iconSpinRequested=false;
+    if (!m_settings.iconSpin) m_iconSpinTime=-1;
+    if (m_iconSpinTime>=0) {
+        m_iconSpinTime+=dt;
+        if (m_iconSpinTime>=m_settings.iconSpinSeconds*m_settings.iconSpinCount) m_iconSpinTime=-1;
+    }
     /** @details （詳細）説明のフェードは秒数で進め、描画回数やホバーによって速度を変えない。 */
     if (m_page==Page::EnemySelection) m_descriptionFade=(std::min)(1.0f,m_descriptionFade+dt/0.16f);
     /** @details （詳細）初回表示後からだけ秒数を進め、FPSによらずカードと選択演出を再生する。 */
@@ -287,6 +351,7 @@ void TitleScene::draw(uint64_t)
 
 void TitleScene::OnFramePresented()
 {
+    m_titleEffectsPresented=true;
     if(m_cursorRevealPending){m_cursorRevealPending=false;CursorController::SetCursorsHidden(false);}
 }
 
