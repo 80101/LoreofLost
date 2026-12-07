@@ -5,6 +5,7 @@
 #include "BattleScene.h"
 #include "../system/scene/SceneManager.h"
 #include "../settings/ControlMode.h"
+#include "../ui/common/ForestUi.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -19,6 +20,8 @@ const char* PracticeText(const char8_t* text){return reinterpret_cast<const char
 void BattleScene::PrepareBattlePracticeStep()
 {
     m_practicePrepared=m_practice.step;m_practiceSuccessPlayed=false;m_practiceShotTimer=2.f;
+    m_practiceGoalAge=0;m_practiceGroundRevision=~uint64_t(0);
+    m_practicePanelLayout.Reset();m_practiceGoalBoundsValid=false;
     m_player->StopAttack();m_player->StopDestination(m_player->getPos());
     m_attackMoveActive=m_attackMoveArmed=m_pendingMoveAfterCommit=m_hasAttackPath=false;
     m_projectiles.clear();m_enemyProjectiles.clear();m_pokeShots.clear();m_qOutcomes.Clear();
@@ -76,11 +79,12 @@ void BattleScene::PrepareBattlePracticeStep()
 void BattleScene::UpdateBattlePractice(float dt)
 {
     m_practice.Advance(dt);
+    m_practiceGoalAge+=(std::max)(0.f,dt);
     if(m_practicePrepared!=m_practice.step)PrepareBattlePracticeStep();
     if(m_practice.successRemaining>0&&!m_practiceSuccessPlayed){m_practiceSuccessPlayed=true;m_sound.Play(SOUND_LABEL_HIT,1.65f,.25f);}
     if(m_practice.step==BattlePracticeState::Step::Move){
         Vector3 distance=m_player->getPos()-m_practiceMoveGoal;distance.y=0;
-        if(distance.LengthSquared()<18.f*18.f)m_practice.ReachedGoal();
+        if(distance.LengthSquared()<BattlePracticeState::MoveGoalRadius*BattlePracticeState::MoveGoalRadius)m_practice.ReachedGoal();
     }
     if(m_practice.step==BattlePracticeState::Step::Territory){
         /** @details （詳細）本番の陣地ダメージと同じ厳密なX境界で採点する。早く戻って被害を避けても成功とする。 */
@@ -111,6 +115,99 @@ void BattleScene::UpdateBattlePractice(float dt)
     }
 }
 
+/** @brief （概要）移動・陣地課題の目的地点を床へ投影し、課題成功まで案内を出し続ける。
+ * @param label （引数）現在の課題と進行方向を示す文字。
+ * @details （詳細）リングは画像の余白を含む半径ではなく、主輪郭のUV半径約0.40に到達半径を合わせる。
+ * 床高さは8×8の格子へキャッシュし、毎フレームはカメラ行列による投影だけを行う。
+ * 移動課題ではリング半径を到達判定と共用する。陣地課題のリングは方向の目印で、成功は従来の境界通過で判定する。
+ * 文字と矢印は入力を受けない描画だけにし、右クリック移動を妨げない。 */
+void BattleScene::DrawPracticeMoveGoal(const char* label)
+{
+    auto* vp=ImGui::GetMainViewport();
+    if(!vp || vp->Size.x<=0 || vp->Size.y<=0)return;
+    constexpr int divisions=8,stride=divisions+1;
+    constexpr float ringDiameterUv=0.80f;
+    const float extent=BattlePracticeState::MoveGoalRadius/ringDiameterUv;
+    if(m_practiceGroundRevision!=m_floorCollision.GetRevision() ||
+        (m_practiceCachedGoal-m_practiceMoveGoal).LengthSquared()>0.000001f){
+        for(int z=0;z<=divisions;++z)for(int x=0;x<=divisions;++x){
+            Vector3 point=m_practiceMoveGoal+Vector3((x*2.f/divisions-1)*extent,0,(z*2.f/divisions-1)*extent);
+            float height=m_practiceMoveGoal.y;
+            if(!m_floorCollision.GetGroundHeight(point.x,point.z,height)||!std::isfinite(height))height=m_practiceMoveGoal.y;
+            point.y=height+0.2f;m_practiceGoalGround[z*stride+x]=point;
+        }
+        m_practiceCachedGoal=m_practiceMoveGoal;m_practiceGroundRevision=m_floorCollision.GetRevision();
+    }
+    const Matrix4x4 matrix=m_camera.GetViewMatrix()*m_camera.GetProjMatrix();
+    const auto project=[&](const Vector3& world,ImVec2& result){
+        const Vector4 clip=Vector4::Transform(Vector4(world.x,world.y,world.z,1),matrix);
+        if(clip.w<=0.00001f||clip.z<0||clip.z>clip.w)return false;
+        result={vp->Pos.x+(clip.x/clip.w+1)*vp->Size.x*.5f,vp->Pos.y+(1-clip.y/clip.w)*vp->Size.y*.5f};
+        return std::isfinite(result.x)&&std::isfinite(result.y);
+    };
+    const float scale=(std::min)(vp->Size.x/1280.f,vp->Size.y/720.f);
+    /** @details （詳細）描画と同じ投影位置から占有範囲を集め、説明パネルだけを退避させる。
+     * 画面外部分は切り取り、見えていないリングが全候補を塞ぐことを防ぐ。 */
+    const auto occupy=[&](float left,float top,float right,float bottom){
+        TutorialPanelLayout::Rect rect{(std::max)(0.f,left-vp->Pos.x),(std::max)(0.f,top-vp->Pos.y),
+            (std::min)(vp->Size.x,right-vp->Pos.x),(std::min)(vp->Size.y,bottom-vp->Pos.y)};
+        if(rect.right<=rect.left||rect.bottom<=rect.top)return;
+        if(!m_practiceGoalBoundsValid){m_practiceGoalBounds=rect;m_practiceGoalBoundsValid=true;}
+        else {m_practiceGoalBounds.left=(std::min)(m_practiceGoalBounds.left,rect.left);
+            m_practiceGoalBounds.top=(std::min)(m_practiceGoalBounds.top,rect.top);
+            m_practiceGoalBounds.right=(std::max)(m_practiceGoalBounds.right,rect.right);
+            m_practiceGoalBounds.bottom=(std::max)(m_practiceGoalBounds.bottom,rect.bottom);}
+    };
+    auto* draw=ImGui::GetForegroundDrawList(vp);
+    draw->PushClipRect(vp->Pos,{vp->Pos.x+vp->Size.x,vp->Pos.y+vp->Size.y},true);
+    const int alpha=static_cast<int>(220+30*std::sin(m_practiceGoalAge*2.5f));
+    if(auto* texture=m_practiceGoalTextures[0].GetShaderResourceView()){
+        std::array<ImVec2,81> points{};std::array<bool,81> visible{};
+        for(size_t i=0;i<points.size();++i)visible[i]=project(m_practiceGoalGround[i],points[i]);
+        float left=vp->Pos.x+vp->Size.x,top=vp->Pos.y+vp->Size.y,right=vp->Pos.x,bottom=vp->Pos.y;bool any=false;
+        for(size_t i=0;i<points.size();++i)if(visible[i]){any=true;left=(std::min)(left,points[i].x);top=(std::min)(top,points[i].y);
+            right=(std::max)(right,points[i].x);bottom=(std::max)(bottom,points[i].y);}
+        if(any)occupy(left,top,right,bottom);
+        for(int z=0;z<divisions;++z)for(int x=0;x<divisions;++x){
+            const int a=z*stride+x,b=a+1,c=b+stride,d=a+stride;
+            if(!visible[a]||!visible[b]||!visible[c]||!visible[d])continue;
+            const float u=x/static_cast<float>(divisions),v=z/static_cast<float>(divisions),step=1.f/divisions;
+            draw->AddImageQuad(reinterpret_cast<ImTextureID>(texture),points[a],points[b],points[c],points[d],
+                {u,v},{u+step,v},{u+step,v+step},{u,v+step},IM_COL32(255,255,255,alpha));
+        }
+    }
+    ImVec2 point;
+    const bool projected=project(m_practiceMoveGoal,point);
+    const float marginX=110*scale,marginTop=124*scale,marginBottom=30*scale;
+    const bool inside=projected && point.x>=vp->Pos.x+marginX && point.x<=vp->Pos.x+vp->Size.x-marginX &&
+        point.y>=vp->Pos.y+marginTop && point.y<=vp->Pos.y+vp->Size.y-marginBottom;
+    float arrowAngle=0;
+    if(!inside){
+        /** @details （詳細）画面外でも案内を消さず、方向を画面端で示す。裏側はクリップ座標の符号から方向を得る。 */
+        const Vector4 clip=Vector4::Transform(Vector4(m_practiceMoveGoal.x,m_practiceMoveGoal.y,m_practiceMoveGoal.z,1),matrix);
+        float dx=clip.x*vp->Size.x,dy=-clip.y*vp->Size.y;
+        if(std::abs(dx)+std::abs(dy)<0.0001f)dy=-1;
+        const float sx=(std::max)(1.f,vp->Size.x*.5f-marginX),sy=(std::max)(1.f,vp->Size.y*.5f-marginTop);
+        const float factor=1.f/(std::max)(std::abs(dx)/sx,std::abs(dy)/sy);
+        point={vp->Pos.x+vp->Size.x*.5f+dx*factor,vp->Pos.y+vp->Size.y*.5f+dy*factor};
+        arrowAngle=std::atan2(dy,dx)-3.14159265f*.5f;
+    }
+    const float bob=std::sin(m_practiceGoalAge*3.f)*3*scale;
+    const ImVec2 arrowCenter(point.x,point.y-38*scale+bob);
+    occupy(arrowCenter.x-36*scale,arrowCenter.y-36*scale,arrowCenter.x+36*scale,arrowCenter.y+36*scale);
+    if(auto* texture=m_practiceGoalTextures[1].GetShaderResourceView()){
+        const float c=std::cos(arrowAngle),s=std::sin(arrowAngle);
+        const auto corner=[&](float x,float y){return ImVec2(arrowCenter.x+(x*c-y*s)*scale,arrowCenter.y+(x*s+y*c)*scale);};
+        draw->AddImageQuad(reinterpret_cast<ImTextureID>(texture),corner(-22,-26),corner(22,-26),corner(22,26),corner(-22,26),
+            {0,0},{1,0},{1,1},{0,1});
+    }
+    const ImVec2 low(point.x-100*scale,point.y-112*scale),high(point.x+100*scale,point.y-72*scale);
+    occupy(low.x,low.y,high.x,high.y);
+    ForestUi::Image(m_practiceGoalTextures[2],low,high,{80.f/2172,190.f/724},{2090.f/2172,530.f/724},IM_COL32_WHITE,draw);
+    ForestUi::Text(label,{point.x,point.y-92*scale},20*scale,IM_COL32(255,232,166,255),180*scale,draw);
+    draw->PopClipRect();
+}
+
 void BattleScene::DrawBattlePractice()
 {
     if(!m_matchStarted)return;
@@ -139,18 +236,23 @@ void BattleScene::DrawBattlePractice()
     case Step::Complete:title=PracticeText(u8"練習完了！");line1=PracticeText(u8"間合いを保ち、相手の隙に攻めましょう。");line2=PracticeText(u8"本番では敵陣に長くいると継続ダメージ。Escでメニューを開けます。");break;
     default:return;
     }
-    if(m_practice.step==Step::Move || m_practice.step==Step::Territory){
-        auto* vp=ImGui::GetMainViewport();
-        const Matrix4x4 matrix=m_camera.GetViewMatrix()*m_camera.GetProjMatrix();
-        const Vector4 clip=Vector4::Transform(Vector4(m_practiceMoveGoal.x,m_practiceMoveGoal.y+3,m_practiceMoveGoal.z,1),matrix);
-        if(vp&&clip.w>0&&clip.z>=0&&clip.z<=clip.w){
-            const ImVec2 point(vp->Pos.x+(clip.x/clip.w+1)*vp->Size.x*.5f,vp->Pos.y+(1-clip.y/clip.w)*vp->Size.y*.5f);
-            const float scale=(std::min)(vp->Size.x/1280.f,vp->Size.y/720.f);
-            auto* draw=ImGui::GetForegroundDrawList(vp);draw->AddCircle(point,18*scale,IM_COL32(255,216,118,255),32,3*scale);
-            draw->AddCircleFilled(point,5*scale,IM_COL32(255,235,166,230));
-        }
+    m_practiceGoalBoundsValid=false;
+    if(m_practice.successRemaining==0){
+        if(m_practice.step==Step::Move)DrawPracticeMoveGoal(PracticeText(u8"ここへ移動"));
+        /** @details （詳細）陣地のリングは進む方向の目印。成功条件は従来のX境界の侵入・帰還で、円への到達には変更しない。 */
+        if(m_practice.step==Step::Territory)DrawPracticeMoveGoal(PracticeText(m_practice.enteredEnemyTerritory ?
+            u8"境界の外へ戻る" : u8"敵陣へ移動"));
     }
-    const int action=m_gameMenuUi.DrawPractice(title,line1,line2,m_practice.successRemaining>0,m_practice.step==Step::Complete);
+    auto* viewport=ImGui::GetMainViewport();
+    if(!viewport)return;
+    const float scale=(std::min)(viewport->Size.x/1280.f,viewport->Size.y/720.f);
+    const auto mouse=ImGui::GetIO().MousePos;
+    const bool operating=m_practicePanelLayout.Current().Contains(mouse.x-viewport->Pos.x,mouse.y-viewport->Pos.y) &&
+        (ImGui::IsMouseDown(ImGuiMouseButton_Left)||ImGui::IsMouseDown(ImGuiMouseButton_Right));
+    const auto panel=m_practicePanelLayout.Update(viewport->Size.x,viewport->Size.y,scale,m_practiceGoalBounds,
+        m_practiceGoalBoundsValid,m_practiceGoalAge,m_gameMenu.Paused()||operating);
+    const int action=m_gameMenuUi.DrawPractice(title,line1,line2,m_practice.successRemaining>0,m_practice.step==Step::Complete,
+        {viewport->Pos.x+panel.left,viewport->Pos.y+panel.top});
     /** @brief （概要）スキップ・完了後の移動では、この描画フレームから両方のカーソルを隠す。
      * @details （詳細）カーソル画像のないフレームをPresentしてから次の更新でロードする。通常カーソルはタイトル側の初回Present後に復帰する。 */
     if(action==1){m_practiceExit=true;CursorController::SetCursorsHidden(true);}

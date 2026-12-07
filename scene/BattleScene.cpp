@@ -1611,6 +1611,10 @@ void BattleScene::init()
 		m_battleEndingSoft[i].Initialize(Renderer::GetDevice(),Renderer::GetDeviceContext(),m_battleEndingBanners[i].GetShaderResourceView());
 	m_arenaFrame.Load(std::string("assets/UI/arena_frame.png"));
 	m_attackTargetMarker.Load(std::string("assets/UI/attack_target_marker.png"));
+    /** @details （詳細）移動課題では専用リングと既存の目標矢印・金枠を共用し、文字はゲーム側で描く。 */
+    const char* practiceGoalPaths[]={"assets/UI/Tutorial/move_goal_ring_gold.png",
+        "assets/UI/Objective/objective_arrow_gold.png","assets/UI/EnemySelection/selection_heading_plate.png"};
+    for(size_t i=0;i<m_practiceGoalTextures.size();++i)m_practiceGoalTextures[i].Load(std::string(practiceGoalPaths[i]));
 	/** @details （詳細）頭上UIの画像は一度だけ読み、再戦時も保持する。 */
 	const char* overheadPaths[]={"frame.png","resource.png","auto_attack.png","q_skill.png"};
 	for (size_t i=0;i<m_overheadStatusTextures.size();++i)

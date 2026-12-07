@@ -344,6 +344,7 @@
     <ClInclude Include="ui\common\UiSoftTexture.h" />
     <ClInclude Include="settings\MenuLightSettings.h" />
     <ClInclude Include="system\audio\MenuAudio.h" />
+    <ClInclude Include="ui\menu\TutorialPanelLayout.h" />
     <ClInclude Include="ui\menu\GameMenuUi.h" />
     <ClInclude Include="ui\menu\GameMenuState.h" />
     <ClInclude Include="gameplay\tutorial\BattlePracticeState.h" />

@@ -2,6 +2,7 @@
  * @brief （概要）対戦の状態・素材の寿命と、更新・描画の入口。
  */
 #pragma once
+#include "../ui/menu/TutorialPanelLayout.h"
 #include "../gameplay/battle/BattleWallClickCache.h"
 #include "../settings/BattleSettings.h"
 #include <memory>
@@ -371,6 +372,17 @@ public:
     void PrepareBattlePracticeStep();
     /** @brief （概要）課題・移動目標・成功・スキップと再練習を表示する。 */
     void DrawBattlePractice();
+    /** @brief （概要）未完了の移動・陣地課題へ、床に沿う金色リングと矢印・文字を表示する。
+     * @param label （引数）移動・敵陣への侵入・境界外への帰還に対応する案内文字。 */
+    void DrawPracticeMoveGoal(const char* label);
+    TutorialPanelLayout m_practicePanelLayout; ///< @brief （概要）課題ごとに説明パネルの配置と切り替え待ちを保持する。
+    TutorialPanelLayout::Rect m_practiceGoalBounds; ///< @brief （概要）現在のカメラで投影した案内全体の画面内範囲。原点はビューポート左上。
+    bool m_practiceGoalBoundsValid=false;
+    std::array<CTexture,3> m_practiceGoalTextures; ///< @brief （概要）移動地点のリング・下向き矢印・文字プレート。課題中に読み込まず初期化時に用意する。
+    std::array<Vector3,81> m_practiceGoalGround{}; ///< @brief （概要）8×8分割画像の床上頂点。目標・床変更時だけ高さを取得する。
+    Vector3 m_practiceCachedGoal=Vector3::Zero;
+    uint64_t m_practiceGroundRevision=~uint64_t(0); ///< @brief （概要）床キャッシュの版。カメラ移動だけなら高さを再取得しない。
+    float m_practiceGoalAge=0; ///< @brief （概要）課題開始後の演出秒数。一時停止中は進めない。
     BattlePracticeState m_practice;
     BattlePracticeState::Step m_practicePrepared=BattlePracticeState::Step::Inactive;
     Vector3 m_practiceMoveGoal=Vector3::Zero,m_practiceShotTarget=Vector3::Zero;

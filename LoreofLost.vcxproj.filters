@@ -998,6 +998,9 @@
     <ClInclude Include="ui\menu\GameMenuUi.h">
       <Filter>ソース ファイル\ui\menu</Filter>
     </ClInclude>
+    <ClInclude Include="ui\menu\TutorialPanelLayout.h">
+      <Filter>ソース ファイル\ui\menu</Filter>
+    </ClInclude>
     <ClInclude Include="ui\UiRuntime.h">
       <Filter>ソース ファイル\ui</Filter>
     </ClInclude>

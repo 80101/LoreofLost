@@ -8,6 +8,7 @@
 /** @brief （概要）1対1の実際の操作結果だけで進む練習の状態機械。描画・保存・本番AIから独立する。 */
 class BattlePracticeState {
 public:
+    static constexpr float MoveGoalRadius=18.f; ///< @brief （概要）移動練習の到達半径。単位はXZ平面のワールド単位。判定と案内リングで共用する。
     enum class Step { Inactive, Move, Territory, AutoAttack, Q, Spacing, Resource, Complete };
     Step step=Step::Inactive;
     float successRemaining=0, counterRemaining=0;

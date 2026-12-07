@@ -177,10 +177,10 @@ int GameMenuUi::DrawPracticeChoice(ImVec2 origin,float scale){
  if(Button(T(u8"タイトルに戻る"),p(65,493),{210*scale,43*scale}))return 3;
  return 0;
 }
-int GameMenuUi::DrawPractice(const char* title,const char* line1,const char* line2,bool success,bool complete){
+int GameMenuUi::DrawPractice(const char* title,const char* line1,const char* line2,bool success,bool complete,ImVec2 origin){
  auto* vp=ImGui::GetMainViewport();if(!vp || vp->Size.x<=0 || vp->Size.y<=0)return 0;
  const float scale=std::min(vp->Size.x/1280.f,vp->Size.y/720.f);
- const ImVec2 origin(vp->Pos.x+24*scale,vp->Pos.y+18*scale);
+ /** @details （詳細）配置元から受け取ったoriginで背景・文字・入力領域をまとめて動かす。 */
  const auto p=[&](float x,float y){return ImVec2(origin.x+x*scale,origin.y+y*scale);};
  ImGui::SetNextWindowViewport(vp->ID);ImGui::SetNextWindowPos(origin);ImGui::SetNextWindowSize({650*scale,190*scale});
  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(0,0));
