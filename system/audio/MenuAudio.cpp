@@ -41,16 +41,19 @@ void BeginFrame(int page,bool active) {
         ImGui::IsMouseDown(ImGuiMouseButton_Left) || ImGui::IsMouseReleased(ImGuiMouseButton_Left),now);
 }
 void HoverItem() {if (ImGui::IsItemHovered()) state.Hover(ImGui::GetItemID());}
+void HoverBowIcon() {state.Hover(ImGui::GetID("##TitleBowIcon"),Cue::BowHover);}
 void Request(Cue cue) {state.Request(cue);}
 void EndFrame() {
     sound.SetMasterVolume(1);
     const auto cue=state.End();
     if (!ready || cue==Cue::None) return;
     const auto settings=volumes.Validated();
-    const float volume=cue==Cue::Hover || cue==Cue::CardSelect ? settings.selection : settings.action;
-    if (cue!=Cue::Hover) sound.Stop(SOUND_LABEL_UI_HOVER);
+    const float volume=cue==Cue::Hover || cue==Cue::BowHover || cue==Cue::CardSelect ? settings.selection : settings.action;
+    /** @details （詳細）ホバー同士も重ねず、決定時はどちらの余韻も止めて操作音を聞き取りやすくする。 */
+    sound.Stop(SOUND_LABEL_UI_HOVER);
+    sound.Stop(SOUND_LABEL_UI_BOW_HOVER);
     if (volume<=0) return;
-    const SOUND_LABEL labels[]={SOUND_LABEL_UI_HOVER,SOUND_LABEL_UI_CARD_SELECT,SOUND_LABEL_UI_CONFIRM,SOUND_LABEL_UI_BACK};
+    const SOUND_LABEL labels[]={SOUND_LABEL_UI_HOVER,SOUND_LABEL_UI_CARD_SELECT,SOUND_LABEL_UI_CONFIRM,SOUND_LABEL_UI_BACK,SOUND_LABEL_UI_BOW_HOVER};
     sound.Play(labels[static_cast<int>(cue)-1],1,volume);
 }
 void DrawControls() {

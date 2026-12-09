@@ -21,6 +21,7 @@ enum SOUND_LABEL
 	SOUND_LABEL_UI_CARD_SELECT, ///< @brief （概要）敵カードの選択確定。
 	SOUND_LABEL_UI_CONFIRM, ///< @brief （概要）有効な決定操作。
 	SOUND_LABEL_UI_BACK, ///< @brief （概要）戻る・キャンセル。
+	SOUND_LABEL_UI_BOW_HOVER, ///< @brief （概要）タイトルの弓矢へカーソルが入った時の短い弦・金属音。
 	SOUND_LABEL_BGM_MENU, ///< @brief （概要）タイトル・敵選択で共有するWAVのループBGM。
 	SOUND_LABEL_BGM_BATTLE, ///< @brief （概要）戦闘用WAVのループBGM。
 	SOUND_LABEL_BGM_RESULT_VICTORY, ///< @brief （概要）勝利リザルトのThe Restoration。
@@ -59,6 +60,7 @@ private:
 		{"sound/SE/MenuUI/Recorded_v2/card_select.wav", false},
 		{"sound/SE/MenuUI/Recorded_v2/confirm.wav", false},
 		{"sound/SE/MenuUI/Recorded_v2/back.wav", false},
+		{"sound/SE/Title/BowIcon/bow_icon_hover.wav", false},
 		/** @details （詳細）BGMは事前変換したPCM WAVを既存ローダーで読み込み、MP3の復号をゲーム内で行わない。 */
 		{"sound/BGM/ScottBuckley/sanctuary_loop.wav", true},
 		{"sound/BGM/ScottBuckley/legionnaire2022_loop.wav", true},
@@ -96,7 +98,7 @@ public:
 
     /** @brief （概要）必要な範囲のWAV素材と音声資源を初期化する。
      * @param first （引数）読み込む先頭ラベル。通常のシーンは戦闘用から開始する。
-     * @param end （引数）読み込まない終端ラベル。メニューの4音は共通管理だけが読み込む。
+     * @param end （引数）読み込まない終端ラベル。共通メニュー音と弓矢ホバー音は共通管理だけが読み込む。
      * @return （戻り値）成功時はS_OK、失敗時はHRESULT。 */
     HRESULT Init(SOUND_LABEL first=SOUND_LABEL_HIT,SOUND_LABEL end=SOUND_LABEL_UI_HOVER);
 

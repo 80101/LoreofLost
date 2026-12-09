@@ -255,6 +255,27 @@ void BattleScene::DebugSpacingMatch()
 		ImGui::TextWrapped(UiUtf8(u8"光の向きはフィールドやキャラクターの明るさにも反映します。90度は真上からの光です。"));
 	}
 	ImGui::Separator();
+    if(ImGui::CollapsingHeader(UiUtf8(u8"キャラクターの三点照明"))){
+        auto& character=m_spacingSettings.characterLighting;
+        ImGui::Checkbox(UiUtf8(u8"三点照明を有効にする（OFFで従来表示）"),&character.enabled);
+        ImGui::ColorEdit3(UiUtf8(u8"キーライトの色"),character.keyColor.data());
+        ImGui::SliderFloat(UiUtf8(u8"キーライトの強さ"),&character.keyIntensity,0,3,"%.2f");
+        ImGui::ColorEdit3(UiUtf8(u8"フィルライトの色"),character.fillColor.data());
+        ImGui::SliderFloat(UiUtf8(u8"フィルライトの強さ"),&character.fillIntensity,0,2,"%.2f");
+        ImGui::ColorEdit3(UiUtf8(u8"バックライトの色"),character.backColor.data());
+        ImGui::SliderFloat(UiUtf8(u8"バックライトの強さ"),&character.backIntensity,0,2,"%.2f");
+        ImGui::ColorEdit3(UiUtf8(u8"環境光の色"),character.ambientColor.data());
+        ImGui::SliderFloat(UiUtf8(u8"環境光の強さ"),&character.ambientIntensity,0,1,"%.2f");
+        ImGui::SliderFloat(UiUtf8(u8"フィルライトの方位角（カメラ基準）"),&character.fillAzimuth,-180,180,UiUtf8(u8"%.1f度"));
+        ImGui::SliderFloat(UiUtf8(u8"フィルライトの仰角"),&character.fillElevation,-80,89,UiUtf8(u8"%.1f度"));
+        ImGui::SliderFloat(UiUtf8(u8"バックライトの方位角（カメラ基準）"),&character.backAzimuth,-180,180,UiUtf8(u8"%.1f度"));
+        ImGui::SliderFloat(UiUtf8(u8"バックライトの仰角"),&character.backElevation,-80,89,UiUtf8(u8"%.1f度"));
+        ImGui::TextWrapped(UiUtf8(u8"キーの方向は影設定の方位角・高さと共用します。フィルとバックはカメラ側を0度、右を90度として人物だけを照らします。追加の影は生成しません。"));
+        if(ImGui::Button(UiUtf8(u8"三点照明を初期値に戻す")))character=CharacterLighting::Settings{};
+        ImGui::SameLine();if(ImGui::Button(UiUtf8(u8"三点照明の設定を保存")))SaveSpacingSettings();
+        character.Sanitize();
+    }
+    ImGui::Separator();
 	ImGui::TextUnformatted(UiUtf8(u8"対戦UI"));
 	GlobalAudio::DrawDebugControls();
 	ImGui::TextUnformatted(UiUtf8(u8"一対一専用の音量"));

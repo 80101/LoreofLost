@@ -1,0 +1,39 @@
+{
+  "updated": "2026-12-09",
+  "revision": 2,
+  "purpose": "Title bow hover; keep the existing playback path and volume controls",
+  "method": "Existing recorded normal-button hover preserved at unity; synthetic damped string accent at 4 percent of its peak, then match the original button peak",
+  "base": {
+    "file": "sound/SE/MenuUI/Recorded_v2/hover.wav",
+    "sha256": "1b36dab24eacc69efd9c91bef7654c11374374c28e6a0e6a7a0f3c4c7b422f5d",
+    "provenance": "sound/SE/MenuUI/Recorded_v2/generation.json",
+    "credits": "sound/SE/MenuUI/Recorded_v2/SOURCE_CREDITS.md",
+    "author": "bart",
+    "license": "CC0-1.0",
+    "sourceRecordings": [
+      "workshop - clink1.wav",
+      "workshop - quiet scrape.wav"
+    ]
+  },
+  "synthesis": {
+    "model": "Karplus-Strong style averaged delay line",
+    "seed": 20261209,
+    "frequencyHz": 657.5342465753424,
+    "feedback": 0.989,
+    "decaySeconds": 0.035,
+    "peakRelativeToButton": 0.04
+  },
+  "validation": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "durationSeconds": 0.18,
+    "peakDbFS": -15.917401544919894,
+    "rmsDbFS": -33.003502585046014,
+    "clippedSamples": 0,
+    "firstSample": 0,
+    "lastSample": 0,
+    "normalHoverCorrelation": 0.999614984115885,
+    "sha256": "5f27dcba5c2b57b4fd2d0540e554704399db813244a8705be4188b66da7815a5"
+  }
+}

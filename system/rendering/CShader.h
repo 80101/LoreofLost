@@ -11,6 +11,8 @@ class CShader : NonCopyable{
 public:
 	void Create(std::string vs, std::string ps, std::string gs = "");
 	void SetGPU();
+    /** @brief （概要）通常描画に必要な頂点・ピクセルシェーダーと入力レイアウトが作成済みか。 */
+    bool IsReady() const { return m_pVertexShader.Get()!=nullptr && m_pPixelShader.Get()!=nullptr && m_pVertexLayout.Get()!=nullptr; }
 private:
 	ComPtr<ID3D11VertexShader> m_pVertexShader;		// 頂点シェーダー
 	ComPtr<ID3D11PixelShader>  m_pPixelShader;		// ピクセルシェーダー

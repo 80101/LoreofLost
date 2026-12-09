@@ -34,6 +34,21 @@ int main()
     /** @details （詳細）キー移動は初回表示でも明示操作として扱い、無音時も消費済みを取り直さない。 */
     state.ResetInput(); state.Begin(100,true,false,false,2); state.Request(Cue::Hover); assert(state.End()==Cue::Hover);
     assert(state.End()==Cue::None);
+    /** @details （詳細）弓矢専用音も初回表示・クリック・滞在・連打を除外し、決定音に割り込まない。 */
+    state.ResetInput();
+    state.Begin(100,true,true,false,3);state.Hover(20,Cue::BowHover);assert(state.End()==Cue::None);
+    state.Begin(100,true,true,false,3.1);assert(state.End()==Cue::None);
+    state.Begin(100,true,true,false,3.2);state.Hover(20,Cue::BowHover);assert(state.End()==Cue::BowHover);
+    state.Begin(100,true,true,false,3.21);state.Hover(20,Cue::BowHover);assert(state.End()==Cue::None);
+    state.Begin(100,true,true,false,3.23);assert(state.End()==Cue::None);
+    state.Begin(100,true,true,false,3.24);state.Hover(20,Cue::BowHover);assert(state.End()==Cue::None);
+    state.Begin(100,true,true,false,3.4);assert(state.End()==Cue::None);
+    state.Begin(100,true,true,true,3.5);state.Hover(20,Cue::BowHover);assert(state.End()==Cue::None);
+    state.Begin(100,true,true,false,3.6);assert(state.End()==Cue::None);
+    state.Begin(100,true,true,false,3.7);state.Hover(20,Cue::BowHover);state.Request(Cue::Confirm);assert(state.End()==Cue::Confirm);
+    state.Begin(100,true,true,false,3.8);assert(state.End()==Cue::None);
+    state.Begin(100,true,true,false,3.9);state.Hover(20,Cue::BowHover);assert(state.End()==Cue::BowHover);
+    state.Begin(100,true,true,false,3.92);state.Hover(21);assert(state.End()==Cue::None);
     MenuAudioState::Volumes volume;
     assert(volume.Validated().selection==.8f && volume.Validated().action==.9f);
     volume.selection=0; volume.action=0;

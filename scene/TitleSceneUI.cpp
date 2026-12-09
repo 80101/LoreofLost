@@ -19,41 +19,7 @@
 
 namespace
 {
-    /** @brief （概要）全回転の時間内へ収めた加速・減速区間。単位は秒。 */
-    struct IconSpinTiming { float duration,acceleration,deceleration; };
-
-    /** @brief （概要）加速と減速の合計が全体時間を超える場合だけ、両者の比率を保って縮める。
-     * @param duration （引数）一回転時間×回数。正の秒数。
-     * @param acceleration （引数）開始の加速秒数。0なら省略。
-     * @param deceleration （引数）終了の減速秒数。0なら省略。 */
-    IconSpinTiming MakeIconSpinTiming(float duration,float acceleration,float deceleration)
-    {
-        const float sum=acceleration+deceleration;
-        const float scale=sum>duration ? duration/sum : 1.0f;
-        return {duration,acceleration*scale,deceleration*scale};
-    }
-
-    /** @brief （概要）速度の積分から回転進捗を求め、指定した加速・等速・減速を連続につなぐ。
-     * @param time （引数）クリック開始からの秒数。
-     * @param timing （引数）全体時間に収めた加速・減速区間。
-     * @param strength （引数）等速との補間強度。0は等速、1は区間指定を完全適用。
-     * @return （戻り値）0～1の回転進捗。加減速を非対称にしても始点0と終点1は変わらない。
-     * @details （詳細）各ランプの速度をsmoothstepで変化させ、積分値u^3-u^4/2を使う。
-     * 全速度面積で正規化し、回転数と全体時間を維持する。0秒の区間では除算しない。 */
-    float IconSpinProgress(float time,const IconSpinTiming& timing,float strength)
-    {
-        const float t=std::clamp(time,0.0f,timing.duration);
-        const float area=timing.duration-(timing.acceleration+timing.deceleration)*0.5f;
-        const auto integral=[](float u){return u*u*u*(1.0f-u*0.5f);};
-        float curved;
-        if(timing.acceleration>0 && t<timing.acceleration)
-            curved=timing.acceleration*integral(t/timing.acceleration)/area;
-        else if(timing.deceleration>0 && t>timing.duration-timing.deceleration)
-            curved=1.0f-timing.deceleration*integral((timing.duration-t)/timing.deceleration)/area;
-        else curved=(t-timing.acceleration*0.5f)/area;
-        const float linear=t/timing.duration;
-        return std::clamp(linear+(curved-linear)*strength,0.0f,1.0f);
-    }
+    using TitleIconAnimation::MakeIconSpinTiming;
 
     /** @brief （概要）画像の一部分を中心基準で回転させ、縦横比を保って描画する。
      * @param texture （引数）描画する透過画像。
@@ -362,7 +328,7 @@ void TitleScene::DrawTitleLeaves(float scale)
  * @param scale （引数）画面サイズに合わせた表示倍率。
  * @param interactive （引数）クリックを受け付ける前面メニューの状態。
  * @details （詳細）浮遊振幅・周期と縦軸回転の時間は設定に従う。初期値は上下4px・約3.5秒周期、一回転0.8秒。
- * 透明な余白を除いた楕円でクリックを判定し、回転中は追加の回転を積み重ねない。 */
+ * 透明な余白を除いた楕円で判定する。再クリックは姿勢を保って最高速度から延長し、最初の開始姿勢で止める。 */
 void TitleScene::DrawTitleLogo(float scale,bool interactive)
 {
     const auto* viewport=ImGui::GetMainViewport();
@@ -377,11 +343,10 @@ void TitleScene::DrawTitleLogo(float scale,bool interactive)
         low.y+313.0f*ratio+static_cast<float>(std::sin(m_titleEffectTime*2*PI/m_settings.iconFloatPeriod))*(m_settings.iconFloat ? m_settings.iconFloatAmplitude : 0.0f)*scale);
     const ImVec2 halfSize(347.0f*ratio,303.0f*ratio);
     /** @details （詳細）全回転を一つの加減速曲線で進め、途中の一周ごとには停止しない。
-     * 全体時間は一回転時間×回数。整数回転の終端と待機時は同じ正面になる。 */
+     * 全体時間の目安は一回転時間×回数。再クリック後は整数周へ延長し、最初の開始姿勢を保つ。 */
     const float spinDuration=m_settings.iconSpinSeconds*m_settings.iconSpinCount;
     const auto timing=MakeIconSpinTiming(spinDuration,m_settings.iconSpinAcceleration,m_settings.iconSpinDeceleration);
-    const float easedProgress=IconSpinProgress((std::max)(0.0f,m_iconSpinTime),timing,m_settings.iconSpinEasing);
-    const float angle=2*PI*m_settings.iconSpinCount*easedProgress;
+    const float angle=m_iconSpin.Angle();
     /** @details （詳細）縮小版も元画像と同じ縦横比・余白配置なので、元の座標から求めた正規化UVを共用する。
      * 表示寸法と回転中心を保ち、画像の解像度変更でクリック範囲や固定ロゴとの位置関係を変えない。 */
     /** @details （詳細）縦軸回転を横幅×|cos(角度)|で表現し、高さと中心は変えない。
@@ -402,7 +367,9 @@ void TitleScene::DrawTitleLogo(float scale,bool interactive)
     if (ImGui::IsWindowHovered() && x*x+y*y<=1)
     {
         if(m_settings.iconSpin) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-        if (m_settings.iconSpin && m_iconSpinTime<0 && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) m_iconSpinRequested=true;
+        MenuAudio::HoverBowIcon();
+        if (m_settings.iconSpin && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+            m_iconSpin.Click(timing,m_settings.iconSpinCount,m_settings.iconSpinEasing);
     }
 }
 
@@ -642,22 +609,23 @@ void TitleScene::DrawDeveloperSettings()
             ImGui::SliderFloat(Text(u8"弓矢の浮遊振幅"),&m_settings.iconFloatAmplitude,0,30,"%.1f px");
             ImGui::SliderFloat(Text(u8"弓矢の浮遊周期"),&m_settings.iconFloatPeriod,0.5f,20,"%.2f 秒");
             if(ImGui::Checkbox(Text(u8"弓矢のクリック回転"),&m_settings.iconSpin) && !m_settings.iconSpin) {
-                m_iconSpinTime=-1;m_iconSpinRequested=false;
+                m_iconSpin.Reset();
             }
-            ImGui::SliderFloat(Text(u8"弓矢の一回転時間"),&m_settings.iconSpinSeconds,0.1f,5,"%.2f 秒");
+            if(ImGui::SliderFloat(Text(u8"弓矢の一回転時間"),&m_settings.iconSpinSeconds,0.1f,5,"%.2f 秒")) m_iconSpin.Reset();
             if(ImGui::SliderInt(Text(u8"弓矢の回転回数（1クリック）"),&m_settings.iconSpinCount,1,10)) {
-                m_iconSpinTime=-1;m_iconSpinRequested=false;
+                m_iconSpin.Reset();
             }
             ImGui::Text(Text(u8"1クリックの回転時間：%.2f 秒"),m_settings.iconSpinSeconds*m_settings.iconSpinCount);
+            ImGui::TextWrapped(Text(u8"回転中の再クリックは加速を省いて最高速度へ戻します。最後は最初と同じ姿勢で止まるよう、目安の時間から最大およそ一周分延長します。"));
             bool timingChanged=ImGui::SliderFloat(Text(u8"弓矢の開始の加速時間"),&m_settings.iconSpinAcceleration,0,50,"%.2f 秒");
             timingChanged|=ImGui::SliderFloat(Text(u8"弓矢の終了の減速時間"),&m_settings.iconSpinDeceleration,0,50,"%.2f 秒");
-            if(timingChanged){m_iconSpinTime=-1;m_iconSpinRequested=false;}
+            if(timingChanged){m_iconSpin.Reset();}
             const auto timing=MakeIconSpinTiming(m_settings.iconSpinSeconds*m_settings.iconSpinCount,
                 m_settings.iconSpinAcceleration,m_settings.iconSpinDeceleration);
             ImGui::Text(Text(u8"適用時間：加速 %.2f 秒 / 等速 %.2f 秒 / 減速 %.2f 秒"),timing.acceleration,
                 (std::max)(0.0f,timing.duration-timing.acceleration-timing.deceleration),timing.deceleration);
             if(ImGui::SliderFloat(Text(u8"弓矢の加速・減速の強さ（共通）"),&m_settings.iconSpinEasing,0,1,"%.2f")) {
-                m_iconSpinTime=-1;m_iconSpinRequested=false;
+                m_iconSpin.Reset();
             }
             ImGui::TextWrapped(Text(u8"加速・減速は個別の秒数です。合計が全体時間を超える場合は比率を保って縮めます。強さ0は等速で時間指定は効かず、1で完全に適用します。時間・強さ変更時は正面へ戻します。"));
             if(ImGui::Button(Text(u8"葉・弓矢の演出を初期値に戻す"))) {
@@ -672,7 +640,7 @@ void TitleScene::DrawDeveloperSettings()
                 m_settings.iconSpinSeconds=defaults.iconSpinSeconds;m_settings.iconSpinCount=defaults.iconSpinCount;
                 m_settings.iconSpinEasing=defaults.iconSpinEasing;
                 m_settings.iconSpinAcceleration=defaults.iconSpinAcceleration;m_settings.iconSpinDeceleration=defaults.iconSpinDeceleration;
-                m_iconSpinTime=-1;m_iconSpinRequested=false;
+                m_iconSpin.Reset();
                 MenuAudio::Request(MenuAudio::Cue::Confirm);
             }
             MenuAudio::HoverItem();
@@ -686,7 +654,7 @@ void TitleScene::DrawDeveloperSettings()
                 1.15f/m_settings.buttonLightSpeed,1.15f/m_settings.buttonLightSpeed+m_settings.buttonLightPause);
             if (ImGui::Button(Text(u8"設定を保存"))) { SaveSettings(); MenuAudio::Request(MenuAudio::Cue::Confirm); }
             MenuAudio::HoverItem();
-            ImGui::SameLine(); if (ImGui::Button(Text(u8"初期値に戻す"))) { m_settings={}; m_iconSpinTime=-1;m_iconSpinRequested=false; MenuAudio::Request(MenuAudio::Cue::Confirm); }
+            ImGui::SameLine(); if (ImGui::Button(Text(u8"初期値に戻す"))) { m_settings={}; m_iconSpin.Reset(); MenuAudio::Request(MenuAudio::Cue::Confirm); }
             MenuAudio::HoverItem();
             if (m_saveFailed) ImGui::TextUnformatted(Text(u8"設定を保存できませんでした。"));
             ImGui::TextWrapped(Text(u8"ボタンなどの演出設定はタイトル画面だけに適用されます。操作方式は1対1でも共通です。"));

@@ -19,6 +19,8 @@ void ResetInput();
 void BeginFrame(int page,bool active);
 /** @brief （概要）直前のImGui項目が有効なホバー対象なら記録する。 */
 void HoverItem();
+/** @brief （概要）弓矢の楕円内にカーソルがある時だけ登録する。共通の初回除外・連打抑制を使う。 */
+void HoverBowIcon();
 /** @brief （概要）現在フレームの操作音を予約する。
  * @param cue （引数）キー移動・カード選択・決定・戻るの合図。 */
 void Request(Cue cue);

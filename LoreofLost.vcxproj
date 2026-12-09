@@ -284,6 +284,7 @@
     <ClCompile Include="system\imgui\imgui_widgets.cpp" />
     <ClCompile Include="system\rendering\LineDrawer.cpp" />
     <ClCompile Include="system\rendering\ProjectileTrailRenderer.cpp" />
+    <ClCompile Include="system\rendering\CharacterLighting.cpp" />
     <ClCompile Include="system\rendering\ShadowMap.cpp" />
     <ClCompile Include="system\collision\MapCollision.cpp" />
     <ClCompile Include="system\resources\MeshManager.cpp" />
@@ -345,6 +346,7 @@
     <ClInclude Include="settings\MenuLightSettings.h" />
     <ClInclude Include="system\audio\MenuAudio.h" />
     <ClInclude Include="ui\menu\TutorialPanelLayout.h" />
+    <ClInclude Include="ui\menu\TitleIconSpin.h" />
     <ClInclude Include="ui\menu\GameMenuUi.h" />
     <ClInclude Include="ui\menu\GameMenuState.h" />
     <ClInclude Include="gameplay\tutorial\BattlePracticeState.h" />
@@ -385,6 +387,7 @@
     <ClInclude Include="system\navigation\NavigationCache.h" />
     <ClInclude Include="gameplay\ai\FieldGuardianAi.h" />
     <ClInclude Include="system\rendering\ProjectileTrailRenderer.h" />
+    <ClInclude Include="system\rendering\CharacterLighting.h" />
     <ClInclude Include="system\rendering\ShadowMap.h" />
     <ClInclude Include="gameplay\ai\AiTacticalEvaluator.h" />
     <ClInclude Include="system\animation\AssimpLoader.h" />
@@ -476,6 +479,8 @@
       <ShaderType>Pixel</ShaderType>
       <ShaderModel>5.0</ShaderModel>
     </FxCompile>
+    <FxCompile Include="shader\characterLightingVS.hlsl"><ShaderType>Vertex</ShaderType><ShaderModel>5.0</ShaderModel></FxCompile>
+    <FxCompile Include="shader\characterLightingPS.hlsl"><ShaderType>Pixel</ShaderType><ShaderModel>5.0</ShaderModel></FxCompile>
     <FxCompile Include="shader\shadowGroundVS.hlsl">
       <ShaderType>Vertex</ShaderType>
       <ShaderModel>5.0</ShaderModel>

@@ -213,6 +213,23 @@ bool BattleScene::LoadSpacingSettings()
 	readShadowFloat("footShadowRadius", m_spacingSettings.footShadowRadius, 1.0f, 60.0f);
 	readShadowFloat("shadowLightAzimuth", m_spacingSettings.shadowLightAzimuth, -180.0f, 180.0f);
 	readShadowFloat("shadowLightElevation", m_spacingSettings.shadowLightElevation, 20.0f, 90.0f);
+    /** @details （詳細）三点照明の未保存項目は初期値を使い、既存キーや調整値は上書きしない。 */
+    auto& character=m_spacingSettings.characterLighting;
+    if(ReadJsonFloat(json,"characterLightingEnabled",value)&&std::isfinite(value))character.enabled=value>=.5f;
+    readShadowFloat("characterLightingKeyIntensity",character.keyIntensity,0.0f,3.0f);
+    readShadowFloat("characterLightingFillIntensity",character.fillIntensity,0.0f,2.0f);
+    readShadowFloat("characterLightingBackIntensity",character.backIntensity,0.0f,2.0f);
+    readShadowFloat("characterLightingAmbientIntensity",character.ambientIntensity,0.0f,1.0f);
+    readShadowFloat("characterLightingFillAzimuth",character.fillAzimuth,-180.0f,180.0f);
+    readShadowFloat("characterLightingFillElevation",character.fillElevation,-80.0f,89.0f);
+    readShadowFloat("characterLightingBackAzimuth",character.backAzimuth,-180.0f,180.0f);
+    readShadowFloat("characterLightingBackElevation",character.backElevation,-80.0f,89.0f);
+    for(int i=0;i<3;++i)readShadowFloat(("characterLightingKeyColor"+std::to_string(i)).c_str(),character.keyColor[i],0.f,1.f);
+    for(int i=0;i<3;++i)readShadowFloat(("characterLightingFillColor"+std::to_string(i)).c_str(),character.fillColor[i],0.f,1.f);
+    for(int i=0;i<3;++i)readShadowFloat(("characterLightingBackColor"+std::to_string(i)).c_str(),character.backColor[i],0.f,1.f);
+    for(int i=0;i<3;++i)readShadowFloat(("characterLightingAmbientColor"+std::to_string(i)).c_str(),character.ambientColor[i],0.f,1.f);
+    character.Sanitize();
+
 	/** @details （詳細）未保存の旧設定では現在のアリーナ背景を初期値として使う。 */
 	if (ReadJsonFloat(json, "arenaShowForest", value)) m_spacingSettings.arenaBackdrop.showForest = value >= 0.5f;
 	if (ReadJsonFloat(json, "arenaShowShadow", value)) m_spacingSettings.arenaBackdrop.showShadow = value >= 0.5f;
@@ -797,7 +814,28 @@ bool BattleScene::SaveSpacingSettings() const
 		<< "  \"arenaLeftFraction\": " << m_spacingSettings.arenaMap.leftFraction << ",\n"
 		<< "  \"arenaRightFraction\": " << m_spacingSettings.arenaMap.rightFraction << ",\n"
 		<< "  \"territoryBoundaryX\": " << m_spacingSettings.territoryBoundaryX << "\n"
-		<< "}\n";
+		<< ",\n  \"characterLightingEnabled\": " << (m_spacingSettings.characterLighting.enabled ? 1 : 0)
+        << ",\n  \"characterLightingKeyIntensity\": " << m_spacingSettings.characterLighting.keyIntensity
+        << ",\n  \"characterLightingFillIntensity\": " << m_spacingSettings.characterLighting.fillIntensity
+        << ",\n  \"characterLightingBackIntensity\": " << m_spacingSettings.characterLighting.backIntensity
+        << ",\n  \"characterLightingAmbientIntensity\": " << m_spacingSettings.characterLighting.ambientIntensity
+        << ",\n  \"characterLightingFillAzimuth\": " << m_spacingSettings.characterLighting.fillAzimuth
+        << ",\n  \"characterLightingFillElevation\": " << m_spacingSettings.characterLighting.fillElevation
+        << ",\n  \"characterLightingBackAzimuth\": " << m_spacingSettings.characterLighting.backAzimuth
+        << ",\n  \"characterLightingBackElevation\": " << m_spacingSettings.characterLighting.backElevation
+        << ",\n  \"characterLightingKeyColor0\": " << m_spacingSettings.characterLighting.keyColor[0]
+        << ",\n  \"characterLightingKeyColor1\": " << m_spacingSettings.characterLighting.keyColor[1]
+        << ",\n  \"characterLightingKeyColor2\": " << m_spacingSettings.characterLighting.keyColor[2]
+        << ",\n  \"characterLightingFillColor0\": " << m_spacingSettings.characterLighting.fillColor[0]
+        << ",\n  \"characterLightingFillColor1\": " << m_spacingSettings.characterLighting.fillColor[1]
+        << ",\n  \"characterLightingFillColor2\": " << m_spacingSettings.characterLighting.fillColor[2]
+        << ",\n  \"characterLightingBackColor0\": " << m_spacingSettings.characterLighting.backColor[0]
+        << ",\n  \"characterLightingBackColor1\": " << m_spacingSettings.characterLighting.backColor[1]
+        << ",\n  \"characterLightingBackColor2\": " << m_spacingSettings.characterLighting.backColor[2]
+        << ",\n  \"characterLightingAmbientColor0\": " << m_spacingSettings.characterLighting.ambientColor[0]
+        << ",\n  \"characterLightingAmbientColor1\": " << m_spacingSettings.characterLighting.ambientColor[1]
+        << ",\n  \"characterLightingAmbientColor2\": " << m_spacingSettings.characterLighting.ambientColor[2]
+        << "}\n";
 	return RuntimePaths::CommitSettings(output, settingsPath);
 }
 

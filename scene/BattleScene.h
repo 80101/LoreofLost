@@ -492,6 +492,7 @@ private:
     void CleanupBattleObjects();
 
 	Camera m_camera;										// 固定カメラ
+	CharacterLighting m_characterLighting; ///< @brief （概要）1対1の人物専用の照明資源。補助光と背面光に影用パスは追加しない。
 	ShadowMap m_shadowMap; ///< （変数）両キャラクターの影を地面に落とすための深度画像。
 	LIGHT m_previousSceneLight{}; ///< （変数）シーン終了時に戻す、変更前の照明。
 	bool m_previousSceneLightSaved = false; ///< （変数）変更前の照明を保存したか。

@@ -399,6 +399,9 @@
     <ClCompile Include="system\rendering\CCylinderMesh.cpp">
       <Filter>ソース ファイル\system\rendering</Filter>
     </ClCompile>
+    <ClCompile Include="system\rendering\CharacterLighting.cpp">
+      <Filter>ソース ファイル\system\rendering</Filter>
+    </ClCompile>
     <ClCompile Include="system\rendering\CLineMesh.cpp">
       <Filter>ソース ファイル\system\rendering</Filter>
     </ClCompile>
@@ -854,6 +857,9 @@
     <ClInclude Include="system\rendering\CCylinderMesh.h">
       <Filter>ソース ファイル\system\rendering</Filter>
     </ClInclude>
+    <ClInclude Include="system\rendering\CharacterLighting.h">
+      <Filter>ソース ファイル\system\rendering</Filter>
+    </ClInclude>
     <ClInclude Include="system\rendering\CIndexBuffer.h">
       <Filter>ソース ファイル\system\rendering</Filter>
     </ClInclude>
@@ -998,6 +1004,9 @@
     <ClInclude Include="ui\menu\GameMenuUi.h">
       <Filter>ソース ファイル\ui\menu</Filter>
     </ClInclude>
+    <ClInclude Include="ui\menu\TitleIconSpin.h">
+      <Filter>ソース ファイル\ui\menu</Filter>
+    </ClInclude>
     <ClInclude Include="ui\menu\TutorialPanelLayout.h">
       <Filter>ソース ファイル\ui\menu</Filter>
     </ClInclude>
@@ -1013,6 +1022,12 @@
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="shader\blurPS.hlsl">
+      <Filter>リソース ファイル\shader</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\characterLightingPS.hlsl">
+      <Filter>リソース ファイル\shader</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\characterLightingVS.hlsl">
       <Filter>リソース ファイル\shader</Filter>
     </FxCompile>
     <FxCompile Include="shader\common.hlsl">

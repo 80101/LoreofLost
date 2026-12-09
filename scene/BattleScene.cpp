@@ -329,6 +329,8 @@ void BattleScene::draw(uint64_t deltatime)
 	sceneLight.Direction = Vector4(std::sin(lightAzimuth) * horizontal, -std::sin(lightElevation),
 		std::cos(lightAzimuth) * horizontal, 0.0f);
 	Renderer::SetLight(sceneLight);
+    m_characterLighting.Update(m_spacingSettings.characterLighting,Vector3(sceneLight.Direction.x,sceneLight.Direction.y,sceneLight.Direction.z),
+        m_camera.GetPosition(),m_camera.GetLookat());
 
 	/** @details （詳細）両者の現在の姿勢を光から描き、地面に落ちる影の深度を作る。 */
 	bool shadowReady = false;
@@ -691,11 +693,15 @@ void BattleScene::draw(uint64_t deltatime)
 			MeshManager::getRenderer<CStaticMeshRenderer>("car000.x")->Draw();	// メッシュを描画
 		}
 	}
+    /** @details （詳細）通常の人物描画だけ三点照明へ切り替える。OFF・準備失敗なら従来シェーダーで比較できる。 */
+    const auto bindCharacterShader=[&](){
+        if(!m_characterLighting.Bind())ShaderManager::Get<CShader>("Shader3DSkin")->SetGPU();
+    };
     if (m_archerReady)
     {
         Matrix4x4 world = m_archerSrt.GetMatrix();
         Renderer::SetWorldMatrix(&world);
-        ShaderManager::Get<CShader>("Shader3DSkin")->SetGPU();
+        bindCharacterShader();
         m_archerMesh.SetArrowVisible(m_archerAnimationState == ArcherAnimationState::Attack ||
             m_archerAnimationState == ArcherAnimationState::QWindup);
         m_archerAnimation.RefreshPose();
@@ -708,9 +714,11 @@ void BattleScene::draw(uint64_t deltatime)
             ShaderManager::Get<CShader>("OutlineSkinShader")->SetGPU();
             m_archerAnimation.Draw();
             Renderer::SetCullMode(D3D11_CULL_BACK);
-            ShaderManager::Get<CShader>("Shader3DSkin")->SetGPU();
+            bindCharacterShader();
         }
         m_archerAnimation.Draw();
+        m_characterLighting.Unbind();
+        ShaderManager::Get<CShader>("Shader3DSkin")->SetGPU();
     }
     // プレイヤーBS描画
 	if(m_drawPlayerBS)
@@ -764,8 +772,10 @@ void BattleScene::draw(uint64_t deltatime)
 				m_enemyArcherAnimation.Draw();
 			}
 			Renderer::SetCullMode(D3D11_CULL_BACK);
-			ShaderManager::Get<CShader>("Shader3DSkin")->SetGPU();
+			bindCharacterShader();
 			m_enemyArcherAnimation.Draw();
+            m_characterLighting.Unbind();
+            ShaderManager::Get<CShader>("Shader3DSkin")->SetGPU();
 			continue;
 		}
 
@@ -1826,12 +1836,14 @@ void BattleScene::init()
 		m_enemyRangeHighlight.Create(vertices);
 	}
 	m_shadowMap.Init();
+    m_characterLighting.Init();
 	ResetMatch();
 
 }
 
 void BattleScene::dispose()
 {
+    m_characterLighting.Unbind();
 	if(m_practice.Active())GameSession::Practice().requested=false;
 	CursorController::SetGameMenuOpen(false);
 	if (m_previousSceneLightSaved)

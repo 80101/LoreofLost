@@ -2,6 +2,7 @@
  * @brief （概要）タイトルのページ遷移・敵選択と背景キャラクターの管理。
  */
 #pragma once
+#include "../ui/menu/TitleIconSpin.h"
 
 #include <cstdint>
 #include "../system/scene/SceneClassFactory.h"
@@ -99,8 +100,8 @@ private:
     CTexture m_logo,m_buttonFrame,m_groundTexture;
     CTexture m_logoIcon,m_leafTexture; ///< @brief （概要）固定ロゴと分けて動かす弓矢と、6種類の葉の画像。
     double m_titleEffectTime=0; ///< @brief （概要）初回表示後から進める浮遊・落葉の経過秒数。
-    float m_iconSpinTime=-1; ///< @brief （概要）クリック回転の経過秒数。負値は待機中。
-    bool m_iconSpinRequested=false,m_titleEffectsPresented=false; ///< @brief （概要）描画中の回転予約と初回表示の完了状態。
+    TitleIconAnimation::Spin m_iconSpin; ///< @brief （概要）現在姿勢から再開できる弓矢の回転時計。シーンの間は保持する。
+    bool m_titleEffectsPresented=false; ///< @brief （概要）浮遊・落葉の初回表示が完了したか。
     CTexture m_selectionPanel,m_enemyCard,m_enemyIcons,m_selectedBadge; ///< @brief （概要）敵選択のパネル・カード・役割アイコン・選択中バッジ画像。
     CTexture m_selectionHeading,m_selectionDescription; ///< @brief （概要）見出しプレートと、攻略ヒントの区切りを持つ説明パネル。
     CAnimationMeshBlender* m_archer=nullptr; ///< @brief （概要）共有管理者が所有する、本編と同じプレイヤーモデル。

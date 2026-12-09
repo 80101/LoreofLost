@@ -6,6 +6,16 @@ $vcvars = Join-Path $installation 'VC\Auxiliary\Build\vcvars64.bat'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
     New-Item -ItemType Directory -Force bld/foundation | Out-Null
+    # @brief （概要）弓矢アイコンを連打した時の角度・回転時間をゲームなしで検証する。
+    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\TitleIconSpinTests.cpp /Fobld\foundation\ /Febld\foundation\title-icon-spin-tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'Title icon spin test compilation failed.' }
+    & .\bld\foundation\title-icon-spin-tests.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Title icon spin tests failed.' }
+    # @brief （概要）ゲーム・GPUなしで三点照明の計算、無効時の復帰、HLSLとCPUの定数配置を検証する。
+    & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT /Iexternal\directxtk\include /Iexternal\assimp\5.2.5\include tests\CharacterLightingTests.cpp system\rendering\CharacterLighting.cpp /Fobld\foundation\ /Febld\foundation\character-lighting-tests.exe /link /LIBPATH:external\directxtk\lib\x64\Release d3dcompiler.lib"
+    if ($LASTEXITCODE -ne 0) { throw 'Character lighting test compilation failed.' }
+    & .\bld\foundation\character-lighting-tests.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Character lighting tests failed.' }
     # @brief （概要）説明パネルの退避と配置維持を、ゲームや描画装置なしで検証する。
     & $env:ComSpec /d /c "`"$vcvars`" >nul && cl /nologo /std:c++20 /utf-8 /DNOMINMAX /EHsc /MT tests\TutorialPanelLayoutTests.cpp /Fobld\foundation\ /Febld\foundation\tutorial-panel-tests.exe"
     if ($LASTEXITCODE -ne 0) { throw 'Tutorial panel layout test compilation failed.' }

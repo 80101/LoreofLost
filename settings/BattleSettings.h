@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "../system/rendering/CharacterLighting.h"
 #include <array>
 #include <string>
 #include "../system/core/CommonTypes.h"
@@ -118,6 +119,7 @@ namespace BattleConfiguration {
 		float qHudOffsetX = 0.0f, qHudOffsetY = 0.0f;
 		/** @brief （概要）キャラクターの姿勢から作る地面の影を表示するか。 */
 		bool showDepthShadow = true;
+        CharacterLighting::Settings characterLighting; ///< @brief （概要）両キャラクター共通の三点照明。地形・影・他シーンの照明は変更しない。
 		/** @brief （概要）地面に落ちるデプスシャドウの濃さ。0は透明、1は最も濃い。 */
 		float depthShadowOpacity = 0.48f;
 		/** @brief （概要）デプスシャドウ用モデルの足元を基準にした大きさの倍率。 */

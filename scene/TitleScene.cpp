@@ -180,8 +180,8 @@ void TitleScene::init()
      * @details （詳細）移動時に元の高解像度画像を大幅縮小して描くことによる、細い輪郭のちらつきを抑える。 */
     m_logoIcon.Load(std::string("assets/UI/Title/logo_lore_of_last_icon_small.png"));
     m_leafTexture.Load(std::string("assets/UI/Title/leaf_particles.png"));
-    m_titleEffectTime=0; m_iconSpinTime=-1;
-    m_iconSpinRequested=false; m_titleEffectsPresented=false;
+    m_titleEffectTime=0; m_iconSpin.Reset();
+    m_titleEffectsPresented=false;
     m_buttonFrame.Load(std::string("assets/UI/Title/button_frame_normal.png"));
     m_gameMenuUi.Load();
     /** @details （詳細）選択画面の画像は初期化時だけ読み、ホバーや抽選の途中では再読み込みしない。 */
@@ -212,16 +212,11 @@ void TitleScene::init()
 void TitleScene::update(uint64_t delta)
 {
     const float dt=(std::min)(0.05f,static_cast<float>(delta)/1000000.0f); m_time+=dt;
-    /** @details （詳細）初期読み込み時間を除外し、浮遊と設定した回数の回転を秒数で更新する。
-     * 回転中の追加クリックは予約せず、完了時に元の角度へ正確に戻す。 */
+    /** @details （詳細）初回表示後に秒単位で進める。回転中のクリックは最高速度で時間を延長し、
+     * 最初の開始姿勢へ減速する計画を設定済みなので、更新ではその最新計画だけを進める。 */
     if (m_titleEffectsPresented) m_titleEffectTime+=dt;
-    if (m_settings.iconSpin && m_iconSpinRequested && m_iconSpinTime<0) m_iconSpinTime=0;
-    m_iconSpinRequested=false;
-    if (!m_settings.iconSpin) m_iconSpinTime=-1;
-    if (m_iconSpinTime>=0) {
-        m_iconSpinTime+=dt;
-        if (m_iconSpinTime>=m_settings.iconSpinSeconds*m_settings.iconSpinCount) m_iconSpinTime=-1;
-    }
+    if (!m_settings.iconSpin) m_iconSpin.Reset();
+    else m_iconSpin.Advance(dt);
     /** @details （詳細）説明のフェードは秒数で進め、描画回数やホバーによって速度を変えない。 */
     if (m_page==Page::EnemySelection) m_descriptionFade=(std::min)(1.0f,m_descriptionFade+dt/0.16f);
     /** @details （詳細）初回表示後からだけ秒数を進め、FPSによらずカードと選択演出を再生する。 */
