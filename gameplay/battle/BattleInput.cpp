@@ -437,17 +437,7 @@ void BattleScene::ProcessBattleCommands(bool uiCapturingInput, bool easyControls
 			}
 			else
 			{
-				Vector3 clickPos = GetMouseWorldPos();
-				clickPos.y += 0.5f;
-				m_moveIndicator->Show(clickPos, false);
-
-				m_player->StopAttack();
-
-				Vector3 goal = ResolveMoveGoal(GetMouseWorldPos());
-
-				m_pendingMoveAfterCommit = m_player->IsAttackCommitted();
-				m_pendingMoveGoal = goal;
-				if (!m_pendingMoveAfterCommit) MovePlayerWithPath(goal);
+                ApplyGroundMoveCommand(GetMouseWorldPos());
 			}
 		}
 
@@ -520,6 +510,17 @@ void BattleScene::ProcessBattleCommands(bool uiCapturingInput, bool easyControls
 		if (m_mouseCursor)
 			m_mouseCursor->SetCursorType(m_attackMoveArmed ? MouseCursor::CursorType::AttackMove :
 				(hoveredTarget ? MouseCursor::CursorType::EnemyHover : MouseCursor::CursorType::Normal));
+}
+
+/** @brief （概要）地面への移動指示を適用し、準備中の攻撃を中止して確定済みの発射は維持する。 */
+void BattleScene::ApplyGroundMoveCommand(const Vector3& click)
+{
+    m_moveIndicator->Show(click+Vector3(0,.5f,0),false);
+    m_player->StopAttack();
+    const Vector3 goal=ResolveMoveGoal(click);
+    m_pendingMoveAfterCommit=m_player->IsAttackCommitted();
+    m_pendingMoveGoal=goal;
+    if(!m_pendingMoveAfterCommit)MovePlayerWithPath(goal);
 }
 
 /** @brief （概要）移動後にホイール・自動追従・シェイクを反映する。 */

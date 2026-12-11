@@ -121,6 +121,9 @@ public:
 	enemy* PickEnemy(); // 敵がマウスと重なってるか判定
 	DamageTarget* PickTarget(); // 攻撃可能オブジェクトがマウスと重なってるか判定
 
+    /** @brief （概要）地面への直接移動指示を適用する。確定済みの攻撃は発射まで維持する。
+     * @param click （引数）ワールド座標の入力位置。目的地補正と経路探索へ順に渡す。 */
+    void ApplyGroundMoveCommand(const Vector3& click);
 	void MovePlayerWithPath(const Vector3& goal); // A*経路探索でプレイヤー移動
 	std::vector<Vector3> SmoothPath(const std::vector<Vector3>& path, const float& radius); // 移動経路をスムーズに
 	void MoveEnemyWithPath(enemy* e); // A*経路探索でエネミー移動
