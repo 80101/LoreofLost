@@ -55,6 +55,8 @@ void BossEnemy::ResetSpacingMatch(const SRT& start, int hp, float range, float i
 	m_attackPhase = AttackPhase::Ready;
 	m_attackPhaseTimer = 0.0f;
 	m_spacingAttackSequence = 0;
+	m_spacingEscapeSequence = 0;
+	m_spacingAttackPlayerStart = start.pos;
 	m_respawnTimer = 0.0f;
 	m_healAccumulator = 0.0f;
 	m_enragedChaseTimer = 0.0f;
@@ -605,6 +607,12 @@ void BossEnemy::UpdatePrototypeMatch(float dt)
                 if (offset.LengthSquared() > m_attackRange * m_attackRange ||
                     (m_prototypeFiringResource && m_resourceAttackGeneration != m_prototypeResourceGeneration))
                 {
+                    /** @details （詳細）実際の射程外中止だけを通知する。確定済み攻撃・資源世代切替・敵自身の退避は成功に数えない。 */
+                    const Vector3 escaped=m_player->getPos()-m_spacingAttackPlayerStart;
+                    if (!m_prototypeFiringResource && !m_player->IsDead() &&
+                        offset.LengthSquared()>m_attackRange*m_attackRange &&
+                        escaped.x*offset.x+escaped.z*offset.z>0.001f)
+                        ++m_spacingEscapeSequence;
                     m_attackPhase = AttackPhase::Ready;
                     m_attackPhaseTimer = 0.0f;
                     m_attackTimer = 0.0f;
@@ -660,6 +668,7 @@ void BossEnemy::UpdatePrototypeMatch(float dt)
             ++m_spacingAttackSequence;
             m_attackTargetPosition = target;
             m_prototypeFiringResource = resourceAttack;
+            m_spacingAttackPlayerStart=m_player->getPos();
             m_resourceAttackGeneration = m_prototypeResourceGeneration;
             advanceAttackPhase(0.0f);
         }

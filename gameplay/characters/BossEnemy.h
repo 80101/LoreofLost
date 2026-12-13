@@ -137,6 +137,8 @@ public:
     }
     bool IsSpacingAttackRecovery() const { return m_attackPhase == AttackPhase::Recovery; }
     unsigned long long GetSpacingAttackSequence() const { return m_spacingAttackSequence; }
+    /** @brief （概要）プレイヤーが準備中に射程から離れた通常攻撃の累積件数。Q・資源攻撃・任意中止は含めない。 */
+    unsigned long long GetSpacingEscapeSequence() const { return m_spacingEscapeSequence; }
     float GetSpacingAttackDrawProgress() const { const float total = m_activePrepareDuration + m_activeCommitDuration; return total <= 0.0f ? 1.0f : std::clamp(1.0f - ((m_attackPhase == AttackPhase::Windup ? m_attackPhaseTimer + m_activeCommitDuration : m_attackPhaseTimer) / total), 0.0f, 1.0f); }
     float GetSpacingAttackRecoilProgress() const { return m_activeRecoveryDuration <= 0.0f ? 1.0f : std::clamp(1.0f - m_attackPhaseTimer / m_activeRecoveryDuration, 0.0f, 1.0f); }
     void SetSpacingSkillLock(bool locked) { m_spacingSkillLocked = locked; }
@@ -298,6 +300,8 @@ private:
     float m_activeCommitDuration = 0.08f;
     float m_activeRecoveryDuration = 0.20f;
     unsigned long long m_spacingAttackSequence = 0;
+    unsigned long long m_spacingEscapeSequence = 0; ///< @brief （概要）更新内のキャンセルを描画段階の比較に頼らず通知する件数。
+    Vector3 m_spacingAttackPlayerStart=Vector3::Zero; ///< @brief （概要）準備開始時のプレイヤー位置。敵が離れただけの失敗を成功扱いしない。
     Vector3 m_attackTargetPosition;
     Vector3 m_prototypeGoal;
     bool m_prototypeAttackPlayer = false;

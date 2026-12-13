@@ -9,6 +9,8 @@
 #include "../gameplay/ai/evaluation/AiPersonalitySelector.h"
 #include "../gameplay/battle/BattleCountdownTimeline.h"
 #include "../gameplay/battle/BattleEndingTimeline.h"
+#include "../gameplay/battle/SpacingSuccessFeedback.h"
+#include "../gameplay/battle/SpacingSuccessBonus.h"
 /** @brief （概要）対戦設定の型と既定値。シーンの実行状態は保持しない。
  * @details （詳細）保存データで不足する項目は、ここで定義する既定値から補う。 */
 namespace BattleConfiguration {
@@ -32,6 +34,8 @@ namespace BattleConfiguration {
 	struct SpacingMatchSettings
 	{
 		float seVolume=1.0f; ///< @brief （概要）1対1専用のSE全体音量。各音の個別音量に掛け、タイトルのSEには影響しない。
+		SpacingSuccessSettings spacingSuccess; ///< @brief （概要）成功演出の個別ON/OFF・表示・音・実時間制限。練習には適用しない。
+		SpacingSuccessBonusSettings spacingBonus; ///< @brief （概要）無敵と次の通常攻撃高速化。成功演出のON/OFFとは独立する。
 		BattleCountdownAppearance countdown; ///< @brief （概要）秒読み・開戦の独立配置と数字・光の強調設定。
 		std::array<BattleEndingSettings,2> battleEnding{BattleEndingSettings::Defaults(true),BattleEndingSettings::Defaults(false)}; ///< @brief （概要）勝利・敗北それぞれのぼかし・拡大率・時間。
 		/** @brief （概要）操作ガイドの各項目を独立配置する設定。 */

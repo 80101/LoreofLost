@@ -57,6 +57,130 @@
  * @brief （概要）対戦設定のImGui編集画面。
  * @details （詳細）設定値の所有者はBattleSceneのまま、処理の担当ファイルを分離する。 */
 
+/** @brief （概要）成功ボーナスの独立ON/OFF・秒数・倍率と保存を提供する。 */
+void BattleScene::DebugSpacingBonus()
+{
+    if(!ImGui::CollapsingHeader(UiUtf8(u8"スペーシング成功ボーナス")))return;
+    ImGui::PushID("SpacingBonus");auto& s=m_spacingSettings.spacingBonus;
+    ImGui::TextWrapped(UiUtf8(u8"演出のON/OFFと再生間隔には影響されません。連続成功は残り時間を更新し、倍率は累積しません。チュートリアルは対象外です。"));
+    ImGui::TextUnformatted(UiUtf8(u8"1. 一定時間の無敵"));
+    ImGui::Checkbox(UiUtf8(u8"成功時に無敵を付与"),&s.invulnerabilityEnabled);
+    ImGui::BeginDisabled(!s.invulnerabilityEnabled);
+    ImGui::DragFloat(UiUtf8(u8"無敵時間"),&s.invulnerabilitySeconds,.01f,0,3,"%.2f 秒");
+    ImGui::EndDisabled();
+    ImGui::TextWrapped(UiUtf8(u8"敵の通常攻撃とQのダメージだけを無効化します。敵陣ダメージは受けます。無敵中は青白い輪を表示します。"));
+    ImGui::Checkbox(UiUtf8(u8"足元の青白い輪を表示"),&s.invulnerabilityRingEnabled);
+    ImGui::TextWrapped(UiUtf8(u8"輪を消しても、無敵・人物の輪郭光・防御SEは有効です。"));
+    ImGui::TextUnformatted(UiUtf8(u8"防いだ瞬間の表示"));
+    ImGui::Checkbox(UiUtf8(u8"防御時の光の膜を表示"),&s.guardMembraneEnabled);
+    ImGui::Checkbox(UiUtf8(u8"防御時の火花を表示"),&s.guardSparksEnabled);
+    /** @details （詳細）通常矢・Qの順に分類し、膜と火花の設定を互いに連動させない。 */
+    for(int side=0;side<2;++side) {
+        ImGui::PushID(side);
+        if(ImGui::TreeNodeEx(UiUtf8(side==0 ? u8"通常矢を防いだ時" : u8"Qを防いだ時"),ImGuiTreeNodeFlags_DefaultOpen)) {
+            auto& appearance=s.guardAppearance[side];
+            const auto edit=[&](const char* heading,GuardPartAppearance& part,bool enabled) {
+                ImGui::PushID(heading);ImGui::TextUnformatted(heading);ImGui::BeginDisabled(!enabled);
+                ImGui::DragFloat(UiUtf8(u8"大きさ"),&part.scale,.01f,.1f,5,"%.2f 倍");
+                ImGui::SliderFloat(UiUtf8(u8"濃さ"),&part.opacity,0,1,"%.2f");
+                ImGui::DragFloat(UiUtf8(u8"表示時間"),&part.seconds,.01f,.05f,2,"%.2f 秒");
+                ImGui::EndDisabled();ImGui::PopID();
+            };
+            edit(UiUtf8(u8"光の膜"),appearance.membrane,s.guardMembraneEnabled);
+            ImGui::Spacing();
+            edit(UiUtf8(u8"火花"),appearance.sparks,s.guardSparksEnabled);
+            ImGui::TreePop();
+        }
+        ImGui::PopID();
+    }
+    ImGui::TextWrapped(UiUtf8(u8"大きさは元の表示への倍率、濃さは0で透明・1で従来の濃さ。表示時間はスローに影響されない実秒数で、膜と火花は別々にフェードします。"));
+    ImGui::TextWrapped(UiUtf8(u8"膜・火花を消しても無敵と防御SEは有効です。通常矢とQは別の音で、連続防御音は実時間0.1秒間隔に制限します。"));
+    ImGui::Separator();ImGui::TextUnformatted(UiUtf8(u8"2. 次の通常攻撃を高速化"));
+    ImGui::Checkbox(UiUtf8(u8"次の通常攻撃を高速化"),&s.fastAttackEnabled);
+    ImGui::BeginDisabled(!s.fastAttackEnabled);
+    ImGui::DragFloat(UiUtf8(u8"準備・確定の速度倍率"),&s.attackMultiplier,.01f,1,3,"%.2f 倍");
+    ImGui::DragFloat(UiUtf8(u8"高速反撃の有効時間"),&s.attackSeconds,.05f,0,10,"%.2f 秒");
+    ImGui::EndDisabled();
+    ImGui::TextWrapped(UiUtf8(u8"次に開始する通常攻撃だけが対象（資源への攻撃を含む）。後隙と次の攻撃開始までの周期は維持します。発射で消費し、準備キャンセルでは期限まで保持します。通常攻撃アイコンの金色が有効状態です。"));
+    ImGui::TextWrapped(UiUtf8(u8"時間はスローと一時停止を反映した戦闘時間です。設定OFFで未消費の権利を解除し、開始済み攻撃の時間は変更しません。"));
+    s=s.Validated();
+    if(ImGui::Button(UiUtf8(u8"成功ボーナスを保存")))m_spacingSettingsStatus=SaveSpacingSettings() ? UiUtf8(u8"成功ボーナスを保存しました") : UiUtf8(u8"保存に失敗しました");
+    ImGui::SameLine();
+    if(ImGui::Button(UiUtf8(u8"成功ボーナスを初期値に戻す"))){s={};if(m_player)m_player->SuccessBonus().Reset();}
+    ImGui::PopID();
+}
+
+/** @brief （概要）成功演出の場所を分類見出しと単位で示し、保存・初期値復帰を提供する。
+ * @details （詳細）成功判定と練習除外は編集項目にせず、見た目・音・時間だけを変更する。 */
+void BattleScene::DebugSpacingSuccess()
+{
+    if (!ImGui::CollapsingHeader(UiUtf8(u8"スペーシング成功演出"))) return;
+    ImGui::PushID("SpacingSuccessSettings");
+    auto& s=m_spacingSettings.spacingSuccess;
+    ImGui::TextWrapped(UiUtf8(u8"敵の通常攻撃が確定する前に、自分が射程から離れた時の演出です。チュートリアルには適用しません。"));
+    const auto section=[](const char* title){return ImGui::TreeNodeEx(title,ImGuiTreeNodeFlags_DefaultOpen);};
+    if (section(UiUtf8(u8"1. 全体"))) {
+        ImGui::Checkbox(UiUtf8(u8"成功演出を有効にする"),&s.enabled);
+        ImGui::TreePop();
+    }
+    ImGui::BeginDisabled(!s.enabled);
+    if (section(UiUtf8(u8"2. 基本反応：リング・文字・SEの再生間隔"))) {
+        ImGui::DragFloat(UiUtf8(u8"基本反応の最短間隔"),&s.basicInterval,.05f,0,30,"%.2f 秒");
+        ImGui::TextWrapped(UiUtf8(u8"待ち時間中の成功は省略し、後からまとめて再生しません。"));ImGui::TreePop();
+    }
+    if (section(UiUtf8(u8"3. 金色リング：足元の表示"))) {
+        ImGui::Checkbox(UiUtf8(u8"リングを表示"),&s.ringEnabled);
+        ImGui::BeginDisabled(!s.ringEnabled);
+        ImGui::DragFloat(UiUtf8(u8"リングの大きさ"),&s.ringScale,.01f,.1f,5,"%.2f 倍");
+        ImGui::DragFloat(UiUtf8(u8"リングの光の強さ"),&s.ringStrength,.01f,0,3,"%.2f 倍");
+        ImGui::DragFloat(UiUtf8(u8"リングの表示時間"),&s.ringSeconds,.01f,.05f,3,"%.2f 秒");
+        ImGui::EndDisabled();ImGui::TreePop();
+    }
+    if (section(UiUtf8(u8"4. 成功文字：頭上の『間合い成功』"))) {
+        ImGui::Checkbox(UiUtf8(u8"成功文字を表示"),&s.textEnabled);
+        ImGui::BeginDisabled(!s.textEnabled);
+        ImGui::DragFloat(UiUtf8(u8"文字の横位置"),&s.textX,.1f,-1000,1000,"%.1f px");
+        ImGui::DragFloat(UiUtf8(u8"文字の縦位置"),&s.textY,.1f,-1000,1000,"%.1f px");
+        ImGui::TextWrapped(UiUtf8(u8"既定の頭上位置から、横＋で右、縦＋で下。位置と文字サイズは720p基準です。"));
+        ImGui::DragFloat(UiUtf8(u8"文字サイズ"),&s.textSize,.1f,8,80,"%.1f px");
+        ImGui::DragFloat(UiUtf8(u8"文字の表示時間"),&s.textSeconds,.01f,.05f,3,"%.2f 秒");
+        ImGui::EndDisabled();ImGui::TreePop();
+    }
+    if (section(UiUtf8(u8"5. SE：弓の引き絞り音"))) {
+        ImGui::Checkbox(UiUtf8(u8"成功SEを再生"),&s.soundEnabled);
+        ImGui::BeginDisabled(!s.soundEnabled);
+        ImGui::SliderFloat(UiUtf8(u8"成功SEの個別音量"),&s.volume,0,1,"%.2f");
+        ImGui::TextWrapped(UiUtf8(u8"全体SE音量 × 対戦SE音量 × この個別音量で再生します。"));
+        ImGui::EndDisabled();ImGui::TreePop();
+    }
+    if (section(UiUtf8(u8"6. 強調演出：スロー・減彩度"))) {
+        ImGui::DragFloat(UiUtf8(u8"強調演出の最短間隔"),&s.emphasisInterval,.1f,0,60,"%.2f 秒");
+        ImGui::TextWrapped(UiUtf8(u8"強調の待ち時間中でも、基本反応は上の間隔に従って再生します。"));
+        ImGui::Checkbox(UiUtf8(u8"スローを有効にする"),&s.slowEnabled);
+        ImGui::BeginDisabled(!s.slowEnabled);
+        ImGui::SliderFloat(UiUtf8(u8"スロー時の速度倍率"),&s.slowScale,.1f,1,"%.2f 倍");
+        ImGui::EndDisabled();
+        ImGui::DragFloat(UiUtf8(u8"強調の継続時間"),&s.holdSeconds,.01f,0,1,"%.2f 秒");
+        ImGui::DragFloat(UiUtf8(u8"元に戻るまでの時間"),&s.recoverySeconds,.01f,0,1,"%.2f 秒");
+        ImGui::TextWrapped(UiUtf8(u8"継続・復帰時間はスローと減彩度で共通です。実時間で進みます。"));
+        ImGui::Checkbox(UiUtf8(u8"画面の彩度を落とす"),&s.desaturationEnabled);
+        ImGui::BeginDisabled(!s.desaturationEnabled);
+        ImGui::SliderFloat(UiUtf8(u8"減彩度の強さ"),&s.desaturation,0,1,"%.2f");
+        ImGui::EndDisabled();ImGui::TreePop();
+    }
+    ImGui::EndDisabled();
+    s=s.Validated();
+    ImGui::Separator();
+    if (ImGui::Button(UiUtf8(u8"スペーシング成功演出を保存")))
+        m_spacingSettingsStatus=SaveSpacingSettings() ? UiUtf8(u8"スペーシング成功演出を保存しました") : UiUtf8(u8"保存に失敗しました");
+    ImGui::SameLine();
+    if (ImGui::Button(UiUtf8(u8"成功演出を初期値に戻す"))) {
+        s=SpacingSuccessSettings{};m_spacingSuccess.Reset();m_sound.Stop(SOUND_LABEL_SPACING_SUCCESS);
+    }
+    ImGui::TextWrapped(UiUtf8(u8"変更はその場で反映します。次回にも使う場合は保存してください。初期値へ戻す操作は成功演出の項目だけが対象です。"));
+    ImGui::PopID();
+}
+
 /** @brief （概要）現在選んでいる操作方式のガイドを個別に配置する。
  * @details （詳細）位置は1280×720基準のピクセルで、横＋が右、縦＋が下。両方式の設定をまとめて保存する。 */
 void BattleScene::DebugControlGuide()
@@ -297,6 +421,8 @@ void BattleScene::DebugSpacingMatch()
 	ImGui::SliderFloat(UiUtf8(u8"敵のゲージ縦幅倍率"), &m_spacingSettings.enemyGaugeScale.y, 0.05f, 1.5f, "%.2f");
 	ImGui::TextWrapped(UiUtf8(u8"幅の倍率は外枠基準です。横幅0.90・縦幅0.38が従来のサイズです。"));
 	ImGui::TextWrapped(UiUtf8(u8"即時反映。横＋は右、縦＋は上。ゲージ・減少部分・黒線に共通。「対戦設定を保存」で次回起動にも使えます。"));
+	DebugSpacingSuccess();
+	DebugSpacingBonus();
 	DebugControlGuide();
 	DebugBattleCountdown();
 	DebugBattleEnding();

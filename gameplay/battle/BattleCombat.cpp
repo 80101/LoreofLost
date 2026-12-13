@@ -54,6 +54,7 @@ void BattleScene::CreateProjectile(DamageTarget* target)
     SpawnAutoShot(true, target,
         ShotSpawnPosition(m_player->getPos(), m_spacingSettings.playerAutoSpawnOffset, m_player->getSRT().rot.y),
         m_player->GetAttackReleaseOffset());
+	m_player->ConsumeSuccessAttack();
 }
 
 /** @brief （概要）敵の確定済み通常攻撃から追尾矢を生成する。 */
@@ -310,7 +311,8 @@ void BattleScene::ResolveCombatFrame(float dt)
             target, targetTravel, begin / dt, (begin + duration) / dt, contact))
         {
             m_combatEvents.push_back({begin + contact * duration, arrow->launchedAt, arrow->order,
-                arrow->IsFromPlayer(), resource, arrow->GetTargetGeneration(), arrow->GetDamage(), arrow->GetDirection(), false});
+                arrow->IsFromPlayer(), resource, arrow->GetTargetGeneration(), arrow->GetDamage(), arrow->GetDirection(), false,false,
+                arrow->GetPreviousPosition()+(arrow->getSRT().pos-arrow->GetPreviousPosition())*contact});
             arrow->Kill();
         }
         else if (arrow->HasArrived()) arrow->Kill();
@@ -383,6 +385,12 @@ void BattleScene::ResolveCombatFrame(float dt)
         {
             const int hp = hit.fromPlayer ? boss->GetHP() : m_player->GetHP();
             if (hp <= 0) continue;
+            /** @details （詳細）無敵でも接触・通常矢消去・Q貫通は既存通り。陣地被害は防がず、接触時刻で期限を評価する。 */
+            if(!hit.fromPlayer && !hit.territory && !m_practice.Active() &&
+                m_player->SuccessBonus().Invulnerable(dt-hit.time)) {
+                AddGuardFeedback(hit.q,hit.contactPosition,hit.direction);
+                continue;
+            }
             /** @details （詳細）練習はHP1を残し、何度失敗しても死亡・勝敗・リザルトへ進まない。採点は実際の接触結果で行う。 */
             const int damage = std::clamp(hit.damage, 0, m_practice.Active() ? (std::max)(0,hp-1) : hp);
             if(m_practice.Active()&&!hit.territory){if(hit.fromPlayer)m_practice.PlayerHit(hit.q);else m_practice.EnemyHit();}

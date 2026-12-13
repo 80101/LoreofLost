@@ -48,6 +48,7 @@
 #include "../gameplay/ai/evaluation/AiPersonalitySelector.h"
 #include "../system/rendering/ProjectileTrailRenderer.h"
 #include "../gameplay/battle/CombatFeedback.h"
+#include "../gameplay/battle/SpacingSuccessFeedback.h"
 #include "../gameplay/battle/BattleEndingTimeline.h"
 #include "../gameplay/battle/BattleCountdownTimeline.h"
 #include "../ui/common/UiSoftTexture.h"
@@ -399,6 +400,10 @@ public:
 	void DebugBattleEnding();
 	/** @brief （概要）秒読み・開戦の配置と強調を調整し、対戦設定へ保存する。 */
 	void DebugBattleCountdown();
+	/** @brief （概要）成功演出を分類別に調整し、既存の対戦設定JSONへ保存する。 */
+	void DebugSpacingSuccess();
+	/** @brief （概要）無敵・高速反撃を独立して調整・保存する。 */
+	void DebugSpacingBonus();
 	std::array<CTexture,3> m_controlGuideTextures; ///< @brief （概要）キー、左右マウス、暗幕の共有画像。
 	CTexture m_arenaFrame;
 	std::array<CTexture,4> m_overheadStatusTextures; ///< @brief （概要）頭上の金枠・紫資源・通常攻撃・Qの画像。
@@ -410,11 +415,16 @@ public:
 	 * @param seconds （引数）今回の更新で経過した秒数。 */
 	void UpdateCombatFeedback(float seconds);
 	/** @brief （概要）成立した結果に対応する一時画像を登録する。
-	 * @param kind （引数）0は通常命中、1はQ命中、2は資源片、3はQ空振り。
+	 * @param kind （引数）0は通常命中、1はQ命中、2は資源片、3はQ空振り、4は通常矢防御、5はQ防御。
 	 * @param position （引数）演出を開始するワールド座標。
 	 * @param direction （引数）弾の進行方向。
 	 * @param fromPlayer （引数）攻撃者または資源取得者がプレイヤーならtrue。 */
 	void AddCombatFeedback(int kind,const Vector3& position,const Vector3& direction,bool fromPlayer);
+	/** @brief （概要）無敵で防いだ接触をダメージ反応と分離して通知する。
+	 * @param q （引数）Qならtrue、通常矢ならfalse。
+	 * @param position （引数）実際の掃引判定で得た接触位置。
+	 * @param direction （引数）接触時の弾の進行方向。反射処理には使わない。 */
+	void AddGuardFeedback(bool q,const Vector3& position,const Vector3& direction);
 	/** @brief （概要）短時間表示する戦闘演出の開始位置と寿命。 */
 	struct FeedbackSprite {
 		int kind=0; ///< @brief （概要）命中・資源取得・空振りの演出種別。
@@ -426,6 +436,8 @@ public:
 	std::array<CTexture,3> m_combatFeedbackTextures; ///< @brief （概要）金白の命中光、氷の命中光、紫の欠片。
 	std::vector<FeedbackSprite> m_feedbackSprites; ///< @brief （概要）一時的に表示中の演出。追加数に上限を設ける。
 	CombatFeedback::QOutcomes m_qOutcomes; ///< @brief （概要）Qごとの有効な命中結果。接触済みフラグとは別に保持する。
+	CombatFeedback::GuardSoundGate m_guardSoundGate; ///< @brief （概要）無敵防御専用の実時間SE制限。成功演出の再生間隔とは別。
+	SpacingSuccessFeedback m_spacingSuccess; ///< @brief （概要）間合い成功の実時間時計と連続制限。練習・保存値から独立する。
 	std::array<float,2> m_hitFeedback{}; ///< @brief （概要）自分・敵の被弾強調の残り秒数。
 	std::array<std::array<float,5>,2> m_resourceFeedback{}; ///< @brief （概要）自分・敵それぞれ、新しく取得した資源の強調時間。
 	float m_qUnavailableFeedback=0,m_qMissFeedback=0; ///< @brief （概要）プレイヤーのQ準備中通知と空振り通知の残り秒数。

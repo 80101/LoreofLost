@@ -1,0 +1,32 @@
+[
+  {
+    "file": "invulnerable_block_arrow.wav",
+    "durationSeconds": 0.24,
+    "sampleRate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "format": "PCM",
+    "peakDbFS": -12.500578323176072,
+    "rmsDbFS": -31.764101799696963,
+    "dcOffset": -6.270408630371094e-06,
+    "firstSample": 0,
+    "lastSample": 0,
+    "clippedSamples": 0,
+    "sha256": "578cf2ca03933cb31f28cb794ebdea3b6a72145744892be2dc69c2c990ac6674"
+  },
+  {
+    "file": "invulnerable_block_q.wav",
+    "durationSeconds": 0.36,
+    "sampleRate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "format": "PCM",
+    "peakDbFS": -11.999946665424783,
+    "rmsDbFS": -31.373389336670407,
+    "dcOffset": -1.6689300537109375e-06,
+    "firstSample": 0,
+    "lastSample": 0,
+    "clippedSamples": 0,
+    "sha256": "2d934a04b1c5664b19e5b267ddb9c5188c8b61bac9b57b72c0fdf225e32231e4"
+  }
+]

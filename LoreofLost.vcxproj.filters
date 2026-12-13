@@ -605,6 +605,12 @@
     <ClInclude Include="gameplay\battle\CombatFeedback.h">
       <Filter>ソース ファイル\gameplay\battle</Filter>
     </ClInclude>
+    <ClInclude Include="gameplay\battle\SpacingSuccessFeedback.h">
+      <Filter>ソース ファイル\gameplay\battle</Filter>
+    </ClInclude>
+    <ClInclude Include="gameplay\battle\SpacingSuccessBonus.h">
+      <Filter>ソース ファイル\gameplay\battle</Filter>
+    </ClInclude>
     <ClInclude Include="gameplay\characters\BossEnemy.h">
       <Filter>ソース ファイル\gameplay\characters</Filter>
     </ClInclude>

@@ -340,6 +340,8 @@
     <ClInclude Include="scene\ResultScene.h" />
     <ClInclude Include="ui\common\ForestUi.h" />
     <ClInclude Include="gameplay\battle\CombatFeedback.h" />
+    <ClInclude Include="gameplay\battle\SpacingSuccessFeedback.h" />
+    <ClInclude Include="gameplay\battle\SpacingSuccessBonus.h" />
     <ClInclude Include="gameplay\battle\BattleEndingTimeline.h" />
     <ClInclude Include="gameplay\battle\BattleCountdownTimeline.h" />
     <ClInclude Include="ui\common\UiSoftTexture.h" />

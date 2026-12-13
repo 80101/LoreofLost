@@ -8,7 +8,8 @@ SamplerState g_SamplerState : register(s0);
 cbuffer CompositeBuffer : register(b9)
 {
     float BloomIntensity;
-    float3 Padding2;
+    float Desaturation; // 世界の成功演出だけに使用。UIはこの合成後に描画する。
+    float2 Padding2;
 };
 
 float4 main(in PS_IN In) : SV_Target
@@ -29,6 +30,8 @@ float4 main(in PS_IN In) : SV_Target
         sceneColor +
         bloomColor * BloomIntensity;
 
+    const float luminance = dot(finalColor.rgb, float3(0.2126, 0.7152, 0.0722));
+    finalColor.rgb = lerp(finalColor.rgb, luminance.xxx, saturate(Desaturation));
     finalColor.a = sceneColor.a;
 
     return finalColor;

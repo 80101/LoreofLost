@@ -26,6 +26,7 @@ void player::update(uint64_t dt) {
 
     /** @details （詳細）入力時間はマイクロ秒。タイマーは秒、旧移動量は65fpsでの1回分として換算する。 */
 	float delta = dt / 1000000.0f;
+	if(m_spacingMatchMode)m_successBonus.Advance(delta);
 	float frameScale = delta * 65.0f;
 
 	//---------------------------------
@@ -99,6 +100,7 @@ void player::update(uint64_t dt) {
 				{
 					m_attackReleaseOffset = delta - remaining;
 					m_attackRequestTarget = m_committedAttackTarget;
+					m_attackRequestBonusGeneration=m_attackBonusGeneration;
 					m_requestAttack = true;
 				}
 				m_attackPhase = AttackPhase::Recovery;
@@ -108,7 +110,8 @@ void player::update(uint64_t dt) {
 			{
 				m_attackPhase = AttackPhase::Ready;
 				m_attackPhaseTimer = 0.0f;
-				if (m_spacingMatchMode) m_attackCooldownTimer = 0.0f;
+				/** @details （詳細）高速化で短くなった準備時間を次の攻撃周期へ流用せず、元の待ち時間を残す。 */
+				if (m_spacingMatchMode && !m_attackBonusGeneration) m_attackCooldownTimer = 0.0f;
 				break;
 			}
 			if (remaining <= 0.0f && m_attackPhaseTimer > 0.0f) break;
@@ -148,6 +151,12 @@ void player::update(uint64_t dt) {
 					m_activePrepareDuration = m_attackPrepareDuration;
 					m_activeCommitDuration = m_attackCommitDuration;
 					m_activeRecoveryDuration = m_attackRecoveryDuration;
+				}
+				/** @details （詳細）次に開始する一撃だけ準備・確定を短縮。進行中の攻撃と後隙・周期は変えない。 */
+				m_attackBonusGeneration=m_spacingMatchMode ? m_successBonus.Generation() : 0;
+				if(m_attackBonusGeneration) {
+					m_activePrepareDuration/=m_successBonus.Multiplier();
+					m_activeCommitDuration/=m_successBonus.Multiplier();
 				}
 				m_attackPhaseTimer = m_activePrepareDuration;
 				m_attackCooldownTimer = m_currentAttackCooldown;
@@ -481,6 +490,7 @@ void player::ConfigureSpacingMatch(int hp, float attackRange, float attackCycle)
 
 void player::ResetSpacingMatch(const SRT& start, int hp, float attackRange, float attackCycle)
 {
+	m_successBonus.Reset();m_attackBonusGeneration=m_attackRequestBonusGeneration=0;
 	m_srt = start;
 	m_destination = start.pos;
 	m_destrot = start.rot;

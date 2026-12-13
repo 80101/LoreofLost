@@ -705,6 +705,17 @@ void BattleScene::draw(uint64_t deltatime)
         m_archerMesh.SetArrowVisible(m_archerAnimationState == ArcherAnimationState::Attack ||
             m_archerAnimationState == ArcherAnimationState::QWindup);
         m_archerAnimation.RefreshPose();
+        /** @details （詳細）無敵の青白い輪郭は人物だけへ追加する。既存の深度・裏面カリングを戻し、壁越しの透視にはしない。 */
+        const float guardGlow=m_practice.Active() ? 0.f : m_player->SuccessBonus().InvulnerabilityGlow();
+        if(guardGlow>0 && !m_player->IsDead()) {
+            Renderer::SetDepthEnable(true);
+            Renderer::SetOutline(.45f,.58f,.86f,1.f,.55f*guardGlow);
+            Renderer::SetCullMode(D3D11_CULL_FRONT);
+            ShaderManager::Get<CShader>("OutlineSkinShader")->SetGPU();
+            m_archerAnimation.Draw();
+            Renderer::SetCullMode(D3D11_CULL_BACK);
+            bindCharacterShader();
+        }
         /** @details （詳細）自分の被弾も短い赤白の輪郭で伝え、移動や攻撃の時間は止めない。 */
         if (m_hitFeedback[0]>0 && !m_player->IsDead())
         {
@@ -1166,7 +1177,8 @@ void BattleScene::draw(uint64_t deltatime)
 	m_postProcess.DrawComposite(
 		m_sceneRenderTarget.GetShaderResourceView(),
 		m_blurVerticalRenderTarget.GetShaderResourceView(),
-		1.0f
+		1.0f,
+		m_practice.Active() ? 0.f : m_spacingSuccess.Desaturation()
 	);
 
 }

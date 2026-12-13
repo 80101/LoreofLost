@@ -42,6 +42,14 @@ void BattleScene::update(uint64_t deltatime)
 	if (m_matchStarted && m_campaignIntroPhase==CampaignIntroPhase::Countdown)
 		m_countdown.Advance(static_cast<double>(deltatime)/1000000.0);
 	UpdateCombatFeedback(static_cast<float>(deltatime)/1000000.0f);
+	/** @details （詳細）演出制限は実時間で進める。後段の戦闘・移動・AI・弾だけに同じ積分済み時間を渡し、入力とカメラは実時間を保つ。 */
+	const uint64_t realDelta=deltatime;
+	if(m_player)m_player->SuccessBonus().Configure(m_spacingSettings.spacingBonus,!m_practice.Active());
+	m_spacingSuccess.Configure(m_spacingSettings.spacingSuccess);
+	if (!m_spacingSettings.spacingSuccess.enabled || !m_spacingSettings.spacingSuccess.soundEnabled)
+		m_sound.Stop(SOUND_LABEL_SPACING_SUCCESS);
+	if (m_practice.Active()) m_spacingSuccess.Reset();
+	const float simulationSeconds=m_spacingSuccess.Advance(static_cast<float>(realDelta)/1000000.f);
     /** @brief （概要）早期returnする歓迎・結果画面も含め、HP演出を更新終了時に一度進める。
      * @details （詳細）ダメージ確定後の値を使用し、描画を省略・複数回実行しても演出時間を変えない。 */
     const auto finishBars=[this,deltatime](void*)
@@ -138,7 +146,9 @@ void BattleScene::update(uint64_t deltatime)
 		return;
 	}
 	/** @details （詳細）攻撃指示を示す塗りの寿命は実時間で進め、繰り返し攻撃では再点灯しない。 */
-	m_playerRangeFlash=(std::max)(0.0f,m_playerRangeFlash-static_cast<float>(deltatime)/1000000.0f);
+	if (simulationSeconds<static_cast<float>(realDelta)/1000000.f)
+		deltatime=static_cast<uint64_t>(std::llround(simulationSeconds*1000000.0));
+	m_playerRangeFlash=(std::max)(0.0f,m_playerRangeFlash-static_cast<float>(realDelta)/1000000.0f);
 	/** @details （詳細）照準中だけ1.8秒周期で光を進める。FPSに依存せず、照準を閉じると根元へ戻す。 */
 	m_qAimFlowPhase=(m_playerPoke.aiming || m_playerPoke.windingUp) ?
 		std::fmod(m_qAimFlowPhase+static_cast<float>(deltatime)*m_spacingSettings.qAimFlowSpeed/1800000.0f,1.0f) : 0.0f;
@@ -182,7 +192,7 @@ void BattleScene::update(uint64_t deltatime)
 	//----------------------------------
 	//  入力処理
 	//----------------------------------
-	DamageTarget* hoveredTarget = UpdateBattleHover(deltatime, uiCapturingInput);
+	DamageTarget* hoveredTarget = UpdateBattleHover(realDelta, uiCapturingInput);
 
 	//----------------------------------
 	// 操作
@@ -192,7 +202,7 @@ void BattleScene::update(uint64_t deltatime)
 	if(m_useWallClickCache)PrepareWallClickCache();
 	/** @details （詳細）簡単操作は常に自分を中心にし、通常操作だけ画面端移動とSpace追従を使う。 */
 	const bool easyControls=ControlMode::Get()==ControlMode::Mode::Easy;
-	UpdateBattleCameraInput(deltatime, uiCapturingInput, easyControls);
+	UpdateBattleCameraInput(realDelta, uiCapturingInput, easyControls);
 
 	//=======================================================================================
 	// ヒットストップ中は更新止める
@@ -260,6 +270,11 @@ bool BattleScene::TryEndMatch()
 
 	// 勝敗確定と結果画面を分離する。以降は戦闘・AI・入力を更新せず演出だけ進める。
 	m_spacingMatchEnded = true;
+	m_guardSoundGate.Reset();
+	m_sound.Stop(SOUND_LABEL_GUARD_ARROW);m_sound.Stop(SOUND_LABEL_GUARD_Q);
+	m_player->SuccessBonus().Reset();
+	m_spacingSuccess.Reset();
+	m_sound.Stop(SOUND_LABEL_SPACING_SUCCESS);
 	m_matchResultReady = false;
 	m_playerRangeFlash=0;
 	m_matchOverlayTime = 0.0f;
@@ -384,7 +399,11 @@ void BattleScene::ResetMatch()
 	CursorController::SetCursorsHidden(false);
 	/** @details （詳細）前の試合の命中・取得・Q通知を再戦へ持ち越さない。GPU素材は保持する。 */
 	m_qOutcomes.Clear(); m_feedbackSprites.clear(); m_hitFeedback={}; m_resourceFeedback={};
+	m_guardSoundGate.Reset();
+	m_sound.Stop(SOUND_LABEL_GUARD_ARROW);m_sound.Stop(SOUND_LABEL_GUARD_Q);
 	m_qUnavailableFeedback=m_qMissFeedback=0;
+	m_spacingSuccess.Reset();
+	m_sound.Stop(SOUND_LABEL_SPACING_SUCCESS);
 	m_qAimFlowPhase=0.0f;
 	m_aiLastObservedTime=-1.0f; m_aiObservedVelocity=Vector3::Zero;
 	/** @details （詳細）再戦は輪郭の初期角度から始め、前の試合の回転を持ち越さない。 */

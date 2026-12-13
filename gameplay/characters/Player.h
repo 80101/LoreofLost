@@ -10,6 +10,7 @@
 #include	"Enemy.h"
 #include "../objects/DamageTarget.h"
 #include <vector>
+#include "../battle/SpacingSuccessBonus.h"
 
 class player : public gameobject {
 	//	
@@ -59,6 +60,10 @@ public:
      * @details （詳細）発射側が要求を処理した後にClearAttackRequestで消費する。 */
     bool IsAttackRequest() const;
 	void ClearAttackRequest();
+	SpacingSuccessBonus& SuccessBonus() {return m_successBonus;} ///< @brief （概要）通常対戦だけで付与するボーナスの窓口。
+	const SpacingSuccessBonus& SuccessBonus() const {return m_successBonus;}
+	/** @brief （概要）矢が実際に生成された時だけ高速反撃の権利を消費する。 */
+	void ConsumeSuccessAttack() {m_successBonus.Consume(m_attackRequestBonusGeneration);}
 	/** @brief （概要）通常攻撃が準備中、または発射確定後の段階にあるかを返す。後隙は含まない。 */
     bool IsAttackWindup() const;
 	bool IsAttackRecovery() const;
@@ -165,6 +170,9 @@ private:
 	DamageTarget* m_attackRequestTarget = nullptr;
 	DamageTarget* m_committedAttackTarget = nullptr;
 	uint64_t m_attackSequence = 0;
+	SpacingSuccessBonus m_successBonus;
+	uint64_t m_attackBonusGeneration=0; ///< @brief （概要）攻撃開始時に固定した権利番号。キャンセルしても未消費。
+	uint64_t m_attackRequestBonusGeneration=0; ///< @brief （概要）発射要求に紐付く権利。長い更新内で次の攻撃が始まっても取り違えない。
 
 	// 攻撃速度スタック
 

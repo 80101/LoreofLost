@@ -224,7 +224,8 @@ void CPostProcess::Uninit()
 void CPostProcess::DrawComposite(
     ID3D11ShaderResourceView* sceneTexture,
     ID3D11ShaderResourceView* bloomTexture,
-    float bloomIntensity
+    float bloomIntensity,
+    float desaturation
 )
 {
     ID3D11DeviceContext* context =
@@ -263,11 +264,13 @@ void CPostProcess::DrawComposite(
     struct CompositeCB
     {
         float BloomIntensity;
-        float Padding[3];
+        float Desaturation; ///< @brief （概要）0は元の色、1は灰色。呼び出し省略時は従来の色を維持する。
+        float Padding[2];
     };
 
     CompositeCB cb{};
     cb.BloomIntensity = bloomIntensity;
+    cb.Desaturation = desaturation;
 
     context->UpdateSubresource(
         m_CompositeConstantBuffer.Get(),

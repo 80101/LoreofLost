@@ -112,10 +112,13 @@ void BattleScene::DrawOverheadStatus()
 			const float y=rowY+(iconSize-size)*0.5f+item.offset.y;
 			const ImVec2 a(x,y),b(x+size,y+size),c(x+size*0.5f,y+size*0.5f);
 			const bool waiting=remaining>0.001f || locked;
+			const bool fastAttack=playerSide && index==2 && !m_practice.Active() && m_player->SuccessBonus().AttackReady();
 			image(index,a,b,index==2 ? ImVec2(405.0f/1536,150.0f/1024) : ImVec2(153.0f/1262,132.0f/1246),
 				index==2 ? ImVec2(1116.0f/1536,864.0f/1024) : ImVec2(1077.0f/1262,1062.0f/1246),
-				waiting ? IM_COL32(150,150,150,255) : IM_COL32_WHITE);
+				fastAttack ? IM_COL32(255,220,125,255) : (waiting ? IM_COL32(150,150,150,255) : IM_COL32_WHITE));
 			const float r=size*0.48f,thickness=(std::max)(1.0f,size*0.085f);
+			/** @details （詳細）未消費の高速反撃は通常攻撃アイコンだけを金色にし、Qの準備表示とは混同させない。 */
+			if(fastAttack)draw->AddCircle(c,r+3,IM_COL32(255,218,125,210),32,2.f);
 			/** @details （詳細）準備中は金色、空振りは青い薄い輪で区別し、残り秒数の描画は保つ。 */
 			if (playerSide && index==3 && (m_qUnavailableFeedback>0 || m_qMissFeedback>0))
 			{

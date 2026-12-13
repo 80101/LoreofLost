@@ -1,0 +1,105 @@
+{
+  "created": "2026-12-13",
+  "method": "Original additive string/bell synthesis and edited CC0 workshop recordings; no game soundtrack sampling",
+  "sourceCredits": "../SOURCE_CREDITS.md",
+  "license": "../LICENSE.txt",
+  "outputs": [
+    {
+      "file": "spacing_success_A_bow.wav",
+      "description": "Rising bow-tension-like friction and original string synthesis, followed by a short release",
+      "sampleRate": 48000,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.56,
+      "peakDbFS": -11.999946665424783,
+      "rmsDbFS": -24.78994631210937,
+      "clippedSamples": 0,
+      "firstSample": 0,
+      "lastSample": 0,
+      "sha256": "e085471437762969cef6a9192ad0cab25fe1c6e75b386a05fb3fa39b88c53744",
+      "recordingLayers": [
+        {
+          "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - quiet scrape.wav",
+          "sha256": "cd833575cb9b2ef371d672b46e26871e7e7999f00d0bd7cc8968a39cd18d8a54",
+          "startSeconds": 1.040562,
+          "lengthSeconds": 0.2,
+          "pitchRatio": 0.68,
+          "highPassHz": 280,
+          "lowPassHz": 4800,
+          "lowPassStages": 2,
+          "gain": 0.25,
+          "delaySeconds": 0,
+          "attackSeconds": 0.06,
+          "decaySeconds": 0.75,
+          "tailFadeSeconds": 0.025,
+          "reverse": true
+        },
+        {
+          "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - quiet scrape.wav",
+          "sha256": "cd833575cb9b2ef371d672b46e26871e7e7999f00d0bd7cc8968a39cd18d8a54",
+          "startSeconds": 1.060562,
+          "lengthSeconds": 0.09,
+          "pitchRatio": 1.25,
+          "highPassHz": 1000,
+          "lowPassHz": 7000,
+          "lowPassStages": 2,
+          "gain": 0.15,
+          "delaySeconds": 0.165,
+          "attackSeconds": 0.001,
+          "decaySeconds": 0.03,
+          "tailFadeSeconds": 0.025,
+          "reverse": false
+        },
+        {
+          "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - dull ping.wav",
+          "sha256": "3e7984cc0b4290b7a824534541d39d6d48651fc7233c3cbd6fb958d136a68c2c",
+          "startSeconds": 0.262140589569161,
+          "lengthSeconds": 0.24,
+          "pitchRatio": 0.83,
+          "highPassHz": 350,
+          "lowPassHz": 5000,
+          "lowPassStages": 2,
+          "gain": 0.07,
+          "delaySeconds": 0.175,
+          "attackSeconds": 0.002,
+          "decaySeconds": 0.065,
+          "tailFadeSeconds": 0.025,
+          "reverse": false
+        }
+      ]
+    },
+    {
+      "file": "spacing_success_B_chime.wav",
+      "description": "Original high-to-low two-note correct-answer bell with a restrained CC0 recorded-metal accent",
+      "sampleRate": 48000,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.72,
+      "peakDbFS": -11.999946665424783,
+      "rmsDbFS": -24.09443980215856,
+      "clippedSamples": 0,
+      "firstSample": 0,
+      "lastSample": 0,
+      "sha256": "13a92654c48009ecede5b991bc759014c0be0c3890f7554c09100f481f67b965",
+      "recordingLayers": [
+        {
+          "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - dull ping.wav",
+          "sha256": "3e7984cc0b4290b7a824534541d39d6d48651fc7233c3cbd6fb958d136a68c2c",
+          "startSeconds": 0.262140589569161,
+          "lengthSeconds": 0.24,
+          "pitchRatio": 1.7,
+          "highPassHz": 1700,
+          "lowPassHz": 9000,
+          "lowPassStages": 2,
+          "gain": 0.045,
+          "delaySeconds": 0.005,
+          "attackSeconds": 0.002,
+          "decaySeconds": 0.06,
+          "tailFadeSeconds": 0.025,
+          "reverse": false
+        }
+      ]
+    }
+  ],
+  "recipe": "from pathlib import Path\nimport importlib.util\nimport hashlib, json, wave\nimport numpy as np\n\nroot=Path('C:/LoreofLost')\nspec=importlib.util.spec_from_file_location('spacing',root/'bld/create-spacing-success-audio.py')\nbase=importlib.util.module_from_spec(spec);spec.loader.exec_module(base)\ndest=root/'sound/SE/BattleSpacing/Candidates';dest.mkdir(exist_ok=True)\nsr=48000\nrecords=[]\n\ndef add(mix,sound,at):\n    i=round(at*sr);n=min(len(sound),len(mix)-i)\n    mix[i:i+n]+=sound[:n]\n\ndef partial_note(frequency,length,decay):\n    t=np.arange(round(length*sr))/sr\n    result=np.zeros(len(t))\n    for ratio,gain,fall in [(1,1,1),(2,.24,.64),(3.01,.08,.4),(4.16,.025,.22)]:\n        result+=gain*np.sin(2*np.pi*frequency*ratio*t)*np.exp(-t/(decay*fall))\n    return result*base.ease(t/.0025)*base.ease((length-1/sr-t)/.045)\n\ndef save(name,mix,layers,description):\n    mix=base.highpass(mix,85,sr)\n    mix-=mix.mean()\n    t=np.arange(len(mix))/sr\n    mix*=base.ease(t/.002)*base.ease((len(mix)/sr-1/sr-t)/.035)\n    mix*=10**(-12/20)/max(np.max(np.abs(mix)),1e-12)\n    pcm=np.rint(mix*32767).astype('<i2');pcm[0]=pcm[-1]=0\n    path=dest/name\n    with wave.open(str(path),'wb') as f:\n        f.setnchannels(1);f.setsampwidth(2);f.setframerate(sr);f.writeframes(pcm.tobytes())\n    decoded=pcm.astype(float)/32768\n    result=dict(file=name,description=description,sampleRate=sr,channels=1,bits=16,\n        durationSeconds=len(pcm)/sr,peakDbFS=float(20*np.log10(max(abs(decoded)))),\n        rmsDbFS=float(20*np.log10(np.sqrt(np.mean(decoded**2)))),\n        clippedSamples=int(np.sum(abs(pcm.astype(int))>=32767)),\n        firstSample=int(pcm[0]),lastSample=int(pcm[-1]),\n        sha256=hashlib.sha256(path.read_bytes()).hexdigest(),recordingLayers=layers)\n    assert result['clippedSamples']==0\n    with wave.open(str(path)) as f:\n        assert (f.getnchannels(),f.getsampwidth(),f.getframerate(),f.getnframes())==(1,2,sr,len(pcm))\n    records.append(result)\n\nexisting=json.loads((root/'sound/SE/MenuUI/Recorded_v2/generation.json').read_text(encoding='utf-8-sig'))\noriginals={x['file']:x['sha256'].lower() for x in existing['originalFiles']}\nfor filename in ['workshop - quiet scrape.wav','workshop - dull ping.wav']:\n    assert base.sha(base.SOURCES/filename)==originals[filename]\n\n# A: friction rises into a stretched string resonance, then releases with a small twang.\nmix=np.zeros(round(.56*sr));base.layers.clear()\nfor args in [\n    ('workshop - quiet scrape.wav',.20,.68,280,4800,.25,0,.06,.75,True,1.040562),\n    ('workshop - quiet scrape.wav',.09,1.25,1000,7000,.15,.165,.001,.03,False,1.060562),\n    ('workshop - dull ping.wav',.24,.83,350,5000,.07,.175,.002,.065,False,None)]:\n    layer,offset=base.recording_layer(*args);add(mix,layer,offset/sr)\nt=np.arange(round(.235*sr))/sr\nfrequency=420+590*(1-np.exp(-t/.055))\nphase=2*np.pi*np.cumsum(frequency)/sr\npull=(np.sin(phase)+.2*np.sin(phase*2)+.055*np.sin(phase*3))\npull*=base.ease(t/.06)*np.exp(-t/.24)*base.ease((.235-1/sr-t)/.055)\nadd(mix,pull*.22,0)\nadd(mix,partial_note(740,.35,.072)*.30,.178)\ndry=mix.copy();add(mix,dry,.026)\nmix=.72*mix+.28*dry\nsave('spacing_success_A_bow.wav',mix,list(base.layers),'Rising bow-tension-like friction and original string synthesis, followed by a short release')\n\n# B: warm high-to-low perfect fourth; soft bell partials avoid an electronic buzzer.\nmix=np.zeros(round(.72*sr));base.layers.clear()\nadd(mix,partial_note(1046.502,.40,.12)*.56,0)\nadd(mix,partial_note(783.991,.53,.18)*.65,.155)\nlayer,offset=base.recording_layer('workshop - dull ping.wav',.24,1.7,1700,9000,.045,.005,.002,.06,False,None)\nadd(mix,layer,offset/sr)\ndry=mix.copy();add(mix,dry*.075,.047)\nsave('spacing_success_B_chime.wav',mix,list(base.layers),'Original high-to-low two-note correct-answer bell with a restrained CC0 recorded-metal accent')\n\n(dest/'generation.json').write_text(json.dumps(dict(created='2026-12-13',\n    method='Original additive string/bell synthesis and edited CC0 workshop recordings; no game soundtrack sampling',\n    sourceCredits='../SOURCE_CREDITS.md',license='../LICENSE.txt',outputs=records,\n    recipe=Path(__file__).read_text(encoding='utf-8')),ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')\nprint(json.dumps([{k:v for k,v in x.items() if k!='recordingLayers'} for x in records],indent=2))\n"
+}

@@ -1,0 +1,139 @@
+{
+  "created": "2026-12-13",
+  "method": "Edited and layered CC0 physical recordings; no generated oscillator or synthetic noise",
+  "intent": "Revision 2: brief reverse suction, crisp low/high metallic release and ethereal tail; original recording edit, no Zelda audio used",
+  "format": "48000 Hz mono signed 16-bit PCM WAV",
+  "durationSeconds": 0.55,
+  "targetPeakDbFS": -12.5,
+  "source": {
+    "author": "bart",
+    "pack": "68 Workshop Sounds",
+    "license": "CC0-1.0",
+    "page": "https://opengameart.org/content/68-workshop-sounds",
+    "archive": "https://opengameart.org/sites/default/files/workshop.7z",
+    "archiveSha256": "79D7801041B5FBC8E181D9AAAA8DAFB94B68BB51F325017E82FB37448E2FB1D3",
+    "licenseChecked": "2026-12-13",
+    "downloadedThisTask": false
+  },
+  "layers": [
+    {
+      "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - quiet scrape.wav",
+      "sha256": "cd833575cb9b2ef371d672b46e26871e7e7999f00d0bd7cc8968a39cd18d8a54",
+      "startSeconds": 1.040562,
+      "lengthSeconds": 0.115,
+      "pitchRatio": 0.8,
+      "highPassHz": 350,
+      "lowPassHz": 5200,
+      "lowPassStages": 2,
+      "gain": 0.36,
+      "delaySeconds": 0,
+      "attackSeconds": 0.007,
+      "decaySeconds": 0.18,
+      "tailFadeSeconds": 0.025,
+      "reverse": true
+    },
+    {
+      "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - dull ping.wav",
+      "sha256": "3e7984cc0b4290b7a824534541d39d6d48651fc7233c3cbd6fb958d136a68c2c",
+      "startSeconds": 0.262140589569161,
+      "lengthSeconds": 0.075,
+      "pitchRatio": 0.92,
+      "highPassHz": 650,
+      "lowPassHz": 6200,
+      "lowPassStages": 2,
+      "gain": 0.4,
+      "delaySeconds": 0,
+      "attackSeconds": 0.045,
+      "decaySeconds": 1.0,
+      "tailFadeSeconds": 0.025,
+      "reverse": true
+    },
+    {
+      "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - quiet scrape.wav",
+      "sha256": "cd833575cb9b2ef371d672b46e26871e7e7999f00d0bd7cc8968a39cd18d8a54",
+      "startSeconds": 1.060562,
+      "lengthSeconds": 0.12,
+      "pitchRatio": 1.32,
+      "highPassHz": 900,
+      "lowPassHz": 7000,
+      "lowPassStages": 2,
+      "gain": 0.26,
+      "delaySeconds": 0.065,
+      "attackSeconds": 0.0015,
+      "decaySeconds": 0.038,
+      "tailFadeSeconds": 0.025,
+      "reverse": false
+    },
+    {
+      "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - dull ping.wav",
+      "sha256": "3e7984cc0b4290b7a824534541d39d6d48651fc7233c3cbd6fb958d136a68c2c",
+      "startSeconds": 0.262140589569161,
+      "lengthSeconds": 0.32,
+      "pitchRatio": 0.66,
+      "highPassHz": 120,
+      "lowPassHz": 4500,
+      "lowPassStages": 2,
+      "gain": 0.72,
+      "delaySeconds": 0.065,
+      "attackSeconds": 0.001,
+      "decaySeconds": 0.08,
+      "tailFadeSeconds": 0.025,
+      "reverse": false
+    },
+    {
+      "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - dull ping.wav",
+      "sha256": "3e7984cc0b4290b7a824534541d39d6d48651fc7233c3cbd6fb958d136a68c2c",
+      "startSeconds": 0.262140589569161,
+      "lengthSeconds": 0.38,
+      "pitchRatio": 1.78,
+      "highPassHz": 1200,
+      "lowPassHz": 9000,
+      "lowPassStages": 2,
+      "gain": 0.34,
+      "delaySeconds": 0.073,
+      "attackSeconds": 0.001,
+      "decaySeconds": 0.115,
+      "tailFadeSeconds": 0.025,
+      "reverse": false
+    },
+    {
+      "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - clink3.wav",
+      "sha256": "a54af9cd11f12d23ef4bdc75ba2d7d3d43898ec8fc805dd5aef40202dfa71ad9",
+      "startSeconds": 0.2559047619047619,
+      "lengthSeconds": 0.35,
+      "pitchRatio": 1.15,
+      "highPassHz": 1700,
+      "lowPassHz": 9000,
+      "lowPassStages": 2,
+      "gain": 0.15,
+      "delaySeconds": 0.082,
+      "attackSeconds": 0.002,
+      "decaySeconds": 0.11,
+      "tailFadeSeconds": 0.025,
+      "reverse": false
+    }
+  ],
+  "finalProcessing": {
+    "echoes": [
+      {
+        "delaySeconds": 0.039,
+        "gain": 0.13
+      },
+      {
+        "delaySeconds": 0.073,
+        "gain": 0.075
+      },
+      {
+        "delaySeconds": 0.113,
+        "gain": 0.035
+      }
+    ],
+    "highPassHz": 85,
+    "normalizedTanhDrive": 3.0,
+    "dcRemoval": true,
+    "attackSeconds": 0.0015,
+    "fadeOutSeconds": 0.035
+  },
+  "recipe": "from pathlib import Path\nimport struct, wave, hashlib, json\nimport numpy as np\n\nROOT=Path('C:/LoreofLost')\nDEST=ROOT/'sound/SE/BattleSpacing'\nSOURCES=ROOT/'sound/SE/MenuUI/Recorded_v2/Sources/Bart'\nRATE=48000\nDURATION=.55\nlayers=[]\n\ndef sha(path): return hashlib.sha256(path.read_bytes()).hexdigest()\n\ndef read_wav(path):\n    data=path.read_bytes()\n    assert data[:4]==b'RIFF' and data[8:12]==b'WAVE'\n    pos=12;fmt=None;payload=None\n    while pos+8<=len(data):\n        name=data[pos:pos+4];size=struct.unpack_from('<I',data,pos+4)[0]\n        block=data[pos+8:pos+8+size]\n        assert len(block)==size\n        if name==b'fmt ': fmt=struct.unpack_from('<HHIIHH',block)\n        if name==b'data': payload=block\n        pos+=8+size+(size&1)\n    assert fmt and payload is not None\n    format_,channels,rate,_,_,bits=fmt\n    if format_==3 and bits==32: values=np.frombuffer(payload,dtype='<f4').astype(np.float64)\n    elif format_==1 and bits==16: values=np.frombuffer(payload,dtype='<i2').astype(np.float64)/32768\n    else: raise ValueError((path,format_,bits))\n    return values.reshape(-1,channels).mean(axis=1),rate\n\ndef ease(x):\n    x=np.clip(x,0,1)\n    return x*x*(3-2*x)\n\ndef highpass(x,cutoff,rate):\n    a=np.exp(-2*np.pi*cutoff/rate);y=np.zeros_like(x);last=0;out=0\n    for i,v in enumerate(x):\n        out=a*(out+v-last);last=v;y[i]=out\n    return y\n\ndef lowpass(x,cutoff,rate):\n    a=1-np.exp(-2*np.pi*cutoff/rate);y=np.zeros_like(x);last=0\n    for i,v in enumerate(x): last+=a*(v-last);y[i]=last\n    return y\n\ndef recording_layer(filename,length,pitch,lo,hi,gain,delay,attack,decay,reverse=False,start=None):\n    path=SOURCES/filename\n    samples,sr=read_wav(path)\n    samples=lowpass(lowpass(highpass(samples,lo,sr),hi,sr),hi,sr)\n    if start is None:\n        size=max(1,sr//160)\n        energy=[np.dot(samples[i:i+size],samples[i:i+size]) for i in range(0,len(samples)-size,size)]\n        start=max(.001,int(np.argmax(energy))*size/sr-.006)\n    t=np.arange(round(length*RATE))/RATE\n    segment=np.interp((start+t*pitch)*sr,np.arange(len(samples)),samples,left=0,right=0)\n    if reverse:segment=segment[::-1]\n    segment-=segment.mean()\n    segment/=max(np.max(np.abs(segment)),1e-9)\n    segment*=ease(t/attack)*ease((length-1/RATE-t)/.025)*np.exp(-t/decay)\n    layers.append(dict(file=str(path.relative_to(ROOT)).replace('\\\\','/'),sha256=sha(path),\n        startSeconds=float(start),lengthSeconds=length,pitchRatio=pitch,highPassHz=lo,lowPassHz=hi,\n        lowPassStages=2,gain=gain,delaySeconds=delay,attackSeconds=attack,decaySeconds=decay,\n        tailFadeSeconds=.025,reverse=reverse))\n    return segment*gain,round(delay*RATE)\n\ndef main():\n    DEST.mkdir(parents=True,exist_ok=True)\n    existing=json.loads((ROOT/'sound/SE/MenuUI/Recorded_v2/generation.json').read_text(encoding='utf-8-sig'))\n    originals={item['file']:item['sha256'].lower() for item in existing['originalFiles']}\n    for filename in ('workshop - quiet scrape.wav','workshop - dull ping.wav','workshop - clink3.wav'):\n        assert sha(SOURCES/filename)==originals[filename],filename\n    mix=np.zeros(round(RATE*DURATION))\n    # Reverse metal creates a brief suction; a low impact and pitched ring mark release.\n    specs=[\n        ('workshop - quiet scrape.wav',.115,.80,350,5200,.36,0,.007,.18,True,1.040562),\n        ('workshop - dull ping.wav',.075,.92,650,6200,.40,0,.045,1.0,True,None),\n        ('workshop - quiet scrape.wav',.12,1.32,900,7000,.26,.065,.0015,.038,False,1.060562),\n        ('workshop - dull ping.wav',.32,.66,120,4500,.72,.065,.001,.080,False,None),\n        ('workshop - dull ping.wav',.38,1.78,1200,9000,.34,.073,.001,.115,False,None),\n        ('workshop - clink3.wav',.35,1.15,1700,9000,.15,.082,.002,.11,False,None),\n    ]\n    for spec in specs:\n        layer,offset=recording_layer(*spec)\n        end=min(len(mix),offset+len(layer));mix[offset:end]+=layer[:end-offset]\n    dry=mix.copy()\n    for seconds,gain in ((.039,.13),(.073,.075),(.113,.035)):\n        delay=round(seconds*RATE);mix[delay:]+=dry[:-delay]*gain\n    mix=highpass(mix,85,RATE)\n    # Gentle transient compression keeps the reverse swell and tail audible.\n    mix=np.tanh(mix/max(np.max(np.abs(mix)),1e-9)*3.0)\n    t=np.arange(len(mix))/RATE\n    mix-=mix.mean()\n    mix*=ease(t/.0015)*ease((DURATION-1/RATE-t)/.035)\n    peak=10**(-12.5/20)\n    mix*=peak/np.max(np.abs(mix))\n    pcm=np.rint(mix*32767).astype('<i2');pcm[0]=pcm[-1]=0\n    target=DEST/'spacing_success.wav'\n    with wave.open(str(target),'wb') as output:\n        output.setnchannels(1);output.setsampwidth(2);output.setframerate(RATE);output.writeframes(pcm.tobytes())\n    decoded=pcm.astype(float)/32768\n    validation=dict(file=target.name,sampleRate=RATE,channels=1,bits=16,format='PCM',durationSeconds=len(pcm)/RATE,\n        peakDbFS=float(20*np.log10(np.max(np.abs(decoded)))),rmsDbFS=float(20*np.log10(np.sqrt(np.mean(decoded**2)))),\n        dcOffset=float(decoded.mean()),clippedSamples=int(np.sum(np.abs(pcm.astype(int))>=32767)),\n        firstSample=int(pcm[0]),lastSample=int(pcm[-1]),sha256=sha(target))\n    assert validation['clippedSamples']==0 and validation['firstSample']==validation['lastSample']==0\n    assert -.001<validation['dcOffset']<.001 and -36<validation['rmsDbFS']<-15\n    with wave.open(str(target),'rb') as check:\n        assert (check.getnchannels(),check.getsampwidth(),check.getframerate(),check.getnframes())==(1,2,RATE,round(RATE*DURATION))\n    generation=dict(created='2026-12-13',method='Edited and layered CC0 physical recordings; no generated oscillator or synthetic noise',\n        intent='Revision 2: brief reverse suction, crisp low/high metallic release and ethereal tail; original recording edit, no Zelda audio used',\n        format='48000 Hz mono signed 16-bit PCM WAV',durationSeconds=DURATION,targetPeakDbFS=-12.5,\n        source=dict(author='bart',pack='68 Workshop Sounds',license='CC0-1.0',\n            page='https://opengameart.org/content/68-workshop-sounds',\n            archive='https://opengameart.org/sites/default/files/workshop.7z',\n            archiveSha256=next(s['archiveSha256'] for s in existing['sources'] if s['pack']=='68 Workshop Sounds'),\n            licenseChecked='2026-12-13',downloadedThisTask=False),\n        layers=layers,finalProcessing=dict(echoes=[dict(delaySeconds=.039,gain=.13),dict(delaySeconds=.073,gain=.075),dict(delaySeconds=.113,gain=.035)],\n            highPassHz=85,normalizedTanhDrive=3.0,dcRemoval=True,attackSeconds=.0015,fadeOutSeconds=.035),\n        recipe=Path(__file__).read_text(encoding='utf-8'),outputSha256=sha(target))\n    (DEST/'generation.json').write_text(json.dumps(generation,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')\n    (DEST/'validation.json').write_text(json.dumps(validation,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')\n    (DEST/'LICENSE.txt').write_bytes((ROOT/'sound/SE/MenuUI/Recorded_v2/Sources/CC0-1.0.txt').read_bytes())\n    print(json.dumps(validation,indent=2))\n\nif __name__=='__main__':main()\n",
+  "outputSha256": "2486694f82790539d2b659689e809e969f0ec51d7c3dce2a8528e716c29598cf"
+}

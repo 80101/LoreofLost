@@ -1,0 +1,15 @@
+{
+  "file": "spacing_success.wav",
+  "sampleRate": 48000,
+  "channels": 1,
+  "bits": 16,
+  "format": "PCM",
+  "durationSeconds": 0.55,
+  "peakDbFS": -12.500578323176072,
+  "rmsDbFS": -27.391710810438653,
+  "dcOffset": -1.9258441347064395e-06,
+  "clippedSamples": 0,
+  "firstSample": 0,
+  "lastSample": 0,
+  "sha256": "2486694f82790539d2b659689e809e969f0ec51d7c3dce2a8528e716c29598cf"
+}

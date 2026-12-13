@@ -2,9 +2,23 @@
 #include <algorithm>
 #include <cstdint>
 #include <vector>
+#include <cmath>
 
-/** @brief （概要）描画やダメージ計算から独立したQの有効命中記録。 */
+/** @brief （概要）描画やダメージ計算から独立したQの結果記録と防御SEの再生制限。 */
 namespace CombatFeedback {
+/** @brief （概要）同時・連続防御のSEだけを実時間0.1秒間隔に制限する。防御判定や光の数は変更しない。 */
+class GuardSoundGate {
+    float m_remaining=0;
+public:
+    /** @brief （概要）一時停止を除く実経過秒数で待ち時間を進める。
+     * @param seconds （引数）前回更新からの実秒数。 */
+    void Advance(float seconds) {if(std::isfinite(seconds)&&seconds>0)m_remaining=(std::max)(0.f,m_remaining-seconds);}
+    /** @brief （概要）再生可能なら待ち時間を確保する。
+     * @return （戻り値）今回だけ防御音を再生してよい場合はtrue。 */
+    bool TryPlay() {if(m_remaining>0)return false;m_remaining=.1f;return true;}
+    /** @brief （概要）再戦・決着へ再生制限を持ち越さない。 */
+    void Reset() {m_remaining=0;}
+};
 /** @brief （概要）発射から飛翔終了まで、接触ではなく成立した結果だけを記録する。 */
 class QOutcomes {
     struct Entry {

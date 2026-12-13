@@ -78,6 +78,52 @@ bool BattleScene::LoadSpacingSettings()
 	ReadJsonFloat(json,"battleCountdownVolume",countdown.countdownVolume);
 	ReadJsonFloat(json,"battleStartVolume",countdown.startVolume);
 	countdown=countdown.Validated();
+	/** @details （詳細）成功演出はキー欠落時に従来値を保つ。実行中の待ち時間や成功記録は保存しない。 */
+	auto& success=m_spacingSettings.spacingSuccess;
+	const auto readSuccessFlag=[&](const char* key,bool& value){float raw=value ? 1.f : 0.f;if(ReadJsonFloat(json,key,raw) && std::isfinite(raw))value=raw>=.5f;};
+	readSuccessFlag("spacingSuccessEnabled",success.enabled);
+	readSuccessFlag("spacingSuccessRingEnabled",success.ringEnabled);
+	readSuccessFlag("spacingSuccessTextEnabled",success.textEnabled);
+	readSuccessFlag("spacingSuccessSoundEnabled",success.soundEnabled);
+	readSuccessFlag("spacingSuccessSlowEnabled",success.slowEnabled);
+	readSuccessFlag("spacingSuccessDesaturationEnabled",success.desaturationEnabled);
+	ReadJsonFloat(json,"spacingSuccessBasicInterval",success.basicInterval);
+	ReadJsonFloat(json,"spacingSuccessEmphasisInterval",success.emphasisInterval);
+	ReadJsonFloat(json,"spacingSuccessRingScale",success.ringScale);
+	ReadJsonFloat(json,"spacingSuccessRingStrength",success.ringStrength);
+	ReadJsonFloat(json,"spacingSuccessRingSeconds",success.ringSeconds);
+	ReadJsonFloat(json,"spacingSuccessTextX",success.textX);
+	ReadJsonFloat(json,"spacingSuccessTextY",success.textY);
+	ReadJsonFloat(json,"spacingSuccessTextSize",success.textSize);
+	ReadJsonFloat(json,"spacingSuccessTextSeconds",success.textSeconds);
+	ReadJsonFloat(json,"spacingSuccessVolume",success.volume);
+	ReadJsonFloat(json,"spacingSuccessSlowScale",success.slowScale);
+	ReadJsonFloat(json,"spacingSuccessHoldSeconds",success.holdSeconds);
+	ReadJsonFloat(json,"spacingSuccessRecoverySeconds",success.recoverySeconds);
+	ReadJsonFloat(json,"spacingSuccessDesaturation",success.desaturation);
+	success=success.Validated();
+	/** @details （詳細）ボーナスは演出設定と別のキーに保存し、旧ファイルでは推奨初期値を使用する。 */
+	auto& bonus=m_spacingSettings.spacingBonus;
+	readSuccessFlag("spacingBonusInvulnerabilityEnabled",bonus.invulnerabilityEnabled);
+	readSuccessFlag("spacingBonusFastAttackEnabled",bonus.fastAttackEnabled);
+	readSuccessFlag("spacingBonusGuardMembraneEnabled",bonus.guardMembraneEnabled);
+	readSuccessFlag("spacingBonusGuardSparksEnabled",bonus.guardSparksEnabled);
+	readSuccessFlag("spacingBonusInvulnerabilityRingEnabled",bonus.invulnerabilityRingEnabled);
+	/** @details （詳細）通常矢・Qと膜・火花のキーを分離する。旧JSONにない値は従来の寸法・濃さ・時間を保つ。 */
+	for(int side=0;side<2;++side) {
+		auto& appearance=bonus.guardAppearance[side];
+		const std::string prefix=side==0 ? "spacingBonusGuardArrow" : "spacingBonusGuardQ";
+		ReadJsonFloat(json,(prefix+"MembraneScale").c_str(),appearance.membrane.scale);
+		ReadJsonFloat(json,(prefix+"MembraneOpacity").c_str(),appearance.membrane.opacity);
+		ReadJsonFloat(json,(prefix+"MembraneSeconds").c_str(),appearance.membrane.seconds);
+		ReadJsonFloat(json,(prefix+"SparksScale").c_str(),appearance.sparks.scale);
+		ReadJsonFloat(json,(prefix+"SparksOpacity").c_str(),appearance.sparks.opacity);
+		ReadJsonFloat(json,(prefix+"SparksSeconds").c_str(),appearance.sparks.seconds);
+	}
+	ReadJsonFloat(json,"spacingBonusInvulnerabilitySeconds",bonus.invulnerabilitySeconds);
+	ReadJsonFloat(json,"spacingBonusAttackMultiplier",bonus.attackMultiplier);
+	ReadJsonFloat(json,"spacingBonusAttackSeconds",bonus.attackSeconds);
+	bonus=bonus.Validated();
 	/** @details （詳細）新しい項目のない旧設定では、従来の勝敗演出の見た目と時間を保つ。 */
 	for (int side=0;side<2;++side)
 	{
@@ -551,6 +597,46 @@ bool BattleScene::SaveSpacingSettings() const
 		<< "{\n";
 	/** @details （詳細）秒読み・開戦の表示設定も、既存の対戦設定と同じ一時ファイルへ保存する。 */
 	const auto countdown=m_spacingSettings.countdown.Validated();
+	const auto success=m_spacingSettings.spacingSuccess.Validated();
+	const auto bonus=m_spacingSettings.spacingBonus.Validated();
+	output<<"  \"spacingBonusInvulnerabilityRingEnabled\": "<<(bonus.invulnerabilityRingEnabled ? 1 : 0)<<",\n";
+	for(int side=0;side<2;++side) {
+		const auto& appearance=bonus.guardAppearance[side];
+		const std::string prefix=side==0 ? "spacingBonusGuardArrow" : "spacingBonusGuardQ";
+		output<<"  \""<<prefix<<"MembraneScale\": "<<appearance.membrane.scale<<",\n"
+			<<"  \""<<prefix<<"MembraneOpacity\": "<<appearance.membrane.opacity<<",\n"
+			<<"  \""<<prefix<<"MembraneSeconds\": "<<appearance.membrane.seconds<<",\n"
+			<<"  \""<<prefix<<"SparksScale\": "<<appearance.sparks.scale<<",\n"
+			<<"  \""<<prefix<<"SparksOpacity\": "<<appearance.sparks.opacity<<",\n"
+			<<"  \""<<prefix<<"SparksSeconds\": "<<appearance.sparks.seconds<<",\n";
+	}
+	output<<"  \"spacingBonusInvulnerabilityEnabled\": "<<(bonus.invulnerabilityEnabled ? 1 : 0)<<",\n"
+		<<"  \"spacingBonusFastAttackEnabled\": "<<(bonus.fastAttackEnabled ? 1 : 0)<<",\n"
+		<<"  \"spacingBonusGuardMembraneEnabled\": "<<(bonus.guardMembraneEnabled ? 1 : 0)<<",\n"
+		<<"  \"spacingBonusGuardSparksEnabled\": "<<(bonus.guardSparksEnabled ? 1 : 0)<<",\n"
+		<<"  \"spacingBonusInvulnerabilitySeconds\": "<<bonus.invulnerabilitySeconds<<",\n"
+		<<"  \"spacingBonusAttackMultiplier\": "<<bonus.attackMultiplier<<",\n"
+		<<"  \"spacingBonusAttackSeconds\": "<<bonus.attackSeconds<<",\n";
+	output<<"  \"spacingSuccessEnabled\": "<<(success.enabled ? 1 : 0)<<",\n";
+	output<<"  \"spacingSuccessRingEnabled\": "<<(success.ringEnabled ? 1 : 0)<<",\n";
+	output<<"  \"spacingSuccessTextEnabled\": "<<(success.textEnabled ? 1 : 0)<<",\n";
+	output<<"  \"spacingSuccessSoundEnabled\": "<<(success.soundEnabled ? 1 : 0)<<",\n";
+	output<<"  \"spacingSuccessSlowEnabled\": "<<(success.slowEnabled ? 1 : 0)<<",\n";
+	output<<"  \"spacingSuccessDesaturationEnabled\": "<<(success.desaturationEnabled ? 1 : 0)<<",\n";
+	output<<"  \"spacingSuccessBasicInterval\": "<<success.basicInterval<<",\n";
+	output<<"  \"spacingSuccessEmphasisInterval\": "<<success.emphasisInterval<<",\n";
+	output<<"  \"spacingSuccessRingScale\": "<<success.ringScale<<",\n";
+	output<<"  \"spacingSuccessRingStrength\": "<<success.ringStrength<<",\n";
+	output<<"  \"spacingSuccessRingSeconds\": "<<success.ringSeconds<<",\n";
+	output<<"  \"spacingSuccessTextX\": "<<success.textX<<",\n";
+	output<<"  \"spacingSuccessTextY\": "<<success.textY<<",\n";
+	output<<"  \"spacingSuccessTextSize\": "<<success.textSize<<",\n";
+	output<<"  \"spacingSuccessTextSeconds\": "<<success.textSeconds<<",\n";
+	output<<"  \"spacingSuccessVolume\": "<<success.volume<<",\n";
+	output<<"  \"spacingSuccessSlowScale\": "<<success.slowScale<<",\n";
+	output<<"  \"spacingSuccessHoldSeconds\": "<<success.holdSeconds<<",\n";
+	output<<"  \"spacingSuccessRecoverySeconds\": "<<success.recoverySeconds<<",\n";
+	output<<"  \"spacingSuccessDesaturation\": "<<success.desaturation<<",\n";
 	output<<"  \"battleSeVolume\": "<<(std::isfinite(m_spacingSettings.seVolume) ? std::clamp(m_spacingSettings.seVolume,0.f,1.f) : 1.f)<<",\n";
 	output<<"  \"battleCountdownX\": "<<countdown.countdownX<<",\n"
 		<<"  \"battleCountdownY\": "<<countdown.countdownY<<",\n"

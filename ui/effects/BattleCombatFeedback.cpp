@@ -17,7 +17,13 @@ using BattleUiDetail::UiUtf8;
 void BattleScene::UpdateCombatFeedback(float seconds)
 {
 	if (!std::isfinite(seconds) || seconds<=0) return;
-	for (auto& sprite:m_feedbackSprites) sprite.age+=seconds;
+	m_guardSoundGate.Advance(seconds);
+	const auto guardSettings=m_spacingSettings.spacingBonus.Validated();
+	for (auto& sprite:m_feedbackSprites) {
+		sprite.age+=seconds;
+		/** @details （詳細）膜と火花の寿命は別々。編集中の時間変更を反映し、非表示の部品のために記録を残さない。 */
+		if(sprite.kind>=4)sprite.lifetime=guardSettings.guardAppearance[sprite.kind==5 ? 1 : 0].Lifetime(guardSettings.guardMembraneEnabled,guardSettings.guardSparksEnabled);
+	}
 	m_feedbackSprites.erase(std::remove_if(m_feedbackSprites.begin(),m_feedbackSprites.end(),
 		[](const FeedbackSprite& s){return s.age>=s.lifetime;}),m_feedbackSprites.end());
 	for (auto& timer:m_hitFeedback) timer=(std::max)(0.0f,timer-seconds);
@@ -26,8 +32,27 @@ void BattleScene::UpdateCombatFeedback(float seconds)
 	m_qMissFeedback=(std::max)(0.0f,m_qMissFeedback-seconds);
 }
 
+/** @brief （概要）無敵の防御成立だけに短い光と音を追加する。チュートリアル・陣地被害からは呼ばない。
+ * @param q （引数）Qと通常矢の音・膜の大きさを区別する。
+ * @param position （引数）弾の掃引判定で確定した接触位置。
+ * @param direction （引数）見た目の向きを決める進行方向。 */
+void BattleScene::AddGuardFeedback(bool q,const Vector3& position,const Vector3& direction)
+{
+    if(m_practice.Active() || m_spacingMatchEnded)return;
+    if(m_guardSoundGate.TryPlay())m_sound.Play(q ? SOUND_LABEL_GUARD_Q : SOUND_LABEL_GUARD_ARROW,1.f,q ? .75f : .65f);
+    const auto settings=m_spacingSettings.spacingBonus.Validated();
+    if(!settings.guardMembraneEnabled && !settings.guardSparksEnabled)return;
+    /** @details （詳細）同時表示は8接触まで。新しい接触を優先し、他の命中・資源表示はこの上限で削除しない。 */
+    if(std::count_if(m_feedbackSprites.begin(),m_feedbackSprites.end(),[](const FeedbackSprite& s){return s.kind>=4;})>=8) {
+        const auto oldest=std::find_if(m_feedbackSprites.begin(),m_feedbackSprites.end(),[](const FeedbackSprite& s){return s.kind>=4;});
+        m_feedbackSprites.erase(oldest);
+    }
+    AddCombatFeedback(q ? 5 : 4,position,direction,false);
+    m_feedbackSprites.back().lifetime=settings.guardAppearance[q ? 1 : 0].Lifetime(settings.guardMembraneEnabled,settings.guardSparksEnabled);
+}
+
 /** @brief （概要）命中結果に対応した少数の画像演出を登録する。
- * @param kind （引数）0は通常命中、1はQ命中、2は資源片、3は空振りの消散。
+ * @param kind （引数）0は通常命中、1はQ命中、2は資源片、3は空振りの消散、4と5は通常矢とQの防御。
  * @param position （引数）開始するワールド座標。
  * @param direction （引数）弾の方向。
  * @param fromPlayer （引数）攻撃者・取得者がプレイヤーか。 */
@@ -72,6 +97,51 @@ void BattleScene::DrawCombatFeedback()
 	for (const auto& e:m_enemies) if ((boss=dynamic_cast<const BossEnemy*>(e.get()))) break;
 	auto* draw=ImGui::GetForegroundDrawList(viewport);
 	draw->PushClipRect(viewport->Pos,ImVec2(viewport->Pos.x+viewport->Size.x,viewport->Pos.y+viewport->Size.y),true);
+	/** @details （詳細）成功は自分の足元と短い文字へ集約する。敵の成功・練習・メニューには表示せず、頭上HPや資源の色を変えない。 */
+	const auto success=m_spacingSettings.spacingSuccess.Validated();
+	if (success.enabled && !m_practice.Active() && !m_gameMenu.Paused() && m_spacingSuccess.Visible()>0)
+	{
+		const float age=m_spacingSuccess.Age();
+		const float ringAlpha=std::clamp((success.ringSeconds-age)/(std::min)(.28f,success.ringSeconds),0.f,1.f);
+		const float textAlpha=std::clamp((success.textSeconds-age)/(std::min)(.28f,success.textSeconds),0.f,1.f);
+		Vector3 foot=m_player->getPos();
+		foot.y=m_floorCollision.GetGroundHeight(foot.x,foot.z)+.5f;
+		const float radius=(16.f+14.f*(std::min)(1.f,age/.35f))*success.ringScale;
+		if (success.ringEnabled && ringAlpha>0) for (int ring=0;ring<2;++ring) for (int i=0;i<64;++i)
+		{
+			const float a=i*2*PI/64,b=(i+1)*2*PI/64,r=radius+ring*3;
+			ImVec2 p,q;
+			if (project(foot+Vector3(std::cos(a)*r,0,std::sin(a)*r),p) &&
+				project(foot+Vector3(std::cos(b)*r,0,std::sin(b)*r),q))
+				draw->AddLine(p,q,IM_COL32(255,221,133,static_cast<int>((std::min)(255.f,(ring ? 70 : 210)*ringAlpha*success.ringStrength))),ring ? 1.f : 2.f);
+		}
+		ImVec2 label;
+		if (success.textEnabled && textAlpha>0 && project(m_player->getPos()+Vector3(0,82+age*6,0),label))
+		{
+			const char* text=UiUtf8(u8"間合い成功");
+			const float uiScale=viewport->Size.y/720.f;
+			label.x+=success.textX*uiScale;label.y+=success.textY*uiScale;
+			const float size=success.textSize*uiScale;
+			const auto extent=ImGui::GetFont()->CalcTextSizeA(size,FLT_MAX,0,text);
+			label.x-=extent.x*.5f;
+			draw->AddText(ImGui::GetFont(),size,ImVec2(label.x+1,label.y+2),IM_COL32(12,20,13,static_cast<int>(230*textAlpha)),text);
+			draw->AddText(ImGui::GetFont(),size,label,IM_COL32(255,229,160,static_cast<int>(255*textAlpha)),text);
+		}
+	}
+	/** @details （詳細）無敵は成功演出の表示制限と独立した青白い輪で示し、効果がある間だけ表示する。 */
+	if(m_spacingSettings.spacingBonus.invulnerabilityRingEnabled && !m_practice.Active() && !m_gameMenu.Paused() && !m_player->IsDead() && m_player->SuccessBonus().Invulnerable()) {
+		Vector3 foot=m_player->getPos();foot.y=m_floorCollision.GetGroundHeight(foot.x,foot.z)+1;
+		const float glow=m_player->SuccessBonus().InvulnerabilityGlow();
+		const float radius=19.f+4.f*std::clamp(m_player->SuccessBonus().InvulnerabilityAge()/.07f,0.f,1.f);
+		for(int i=0;i<64;++i) {
+			const float a=i*2*PI/64,b=(i+1)*2*PI/64;ImVec2 p,q;
+			if(project(foot+Vector3(std::cos(a)*radius,0,std::sin(a)*radius),p) &&
+				project(foot+Vector3(std::cos(b)*radius,0,std::sin(b)*radius),q)) {
+				draw->AddLine(p,q,IM_COL32(136,217,255,static_cast<int>(45*glow)),7);
+				draw->AddLine(p,q,IM_COL32(202,242,255,static_cast<int>(170*glow)),1.5f);
+			}
+		}
+	}
 	/** @brief （概要）画像の縦横比を保った矩形を中心回転させて描く。
 	 * @param texture （引数）透過付きの画像。
 	 * @param center （引数）画面上の中心。
@@ -104,7 +174,7 @@ void BattleScene::DrawCombatFeedback()
 		}
 		ImVec2 center,edge,direction;
 		if (!project(position,center)) continue;
-		const float worldWidth=sprite.kind==2 ? 28.f : (sprite.kind==0 ? 65.f : 90.f);
+		const float worldWidth=sprite.kind>=4 ? (sprite.kind==5 ? 48.f : 34.f) : (sprite.kind==2 ? 28.f : (sprite.kind==0 ? 65.f : 90.f));
 		if (!project(position+right*worldWidth,edge)) continue;
 		float width=std::abs(edge.x-center.x);
 		width=(std::min)(width,260.f*viewport->Size.y/720.f);
@@ -112,6 +182,42 @@ void BattleScene::DrawCombatFeedback()
 		float angle=0;
 		if (project(position+sprite.direction*20, direction))
 			angle=std::atan2(direction.y-center.y,direction.x-center.x);
+		if (sprite.kind>=4)
+		{
+			if(m_practice.Active() || m_spacingMatchEnded || m_gameMenu.Paused())continue;
+			const auto settings=m_spacingSettings.spacingBonus.Validated();
+			const auto& appearance=settings.guardAppearance[sprite.kind==5 ? 1 : 0];
+			const float membraneT=std::clamp(sprite.age/appearance.membrane.seconds,0.f,1.f);
+			const float sparksT=std::clamp(sprite.age/appearance.sparks.seconds,0.f,1.f);
+			const float membraneAlpha=(1-membraneT)*(1-membraneT)*appearance.membrane.opacity;
+			const float sparksAlpha=(1-sparksT)*(1-sparksT)*appearance.sparks.opacity;
+			const float membraneWidth=width*appearance.membrane.scale,sparksWidth=width*appearance.sparks.scale;
+			const float c=std::cos(angle),s=std::sin(angle);
+			const auto point=[&](float x,float y){return ImVec2(center.x+x*c-y*s,center.y+x*s+y*c);};
+			/** @details （詳細）接触位置の小さな膜を広げて消す。Qの軌道は曲げず、反射したような弾は追加しない。 */
+			if(settings.guardMembraneEnabled && membraneAlpha>0) {
+				ImVec2 vertices[32];
+				for(int i=0;i<32;++i) {
+					const float phase=i*2*PI/32;
+					vertices[i]=point(std::cos(phase)*membraneWidth*(.10f+.07f*membraneT),std::sin(phase)*membraneWidth*(.28f+.18f*membraneT));
+				}
+				draw->AddConvexPolyFilled(vertices,32,IM_COL32(142,220,255,static_cast<int>(45*membraneAlpha)));
+				draw->AddPolyline(vertices,32,IM_COL32(145,220,255,static_cast<int>(65*membraneAlpha)),ImDrawFlags_Closed,5.f);
+				draw->AddPolyline(vertices,32,IM_COL32(222,249,255,static_cast<int>(220*membraneAlpha)),ImDrawFlags_Closed,1.5f);
+			}
+			if(settings.guardSparksEnabled && sparksAlpha>0) {
+				quad(m_combatFeedbackTextures[0],center,sparksWidth*.55f,1,angle,.45f*sparksAlpha);
+				for(int i=0;i<5;++i) {
+					const float a=PI-.95f+i*.475f;
+					const float radius=sparksWidth*(.06f+sparksT*(.42f+.05f*(i%2)));
+					const float end=radius+sparksWidth*.14f*(1-.6f*sparksT);
+					const ImVec2 p=point(std::cos(a)*radius,std::sin(a)*radius),q=point(std::cos(a)*end,std::sin(a)*end);
+					draw->AddLine(p,q,IM_COL32(255,214,132,static_cast<int>(65*sparksAlpha)),4.f);
+					draw->AddLine(p,q,IM_COL32(255,244,206,static_cast<int>(245*sparksAlpha)),1.2f);
+				}
+			}
+			continue;
+		}
 		if (sprite.kind==2)
 			quad(m_combatFeedbackTextures[2],center,width*(1-.25f*t),1,(sprite.variant-2)*.3f+t*.6f,(std::min)(1.f,(1-t)*5));
 		else if (sprite.kind==3)

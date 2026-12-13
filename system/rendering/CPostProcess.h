@@ -38,9 +38,15 @@ public:
 
     void Uninit();
 
+    /** @brief （概要）世界とブルームを合成し、指定時だけ彩度を落とす。
+     * @param sceneTexture （引数）合成前の世界画像。
+     * @param bloomTexture （引数）ぼかした発光画像。
+     * @param bloomIntensity （引数）発光の倍率。
+     * @param desaturation （引数）0～1の減彩度量。省略時は既存シーンの色を維持する。 */
     void DrawComposite(
         ID3D11ShaderResourceView* sceneTexture,
         ID3D11ShaderResourceView* bloomTexture,
-        float bloomIntensity = 1.0f
+        float bloomIntensity = 1.0f,
+        float desaturation = 0.0f
     );
 };

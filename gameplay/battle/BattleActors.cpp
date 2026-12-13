@@ -458,7 +458,17 @@ void BattleScene::UpdateBattleActors(uint64_t deltatime, bool uiCapturingInput)
 		for (auto& e : m_enemies)
 		{
 			/** @details （詳細）移動と通常攻撃の段階をまとめて停止し、再開時は途中から継続する。 */
+			auto* boss=dynamic_cast<BossEnemy*>(e.get());
+			const auto before=boss ? boss->GetSpacingEscapeSequence() : 0;
 			if (!m_debugEnemyStopped || m_practice.Active() || e->IsDead()) e->update(deltatime);
+			/** @details （詳細）準備中の実キャンセルだけを一度通知する。練習・決着・死亡時には時計もSEも開始しない。 */
+			if (boss && boss->GetSpacingEscapeSequence()!=before && !m_practice.Active() &&
+				m_matchStarted && !m_spacingMatchEnded && !m_player->IsDead() && !boss->IsDead()) {
+				/** @details （詳細）付与は成功イベントごとに行い、演出OFFや連続演出制限とは切り離す。 */
+				m_player->SuccessBonus().Grant();
+				if (m_spacingSuccess.Trigger(true) && m_spacingSettings.spacingSuccess.soundEnabled)
+					m_sound.Play(SOUND_LABEL_SPACING_SUCCESS,1.f,m_spacingSettings.spacingSuccess.Validated().volume);
+			}
 		}
 
 		// 敵の高さを地面に

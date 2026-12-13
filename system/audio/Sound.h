@@ -17,6 +17,9 @@ enum SOUND_LABEL
 	SOUND_LABEL_VICTORY_CHIME, ///< @brief （概要）勝利文字の登場に重ねる明るい鐘。
 	SOUND_LABEL_DEFEAT_REVEAL, ///< @brief （概要）敗北装飾が浮き出る下降音。
 	SOUND_LABEL_DEFEAT_CHIME, ///< @brief （概要）敗北文字の登場に重ねる低い鐘。
+	SOUND_LABEL_SPACING_SUCCESS, ///< @brief （概要）プレイヤーが通常攻撃の準備中に射程から離れた成功音。
+	SOUND_LABEL_GUARD_ARROW, ///< @brief （概要）無敵で通常矢を防いだ時の高く短い金属音。
+	SOUND_LABEL_GUARD_Q, ///< @brief （概要）無敵でQを防いだ時の低く厚い金属音。
 	SOUND_LABEL_UI_HOVER, ///< @brief （概要）メニューのホバー・キー移動。
 	SOUND_LABEL_UI_CARD_SELECT, ///< @brief （概要）敵カードの選択確定。
 	SOUND_LABEL_UI_CONFIRM, ///< @brief （概要）有効な決定操作。
@@ -55,6 +58,11 @@ private:
 		{"sound/SE/BattleEnding/Recorded_v2/victory_chime.wav", false},
 		{"sound/SE/BattleEnding/Recorded_v2/defeat_reveal.wav", false},
 		{"sound/SE/BattleEnding/Recorded_v2/defeat_chime.wav", false},
+		/** @details （詳細）成功音は戦闘SEの初期読込範囲へ含め、成功発生時のファイルアクセスを避ける。 */
+		{"sound/SE/BattleSpacing/Candidates/spacing_success_A_bow.wav", false},
+		/** @details （詳細）防御専用音も戦闘前に読み込み、成功獲得音・ダメージ命中音と区別する。 */
+		{"sound/SE/BattleGuard/invulnerable_block_arrow.wav", false},
+		{"sound/SE/BattleGuard/invulnerable_block_q.wav", false},
 		/** @details （詳細）共通メニュー音は録音素材ベースの第2版を使用する。ラベルと再生側を維持し、音量・優先順位・遷移時の余韻は変更しない。 */
 		{"sound/SE/MenuUI/Recorded_v2/hover.wav", false},
 		{"sound/SE/MenuUI/Recorded_v2/card_select.wav", false},

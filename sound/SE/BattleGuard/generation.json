@@ -1,0 +1,205 @@
+{
+  "created": "2026-12-13",
+  "method": "Edited and layered physical CC0 workshop recordings; no third-party game audio or synthetic oscillator",
+  "source": {
+    "author": "bart",
+    "pack": "68 Workshop Sounds",
+    "license": "CC0-1.0",
+    "page": "https://opengameart.org/content/68-workshop-sounds",
+    "archive": "https://opengameart.org/sites/default/files/workshop.7z",
+    "archiveSha256": "79D7801041B5FBC8E181D9AAAA8DAFB94B68BB51F325017E82FB37448E2FB1D3",
+    "licenseChecked": "2026-12-13",
+    "downloadedThisTask": false
+  },
+  "outputs": [
+    {
+      "validation": {
+        "file": "invulnerable_block_arrow.wav",
+        "durationSeconds": 0.24,
+        "sampleRate": 48000,
+        "channels": 1,
+        "bits": 16,
+        "format": "PCM",
+        "peakDbFS": -12.500578323176072,
+        "rmsDbFS": -31.764101799696963,
+        "dcOffset": -6.270408630371094e-06,
+        "firstSample": 0,
+        "lastSample": 0,
+        "clippedSamples": 0,
+        "sha256": "578cf2ca03933cb31f28cb794ebdea3b6a72145744892be2dc69c2c990ac6674"
+      },
+      "layers": [
+        {
+          "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - clink3.wav",
+          "sha256": "a54af9cd11f12d23ef4bdc75ba2d7d3d43898ec8fc805dd5aef40202dfa71ad9",
+          "startSeconds": 0.2559047619047619,
+          "lengthSeconds": 0.18,
+          "pitchRatio": 1.5,
+          "highPassHz": 950,
+          "lowPassHz": 8500,
+          "lowPassStages": 2,
+          "gain": 0.58,
+          "delaySeconds": 0,
+          "attackSeconds": 0.001,
+          "decaySeconds": 0.043,
+          "tailFadeSeconds": 0.025,
+          "reverse": false
+        },
+        {
+          "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - dull ping.wav",
+          "sha256": "3e7984cc0b4290b7a824534541d39d6d48651fc7233c3cbd6fb958d136a68c2c",
+          "startSeconds": 0.262140589569161,
+          "lengthSeconds": 0.21,
+          "pitchRatio": 1.32,
+          "highPassHz": 550,
+          "lowPassHz": 7500,
+          "lowPassStages": 2,
+          "gain": 0.37,
+          "delaySeconds": 0.003,
+          "attackSeconds": 0.0015,
+          "decaySeconds": 0.066,
+          "tailFadeSeconds": 0.025,
+          "reverse": false
+        },
+        {
+          "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - quiet scrape.wav",
+          "sha256": "cd833575cb9b2ef371d672b46e26871e7e7999f00d0bd7cc8968a39cd18d8a54",
+          "startSeconds": 1.060562,
+          "lengthSeconds": 0.065,
+          "pitchRatio": 1.55,
+          "highPassHz": 2400,
+          "lowPassHz": 8000,
+          "lowPassStages": 2,
+          "gain": 0.045,
+          "delaySeconds": 0.002,
+          "attackSeconds": 0.002,
+          "decaySeconds": 0.025,
+          "tailFadeSeconds": 0.025,
+          "reverse": false
+        }
+      ],
+      "echoes": [
+        {
+          "delaySeconds": 0.027,
+          "gain": 0.09
+        },
+        {
+          "delaySeconds": 0.053,
+          "gain": 0.035
+        }
+      ],
+      "processing": {
+        "highPassHz": 100,
+        "normalizedTanhDrive": 1.8,
+        "attackSeconds": 0.001,
+        "fadeOutSeconds": 0.035,
+        "targetPeakDbFS": -12.5
+      }
+    },
+    {
+      "validation": {
+        "file": "invulnerable_block_q.wav",
+        "durationSeconds": 0.36,
+        "sampleRate": 48000,
+        "channels": 1,
+        "bits": 16,
+        "format": "PCM",
+        "peakDbFS": -11.999946665424783,
+        "rmsDbFS": -31.373389336670407,
+        "dcOffset": -1.6689300537109375e-06,
+        "firstSample": 0,
+        "lastSample": 0,
+        "clippedSamples": 0,
+        "sha256": "2d934a04b1c5664b19e5b267ddb9c5188c8b61bac9b57b72c0fdf225e32231e4"
+      },
+      "layers": [
+        {
+          "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - clink thud.wav",
+          "sha256": "2d2613768ee6786107c66737377dffd6b5ff1711b1e35e3fd7d606d84887f9e8",
+          "startSeconds": 0.28708390022675734,
+          "lengthSeconds": 0.22,
+          "pitchRatio": 0.84,
+          "highPassHz": 180,
+          "lowPassHz": 5000,
+          "lowPassStages": 2,
+          "gain": 0.58,
+          "delaySeconds": 0,
+          "attackSeconds": 0.001,
+          "decaySeconds": 0.055,
+          "tailFadeSeconds": 0.025,
+          "reverse": false
+        },
+        {
+          "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - dull ping.wav",
+          "sha256": "3e7984cc0b4290b7a824534541d39d6d48651fc7233c3cbd6fb958d136a68c2c",
+          "startSeconds": 0.262140589569161,
+          "lengthSeconds": 0.3,
+          "pitchRatio": 0.78,
+          "highPassHz": 300,
+          "lowPassHz": 6500,
+          "lowPassStages": 2,
+          "gain": 0.47,
+          "delaySeconds": 0.003,
+          "attackSeconds": 0.0015,
+          "decaySeconds": 0.105,
+          "tailFadeSeconds": 0.025,
+          "reverse": false
+        },
+        {
+          "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - clink3.wav",
+          "sha256": "a54af9cd11f12d23ef4bdc75ba2d7d3d43898ec8fc805dd5aef40202dfa71ad9",
+          "startSeconds": 0.2559047619047619,
+          "lengthSeconds": 0.24,
+          "pitchRatio": 1.08,
+          "highPassHz": 1600,
+          "lowPassHz": 8200,
+          "lowPassStages": 2,
+          "gain": 0.19,
+          "delaySeconds": 0.002,
+          "attackSeconds": 0.001,
+          "decaySeconds": 0.056,
+          "tailFadeSeconds": 0.025,
+          "reverse": false
+        },
+        {
+          "file": "sound/SE/MenuUI/Recorded_v2/Sources/Bart/workshop - quiet scrape.wav",
+          "sha256": "cd833575cb9b2ef371d672b46e26871e7e7999f00d0bd7cc8968a39cd18d8a54",
+          "startSeconds": 1.060562,
+          "lengthSeconds": 0.105,
+          "pitchRatio": 0.84,
+          "highPassHz": 500,
+          "lowPassHz": 5000,
+          "lowPassStages": 2,
+          "gain": 0.08,
+          "delaySeconds": 0.009,
+          "attackSeconds": 0.004,
+          "decaySeconds": 0.04,
+          "tailFadeSeconds": 0.025,
+          "reverse": false
+        }
+      ],
+      "echoes": [
+        {
+          "delaySeconds": 0.031,
+          "gain": 0.12
+        },
+        {
+          "delaySeconds": 0.063,
+          "gain": 0.055
+        },
+        {
+          "delaySeconds": 0.099,
+          "gain": 0.022
+        }
+      ],
+      "processing": {
+        "highPassHz": 100,
+        "normalizedTanhDrive": 1.8,
+        "attackSeconds": 0.001,
+        "fadeOutSeconds": 0.035,
+        "targetPeakDbFS": -12
+      }
+    }
+  ],
+  "recipe": "from pathlib import Path\nimport importlib.util\nimport json, wave, hashlib\nimport numpy as np\n\nROOT=Path('C:/LoreofLost')\nspec=importlib.util.spec_from_file_location('audio_helpers',ROOT/'bld/create-spacing-success-audio.py')\naudio=importlib.util.module_from_spec(spec);spec.loader.exec_module(audio)\nDEST=ROOT/'sound/SE/BattleGuard';DEST.mkdir(parents=True,exist_ok=True)\nRATE=48000\nexisting=json.loads((ROOT/'sound/SE/MenuUI/Recorded_v2/generation.json').read_text(encoding='utf-8-sig'))\noriginals={x['file']:x['sha256'].lower() for x in existing['originalFiles']}\nused=['workshop - clink3.wav','workshop - clink thud.wav','workshop - dull ping.wav','workshop - quiet scrape.wav']\nfor filename in used:\n    assert audio.sha(audio.SOURCES/filename)==originals[filename],filename\n\ndef render(filename,duration,peak_db,specifications,echoes):\n    audio.layers.clear();mix=np.zeros(round(RATE*duration))\n    for parameters in specifications:\n        layer,begin=audio.recording_layer(*parameters)\n        n=min(len(layer),len(mix)-begin);mix[begin:begin+n]+=layer[:n]\n    dry=mix.copy()\n    for seconds,gain in echoes:\n        offset=round(seconds*RATE);mix[offset:]+=dry[:-offset]*gain\n    mix=audio.highpass(mix,100,RATE)\n    # Moderate transient compression retains the body of the physical recordings.\n    mix=np.tanh(1.8*mix/max(np.max(np.abs(mix)),1e-12));mix-=mix.mean()\n    t=np.arange(len(mix))/RATE\n    mix*=audio.ease(t/.001)*audio.ease((duration-1/RATE-t)/.035)\n    mix*=10**(peak_db/20)/max(np.max(np.abs(mix)),1e-12)\n    pcm=np.rint(mix*32767).astype('<i2');pcm[0]=pcm[-1]=0\n    target=DEST/filename\n    with wave.open(str(target),'wb') as output:\n        output.setnchannels(1);output.setsampwidth(2);output.setframerate(RATE);output.writeframes(pcm.tobytes())\n    values=pcm.astype(float)/32768\n    result=dict(file=filename,durationSeconds=duration,sampleRate=RATE,channels=1,bits=16,format='PCM',\n        peakDbFS=float(20*np.log10(max(abs(values)))),rmsDbFS=float(20*np.log10(np.sqrt(np.mean(values**2)))),\n        dcOffset=float(values.mean()),firstSample=int(pcm[0]),lastSample=int(pcm[-1]),\n        clippedSamples=int(np.sum(abs(pcm.astype(int))>=32767)),sha256=audio.sha(target))\n    assert result['clippedSamples']==0 and abs(result['dcOffset'])<.001\n    assert -36<result['rmsDbFS']<-15\n    with wave.open(str(target)) as check:\n        assert (check.getnchannels(),check.getsampwidth(),check.getframerate(),check.getnframes())==(1,2,RATE,len(pcm))\n    return dict(validation=result,layers=list(audio.layers),echoes=[dict(delaySeconds=s,gain=g) for s,g in echoes],\n        processing=dict(highPassHz=100,normalizedTanhDrive=1.8,attackSeconds=.001,fadeOutSeconds=.035,targetPeakDbFS=peak_db))\n\nnormal=render('invulnerable_block_arrow.wav',.24,-12.5,[\n    ('workshop - clink3.wav',.18,1.5,950,8500,.58,0,.001,.043,False,None),\n    ('workshop - dull ping.wav',.21,1.32,550,7500,.37,.003,.0015,.066,False,None),\n    ('workshop - quiet scrape.wav',.065,1.55,2400,8000,.045,.002,.002,.025,False,1.060562),\n],[(.027,.09),(.053,.035)])\nq=render('invulnerable_block_q.wav',.36,-12,[\n    ('workshop - clink thud.wav',.22,.84,180,5000,.58,0,.001,.055,False,None),\n    ('workshop - dull ping.wav',.30,.78,300,6500,.47,.003,.0015,.105,False,None),\n    ('workshop - clink3.wav',.24,1.08,1600,8200,.19,.002,.001,.056,False,None),\n    ('workshop - quiet scrape.wav',.105,.84,500,5000,.08,.009,.004,.040,False,1.060562),\n],[(.031,.12),(.063,.055),(.099,.022)])\n\ngeneration=dict(created='2026-12-13',method='Edited and layered physical CC0 workshop recordings; no third-party game audio or synthetic oscillator',\n    source=dict(author='bart',pack='68 Workshop Sounds',license='CC0-1.0',\n        page='https://opengameart.org/content/68-workshop-sounds',\n        archive='https://opengameart.org/sites/default/files/workshop.7z',\n        archiveSha256=existing['sources'][0]['archiveSha256'],licenseChecked='2026-12-13',downloadedThisTask=False),\n    outputs=[normal,q],recipe=Path(__file__).read_text(encoding='utf-8'))\n(DEST/'generation.json').write_text(json.dumps(generation,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')\n(DEST/'validation.json').write_text(json.dumps([normal['validation'],q['validation']],indent=2)+'\\n',encoding='utf-8')\n(DEST/'LICENSE.txt').write_bytes((ROOT/'sound/SE/MenuUI/Recorded_v2/Sources/CC0-1.0.txt').read_bytes())\nprint(json.dumps([normal['validation'],q['validation']],indent=2))\n"
+}
