@@ -216,6 +216,12 @@
     <ClCompile Include="gameplay\environment\ArenaSkirt.cpp">
       <Filter>ソース ファイル\gameplay\environment</Filter>
     </ClCompile>
+    <ClCompile Include="gameplay\environment\BattleGarden.cpp">
+      <Filter>ソース ファイル\gameplay\environment</Filter>
+    </ClCompile>
+    <ClCompile Include="gameplay\battle\BattleGardenConnection.cpp">
+      <Filter>ソース ファイル\gameplay\battle</Filter>
+    </ClCompile>
     <ClCompile Include="gameplay\environment\FieldBackdrop.cpp">
       <Filter>ソース ファイル\gameplay\environment</Filter>
     </ClCompile>
@@ -627,6 +633,12 @@
       <Filter>ソース ファイル\gameplay\effects</Filter>
     </ClInclude>
     <ClInclude Include="gameplay\environment\ArenaSkirt.h">
+      <Filter>ソース ファイル\gameplay\environment</Filter>
+    </ClInclude>
+    <ClInclude Include="gameplay\environment\BattleGarden.h">
+      <Filter>ソース ファイル\gameplay\environment</Filter>
+    </ClInclude>
+    <ClInclude Include="gameplay\environment\HealingFlowerRules.h">
       <Filter>ソース ファイル\gameplay\environment</Filter>
     </ClInclude>
     <ClInclude Include="gameplay\environment\FieldBackdrop.h">
@@ -1082,6 +1094,9 @@
       <Filter>リソース ファイル\shader</Filter>
     </FxCompile>
     <FxCompile Include="shader\unlitTextureVS.hlsl">
+      <Filter>リソース ファイル\shader</Filter>
+    </FxCompile>
+    <FxCompile Include="shader\environmentSkinVS.hlsl">
       <Filter>リソース ファイル\shader</Filter>
     </FxCompile>
     <FxCompile Include="shader\vertexLightingOneSkinVS.hlsl">

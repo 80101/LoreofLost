@@ -44,6 +44,7 @@ void BossEnemy::ResetSpacingMatch(const SRT& start, int hp, float range, float i
 	m_spacingSkillLocked = false;
 	m_attackRequest = false;
 	m_resourceAttackRequest = false;
+    m_desiredFlowerTarget=m_firingFlowerTarget=m_flowerAttackRequest=nullptr;m_flowerRequestGeneration=0;
 	m_prototypeAttackPlayer = false;
 	m_prototypeAttackResource = false;
 	m_prototypeFiringResource = false;
@@ -602,15 +603,17 @@ void BossEnemy::UpdatePrototypeMatch(float dt)
             if (m_attackPhase == AttackPhase::Ready) break;
             if (m_attackPhase == AttackPhase::Windup)
             {
-                const Vector3 target = m_prototypeFiringResource ? m_prototypeResourcePosition : m_player->getPos();
+                const Vector3 target = m_firingFlowerTarget ? m_firingFlowerTarget->getPos() :
+                    (m_prototypeFiringResource ? m_prototypeResourcePosition : m_player->getPos());
                 Vector3 offset = target - getPos();
                 offset.y = 0.0f;
                 if (offset.LengthSquared() > m_attackRange * m_attackRange ||
-                    (m_prototypeFiringResource && m_resourceAttackGeneration != m_prototypeResourceGeneration))
+                    (m_prototypeFiringResource && m_resourceAttackGeneration != m_prototypeResourceGeneration) ||
+                    (m_firingFlowerTarget && (m_firingFlowerTarget->IsDead() || m_firingFlowerTarget->GetGeneration()!=m_resourceAttackGeneration)))
                 {
                     /** @details （詳細）実際の射程外中止だけを通知する。確定済み攻撃・資源世代切替・敵自身の退避は成功に数えない。 */
                     const Vector3 escaped=m_player->getPos()-m_spacingAttackPlayerStart;
-                    if (!m_prototypeFiringResource && !m_player->IsDead() &&
+                    if (!m_prototypeFiringResource && !m_firingFlowerTarget && !m_player->IsDead() &&
                         offset.LengthSquared()>m_attackRange*m_attackRange &&
                         escaped.x*offset.x+escaped.z*offset.z>0.001f)
                         ++m_spacingEscapeSequence;
@@ -626,14 +629,16 @@ void BossEnemy::UpdatePrototypeMatch(float dt)
             if (m_attackPhaseTimer > 0.000001f) break;
             if (m_attackPhase == AttackPhase::Windup)
             {
-                m_attackTargetPosition = m_prototypeFiringResource ? m_prototypeResourcePosition : m_player->getPos();
+                m_attackTargetPosition = m_firingFlowerTarget ? m_firingFlowerTarget->getPos() :
+                    (m_prototypeFiringResource ? m_prototypeResourcePosition : m_player->getPos());
                 m_attackPhase = AttackPhase::Committed;
                 m_attackPhaseTimer = m_activeCommitDuration;
             }
             else if (m_attackPhase == AttackPhase::Committed)
             {
                 m_attackReleaseOffset = dt - remaining;
-                if (m_prototypeFiringResource) m_resourceAttackRequest = true;
+                if(m_firingFlowerTarget) {m_flowerAttackRequest=m_firingFlowerTarget;m_flowerRequestGeneration=m_resourceAttackGeneration;}
+                else if (m_prototypeFiringResource) m_resourceAttackRequest = true;
                 else m_attackRequest = true;
                 m_attackPhase = AttackPhase::Recovery;
                 m_attackPhaseTimer = m_activeRecoveryDuration;
@@ -650,11 +655,12 @@ void BossEnemy::UpdatePrototypeMatch(float dt)
     };
     advanceAttackPhase(dt);
     if (m_attackPhase == AttackPhase::Ready && !m_spacingSkillLocked &&
-        (m_prototypeAttackPlayer || m_prototypeAttackResource) && m_attackTimer <= 0.0f &&
+        (m_prototypeAttackPlayer || m_prototypeAttackResource || (m_desiredFlowerTarget && !m_desiredFlowerTarget->IsDead())) && m_attackTimer <= 0.0f &&
         m_player != nullptr && !m_player->IsDead())
     {
-        const bool resourceAttack = m_prototypeAttackResource && !m_prototypeAttackPlayer;
-        const Vector3 target = resourceAttack ? m_prototypeResourcePosition : m_player->getPos();
+        DamageTarget* flower=m_desiredFlowerTarget && !m_desiredFlowerTarget->IsDead() ? m_desiredFlowerTarget : nullptr;
+        const bool resourceAttack = !flower && m_prototypeAttackResource && !m_prototypeAttackPlayer;
+        const Vector3 target = flower ? flower->getPos() : (resourceAttack ? m_prototypeResourcePosition : m_player->getPos());
         Vector3 towardTarget = target - getPos();
         towardTarget.y = 0.0f;
         if (towardTarget.LengthSquared() <= m_attackRange * m_attackRange)
@@ -669,8 +675,9 @@ void BossEnemy::UpdatePrototypeMatch(float dt)
             ++m_spacingAttackSequence;
             m_attackTargetPosition = target;
             m_prototypeFiringResource = resourceAttack;
+            m_firingFlowerTarget=flower;
             m_spacingAttackPlayerStart=m_player->getPos();
-            m_resourceAttackGeneration = m_prototypeResourceGeneration;
+            m_resourceAttackGeneration = flower ? flower->GetGeneration() : m_prototypeResourceGeneration;
             advanceAttackPhase(0.0f);
         }
     }

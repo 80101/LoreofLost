@@ -68,19 +68,27 @@ public:
             m_repathTimer = 0.0f;
         }
     }
-    bool IsSpacingResourceWindup() const { return IsSpacingMatchWindup() && m_prototypeFiringResource; }
-    enum class SpacingAttackTarget { None, Player, Resource };
+    /** @brief （概要）回復花への次の通常攻撃候補を渡す。開始済みの攻撃対象は上書きしない。 */
+    void SetHealingFlowerTarget(DamageTarget* target) { m_desiredFlowerTarget=target; }
+    DamageTarget* GetHealingFlowerTarget() const { return IsSpacingAttackDraw() ? m_firingFlowerTarget : m_desiredFlowerTarget; }
+    DamageTarget* GetHealingFlowerAttackRequest() const { return m_flowerAttackRequest; }
+    int GetHealingFlowerRequestGeneration() const { return m_flowerRequestGeneration; }
+    void ClearHealingFlowerAttackRequest() { m_flowerAttackRequest=nullptr; }
+    bool IsSpacingResourceWindup() const { return IsSpacingMatchWindup() && (m_prototypeFiringResource || m_firingFlowerTarget); }
+    enum class SpacingAttackTarget { None, Player, Resource, Flower };
     SpacingAttackTarget GetSpacingAttackTargetForDisplay(int resourceGeneration) const
     {
         if (!m_spacingMatchMode || m_dead) return SpacingAttackTarget::None;
         // An attack already in progress keeps its target until release, even if the AI replans.
         if (IsSpacingAttackDraw())
         {
+            if(m_firingFlowerTarget) return SpacingAttackTarget::Flower;
             if (!m_prototypeFiringResource) return SpacingAttackTarget::Player;
             return m_resourceAttackGeneration == resourceGeneration
                 ? SpacingAttackTarget::Resource : SpacingAttackTarget::None;
         }
         if (m_spacingSkillLocked) return SpacingAttackTarget::None;
+        if(m_desiredFlowerTarget && !m_desiredFlowerTarget->IsDead()) return SpacingAttackTarget::Flower;
         // Match the same player-first priority used by UpdatePrototypeMatch.
         if (m_prototypeAttackPlayer) return SpacingAttackTarget::Player;
         if (m_prototypeAttackResource && m_prototypeResourceGeneration == resourceGeneration)
@@ -308,6 +316,10 @@ private:
     bool m_prototypeAttackResource = false;
     bool m_prototypeFiringResource = false;
     bool m_resourceAttackRequest = false;
+    DamageTarget* m_desiredFlowerTarget=nullptr; ///< @brief （概要）次に通常攻撃したい花。BattleSceneが寿命を保持する。
+    DamageTarget* m_firingFlowerTarget=nullptr; ///< @brief （概要）準備開始時に確定した花。AIの再判断でも発射まで保持する。
+    DamageTarget* m_flowerAttackRequest=nullptr; ///< @brief （概要）実際の攻撃確定から発生した矢生成要求。
+    int m_flowerRequestGeneration=0; ///< @brief （概要）発射要求の世代。現在の成長状態から推測し直さない。
     int m_prototypeResourceGeneration = 0;
     int m_resourceAttackGeneration = 0;
     Vector3 m_prototypeResourcePosition;

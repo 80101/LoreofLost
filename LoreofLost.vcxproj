@@ -253,6 +253,8 @@
     <ClCompile Include="system\resources\SharedCharacterAssets.cpp" />
     <ClCompile Include="gameplay\environment\FieldBackdrop.cpp" />
     <ClCompile Include="gameplay\environment\ArenaSkirt.cpp" />
+    <ClCompile Include="gameplay\environment\BattleGarden.cpp" />
+    <ClCompile Include="gameplay\battle\BattleGardenConnection.cpp" />
     <ClCompile Include="system\animation\CAnimationMesh.cpp" />
     <ClCompile Include="system\animation\CAnimationMeshBlender.cpp" />
     <ClCompile Include="system\animation\CAnimationObject.cpp" />
@@ -403,6 +405,8 @@
     <ClInclude Include="gameplay\environment\FieldBackdrop.h" />
     <ClInclude Include="ui\field\FieldObjectiveHud.h" />
     <ClInclude Include="gameplay\environment\ArenaSkirt.h" />
+    <ClInclude Include="gameplay\environment\BattleGarden.h" />
+    <ClInclude Include="gameplay\environment\HealingFlowerRules.h" />
     <ClInclude Include="system\animation\CAnimationMesh.h" />
     <ClInclude Include="system\animation\CAnimationMeshBlender.h" />
     <ClInclude Include="system\animation\CAnimationObject.h" />
@@ -566,6 +570,10 @@
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="shader\environmentSkinVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
     </FxCompile>
     <FxCompile Include="shader\vertexLightingOneSkinVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>

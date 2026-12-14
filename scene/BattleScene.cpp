@@ -366,6 +366,7 @@ void BattleScene::draw(uint64_t deltatime)
 				m_enemyArcherAnimation.RefreshPose();
 				m_enemyArcherAnimation.Draw();
 			}
+            m_garden.DrawShadow();
 			m_shadowMap.End();
 			m_camera.Draw();
 			shadowReady = true;
@@ -575,6 +576,7 @@ void BattleScene::draw(uint64_t deltatime)
 				drawFootShadow(e->getPos());
 		}
 	}
+    m_garden.Draw();
 	DrawArenaDecoration(m_mapMinZ, m_mapMaxZ, m_activeArenaMap.Left(), kPlayerTerritoryStoneColor, m_activeArenaMap.map == 0);
 	if (m_activeArenaMap.map == 1) DrawArenaDecoration(m_mapMinZ, m_mapMaxZ, m_activeArenaMap.Right(), kEnemyTerritoryStoneColor);
 	DrawSpacingMatch();
@@ -1703,6 +1705,9 @@ void BattleScene::init()
 		m_mapMaxZ = (std::max)(m_mapMaxZ, vertex.Position.z);
 	}
 	/** @details （詳細）側面と遠景は一度だけ構築する。再戦時は保持し、当たり判定や陣地の境界は変えない。 */
+    /** @details （詳細）花前の短い壁を外周壁へ追加してからグリッドを作る。練習には新しい障害物を持ち込まない。 */
+    m_garden.Initialize(m_floorCollision,Vector3(m_mapMinX,0,m_mapMinZ),Vector3(m_mapMaxX,0,m_mapMaxZ),!GameSession::Practice().requested);
+    m_wallCollision.AppendWallTriangles(m_garden.WallTriangles());
 	const float arenaGround = m_floorCollision.GetGroundHeight((m_mapMinX + m_mapMaxX) * 0.5f,
 		(m_mapMinZ + m_mapMaxZ) * 0.5f);
 	m_arenaSkirt.Initialize(Vector3(m_mapMinX, arenaGround, m_mapMinZ), Vector3(m_mapMaxX, arenaGround, m_mapMaxZ));
@@ -1721,7 +1726,7 @@ void BattleScene::init()
 		m_mapMinZ,
 		m_mapMaxZ,
 		20.0f,
-		m_player->GetWorldBoundingSphere().radius);
+		m_player->GetWorldBoundingSphere().radius,m_garden.Enabled());
 
 	for (auto& s : m_structures)
 	{

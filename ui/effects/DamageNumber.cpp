@@ -19,6 +19,7 @@ void DamageNumber::Start(
     const D2D1_COLOR_F& color)
 {
     m_damage = damage;
+    m_healing=false;
 
     m_baseSize = fontsize;
 
@@ -126,6 +127,12 @@ void DamageNumber::Start(
     m_scale = 1.0f;
 }
 
+void DamageNumber::StartHealing(int amount,const Vector3& position,const Camera& camera)
+{
+    Start(amount,position,Vector3(0,0,1),camera,24.f,D2D1::ColorF(.55f,1.f,.62f));
+    m_healing=true;
+}
+
 void DamageNumber::Update(uint64_t delta)
 {
     float dt =
@@ -185,7 +192,7 @@ void DamageNumber::Draw()
 
     swprintf_s(
         text,
-        L"%d",
+        m_healing ? L"+%d" : L"%d",
         m_damage
     );
 

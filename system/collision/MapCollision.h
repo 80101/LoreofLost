@@ -54,6 +54,8 @@ private:
     uint64_t m_revision=0; ///< @brief （概要）再構築時に更新し、利用側の判定キャッシュを無効化する番号。
     /** @brief （概要）各床三角形を、そのXZ範囲が重なる全セルへ登録する。 */
     void BuildFloorGrid();
+    /** @brief （概要）壁三角形の現内容から検索用空間分割だけを作り直す。床は変更しない。 */
+    void BuildWallGrid();
 
     // =========================
     // 壁Spatial Grid
@@ -113,6 +115,11 @@ public:
     void DrawDebug(const Vector3& center, float radius, const Color& color) const;
 
     bool Build(CStaticMesh* mesh, const Matrix4x4& world, bool includePerimeterWalls = false);
+
+    /** @brief （概要）閉じた固定障害物の面を追加し、既存の外周壁と同じ判定へ登録する。
+     * @param triangles （引数）ワールド座標の壁面。読み込み時のみ呼ぶ。
+     * @details （詳細）更新番号と内容指紋が変わり、古い経路キャッシュは再利用されない。床高さは追加しない。 */
+    void AppendWallTriangles(const std::vector<std::array<Vector3,3>>& triangles);
 
     /** @brief （概要）指定XZの床高さをワールド単位で取得する。
      * @return （戻り値）床に当たれば高さ、当たらなければ0。

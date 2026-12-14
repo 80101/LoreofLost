@@ -77,6 +77,9 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 	const bool resourceBlocksPoke = observed.resourceActive &&
 		DistanceXZ(enemyPosition, observed.resourcePosition) <= m_spacingSettings.attackRange &&
 		distance > m_spacingSettings.attackRange + 55.0f;
+    /** @details （詳細）回復は通常判断の追加候補。陣地からの緊急帰還・予告Qへの回避を優先し、個性倍率や保存値は書き換えない。 */
+    boss->SetHealingFlowerTarget(nullptr);
+    if(!territoryDanger && observed.pokeWindup<=0 && UpdateEnemyHealingPlan(*boss,dt))return;
 
 	/** @details （詳細）Qの脅威を遅延観測から作り、緊急回避へ渡す。 */
 	const Vector3 qEnd = observed.playerPosition + observed.pokeDirection * m_spacingSettings.qRange;

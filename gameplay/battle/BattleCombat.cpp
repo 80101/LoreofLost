@@ -50,7 +50,7 @@ void BattleScene::CreateProjectile(DamageTarget* target)
 		return;
 	}
 
-    if (target == &m_resource && m_player->GetAttackResourceGeneration() != m_resource.GetGeneration()) return;
+    if (m_player->GetAttackResourceGeneration() != target->GetGeneration()) return;
     SpawnAutoShot(true, target,
         ShotSpawnPosition(m_player->getPos(), m_spacingSettings.playerAutoSpawnOffset, m_player->getSRT().rot.y),
         m_player->GetAttackReleaseOffset());
@@ -89,7 +89,7 @@ void BattleScene::SpawnAutoShot(bool fromPlayer, DamageTarget* target, const Vec
     shot->SetSpeed(m_spacingSettings.autoProjectileSpeed);
     shot->SetDamage(FieldCampaignState::kAttackDamage);
     /** @details （詳細）資源の照準高0は資源の基準位置を狙う指定。人物側は設定の照準高さを使い、発射位置の補正値や衝突カプセル半径とは分ける。 */
-    shot->SetAimHeight(target == &m_resource ? 0.0f :
+    shot->SetAimHeight(target == &m_resource || m_garden.Find(target) ? 0.0f :
         (fromPlayer ? m_spacingSettings.playerAutoAimHeight : m_spacingSettings.enemyAutoAimHeight));
     if (target) shot->SetTarget(target);
     else shot->SetPlayerTarget(m_player.get());
@@ -124,6 +124,7 @@ void BattleScene::UpdateSpacingMatch(float dt)
 {
 	if (!m_player) return;
 	const float step = (std::max)(0.0f, dt);
+    m_garden.Advance(step);
 	if (m_resource.IsDead() && !m_practice.Active())
 	{
 		m_resourceTimer = (std::max)(0.0f, m_resourceTimer - step);
@@ -292,13 +293,15 @@ void BattleScene::ResolveCombatFrame(float dt)
     {
         if (arrow->IsDead()) continue;
         const bool resource = arrow->GetTarget() == &m_resource;
-        if (resource && (m_resource.IsDead() || arrow->GetTargetGeneration() != m_resource.GetGeneration()))
+        HealingFlower* flower=m_garden.Find(arrow->GetTarget());
+        if ((resource && (m_resource.IsDead() || arrow->GetTargetGeneration() != m_resource.GetGeneration())) ||
+            (flower && (flower->IsDead() || arrow->GetTargetGeneration()!=flower->GetGeneration())))
         { arrow->Kill(); continue; }
-        const auto sphere = m_resource.GetWorldBoundingSphere();
-        const auto target = resource
+        const auto sphere = flower ? flower->GetWorldBoundingSphere() : m_resource.GetWorldBoundingSphere();
+        const auto target = resource || flower
             ? GM31::GE::Collision::SetBoundingCapsule(sphere.center, sphere.center, sphere.radius)
             : (arrow->IsFromPlayer() ? EnemyHitCapsule(*boss) : PlayerHitCapsule());
-        const Vector3 targetTravel = resource ? Vector3::Zero : (arrow->IsFromPlayer() ? enemyTravel : playerTravel);
+        const Vector3 targetTravel = resource || flower ? Vector3::Zero : (arrow->IsFromPlayer() ? enemyTravel : playerTravel);
         arrow->SetAimCapsule(target);
         arrow->SetCollisionRadius(m_spacingSettings.autoProjectileHitRadius);
         const float begin = std::clamp(arrow->frameBegin, 0.0f, dt);
@@ -313,7 +316,7 @@ void BattleScene::ResolveCombatFrame(float dt)
         {
             m_combatEvents.push_back({begin + contact * duration, arrow->launchedAt, arrow->order,
                 arrow->IsFromPlayer(), resource, arrow->GetTargetGeneration(), arrow->GetDamage(), arrow->GetDirection(), false,false,
-                arrow->GetPreviousPosition()+(arrow->getSRT().pos-arrow->GetPreviousPosition())*contact});
+                arrow->GetPreviousPosition()+(arrow->getSRT().pos-arrow->GetPreviousPosition())*contact,flower});
             arrow->Kill();
         }
         else if (arrow->HasArrived()) arrow->Kill();
@@ -364,7 +367,28 @@ void BattleScene::ResolveCombatFrame(float dt)
     std::stable_sort(m_combatEvents.begin(), m_combatEvents.end(), MatchCombat::Earlier<CombatEvent>);
     for (const CombatEvent& hit : m_combatEvents)
     {
-        if (hit.resource)
+        if (hit.flower)
+        {
+            /** @details （詳細）通常矢と同じ接触時刻順で先着を確定する。Qはこのイベントを作らず、勝利資源の数も増やさない。 */
+            const int hp=hit.fromPlayer ? m_player->GetHP() : boss->GetHP();
+            if (hp<=0 || !hit.flower->growth.TryHarvest(hit.generation)) continue;
+            const int maximum=hit.fromPlayer ? m_player->GetMaxHP() : boss->GetMaxHP();
+            const int amount=HealingFlowerRules::HealedHP(hp,maximum)-hp;
+            if (hit.fromPlayer) m_player->Heal(amount);
+            else boss->Heal(amount);
+            hit.flower->growth.Advance((std::max)(0.f,dt-static_cast<float>(hit.time)));
+            const int healed=(hit.fromPlayer ? m_player->GetHP() : boss->GetHP())-hp;
+            const Vector3 position=hit.fromPlayer ? m_player->getPos() : boss->getPos();
+            if(healed>0)
+            {
+                auto number=std::make_unique<DamageNumber>();
+                number->StartHealing(healed,position+Vector3(0,32,0),m_camera);
+                m_damageNumbers.push_back(std::move(number));
+            }
+            /** @details （詳細）取得確認は既存命中音を高めの音程・控えめな音量で使う。新しい音源や勝利資源の紫演出は追加しない。 */
+            m_sound.Play(SOUND_LABEL_HIT,1.4f,.3f);
+        }
+        else if (hit.resource)
         {
             if (m_resource.IsDead() || m_resource.GetGeneration() != hit.generation) continue;
             const Vector3 resourcePosition=m_resource.getPos();
@@ -466,6 +490,13 @@ void BattleScene::UpdateBattleAttackRequests(uint64_t deltatime)
 		{
 			if (auto* boss = dynamic_cast<BossEnemy*>(e.get()))
 			{
+                if (auto* flower=boss->GetHealingFlowerAttackRequest())
+                {
+                    const int generation=boss->GetHealingFlowerRequestGeneration();
+                    boss->ClearHealingFlowerAttackRequest();
+                    if(!flower->IsDead() && flower->GetGeneration()==generation)
+                        SpawnAutoShot(false,flower,ShotSpawnPosition(boss->getPos(),m_spacingSettings.enemyAutoSpawnOffset,boss->getSRT().rot.y),boss->GetAttackReleaseOffset());
+                }
 				if (boss->IsResourceAttackRequest())
 				{
 					boss->ClearResourceAttackRequest();

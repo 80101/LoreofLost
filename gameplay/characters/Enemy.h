@@ -64,6 +64,9 @@ public:
 	{
 		return m_maxHP; 
 	}
+    /** @brief （概要）生存中だけ指定HPを回復し、最大HPで止める。
+     * @param amount （引数）回復HP。負値や死亡には適用しない。 */
+    void Heal(int amount) { if(m_hp>0 && amount>0) {m_hp+=(std::min)(amount,(std::max)(0,m_maxHP-m_hp));m_hpBar.SetHP(m_hp);} }
 
 	// HPバーへの参照取得
 	HPBar* GetHPBar()

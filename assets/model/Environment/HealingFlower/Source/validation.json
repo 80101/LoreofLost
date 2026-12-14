@@ -1,0 +1,48 @@
+{
+  "maya_version": "2025",
+  "units": "cm",
+  "animation_fps": 30,
+  "frames": [
+    1,
+    31,
+    61
+  ],
+  "states": {
+    "bud": {
+      "bounds": [
+        -31.01781463623047,
+        -0.6500000953674316,
+        -35.5,
+        31.01781463623047,
+        47.18425750732422,
+        35.5
+      ],
+      "render": "C:/LoreofLost/assets/model/Environment/HealingFlower/Previews/flower_bud.png"
+    },
+    "half_open": {
+      "bounds": [
+        -31.01781463623047,
+        -0.6500000953674316,
+        -35.5,
+        31.01781463623047,
+        38.23922348022461,
+        35.5
+      ],
+      "render": "C:/LoreofLost/assets/model/Environment/HealingFlower/Previews/flower_half_open.png"
+    },
+    "full_bloom": {
+      "bounds": [
+        -31.01781463623047,
+        -0.6500000953674316,
+        -35.5,
+        31.01781463623047,
+        28.450000762939453,
+        35.5
+      ],
+      "render": "C:/LoreofLost/assets/model/Environment/HealingFlower/Previews/flower_full_bloom.png"
+    }
+  },
+  "mesh_count": 53,
+  "skin_count": 6,
+  "triangles": 14492
+}

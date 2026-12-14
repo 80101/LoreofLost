@@ -25,6 +25,11 @@ public:
     );
 
     void Update(uint64_t delta);
+    /** @brief （概要）既存の浮上・フェードを使い、回復だけ緑色の「+HP」で表示する。
+     * @param amount （引数）実際に増えたHP。最大HPで切り詰めた後の値。
+     * @param position （引数）表示を開始するワールド座標。
+     * @param camera （引数）現在の投影カメラ。 */
+    void StartHealing(int amount,const Vector3& position,const Camera& camera);
 
     void Draw();
 
@@ -66,6 +71,7 @@ private:
 
     // ダメージ値
     int m_damage = 0;
+    bool m_healing=false; ///< @brief （概要）回復数値にだけ+記号を付ける。ダメージの既存表示は変えない。
 
     // 画面上の位置
     Vector2 m_screenPosition = Vector2(0, 0);

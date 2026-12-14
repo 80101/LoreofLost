@@ -136,6 +136,9 @@ public:
 	{
 		return m_maxHP;
 	}
+    /** @brief （概要）生存中のHPだけ回復し、最大HPを超えない。
+     * @param amount （引数）回復するHP。0以下なら変更しない。死亡からの復活には使わない。 */
+    void Heal(int amount) { if(m_hp>0 && amount>0) m_hp+=(std::min)(amount,(std::max)(0,m_maxHP-m_hp)); }
 
 	// スタック数取得
 

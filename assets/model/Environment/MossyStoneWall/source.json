@@ -1,0 +1,55 @@
+{
+  "author": {
+    "Amal Kumar": "All"
+  },
+  "licensePage": "https://polyhaven.com/license",
+  "acquiredDate": "2026-12-14",
+  "license": "CC0-1.0",
+  "assetId": "mossy_stone_wall",
+  "source": "https://polyhaven.com/a/mossy_stone_wall",
+  "files": [
+    {
+      "file": "Textures/mossy_stone_wall_diff_2k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/mossy_stone_wall/mossy_stone_wall_diff_2k.png",
+      "bytes": 26498120,
+      "sha256": "c25917732ff9935aed10d8e817c4df422fc67c3af6dceae993881a0a346175f6",
+      "md5": "a30a4f723703f73304de36882529d086",
+      "map": "Diffuse"
+    },
+    {
+      "file": "Textures/mossy_stone_wall_nor_dx_2k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/mossy_stone_wall/mossy_stone_wall_nor_dx_2k.png",
+      "bytes": 27355852,
+      "sha256": "3a3ceac3c6a6182f2441e7e4075d8c0319d6a18a73fbf339b20ed1dec386cd69",
+      "md5": "d6a1dca06e2eaf0a61f9a19bb91aaebb",
+      "map": "nor_dx"
+    },
+    {
+      "file": "Textures/mossy_stone_wall_ao_2k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/mossy_stone_wall/mossy_stone_wall_ao_2k.png",
+      "bytes": 5999007,
+      "sha256": "b64e087ebf5fca13555071f961223e32e6a4f683b36e68f672a41e9e26bddefc",
+      "md5": "09bd1ced40c34f2a5a2f100738af6da3",
+      "map": "AO"
+    },
+    {
+      "file": "Textures/mossy_stone_wall_rough_2k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/mossy_stone_wall/mossy_stone_wall_rough_2k.png",
+      "bytes": 7006649,
+      "sha256": "85f5c462b969c489123bed238ad57d03ac7f4bc76d7c92a7e0a9b4a595fbfadd",
+      "md5": "773f26f1289b8c6ea3a8cdedff9f02af",
+      "map": "Rough"
+    },
+    {
+      "file": "Textures/mossy_stone_wall_disp_2k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/mossy_stone_wall/mossy_stone_wall_disp_2k.png",
+      "bytes": 6666363,
+      "sha256": "af79caf0c1a977a87907f481680f977397ffde6b414073588a8231a3cfc9608a",
+      "md5": "49dc3bb373a83aad87459c5444f748f2",
+      "map": "Displacement"
+    }
+  ],
+  "asset": "Mossy Stone Wall",
+  "resolution": "2k",
+  "modified": false
+}

@@ -449,6 +449,7 @@ void BattleScene::ResetMatch()
 	m_playerPoke = PokeState{};
 	m_enemyPoke = PokeState{};
 	m_resource.Reset();
+    m_garden.Reset(!m_practice.Active());m_flowerAiTimer=0;m_enemyFlowerGoal=nullptr;
 	m_resourceTimer = 2.5f;
 	m_resourceWaitDuration = 2.5f;
 	m_resourceVisualAge = 0.0f;

@@ -246,6 +246,27 @@ bool MapCollision::Build(CStaticMesh* mesh, const Matrix4x4& world, bool include
     }
 
 
+    BuildWallGrid();
+    return true;
+}
+
+void MapCollision::AppendWallTriangles(const std::vector<std::array<Vector3,3>>& triangles)
+{
+    if (triangles.empty()) return;
+    for(const auto& p:triangles)
+    {
+        Vector3 normal=(p[1]-p[0]).Cross(p[2]-p[0]);
+        if(normal.LengthSquared()<=1.e-8f) continue; // @brief （概要）面積0の面を除外し、法線の正規化を保護する。
+        normal.Normalize();m_wallTriangles.push_back({p[0],p[1],p[2],normal});
+    }
+    ++m_revision;
+    BuildWallGrid();
+}
+
+void MapCollision::BuildWallGrid()
+{
+    m_wallGrid.clear();m_wallGridWidth=m_wallGridHeight=0;
+    if(m_wallTriangles.empty()) return;
     // 壁全体の範囲を取得
     float minX = FLT_MAX;
     float maxX = -FLT_MAX;
@@ -317,7 +338,6 @@ bool MapCollision::Build(CStaticMesh* mesh, const Matrix4x4& world, bool include
         AddWallTriangleToGrid(i, m_wallTriangles[i]);
     }
 
-    return true;
 }
 
 float MapCollision::GetGroundHeight(const float& x, const float& z) const

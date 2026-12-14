@@ -175,7 +175,7 @@ DamageTarget* BattleScene::PickTarget()
 			clickSphere, hitDistance))
 			return &m_resource;
 	}
-	return nullptr;
+    return m_garden.Pick(GetMouseRay());
 }
 
 /** @brief （概要）通常攻撃の直接指定と、硬直中の指示を既存の規則で反映する。 */
@@ -223,6 +223,10 @@ void BattleScene::UpdateAttackMove()
 	{
 		nearest = &m_resource;
 	}
+    /** @details （詳細）簡単操作の攻撃移動でも満開の花を取得できる。Qやつぼみは対象にしない。 */
+    for (auto& flower:m_garden.Flowers())
+        if (!flower.IsDead() && MatchCombat::ConsiderAttackMoveTarget(m_player->getPos(),
+            m_attackMoveClickPosition,flower.getPos(),m_player->GetAttackRange(),nearestDistance)) nearest=&flower;
 	if (nearest)
 	{
 		m_attackMoveActive = false;

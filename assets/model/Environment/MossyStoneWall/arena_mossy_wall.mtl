@@ -1,0 +1,8 @@
+newmtl mossy_stone
+Ka 0.23 0.25 0.20
+Kd 0.82 0.86 0.74
+Ks 0.04 0.04 0.03
+Ns 8
+d 1
+illum 2
+map_Kd mossy_stone_wall_diff_2k.png

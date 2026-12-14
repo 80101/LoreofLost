@@ -19,6 +19,7 @@
 #include "../gameplay/characters/Player.h"
 #include "../gameplay/environment/FieldBackdrop.h"
 #include "../gameplay/environment/ArenaSkirt.h"
+#include "../gameplay/environment/BattleGarden.h"
 #include "../gameplay/world/Wall.h"
 #include "../gameplay/characters/Enemy.h"
 #include "../gameplay/projectiles/Projectile.h"
@@ -215,6 +216,7 @@ public:
         bool territory = false;
         bool q = false; ///< @brief （概要）Qの命中結果か。通常矢と陣地ダメージはfalse。
         Vector3 contactPosition=Vector3::Zero; ///< @brief （概要）接触時刻のワールド座標。命中光を出す位置。
+        HealingFlower* flower=nullptr; ///< @brief （概要）通常矢の回復花への命中。勝利条件用資源・人物への命中とは別に処理する。
     };
     struct TerritoryClock
     {
@@ -278,6 +280,11 @@ public:
 	void DrawAttackRanges();
 	bool m_qAimReady = false;
 	MatchResource m_resource;
+    BattleGarden m_garden; ///< @brief （概要）1対1の花2株と短い壁。練習中は無効、保存済み設定は変更しない。
+    float m_flowerAiTimer=0.f; ///< @brief （概要）花の候補・経路を確認するまでのシミュレーション秒。毎フレーム探索しない。
+    HealingFlower* m_enemyFlowerGoal=nullptr; ///< @brief （概要）敵が回復を狙う花。満開消失時は通常判断へ戻す。
+    /** @brief （概要）回復が必要な敵だけ、到達できる花を間欠探索して既存攻撃段階へ接続する。 */
+    bool UpdateEnemyHealingPlan(BossEnemy& boss,float seconds);
 	float m_resourceTimer = 2.5f;
 	/** @brief （概要）今回の資源待機開始時の秒数。途中の設定変更で円が跳ばないよう保持する。 */
 	float m_resourceWaitDuration = 2.5f;

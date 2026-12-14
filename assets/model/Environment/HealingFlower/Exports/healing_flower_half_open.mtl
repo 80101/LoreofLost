@@ -1,0 +1,40 @@
+newmtl ivory_petal_SG
+illum 4
+Kd 1.00 1.00 1.00
+Ka 0.00 0.00 0.00
+Tf 1.00 1.00 1.00
+map_Kd ../Textures/ivory_petal.png
+Ni 1.00
+Ks 0.16 0.14 0.09
+newmtl leaf_green_SG
+illum 4
+Kd 1.00 1.00 1.00
+Ka 0.00 0.00 0.00
+Tf 1.00 1.00 1.00
+map_Kd ../Textures/leaf_green.png
+Ni 1.00
+Ks 0.16 0.14 0.09
+newmtl nectar_gold_SG
+illum 4
+Kd 1.00 1.00 1.00
+Ka 0.00 0.00 0.00
+Tf 1.00 1.00 1.00
+map_Kd ../Textures/nectar_gold.png
+Ni 1.00
+Ks 0.16 0.14 0.09
+newmtl petal_back_SG
+illum 4
+Kd 1.00 1.00 1.00
+Ka 0.00 0.00 0.00
+Tf 1.00 1.00 1.00
+map_Kd ../Textures/petal_back.png
+Ni 1.00
+Ks 0.16 0.14 0.09
+newmtl stem_green_SG
+illum 4
+Kd 1.00 1.00 1.00
+Ka 0.00 0.00 0.00
+Tf 1.00 1.00 1.00
+map_Kd ../Textures/stem_green.png
+Ni 1.00
+Ks 0.16 0.14 0.09
