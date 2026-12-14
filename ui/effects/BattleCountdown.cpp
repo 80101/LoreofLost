@@ -2,6 +2,10 @@
  * @brief （概要）開始カウントダウンの画像と効果音。
  * @details （詳細）状態はBattleSceneが所有し、呼び出し位置・描画順・時間進行を維持する。
  */
+/** @details （詳細）数値の表記：ImVec2と描画APIの位置・線幅・角丸は画面px（scaleが掛かる値は基準解像度からの拡縮前）。
+ * IM_COL32はRGBA各0～255、UVは画像の正規化位置0～1。
+ * 画像の切り出しの分母は素材の元ピクセル寸法で、色や配置の調整値と混同しない。
+ */
 #include "../../scene/BattleScene.h"
 #include "../battle/BattleUiText.h"
 #include "../../system/imgui/imgui.h"

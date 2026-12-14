@@ -31,6 +31,11 @@ namespace BattleConfiguration {
 		float commit = 0.20f;
 		float recovery = 0.50f;
 	};
+	/** @details （詳細）ここで宣言する数値はゲーム調整の既定値。
+	 * 距離はワールド単位、時間は各メンバー記載の秒、colorはRGBAの0～1、Offset/Scaleは該当UIの基準位置・寸法に対する補正。
+	 * 実行中の時計や計測値ではなく、保存キーがない時にも使う。
+	 * 根拠が未記録の見た目・バランス値は従来値を維持する。
+	 */
 	struct SpacingMatchSettings
 	{
 		float seVolume=1.0f; ///< @brief （概要）1対1専用のSE全体音量。各音の個別音量に掛け、タイトルのSEには影響しない。

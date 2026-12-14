@@ -68,6 +68,7 @@ void player::update(uint64_t dt) {
 	{
 		m_attackCooldownTimer = (std::max)(0.0f, m_attackCooldownTimer - delta);
 	}
+	/** @details （詳細）3は準備→確定→後隙→待機を1更新で進めるための遷移上限。0.000001秒以下の残り時間を完了扱いにして浮動小数点の端数で遷移が止まるのを避ける。 */
 	const auto advanceAttackPhase = [this, delta](float step)
 	{
 		float remaining = (std::max)(0.0f, step);

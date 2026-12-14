@@ -88,6 +88,7 @@ void BattleScene::SpawnAutoShot(bool fromPlayer, DamageTarget* target, const Vec
     shot->SetFromPlayer(fromPlayer);
     shot->SetSpeed(m_spacingSettings.autoProjectileSpeed);
     shot->SetDamage(FieldCampaignState::kAttackDamage);
+    /** @details （詳細）資源の照準高0は資源の基準位置を狙う指定。人物側は設定の照準高さを使い、発射位置の補正値や衝突カプセル半径とは分ける。 */
     shot->SetAimHeight(target == &m_resource ? 0.0f :
         (fromPlayer ? m_spacingSettings.playerAutoAimHeight : m_spacingSettings.enemyAutoAimHeight));
     if (target) shot->SetTarget(target);
@@ -372,6 +373,7 @@ void BattleScene::ResolveCombatFrame(float dt)
             ++resources;
             if(hit.fromPlayer && m_practice.Active())m_practice.CollectedResource();
             if (hit.q) m_qOutcomes.Succeed(hit.order);
+            /** @details （詳細）配列の0/1は自分/敵、0～4は資源5枠の番号。0.75は新規取得枠の強調秒数、紫の欠片開始位置のY+8はワールド高さの見た目補正。 */
             m_resourceFeedback[hit.fromPlayer ? 0 : 1][std::clamp(resources-1,0,4)]=0.75f;
             AddCombatFeedback(2,resourcePosition+Vector3(0,8,0),hit.direction,hit.fromPlayer);
             AddCombatFeedback(hit.q ? 1 : 0,resourcePosition+Vector3(0,8,0),hit.direction,hit.fromPlayer);

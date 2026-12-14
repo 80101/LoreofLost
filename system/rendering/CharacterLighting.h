@@ -9,6 +9,9 @@ public:
     struct Settings {
         bool enabled=true;
         std::array<float,3> keyColor{1.f,.94f,.82f},fillColor{.72f,.84f,1.f},backColor{1.f,.94f,.8f},ambientColor{.8f,.9f,1.f};
+        /** @details （詳細）RGB初期値は各0～1の光色、Intensityは色へ掛ける無次元倍率。
+         * 1.15/0.32/0.45/0.22は主光・補助光・背面光・環境光の調整初期値で、測光による物理光量ではない。
+         */
         float keyIntensity=1.15f,fillIntensity=.32f,backIntensity=.45f,ambientIntensity=.22f;
         float fillAzimuth=-35,fillElevation=25,backAzimuth=160,backElevation=35; ///< @brief （概要）カメラ側を水平0度、右側を90度とする光源側の角度。高さは度。
         /** @brief （概要）保存値の欠損は初期値で補完し、非有限値・範囲外による異常描画を防ぐ。 */

@@ -234,6 +234,10 @@ void FieldScene::UpdateNavigationJob()
     /** @details （詳細）安全経路が尽きそうな場合だけ最大2msを使う。通常は1ms、短縮は移動開始後の余裕で処理する。 */
     const bool urgent=job.phase!=NavigationJob::Phase::Smooth &&
         (!m_hasMoveGoal || FlatDistance(m_player,m_movementSegment.end)<32.0f);
+    /** @details （詳細）通常1000・経路不足時2000は1更新の探索予算（マイクロ秒）。
+     * 先行区間延長の250もマイクロ秒。
+     * いずれもCPU処理を譲る目安で、フレーム時間や経路完成時間を保証する値ではない。
+     */
     const auto deadline=begin+std::chrono::microseconds(urgent ? 2000 : 1000);
     m_measuringNavigation=true;
     ++m_navigationFrames;

@@ -39,10 +39,12 @@ void BattleScene::UpdateCombatFeedback(float seconds)
 void BattleScene::AddGuardFeedback(bool q,const Vector3& position,const Vector3& direction)
 {
     if(m_practice.Active() || m_spacingMatchEnded)return;
+    /** @details （詳細）通常矢0.65・Q0.75は防御音の個別音量倍率。全体SEと対戦SEの音量へ追加で掛ける。1は原音の音程を保つ再生倍率。 */
     if(m_guardSoundGate.TryPlay())m_sound.Play(q ? SOUND_LABEL_GUARD_Q : SOUND_LABEL_GUARD_ARROW,1.f,q ? .75f : .65f);
     const auto settings=m_spacingSettings.spacingBonus.Validated();
     if(!settings.guardMembraneEnabled && !settings.guardSparksEnabled)return;
     /** @details （詳細）同時表示は8接触まで。新しい接触を優先し、他の命中・資源表示はこの上限で削除しない。 */
+    /** @details （詳細）8は同時に保持する防御接触の上限。kindの4・5は通常矢・Qの防御表示IDであり、色や攻撃力の値ではない。 */
     if(std::count_if(m_feedbackSprites.begin(),m_feedbackSprites.end(),[](const FeedbackSprite& s){return s.kind>=4;})>=8) {
         const auto oldest=std::find_if(m_feedbackSprites.begin(),m_feedbackSprites.end(),[](const FeedbackSprite& s){return s.kind>=4;});
         m_feedbackSprites.erase(oldest);
@@ -58,6 +60,7 @@ void BattleScene::AddGuardFeedback(bool q,const Vector3& position,const Vector3&
  * @param fromPlayer （引数）攻撃者・取得者がプレイヤーか。 */
 void BattleScene::AddCombatFeedback(int kind,const Vector3& position,const Vector3& direction,bool fromPlayer)
 {
+	/** @details （詳細）種別2の5枚は資源取得の欠片数。他は一接触一表示。96は全演出の保持上限、0.44・0.035・0.3・0.24は実表示秒数と欠片ごとの寿命差。 */
 	const int count=kind==2 ? 5 : 1;
 	for (int i=0;i<count;++i)
 	{
@@ -106,6 +109,7 @@ void BattleScene::DrawCombatFeedback()
 		const float textAlpha=std::clamp((success.textSeconds-age)/(std::min)(.28f,success.textSeconds),0.f,1.f);
 		Vector3 foot=m_player->getPos();
 		foot.y=m_floorCollision.GetGroundHeight(foot.x,foot.z)+.5f;
+		/** @details （詳細）16は初期半径、14は追加の拡大量（ワールド単位）、0.35は拡大に使う実秒数。ringScaleはその半径全体へ掛ける。 */
 		const float radius=(16.f+14.f*(std::min)(1.f,age/.35f))*success.ringScale;
 		if (success.ringEnabled && ringAlpha>0) for (int ring=0;ring<2;++ring) for (int i=0;i<64;++i)
 		{
@@ -132,6 +136,7 @@ void BattleScene::DrawCombatFeedback()
 	if(m_spacingSettings.spacingBonus.invulnerabilityRingEnabled && !m_practice.Active() && !m_gameMenu.Paused() && !m_player->IsDead() && m_player->SuccessBonus().Invulnerable()) {
 		Vector3 foot=m_player->getPos();foot.y=m_floorCollision.GetGroundHeight(foot.x,foot.z)+1;
 		const float glow=m_player->SuccessBonus().InvulnerabilityGlow();
+		/** @details （詳細）19は無敵リングの初期半径、4は拡大幅（ワールド単位）、0.07は拡大を終える戦闘秒数。輪郭光とは別の見た目だけの値。 */
 		const float radius=19.f+4.f*std::clamp(m_player->SuccessBonus().InvulnerabilityAge()/.07f,0.f,1.f);
 		for(int i=0;i<64;++i) {
 			const float a=i*2*PI/64,b=(i+1)*2*PI/64;ImVec2 p,q;
@@ -174,6 +179,10 @@ void BattleScene::DrawCombatFeedback()
 		}
 		ImVec2 center,edge,direction;
 		if (!project(position,center)) continue;
+		/** @details （詳細）48・34はQ・通常矢の防御、28は資源片、65・90は通常・Q系の基準幅（ワールド単位）。
+		 * 260は720p時の画面上限px。
+		 * 色の各整数はRGBAの0～255、線幅は画面px。
+		 */
 		const float worldWidth=sprite.kind>=4 ? (sprite.kind==5 ? 48.f : 34.f) : (sprite.kind==2 ? 28.f : (sprite.kind==0 ? 65.f : 90.f));
 		if (!project(position+right*worldWidth,edge)) continue;
 		float width=std::abs(edge.x-center.x);
@@ -189,6 +198,7 @@ void BattleScene::DrawCombatFeedback()
 			const auto& appearance=settings.guardAppearance[sprite.kind==5 ? 1 : 0];
 			const float membraneT=std::clamp(sprite.age/appearance.membrane.seconds,0.f,1.f);
 			const float sparksT=std::clamp(sprite.age/appearance.sparks.seconds,0.f,1.f);
+			/** @details （詳細）1から正規化経過を引いた値の二乗で消す。濃さは不透明度倍率で、膜・火花の有効時間や無敵時間には影響しない。 */
 			const float membraneAlpha=(1-membraneT)*(1-membraneT)*appearance.membrane.opacity;
 			const float sparksAlpha=(1-sparksT)*(1-sparksT)*appearance.sparks.opacity;
 			const float membraneWidth=width*appearance.membrane.scale,sparksWidth=width*appearance.sparks.scale;
@@ -196,6 +206,7 @@ void BattleScene::DrawCombatFeedback()
 			const auto point=[&](float x,float y){return ImVec2(center.x+x*c-y*s,center.y+x*s+y*c);};
 			/** @details （詳細）接触位置の小さな膜を広げて消す。Qの軌道は曲げず、反射したような弾は追加しない。 */
 			if(settings.guardMembraneEnabled && membraneAlpha>0) {
+				/** @details （詳細）32は膜の楕円の分割数。横半径0.10→0.17、縦半径0.28→0.46は投影基準幅に対する割合。値を増やす方向の半径だけが広がる。 */
 				ImVec2 vertices[32];
 				for(int i=0;i<32;++i) {
 					const float phase=i*2*PI/32;
@@ -207,6 +218,10 @@ void BattleScene::DrawCombatFeedback()
 			}
 			if(settings.guardSparksEnabled && sparksAlpha>0) {
 				quad(m_combatFeedbackTextures[0],center,sparksWidth*.55f,1,angle,.45f*sparksAlpha);
+				/** @details （詳細）5は火花の本数。
+				 * PI±0.95ラジアンへ0.475刻みで散らす。
+				 * 0.06は初期距離、0.42と0.05は移動幅、0.14は線の長さ、0.6は終盤の短縮率で、いずれも投影幅への割合。
+				 */
 				for(int i=0;i<5;++i) {
 					const float a=PI-.95f+i*.475f;
 					const float radius=sparksWidth*(.06f+sparksT*(.42f+.05f*(i%2)));

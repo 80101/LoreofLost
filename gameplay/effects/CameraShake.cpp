@@ -152,6 +152,9 @@ void CameraShake::Update(uint64_t delta)
     // X / Y / Z で別の場所を参照
     //========================================
 
+    /** @details （詳細）OctaveNoiseの3は重ねる層数、0.5は層ごとの振幅減衰、2は周波数倍率。
+     * Y・Zへ足す100・200は別のノイズ位置を参照するための位相差で、ワールド位置の移動量ではない。
+     */
     float x =
         m_perlinX.OctaveNoise(
             m_noiseTime,

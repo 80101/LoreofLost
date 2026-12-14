@@ -9,6 +9,9 @@ void FieldGuardianAi::Sanitize(Settings& s)
 {
     const Settings defaults;
     const auto clamp=[](float v,float fallback,float low,float high) { return std::isfinite(v) ? std::clamp(v,low,high) : fallback; };
+    /** @details （詳細）vision・leash・arrival・repathDistanceはワールド距離、speedは毎秒のワールド距離、chaseSecondsとrepathSecondsは秒。
+     * 以下の上下限は編集・不正データ補正の範囲で、索敵・帰還条件そのものの固定値ではない。
+     */
     s.vision=clamp(s.vision,defaults.vision,50,1500);
     s.speed=clamp(s.speed,defaults.speed,10,500);
     s.chaseSeconds=clamp(s.chaseSeconds,defaults.chaseSeconds,0.5f,60);

@@ -18,6 +18,10 @@ struct CHARACTER_IN {
  * @details （詳細）補間した法線をピクセルで正規化する。既存の材質色・テクスチャ・透明度を維持し、
  * キーの方向は地面の影と共通。補助光はキャラクターの暗部を見せるために限定する。 */
 float4 main(CHARACTER_IN input) : SV_Target {
+    /** @details （詳細）1e-12は法線の長さの二乗が退化しているかの下限。
+     * 逆平方根の発散を防ぎ、無効な法線は上向き(0,1,0)へ代替する。
+     * saturateの0～1は裏側の拡散光を0にする範囲。
+     */
     float lengthSquared=dot(input.WorldNormal,input.WorldNormal);
     float3 n=lengthSquared>1e-12 ? input.WorldNormal*rsqrt(max(lengthSquared,1e-12)) : float3(0,1,0);
     float3 light=saturate(dot(n,-KeyDirection.xyz))*KeyColor.rgb+

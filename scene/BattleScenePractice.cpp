@@ -1,6 +1,10 @@
 ﻿/** @file
  * @brief （概要）移動・陣地・攻撃・Q・間合い・資源取得の練習進行と案内表示。
  */
+/** @details （詳細）数値の表記：ImVec2と描画APIの位置・線幅・角丸は画面px（scaleが掛かる値は基準解像度からの拡縮前）。
+ * IM_COL32はRGBA各0～255、UVは画像の正規化位置0～1。
+ * 画像の切り出しの分母は素材の元ピクセル寸法で、色や配置の調整値と混同しない。
+ */
 #include "../ui/CursorController.h"
 #include "BattleScene.h"
 #include "../system/scene/SceneManager.h"

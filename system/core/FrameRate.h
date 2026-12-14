@@ -15,6 +15,7 @@ namespace FrameRate
     inline float Blend(float rate,float seconds)
     {
         if(seconds<=0) return 0;
+        /** @details （詳細）65は旧調整時の基準fps。指数65×秒が旧方式の更新回数に相当する。1-rateは残る差の比率であり、65へ制限する待機処理ではない。 */
         return 1.0f-std::pow(1.0f-(std::clamp)(rate,0.0f,1.0f),65.0f*seconds);
     }
 }

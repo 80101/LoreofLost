@@ -13,6 +13,9 @@ struct BattleEndingSettings {
     /** @brief （概要）従来の見た目と時間に対応する初期値を取得する。
      * @param won （引数）勝利ならtrue、敗北ならfalse。
      * @return （戻り値）対象の初期設定。 */
+    /** @details （詳細）0.88/1.08は勝利/敗北の登場秒数、0.54/0.34は保持秒数、0.43は共通退場秒数。
+     * 1/0.88と1/0.92は初期寸法から通常寸法への拡大率で、時間の逆数として使用している値ではない。
+     */
     static BattleEndingSettings Defaults(bool won) {return {1,won ? 1/.88f : 1/.92f,won ? .88f : 1.08f,won ? .54f : .34f,.43f};}
     /** @brief （概要）不正な数値を初期値へ戻し、演出が終了できる範囲へ制限する。
      * @param won （引数）初期値に使う勝敗。

@@ -593,6 +593,7 @@ void BossEnemy::UpdatePrototypeMatch(float dt)
         m_hitReactionTimer += dt;
         if (m_hitReactionTimer >= m_hitReactionDuration) m_hitReactionActive = false;
     }
+    /** @details （詳細）3は準備・確定・後隙の遷移上限、0.000001は残り時間を完了とみなす秒数。方向と移動量の比較に用いる0.001は積の閾値で、距離そのものではない。 */
     const auto advanceAttackPhase = [this, dt](float step)
     {
         float remaining = (std::max)(0.0f, step);

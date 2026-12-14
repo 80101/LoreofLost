@@ -17,6 +17,7 @@ inline float DistanceSquared(Point a,Point b){const float x=a.x-b.x,z=a.z-b.z;re
 template<class CanMove> Point Refine(Point from,Point target,CanMove canMove){
     if(canMove(from,target))return target;
     float low=0,high=1;
+    /** @details （詳細）12は安全地点を絞る二分探索回数。元区間の約1/4096まで区間幅を縮める。0.5は安全側と危険側の中点を求める比率。 */
     for(int i=0;i<12;++i){
         const float t=(low+high)*.5f;
         Point p{from.x+(target.x-from.x)*t,from.z+(target.z-from.z)*t};
@@ -37,6 +38,7 @@ template<class CanMove> Point Refine(Point from,Point target,CanMove canMove){
 template<class CanMove> Point Resolve(Point start,Point click,const std::vector<Point>& centers,float cellSize,CanMove canMove){
     Point best=Refine(start,click,canMove);
     float bestDistance=DistanceSquared(best,click),bestTravel=DistanceSquared(best,start);
+    /** @details （詳細）0.001はセル境界を跨がないために半幅から引くワールド距離。後段の0.0001は距離の二乗同士を比較する許容差で、こちらはワールド単位の二乗。 */
     const float half=(std::max)(0.f,cellSize*.5f-.001f);
     for(Point center:centers){
         Point target{std::clamp(click.x,center.x-half,center.x+half),std::clamp(click.z,center.z-half,center.z+half)};

@@ -85,6 +85,7 @@ void MoveIndicator::Project(const std::vector<Vector3>& shape,const Color& color
     for (const auto& t : m_triangles)
     {
         const float area=CrossXZ(t[1]-t[0],t[2]-t[0]);
+        /** @details （詳細）0.0001はXZ外積で得た符号付き面積（ワールド単位の二乗）への退化閾値。面積が小さすぎる三角形へ投影しない。 */
         if (std::abs(area)<0.0001f) continue;
         std::vector<Vector3> polygon=shape;
         /** @details （詳細）床の3辺で図形を切り抜く。断片ごとに床の傾きを使うので、折れ目でも埋まらない。 */

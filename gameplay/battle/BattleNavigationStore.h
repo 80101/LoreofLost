@@ -38,6 +38,7 @@ inline double Milliseconds(Clock::time_point start) {return std::chrono::duratio
  * @details （詳細）床・壁の精密判定は繰り返さず、条件識別とファイル整合性で生成結果の対応を保証する。 */
 inline bool Validate(const Data& d,const std::vector<BattleMoveGoal::Point>& expected,int width) {
     const size_t n=expected.size();
+    /** @details （詳細）4000000は復元時のセル数上限。下の隣接検証はXZ差±1以内の8近傍だけを許可し、-1の領域番号は安全セルとして登録されていないことを表す。 */
     if(width<=0||n==0||n>4000000||n%width||d.centers.size()!=n||d.links.size()!=n||d.region.size()!=n||d.regions.size()>n)return false;
     for(size_t i=0;i<n;++i){
         const auto p=d.centers[i],e=expected[i];
@@ -88,6 +89,9 @@ inline std::shared_ptr<const Data> Load(const std::filesystem::path& directory,c
         const size_t n=expected.size();if(!n||n>4000000)return {};
         const auto bin=directory/"battle_navigation.bin",json=directory/"battle_navigation.json";
         const auto size=std::filesystem::file_size(bin);
+        /** @details （詳細）20バイトは固定ヘッダー分、セル数×16～56は本形式で許容するペイロードサイズ境界、16384バイトはJSONメタ情報の上限。
+         * 破損・過大確保を拒否する境界で、マップ寸法ではない。
+         */
         if(size<20+n*16||size>20+n*56||std::filesystem::file_size(json)>16384)return {};
         std::vector<uint8_t> bytes(static_cast<size_t>(size));std::ifstream in(bin,std::ios::binary);
         if(!in.read(reinterpret_cast<char*>(bytes.data()),static_cast<std::streamsize>(bytes.size())))return {};

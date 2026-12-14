@@ -22,6 +22,7 @@ class player : public gameobject {
 	*/
 	// debug用
 public:
+	/** @details （詳細）1.7と0.002は旧方式の1更新分の移動量・回転角、0.2は旧方式の補間率。対戦の移動速度は別の秒基準設定であり、ここを変更しても同じ役割にはならない。 */
 	inline static float VALUE_MOVE_MODEL = 1.7f;				// 移動量
 	inline static float VALUE_ROTATE_MODEL = PI * 0.002f;		// 回転量
 	inline static float RATE_ROTATE_MODEL = 0.2f;				// 回転割合	

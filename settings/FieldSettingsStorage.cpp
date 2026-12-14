@@ -2,6 +2,10 @@
  * @brief （概要）フィールド設定の既存形式の読込・保存。
  * @details （詳細）探索状態はFieldSceneが所有する。移動・表示・設定で同じ状態を参照する。
  */
+/** @details （詳細）保存処理の数値：各キーのclamp範囲は読込時の補正範囲、既定値は欠落・不正値の復旧用。
+ * setprecisionは出力小数桁数、0/1は保存用のフラグ。
+ * 配列の人物・部品番号は既存JSONの対応であり、順番を変えると別の設定として復元される。
+ */
 #include "../scene/FieldScene.h"
 #include "FieldSettingsDetail.h"
 #include "../system/scene/SceneManager.h"

@@ -15,6 +15,7 @@ public:
     void Advance(float seconds) {if(std::isfinite(seconds)&&seconds>0)m_remaining=(std::max)(0.f,m_remaining-seconds);}
     /** @brief （概要）再生可能なら待ち時間を確保する。
      * @return （戻り値）今回だけ防御音を再生してよい場合はtrue。 */
+    /** @details （詳細）0.1は防御SEを再生してから次を許可するまでの実秒数。音の長さや無敵時間ではなく、同時命中の音の重なりを制限する。 */
     bool TryPlay() {if(m_remaining>0)return false;m_remaining=.1f;return true;}
     /** @brief （概要）再戦・決着へ再生制限を持ち越さない。 */
     void Reset() {m_remaining=0;}

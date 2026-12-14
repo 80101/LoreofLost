@@ -106,6 +106,10 @@ void ShadowMap::BindGround(float opacity)
 {
     if (!m_ready || m_groundBound) return;
     struct ShadowConstants { Matrix4x4 lightViewProjection; Vector4 settings; };
+    /** @details （詳細）settingsは順に1テクセルのUV幅・比較深度バイアス0.0008・影の濃さ・未使用成分。
+     * バイアスは投影深度0～1上の差で、ワールド距離ではない。
+     * b8・t1・s1は対応HLSLの結合番号、API引数の1は資源の個数。
+     */
     const ShadowConstants constants{ m_lightViewProjection.Transpose(), Vector4(1.0f / kResolution, 0.0008f, std::clamp(opacity, 0.0f, 1.0f), 0.0f) };
     auto* context = Renderer::GetDeviceContext();
     context->VSGetConstantBuffers(8, 1, m_previousVertexConstants.ReleaseAndGetAddressOf());

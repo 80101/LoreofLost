@@ -42,6 +42,7 @@ bool FieldScene::IsOnCertifiedSegment(const Vector3& position,const CertifiedSeg
     if (!IsTraversalCurrent(segment.stamp) || !std::isfinite(position.x) || !std::isfinite(position.z)) return false;
     const Vector3 delta(segment.end.x-segment.start.x,0,segment.end.z-segment.start.z);
     const Vector3 offset(position.x-segment.start.x,0,position.z-segment.start.z);
+    /** @details （詳細）0.001は確認済み区間上にいるかを判定する位置誤差（ワールド単位）。大きくしすぎると経路外の位置まで保証範囲に含めてしまう。 */
     constexpr float tolerance=0.001f;
     const float lengthSquared=delta.LengthSquared();
     if (lengthSquared<tolerance*tolerance) return offset.LengthSquared()<=tolerance*tolerance;
@@ -149,6 +150,7 @@ bool FieldScene::TryGroundPlayerPosition(Vector3& position)
         if(!m_buildingStaticNavigation)
         {
             /** @details （詳細）上限到達時は追加だけ止める。一括破棄の負荷をクリック中に発生させない。 */
+            /** @details （詳細）32768は実座標の安全確認結果キャッシュの登録上限件数。超過時は未登録のまま判定結果を使い、通行を禁止する条件にはしない。 */
             if(m_safePointCache.size()<32768) m_safePointCache.emplace(pointKey,point);
         }
     };

@@ -50,6 +50,7 @@ public:
     bool Visible() const {return m_elapsed<EndSeconds;}
     /** @brief （概要）表示する数字を取得する。
      * @return （戻り値）3・2・1、開戦後は0。 */
+    /** @details （詳細）経過秒の整数部を3から引き、1秒ごとに3→2→1を表示する。開始後の0は表示終了の識別であり、数字0のカウントを追加する指定ではない。 */
     int Digit() const {return Started() ? 0 : 3-static_cast<int>(m_elapsed);}
     /** @brief （概要）現在の表示に対応する音を1回だけ取り出す。
      * @details （詳細）更新が遅れて複数の数字を飛び越しても、過去の音をまとめて返さず最新段階だけを通知する。

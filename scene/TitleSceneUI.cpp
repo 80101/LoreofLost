@@ -1,6 +1,10 @@
 ﻿/** @file
  * @brief （概要）タイトル・敵選択の本番表示とタイトル用の調整画面。
  */
+/** @details （詳細）数値の表記：ImVec2と描画APIの位置・線幅・角丸は画面px（scaleが掛かる値は基準解像度からの拡縮前）。
+ * IM_COL32はRGBA各0～255、UVは画像の正規化位置0～1。
+ * 画像の切り出しの分母は素材の元ピクセル寸法で、色や配置の調整値と混同しない。
+ */
 #include "../gameplay/session/GameSession.h"
 #include "TitleScene.h"
 #include "../settings/ControlMode.h"
@@ -396,6 +400,9 @@ void TitleScene::DrawMenu()
     {
         for (int i=0;i<4;++i)
         {
+            /** @details （詳細）0.25と0.24は霧の横位置・間隔の画面幅比、0.06は揺れ角の毎秒の進み、28は基準pxの揺れ幅。
+             * 4群×6層の楕円、48分割で濃淡を作り、色はRGBAの0～255。
+             */
             const float x=width*(0.25f+i*0.24f)+std::sin(m_time*0.06f+i)*28*scale;
             for (int layer=0;layer<6;++layer)
                 draw->AddEllipseFilled(p(x,height*(0.78f+i*0.025f)),ImVec2(width*(0.23f-layer*0.015f),height*(0.065f-layer*0.006f)),
@@ -406,6 +413,10 @@ void TitleScene::DrawMenu()
     {
         for (int i=0;i<24;++i)
         {
+            /** @details （詳細）0.137・0.2137は粒ごとの初期位相・横位置をずらす係数。
+             * 0.006と0.002は毎秒の上昇率、0.15は揺れの角速度、12は基準pxの横振幅、45は最大アルファ。
+             * いずれも見た目の調整値。
+             */
             const float phase=std::fmod(i*0.137f+m_time*(0.006f+(i%3)*0.002f),1.0f);
             const float x=width*(0.43f+std::fmod(i*0.2137f,0.54f))+std::sin(m_time*0.15f+i)*12*scale;
             const float y=height*(1-phase);

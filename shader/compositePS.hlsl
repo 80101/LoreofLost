@@ -30,6 +30,10 @@ float4 main(in PS_IN In) : SV_Target
         sceneColor +
         bloomColor * BloomIntensity;
 
+    /** @details （詳細）0.2126・0.7152・0.0722はRec.709/sRGB原色の線形RGBに対する輝度重み。
+     * 和は1。
+     * 入力がガンマ符号値の場合は物理輝度と一致しないため、ここでは既存描画に対する減彩度の見た目を維持する。
+     */
     const float luminance = dot(finalColor.rgb, float3(0.2126, 0.7152, 0.0722));
     finalColor.rgb = lerp(finalColor.rgb, luminance.xxx, saturate(Desaturation));
     finalColor.a = sceneColor.a;

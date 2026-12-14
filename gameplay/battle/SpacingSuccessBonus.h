@@ -11,6 +11,7 @@ struct GuardPartAppearance {
      * @param defaultSeconds （引数）攻撃種別に応じた旧表示秒数。
      * @return （戻り値）有限値と範囲を保証したコピー。 */
     GuardPartAppearance Validated(float defaultSeconds) const {
+        /** @details （詳細）大きさ0.1～5倍、不透明度0～1、表示時間0.05～2実秒は編集可能範囲。計算上の定数ではなく表示調整の制限で、非有限値は従来値へ戻す。 */
         return {std::isfinite(scale) ? std::clamp(scale,.1f,5.f) : 1.f,
             std::isfinite(opacity) ? std::clamp(opacity,0.f,1.f) : 1.f,
             std::isfinite(seconds) ? std::clamp(seconds,.05f,2.f) : defaultSeconds};
@@ -39,6 +40,7 @@ struct SpacingSuccessBonusSettings {
      * @return （戻り値）有限値と有効範囲を保証したコピー。 */
     SpacingSuccessBonusSettings Validated() const {
         auto s=*this;
+        /** @details （詳細）3秒・3倍・10秒は調整用上限。0秒は無敵・権利の実質無効、速度1倍は短縮なし。既定値0.2秒・1.25倍・1秒を不正値の復旧値にも使う。 */
         s.invulnerabilitySeconds=std::isfinite(s.invulnerabilitySeconds) ? std::clamp(s.invulnerabilitySeconds,0.f,3.f) : .2f;
         s.attackMultiplier=std::isfinite(s.attackMultiplier) ? std::clamp(s.attackMultiplier,1.f,3.f) : 1.25f;
         s.attackSeconds=std::isfinite(s.attackSeconds) ? std::clamp(s.attackSeconds,0.f,10.f) : 1.f;
@@ -91,6 +93,7 @@ public:
     /** @brief （概要）無敵の開始・終了を滑らかに伝える0～1の表示量。効果の有効時間は変更しない。 */
     float InvulnerabilityGlow() const {
         if(!Invulnerable())return 0;
+        /** @details （詳細）0.035は登場、0.07は退場のフェード時間（戦闘秒）。明るさだけを変え、無敵区間の開始・終了は延長しない。値は従来の見た目を維持する調整値。 */
         return static_cast<float>(std::clamp((std::min)((m_clock-m_invulnerableFrom)/.035,(m_invulnerableUntil-m_clock)/.07),0.,1.));
     }
     /** @brief （概要）開始リングの拡大に使う無敵開始後の戦闘秒数。 */

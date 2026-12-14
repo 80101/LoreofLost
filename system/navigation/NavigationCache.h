@@ -20,6 +20,9 @@ namespace NavigationCache
     /** @brief （概要）ポインタやC++構造体の配置に依存しない、1ノード分の保存情報。 */
     struct Cell { bool walkable=false;float height=0,ground=0;uint8_t safe=0,clear=0;std::array<uint8_t,9> edges{}; };
     /** @brief （概要）バイト列の破損検出用ハッシュ。暗号用途では使用しない。 */
+    /** @details （詳細）14695981039346656037はFNV-1a 64bitの初期値、1099511628211は同アルゴリズムの素数。
+     * ファイル識別用で、暗号学的な安全性を保証する署名ではない。
+     */
     inline uint64_t Hash(const std::vector<uint8_t>& bytes)
     { uint64_t h=14695981039346656037ull;for(auto b:bytes){h^=b;h*=1099511628211ull;}return h; }
     /** @brief （概要）条件識別とバイナリの整合性をJSONへ記録する。

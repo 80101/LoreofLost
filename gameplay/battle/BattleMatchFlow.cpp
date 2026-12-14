@@ -85,6 +85,7 @@ void BattleScene::update(uint64_t deltatime)
 				return;
 			}
 			const float step=(std::min)(0.05f,static_cast<float>(deltatime)/1000000.0f);
+			/** @details （詳細）直前の0.05秒は導入演出が1更新で飛びすぎないための経過時間上限、0.35秒は暗転から明転までの時間。試合の攻撃周期や探索予算の制限ではない。 */
 			m_campaignIntroTime+=step;
 			if (m_campaignIntroPhase == CampaignIntroPhase::FadeIn && m_campaignIntroTime >= 0.35f)
 			{

@@ -38,6 +38,9 @@ void ArenaSkirt::RebuildGeometry()
     const float halfDepth = (maximum.z - minimum.z) * 0.5f;
     constexpr int segments = kSegments, rings = kRings;
     /** @details （詳細）高低差を約40へ抑え、広い斜面へ分散する。最外周は森と同じ高さに揃える。 */
+    /** @details （詳細）extensionは各輪の床端からの張り出し距離、dropは下げ幅（共にワールド単位）、brightnessは無次元の明度倍率。
+     * 210と40は幅・高さ設定を旧形状へ正規化する基準で、最外周を森の高さへ接続する。
+     */
     const float extension[rings] = {0, 20, 55, 95, 150, 210};
     const float drop[rings] = {0.6f, 2, 8, 19, 31, 40};
     const float brightness[rings] = {0.90f, 0.88f, 0.82f, 0.76f, 0.70f, 0.66f};
@@ -51,6 +54,7 @@ void ArenaSkirt::RebuildGeometry()
         const Vector2 direction(std::cos(angle), std::sin(angle));
         const float radius = (std::min)(halfWidth / (std::max)(0.0001f, std::abs(direction.x)),
             halfDepth / (std::max)(0.0001f, std::abs(direction.y)));
+        /** @details （詳細）0.10と0.05は外周距離の揺らぎ率、7と11は一周の凹凸周期数。0.0001は軸方向が0に近い場合の除算下限で、地形の厚みではない。 */
         const float irregularity = 1.0f + 0.10f * std::sin(angle * 7) + 0.05f * std::cos(angle * 11);
         const float distance = radius + extension[ring] * (m_width / 210.0f) * irregularity;
         VERTEX_3D vertex{};

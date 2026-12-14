@@ -29,6 +29,10 @@ void HPBar::init()
 
 	std::vector<VERTEX_3D> vertices;
 
+	/** @details （詳細）4頂点は一枚の矩形を三角形ストリップで描く数。
+	 * 位置の0.5は幅・高さを中心からの半寸法へ変換し、UVの0・1は画像の両端を表す。
+	 * HP100は初期化用で、試合では実HPを別途反映する。
+	 */
 	vertices.resize(4);
 
 

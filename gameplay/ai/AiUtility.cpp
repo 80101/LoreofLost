@@ -40,10 +40,15 @@ namespace
 	Factors MakeFactors(const Context& c)
 	{
 		const float attackRange = (std::max)(1.0f, c.attackRange);
+		/** @details （詳細）20・40・12はQ候補距離の内外端を調整するワールド単位の余白。0.5は両端の中点・半幅への換算。数値の採用経緯は未記録のため、ここでは役割だけを示す。 */
 		const float pokeMin = (std::min)(c.attackRange + 20.0f, c.qRange - 40.0f);
 		const float pokeMax = c.qRange - 12.0f;
 		const float pokeMiddle = (pokeMin + pokeMax) * 0.5f;
 		const float pokeHalfWidth = (std::max)(1.0f, (pokeMax - pokeMin) * 0.5f);
+		/** @details （詳細）0.3・0.6・0.8は各待ち時間を0～1へ正規化する秒数。
+		 * 160・120・80・75は距離評価の減衰幅（ワールド単位）。
+		 * 0.75・0.65は隙や資源予告の評価量で、秒数ではない。
+		 */
 		const float pokeRecovery = Unit(c.playerPokeRecovery / 0.3f);
 		const float attackWindup = c.playerAttackWindup ? 0.75f : 0.0f;
 		const float playerCooldown = Unit(c.playerAttackCooldown / 0.6f);
@@ -67,6 +72,9 @@ namespace
 	 * @param[in] state （入力）実行できるかを調べる行動。
 	 * @param[in] c （入力）現在の試合状況。
 	 * @return （戻り値）行動できる場合はtrue。
+	 */
+	/** @details （詳細）以下の距離加算はワールド単位、0.12は残り待ち秒数、0.72・2.5は射程倍率。
+	 * 100は一撃圏を評価するHP、4は資源勝利直前の所持数、styleの2・3は既存AI方式の識別値。
 	 */
 	bool CanChoose(State state, const Context& c)
 	{
@@ -109,6 +117,11 @@ namespace
 	 * @param[in] f （入力）0～1に変換済みの判断材料。
 	 * @param[in] resource （入力）選択中AIの資源取得に関する調整係数。
 	 * @return （戻り値）性格の倍率を掛ける前の基本点。
+	 */
+	/** @details （詳細）各式の先頭の定数は基礎点、判断材料に掛ける小数は加点・減点の重み。
+	 * 正規化後の材料に掛ける無次元の調整値であり、合計1の確率ではない。
+	 * 係数を増やすと対応する行動理由の寄与が増す。
+	 * 採用値の比較実験記録はここにはない。
 	 */
 	float BaseScore(State state, const Context& c, const Factors& f, const AiUtility::ResourceDecision& resource)
 	{
@@ -273,6 +286,9 @@ AiUtility::Result AiUtility::EvaluateBehavior(const Context& c, State current, c
 	const bool inRange=c.distance<=c.attackRange;
 	const float attackEta=(std::max)(0.0f,c.distance-c.attackRange)/(std::max)(1.0f,c.enemyMoveSpeed);
 	const float playerApproach=(std::max)(0.0f,c.distance-c.attackRange)/(std::max)(1.0f,c.playerMoveSpeed);
+	/** @details （詳細）0.22はQの露出中に反撃が間に合う場合の減点、0.18はQ消費の基礎コスト、0.30は資源4個時の加点。
+	 * 40・55は争奪・近距離脅威の判定余白（ワールド単位）。
+	 */
 	const float risk=(c.playerAttackCooldown+playerApproach<c.qExposureSeconds ? 0.22f : 0.0f)*b.safety;
 	const float qCost=0.18f/b.qUse;
 	const float matchPoint=c.enemyResources>=4 ? 0.30f : 0.0f;
@@ -281,6 +297,9 @@ AiUtility::Result AiUtility::EvaluateBehavior(const Context& c, State current, c
 	const bool nearThreat=c.distance<c.attackRange+55.0f;
 	/** @details （詳細）Qの使用積極性は消費コストだけを変える。相手・資源・両取りには各目的の価値を使う。 */
 	if (c.canPoke && c.qCanHitPlayer)
+		/** @details （詳細）Qの0.48は基礎点、0.20は攻撃準備への加点、0.15は相手の待ち時間への重み、0.30は迎撃機会の加点。
+		 * 後段の0.6は取得時間差の正規化秒数、0.35は安全な通常攻撃がある場合のQ温存減点。
+		 */
 		result.pokeScores[0]=(std::max)(0.0f,(0.48f+0.20f*(c.playerAttackWindup ? 1.0f : 0.0f)+0.15f*f.playerCooldown)*
 			(inRange ? 1.0f : approach)+((contest || c.playerPokeRecovery>0.0f) ? 0.30f*b.intercept : 0.0f)-qCost-risk);
 	if (c.canPoke && c.resourceActive && c.qCanHitResource) {
@@ -291,6 +310,7 @@ AiUtility::Result AiUtility::EvaluateBehavior(const Context& c, State current, c
 			qCost-risk-(safeAuto && c.autoResourceSeconds<=c.qResourceSeconds ? 0.35f/b.qUse : 0.0f));
 		if (c.qCanHitBoth) result.pokeScores[2]=result.pokeScores[1]+0.24f+0.12f*f.punishWindow;
 	}
+	/** @details （詳細）-1はQ候補未選択を表す番兵。3候補はプレイヤー・資源・両取りの順で、配列の順番と対応を保つ。 */
 	float bestQ=-1.0f;
 	for (int aim=0;aim<3;++aim) if (result.pokeScores[aim]>bestQ) {
 		bestQ=result.pokeScores[aim]; result.pokeAim=static_cast<PokeAim>(aim);
@@ -329,6 +349,7 @@ AiUtility::Result AiUtility::EvaluateBehavior(const Context& c, State current, c
 		default: score.available=false; break;
 		}
 		if(!score.available) continue;
+		/** @details （詳細）0.03は現在の行動を維持する加点。接戦での行動の切替を抑えるための点数差で、時間や確率ではない。 */
 		score.value=(std::max)(0.0f,score.value)+(score.state==current ? 0.03f : 0.0f);
 		if(score.value>best) { best=score.value; result.choice=score.state; }
 	}
@@ -338,6 +359,7 @@ AiUtility::Result AiUtility::EvaluateBehavior(const Context& c, State current, c
 bool AiUtility::CanCounter(const Context& c)
 {
 	if(!c.canAttack || c.playerAttackWindup) return false;
+	/** @details （詳細）8は接近距離の余白（ワールド単位）、0.08は反撃が間に合う判定の余裕秒数。大きくすると反撃可能とみなす条件が厳しくなる。 */
 	const float approach=(std::max)(0.0f,c.distance-c.attackRange+8.0f)/(std::max)(1.0f,c.enemyMoveSpeed);
 	const float window=(std::max)(c.playerAttackCooldown,c.playerPokeRecovery);
 	return approach+c.enemyReleaseSeconds+0.08f<window;

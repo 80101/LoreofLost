@@ -13,6 +13,7 @@ bool NavigationGrid::RestoreStatic(MapCollision& wall,float minX,float maxX,floa
     if(!std::isfinite(cell) || cell<=0 || !std::isfinite(minX) || !std::isfinite(maxX) ||
         !std::isfinite(minZ) || !std::isfinite(maxZ) || maxX<=minX || maxZ<=minZ) return false;
     const double w=(maxX-minX)/cell,h=(maxZ-minZ)/cell;
+    /** @details （詳細）各辺100000・総数4000000はキャッシュ復元時の確保量上限。ゲームの歩行範囲ではなく、異常ファイルによる過大確保を拒否する。1未満ではセルを作れない。 */
     if(w<1 || h<1 || w>100000 || h>100000 || w*h>4000000) return false;
     const int width=static_cast<int>(w),height=static_cast<int>(h);
     if(heights.size()!=static_cast<size_t>(width)*height || walkable.size()!=heights.size()) return false;
@@ -68,6 +69,7 @@ void NavigationGrid::Build(
             node.x = x;
             node.z = z;
 
+            /** @details （詳細）0.5セルを加えてノードをセルの中心へ置く。セル境界を表す座標とは用途が異なるため、この半セル補正を床の高さへ適用しない。 */
             float worldX =minX + x * cellSize + cellSize * 0.5f;
 
             float worldZ =minZ + z * cellSize + cellSize * 0.5f;

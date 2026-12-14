@@ -17,6 +17,11 @@ struct SpacingSuccessSettings {
     SpacingSuccessSettings Validated() const {
         auto s=*this;
         const auto clamp=[](float v,float lo,float hi,float fallback){return std::isfinite(v) ? std::clamp(v,lo,hi) : fallback;};
+        /** @details （詳細）30・60秒は編集用の間隔上限、位置±1000と文字8～80は720p基準pxの調整範囲。
+         * 表示0.05秒以上で寿命計算のゼロ除算を避ける。
+         * 速度0.1～1倍は停止・加速を許可しない範囲。
+         * その他の寸法・光の上限は見た目の調整制限。
+         */
         s.basicInterval=clamp(s.basicInterval,0,30,1);s.emphasisInterval=clamp(s.emphasisInterval,0,60,8);
         s.ringScale=clamp(s.ringScale,.1f,5,1);s.ringStrength=clamp(s.ringStrength,0,3,1);s.ringSeconds=clamp(s.ringSeconds,.05f,3,.65f);
         s.textX=clamp(s.textX,-1000,1000,0);s.textY=clamp(s.textY,-1000,1000,0);s.textSize=clamp(s.textSize,8,80,22);s.textSeconds=clamp(s.textSeconds,.05f,3,.65f);
@@ -48,6 +53,7 @@ public:
             if (!m_settings.enabled || !m_settings.slowEnabled) return 0.f;
             const float recovery=m_settings.recoverySeconds;
             const float ramp=(std::min)(remaining,recovery);
+            /** @details （詳細）2は直線的に元の速度へ戻る区間の三角形面積を求める除数。低速で失われた時間を積分し、長い1フレームでもスローの総量を一致させる。 */
             return (1-m_settings.slowScale)*((recovery>0 ? ramp*ramp/(2*recovery) : 0)+(std::max)(0.f,remaining-recovery));
         };
         const float simulation=seconds-(lost(m_emphasis)-lost(end));

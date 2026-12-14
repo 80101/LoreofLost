@@ -357,6 +357,7 @@ void MapCollision::BuildFloorGrid()
 
 bool MapCollision::RayTriangle(const Vector3& rayOrigin, const Vector3& rayDir, const Triangle& tri, float& t) const
 {
+    /** @details （詳細）0.000001はこの交差計算で平行・退化を区別する許容値。後段の式で比較する量に依存するため、単純な位置距離の許容差として共有しない。 */
     const float EPSILON = 0.000001f;
 
     Vector3 edge1 = tri.v1 - tri.v0;
@@ -534,6 +535,7 @@ bool MapCollision::IsInsideWallVolume(const Vector3& position) const
     const Vector3 up(0,1,0);
     const auto examine=[&](const Triangle& tri)
     {
+        /** @details （詳細）0.000001は法線Y成分がほぼ0の面を除く無次元の閾値。上向きの内部判定レイとほぼ平行な面を交差対象から外す。 */
         if (std::abs(tri.normal.y)<0.000001f ||
             position.x<(std::min)({tri.v0.x,tri.v1.x,tri.v2.x}) ||
             position.x>(std::max)({tri.v0.x,tri.v1.x,tri.v2.x}) ||
@@ -558,6 +560,7 @@ bool MapCollision::IsInsideWallVolume(const Vector3& position) const
         int direction=0;
         /** @details （詳細）三角形の共有辺に当たっても、同じ面への命中を二重に数えない。
          * 向き付きで数えることで、同じ向きの閉じた壁が重なっても内部を空洞扱いしない。 */
+        /** @details （詳細）0.001ワールド単位以内のレイ距離を同じ交差としてまとめる。大きくすると薄い別面まで統合し得るため、法線成分の誤差閾値とは別に扱う。 */
         while (i<crossings.size() && std::abs(crossings[i].distance-distance)<0.001f)
             direction+=crossings[i++].direction;
         winding+=(direction>0 ? 1 : (direction<0 ? -1 : 0));
@@ -600,6 +603,7 @@ void MapCollision::CollectNearbyWallTriangles(const Vector3& center,float radius
 {
     indices.clear();
     /** @details （詳細）セル境界の丸めで候補を落とさないよう、検索範囲だけを少し広げる。実際の接触判定の半径は変えない。 */
+    /** @details （詳細）0.001は候補検索の範囲に足すワールド距離。球がセル境界に接している場合の候補取りこぼしを抑える。 */
     const float extent=radius+0.001f;
     const float left=center.x-extent,right=center.x+extent;
     const float nearZ=center.z-extent,farZ=center.z+extent;

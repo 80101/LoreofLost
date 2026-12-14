@@ -64,6 +64,7 @@ struct BattleWallClickCache {
      * @details （詳細）固定配列はコピーせず参照を保持する。任意座標キャッシュはシーン側で条件変更時に破棄する。 */
     void Attach(std::shared_ptr<const BattleNavigationData> fixed){
         data=std::move(fixed);allowed.assign(data->regions.size(),false);candidates.clear();seeds.clear();
+        /** @details （詳細）9は現在セルと周囲8近傍の接続候補数。reserveは初期容量であり、候補数を9件に制限する処理ではない。 */
         candidates.reserve(data->centers.size());seeds.reserve(9);
     }
 

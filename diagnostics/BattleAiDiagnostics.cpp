@@ -2,6 +2,11 @@
  * @brief （概要）対戦AIの判断記録と参考評価の開発用表示。
  * @details （詳細）対戦状態はBattleSceneが所有する。このファイルでは担当する処理だけを実装する。
  */
+/** @details （詳細）編集用数値の表記：Slider/Dragの最小・最大は右側ラベルに対応する設定の編集範囲、Dragの直後の小数はマウス移動への感度。
+ * %.nfのnは表示小数桁数で保存精度ではない。
+ * 色は0～1またはIM_COL32の0～255、単位は各項目の秒・倍率・px表示に従う。
+ * 採用範囲の実測根拠は未記録のものを含む。
+ */
 #include "../scene/BattleScene.h"
 #include "../system/imgui/imgui.h"
 #include "../ui/battle/BattleUiText.h"

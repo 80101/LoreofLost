@@ -77,6 +77,7 @@ void FieldScene::PrecomputeStaticNavigation()
             for (int dz=-1;dz<=1;++dz)
                 for (int dx=-1;dx<=1;++dx)
                 {
+                    /** @details （詳細）-1～1のXZオフセットを3×3の0～8へ対応させる。安全キャッシュの0は未確認、1は通行可、2は不可。真偽値へ置換すると未確認を区別できなくなる。 */
                     const int direction=(dz+1)*3+dx+1;
                     Node* to=m_navigationGrid.GetNode(x+dx,z+dz);
                     if (m_safeNodeCache[index]!=1 || !DynamicNeighborOpen(m_navigationGrid,from,to) ||

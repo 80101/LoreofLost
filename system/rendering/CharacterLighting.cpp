@@ -10,6 +10,7 @@ void CharacterLighting::Settings::Sanitize(){
         keyColor[i]=clamp(keyColor[i],defaults.keyColor[i],0,1);fillColor[i]=clamp(fillColor[i],defaults.fillColor[i],0,1);
         backColor[i]=clamp(backColor[i],defaults.backColor[i],0,1);ambientColor[i]=clamp(ambientColor[i],defaults.ambientColor[i],0,1);
     }
+    /** @details （詳細）主光3、補助光・背面光2、環境光1は編集用の強度上限。方位±180は度、高さ-80～89度は上下の極端な方向を制限する調整範囲。RGBは0～1。 */
     keyIntensity=clamp(keyIntensity,defaults.keyIntensity,0,3);fillIntensity=clamp(fillIntensity,defaults.fillIntensity,0,2);
     backIntensity=clamp(backIntensity,defaults.backIntensity,0,2);ambientIntensity=clamp(ambientIntensity,defaults.ambientIntensity,0,1);
     fillAzimuth=clamp(fillAzimuth,defaults.fillAzimuth,-180,180);backAzimuth=clamp(backAzimuth,defaults.backAzimuth,-180,180);
@@ -18,6 +19,7 @@ void CharacterLighting::Settings::Sanitize(){
 
 CharacterLighting::Constants CharacterLighting::MakeConstants(Settings settings,Vector3 key,Vector3 camera,Vector3 lookAt){
     settings.Sanitize();
+    /** @details （詳細）0.000001はベクトルの長さの二乗に対する退化判定。ゼロに近い向きを正規化せず、主光は下向き、水平カメラ向きは-Zへ代替する。 */
     if(key.LengthSquared()<.000001f)key=Vector3(0,-1,0);else key.Normalize();
     Vector3 front=camera-lookAt;front.y=0;
     if(front.LengthSquared()<.000001f)front=Vector3(0,0,-1);else front.Normalize();
@@ -51,6 +53,7 @@ void CharacterLighting::Update(const Settings& settings,Vector3 key,Vector3 came
 bool CharacterLighting::Bind(){
     if(!m_ready||!m_enabled)return false;
     auto* context=Renderer::GetDeviceContext();
+    /** @details （詳細）10は人物専用照明の定数バッファースロットb10、1は渡すバッファー数。HLSLのregister番号と一致させ、他の描画の定数を上書きしない。 */
     if(!m_bound){context->PSGetConstantBuffers(10,1,m_previous.ReleaseAndGetAddressOf());m_bound=true;}
     context->PSSetConstantBuffers(10,1,m_buffer.GetAddressOf());m_shader.SetGPU();return true;
 }

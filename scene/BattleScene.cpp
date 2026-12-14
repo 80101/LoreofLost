@@ -706,6 +706,9 @@ void BattleScene::draw(uint64_t deltatime)
             m_archerAnimationState == ArcherAnimationState::QWindup);
         m_archerAnimation.RefreshPose();
         /** @details （詳細）無敵の青白い輪郭は人物だけへ追加する。既存の深度・裏面カリングを戻し、壁越しの透視にはしない。 */
+        /** @details （詳細）輪郭幅0.45はワールド法線方向への拡大量、RGB(0.58,0.86,1)は青白い色、0.55は最大アルファ。
+         * 表示のみの調整値で、無敵判定・当たり判定の半径は変えない。
+         */
         const float guardGlow=m_practice.Active() ? 0.f : m_player->SuccessBonus().InvulnerabilityGlow();
         if(guardGlow>0 && !m_player->IsDead()) {
             Renderer::SetDepthEnable(true);
@@ -1196,6 +1199,7 @@ void BattleScene::init()
 
 	// カメラ(3D)の初期化
 	m_camera.Init();
+	/** @details （詳細）初期カメラはワールド座標(0,400,-250)、注視点は(0,0,50)。値は初期構図用で、追従・ズーム後の位置や地形の基準高さを定義するものではない。 */
 	m_camera.SetPosition(Vector3(0, 400, -250));
 	m_camera.SetLookat(Vector3(0, 0, 50));
 	m_camera.SetUP(Vector3(0, 1, 0));

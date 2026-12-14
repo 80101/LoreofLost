@@ -2,6 +2,11 @@
  * @brief （概要）フィールド調整画面と保存・再読込操作。
  * @details （詳細）探索状態はFieldSceneが所有する。移動・表示・設定で同じ状態を参照する。
  */
+/** @details （詳細）編集用数値の表記：Slider/Dragの最小・最大は右側ラベルに対応する設定の編集範囲、Dragの直後の小数はマウス移動への感度。
+ * %.nfのnは表示小数桁数で保存精度ではない。
+ * 色は0～1またはIM_COL32の0～255、単位は各項目の秒・倍率・px表示に従う。
+ * 採用範囲の実測根拠は未記録のものを含む。
+ */
 #include "../scene/FieldScene.h"
 #include "../gameplay/field/FieldMath.h"
 #include "../gameplay/session/GameSession.h"
