@@ -127,7 +127,7 @@ void CAnimationMesh::Draw()
         });
 }
 
-void CAnimationMesh::Draw(BoneCombMatrix& bonecombarray)
+void CAnimationMesh::Draw(BoneCombMatrix& bonecombarray,const std::function<bool(std::size_t)>& shouldDraw)
 {
     m_StaticMeshRenderer.DrawWithSubsetCallback([this, &bonecombarray](std::size_t meshIndex)
     {
@@ -152,9 +152,10 @@ void CAnimationMesh::Draw(BoneCombMatrix& bonecombarray)
         }
         bonecombarray.Update();
         bonecombarray.SetGPU();
-    }, [this](std::size_t meshIndex)
+    }, [this,&shouldDraw](std::size_t meshIndex)
     {
-        return m_ArrowVisible || static_cast<int>(meshIndex) != m_ArrowMeshSubsetIndex;
+        return (!shouldDraw || shouldDraw(meshIndex)) &&
+            (m_ArrowVisible || static_cast<int>(meshIndex) != m_ArrowMeshSubsetIndex);
     });
 }
 

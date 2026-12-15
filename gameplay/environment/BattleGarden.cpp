@@ -26,6 +26,10 @@ void BattleGarden::Initialize(MapCollision& floor,const Vector3& minimum,const V
     m_enabled=enabled;
     if (!enabled) { Reset(false);return; }
     m_flowerMesh.Load(kFlowerModel,"assets/model/Environment/HealingFlower/Exports/");
+    /** @details （詳細）中心部・雄しべに使う金色素材だけを輪郭から除外する。素材番号の並び替えに依存せず、ロード時に一度分類する。 */
+    m_outlineSubsets.clear();
+    for(const auto& subset:m_flowerMesh.GetSubsets())
+        m_outlineSubsets.push_back(subset.MtrlName.find("nectar_gold")==std::string::npos);
     m_flowerShader.Create("shader/environmentSkinVS.hlsl","shader/vertexLightingPS.hlsl");
     m_animationData.LoadAnimation(kFlowerModel,"opening");
     const auto* opening=m_animationData.GetAnimation("opening");
@@ -54,6 +58,7 @@ void BattleGarden::Initialize(MapCollision& floor,const Vector3& minimum,const V
 void BattleGarden::Reset(bool enabled)
 {
     m_enabled=enabled;
+    m_hoveredFlower=nullptr;
     for (auto& flower:m_flowers)
     {
         flower.growth.Reset(enabled);
@@ -82,7 +87,7 @@ void BattleGarden::DrawShadow()
     }
 }
 
-void BattleGarden::Draw()
+void BattleGarden::Draw(bool allowHover)
 {
     if (!m_enabled || !m_ready) return;
     ShaderManager::Get<CShader>("Shader3D")->SetGPU();
@@ -96,6 +101,18 @@ void BattleGarden::Draw()
         SRT pose{};pose.pos=flower.ground;pose.scale=Vector3(kFlowerScale,kFlowerScale,kFlowerScale);
         auto world=pose.GetMatrix();Renderer::SetWorldMatrix(&world);
         flower.animation.SetNormalizedTime(flower.growth.OpenFraction());flower.animation.Draw();
+        if(allowHover && &flower==m_hoveredFlower && !flower.IsDead())
+        {
+            /** @details （詳細）0.8は資源のホバー時と同じ輪郭の厚さ（ワールド単位）。RGBA(1,0,0,1)は同じ不透明な赤。
+             * 花弁・葉・茎に輪郭を描き、中心部は通常のモデル表示だけを保つ。
+             * 既存の反転ハル法・深度テストを使い、キャラクターや壁の前へ透かして表示しない。 */
+            Renderer::SetOutline(.8f,1.f,0.f,0.f,1.f);
+            Renderer::SetCullMode(D3D11_CULL_FRONT);
+            ShaderManager::Get<CShader>("OutlineSkinShader")->SetGPU();
+            flower.animation.Draw([this](std::size_t subset){return subset<m_outlineSubsets.size() && m_outlineSubsets[subset];});
+            Renderer::SetCullMode(D3D11_CULL_BACK);
+            m_flowerShader.SetGPU();
+        }
     }
     ShaderManager::Get<CShader>("Shader3D")->SetGPU();
 }

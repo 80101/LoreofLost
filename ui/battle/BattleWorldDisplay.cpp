@@ -561,3 +561,68 @@ void BattleScene::DrawSpacingMatch()
 		ShaderManager::Get<CShader>("Shader3D")->SetGPU();
 	}
 }
+
+/** @brief （概要）既存の開花進捗を3Dの白画像パーティクルへ渡す。時間・取得・保存値は変更しない。
+ * @details （詳細）Qと同じ描画器の深度テスト・深度書込なし・加算合成を共用し、ImGuiの前面描画から分離する。 */
+void BattleScene::DrawFlowerBloomLight()
+{
+    if(!m_matchStarted || m_spacingMatchEnded || !m_garden.Enabled())return;
+    std::vector<ProjectileTrailRenderer::SoftParticle> particles;
+    particles.reserve(32); // @brief （概要）2株の光を一括描画する初期容量。永続的な粒や別の時計は増やさない。
+    const auto bloom=m_spacingSettings.flowerBloom.Validated();
+    if(bloom.enabled && m_garden.Enabled())for(auto& flower:m_garden.Flowers())
+    {
+        const auto& growth=flower.growth;
+        if(!growth.enabled)continue;
+        const Vector3 center=flower.getPos();
+        const auto glow=[&](const Vector3& p,float radius,float alpha)
+        {
+            const float opacity=std::clamp(alpha*bloom.strength,0.f,1.f);
+            if(opacity<=0)return;
+            // @details （詳細）既存の半径・動き・濃さ設定を維持し、Qと同じ二層の白画像へ金緑色を乗せる。
+            /** @details （詳細）株の表面へ埋まらないよう描画中心だけ4ワールド単位上げる。軌道・開花高さの設定・取得判定は維持する。 */
+            particles.push_back({p+Vector3(0,4,0),radius*bloom.scale,Color(.47f,1.f,.54f,.35f*opacity),Color(.9f,1.f,.64f,.8f*opacity)});
+        };
+        if(!growth.Ready())
+        {
+            const float opening=growth.OpenFraction(),elapsed=growth.waitDuration-growth.remaining;
+            /** @details （詳細）3つの小さな光をつぼみの継ぎ目付近へ置く。半径6・高さ6はワールド単位、2は待機光の角速度（rad/秒）。 */
+            for(int i=0;i<3;++i)
+            {
+                const float a=i*2*PI/3.f;
+                glow(center+Vector3(std::cos(a)*6,6,std::sin(a)*6),3,bloom.bud*(.7f+.3f*std::sin(elapsed*2)));
+            }
+            if(opening>0)
+            {
+                /** @details （詳細）下降は開花アニメーションの進捗に同期する。短い成長間隔でも、その時間内に中心へ届く。 */
+                const Vector3 orb=center+Vector3(0,(1-opening)*bloom.height*bloom.scale,0);
+                const float fade=(std::min)(1.f,opening*5);
+                glow(orb,6,bloom.preview*fade);
+                for(int i=0;i<5;++i)
+                {
+                    const float a=i*2*PI/5.f+opening*2,r=15.f*(1-opening)*bloom.scale;
+                    glow(orb+Vector3(std::cos(a)*r,5*(1-opening),std::sin(a)*r),2,bloom.preview*fade*.7f);
+                }
+            }
+        }
+        else
+        {
+            const float age=growth.readyAge,t=std::clamp(age/bloom.burstSeconds,0.f,1.f);
+            glow(center,8+18*t,bloom.bloom*(1-t));
+            const float pulse=.65f+.35f*std::sin(age*2*PI/bloom.pulseSeconds);
+            glow(center,5,bloom.ready*pulse);
+            /** @details （詳細）開花直後の8粒が最大半径20へ広がり、以降は3粒が高さ18まで上昇する（ワールド単位）。取得判定は持たない。 */
+            if(t<1)for(int i=0;i<8;++i)
+            {
+                const float a=i*2*PI/8;
+                glow(center+Vector3(std::cos(a)*20*t*bloom.scale,14*t,std::sin(a)*20*t*bloom.scale),2,bloom.pollen*(1-t));
+            }
+            for(int i=0;i<3;++i)
+            {
+                const float f=std::fmod(age/bloom.pulseSeconds+i/3.f,1.f),a=i*2*PI/3;
+                glow(center+Vector3(std::cos(a)*8,18*f,std::sin(a)*8),1.6f,bloom.pollen*std::sin(PI*f)*.5f);
+            }
+        }
+    }
+    m_projectileTrailRenderer.DrawSoftParticles(m_camera,particles);
+}

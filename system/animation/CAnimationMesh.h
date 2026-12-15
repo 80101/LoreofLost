@@ -56,7 +56,10 @@ public:
         bool loop = true,
         bool removeHorizontalRootMotion = false);
     void Draw();
-    void Draw(BoneCombMatrix& bonecombarray);
+    /** @brief （概要）現在の姿勢を描画し、必要な素材の部分だけを選択できる。
+     * @param bonecombarray （引数）この個体の関節行列。
+     * @param shouldDraw （引数）描画するサブセット番号を選ぶ関数。省略時は従来どおり全体を描く。 */
+    void Draw(BoneCombMatrix& bonecombarray,const std::function<bool(std::size_t)>& shouldDraw = {});
     void AttachBone(const std::string& bone, const std::string& parentBone, const Matrix4x4& localOffset);
     bool GetBoneGlobalMatrix(const std::string& bone, Matrix4x4& outGlobalMatrix) const;
     bool GetBoneLocalBounds(const std::string& bone, Vector3& outMin, Vector3& outMax) const;

@@ -245,6 +245,7 @@ DamageTarget* BattleScene::UpdateBattleHover(uint64_t deltatime, bool uiCapturin
 	DamageTarget* hoveredTarget = uiCapturingInput ? nullptr : PickTarget();
 	m_hoverEnemy = dynamic_cast<enemy*>(hoveredTarget);
 	m_hoverResource = hoveredTarget == &m_resource;
+    m_garden.SetHoveredTarget(hoveredTarget);
 	m_resourceSelectedTimer = (std::max)(0.0f,
 		m_resourceSelectedTimer - static_cast<float>(deltatime) / 1000000.0f);
 

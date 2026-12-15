@@ -9,6 +9,12 @@
 #include <wrl/client.h>
 #include "../core/CommonTypes.h"
 #include "Renderer.h"
+#include "CPlaneMesh.h"
+#include "CMeshRenderer.h"
+#include "CTexture.h"
+#include "CShader.h"
+#include "CMaterial.h"
+class Camera;
 
 /** @brief （概要）通常攻撃の矢の陣営色と、飛行後に残る軌道を描画する。
  *  @details （詳細）矢の移動や当たり判定には触れず、描画用の短い位置履歴だけを保持する。
@@ -61,8 +67,48 @@ public:
 
 	/** @brief （概要）再戦時に前の試合の軌道を消す。 */
 	void Clear();
+    /** @brief （概要）Qの発射・命中位置に、陣営色の柔らかい光を登録する。
+     * @param position （引数）実際の発射・接触ワールド座標。
+     * @param fromPlayer （引数）自分なら水色、敵なら橙色。
+     * @param impact （引数）命中時はtrue。発射時はfalse。判定処理は変更しない。 */
+    void EmitQSoftLight(const Vector3& position,bool fromPlayer,bool impact);
+    /** @brief （概要）Qの飛翔区間を固定時間間隔でサンプルし、FPSに依存しない残光を追加する。
+     * @param previous （引数）区間始点。
+     * @param current （引数）区間終点。
+     * @param seconds （引数）この区間のシミュレーション秒。
+     * @param remainder （引数）矢ごとに保持する次の発光までの余り秒。
+     * @param fromPlayer （引数）陣営色。 */
+    void TrackQSoftLight(const Vector3& previous,const Vector3& current,float seconds,float& remainder,bool fromPlayer);
+    /** @brief （概要）Qの光の寿命を戦闘と同じ秒数だけ進める。 */
+    void AdvanceQSoftLight(float seconds);
+    /** @brief （概要）深度テストあり・深度書き込みなしでQの光を描き、描画状態を復元する。 */
+    void DrawQSoftLight(const Camera& camera);
+    /** @brief （概要）Q・花が共通で使用する、描画専用の3D光1粒。時間進行は呼び出し側が所有する。 */
+    struct SoftParticle {
+        Vector3 position;
+        float radius=1; ///< @brief （概要）外周のワールド半径。
+        Color outer,core; ///< @brief （概要）外周と芯のRGBA。加算合成の濃さを含む。
+        float coreRadiusScale=.34f; ///< @brief （概要）外周半径に対する芯の比率。花は従来の0.34倍を維持する。
+    };
+    /** @brief （概要）白い画像・二層の減衰光・深度設定をQと花で共用する。
+     * @param camera （引数）板を正対させるカメラ。
+     * @param particles （引数）現在の位置・半径・色。寿命やゲームの状態は変更しない。 */
+    void DrawSoftParticles(const Camera& camera,const std::vector<SoftParticle>& particles);
 
 private:
+    struct SoftLight {
+        Vector3 position=Vector3::Zero;
+        bool fromPlayer=false;
+        float age=0,lifetime=.16f,radius=5; ///< @brief （概要）経過秒・寿命秒・初期半径（ワールド単位）。
+        bool burst=false; ///< @brief （概要）発射・命中は広がって消え、飛翔の残光は縮んで消える。
+    };
+    std::vector<SoftLight> m_qLights; ///< @brief （概要）最大128個の短命な光。矢が消えても命中光の寿命までは保持する。
+    CTexture m_qLightTexture;
+    CShader m_qLightShader;
+    CPlaneMesh m_qLightMesh;
+    CMeshRenderer m_qLightRenderer;
+    CMaterial m_qLightMaterial;
+    ComPtr<ID3D11DepthStencilState> m_qLightDepth; ///< @brief （概要）遮蔽は受けるが、後続の半透明物を深度で隠さない。
 	struct TrailPoint
 	{
 		/** @brief （概要）矢が通過したワールド座標。 */

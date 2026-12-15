@@ -12,6 +12,8 @@
 #include "LineDrawer.h"
 #include "Dx11Helper.h"
 #include "../resources/MeshManager.h"
+#include "Camera.h"
+#include "../math/Utility.h"
 
 namespace
 {
@@ -41,6 +43,14 @@ namespace
 
 bool ProjectileTrailRenderer::Initialize()
 {
+    /** @details （詳細）既存の白い命中画像を使い、半径方向の減衰は専用PSで作る。新規画像は追加しない。 */
+    if(!m_qLightTexture.Load(std::string("assets/texture/hit_particle.png")))return false;
+    m_qLightShader.Create("shader/unlitTextureVS.hlsl","shader/qSoftLightPS.hlsl");
+    m_qLightMesh.Init(1,1,1,1,Color(1,1,1,1),Vector3(0,0,-1));
+    m_qLightRenderer.Init(m_qLightMesh);
+    MATERIAL light{};light.Diffuse=Color(1,1,1,1);light.TextureEnable=TRUE;m_qLightMaterial.Create(light);
+    D3D11_DEPTH_STENCIL_DESC depth{};depth.DepthEnable=TRUE;depth.DepthWriteMask=D3D11_DEPTH_WRITE_MASK_ZERO;depth.DepthFunc=D3D11_COMPARISON_LESS_EQUAL;
+    if(FAILED(Renderer::GetDevice()->CreateDepthStencilState(&depth,m_qLightDepth.GetAddressOf())))return false;
 	if (!ShaderManager::Contains(kProjectileTintShader))
 	{
 		auto shader = std::make_unique<CShader>();
@@ -174,5 +184,91 @@ void ProjectileTrailRenderer::Draw()
 
 void ProjectileTrailRenderer::Clear()
 {
+    m_qLights.clear();
 	m_trails.clear();
+}
+
+void ProjectileTrailRenderer::EmitQSoftLight(const Vector3& position,bool fromPlayer,bool impact)
+{
+    if(m_qLights.size()>=128)m_qLights.erase(m_qLights.begin());
+    /** @details （詳細）発射0.18秒・半径9、命中0.24秒・半径13。少数の周囲光も同じ寿命で広がる。 */
+    m_qLights.push_back({position,fromPlayer,0,impact ? .24f:.18f,impact ? 13.f:9.f,true});
+    for(int i=0;i<4;++i)
+    {
+        const float a=i*2*PI/4;
+        if(m_qLights.size()>=128)m_qLights.erase(m_qLights.begin());
+        m_qLights.push_back({position+Vector3(std::cos(a)*4, std::sin(a)*4,0),fromPlayer,0,.16f,3.f,true});
+    }
+}
+
+void ProjectileTrailRenderer::TrackQSoftLight(const Vector3& previous,const Vector3& current,float seconds,float& remainder,bool fromPlayer)
+{
+    if(!std::isfinite(seconds)||seconds<=0)return;
+    /** @details （詳細）1/60秒間隔。長いフレームも最大16サンプルに制限し、取得・命中の計算は一切変更しない。 */
+    constexpr float interval=1.f/60;
+    float next=interval-remainder;
+    int count=0;
+    while(next<=seconds && count<16)
+    {
+        if(m_qLights.size()>=128)m_qLights.erase(m_qLights.begin());
+        m_qLights.push_back({Vector3::Lerp(previous,current,next/seconds),fromPlayer,seconds-next,.16f,6.f,false});
+        next+=interval;++count;
+    }
+    remainder=std::fmod(remainder+seconds,interval);
+}
+
+void ProjectileTrailRenderer::AdvanceQSoftLight(float seconds)
+{
+    if(!std::isfinite(seconds)||seconds<=0)return;
+    for(auto& light:m_qLights)light.age+=seconds;
+    m_qLights.erase(std::remove_if(m_qLights.begin(),m_qLights.end(),[](const SoftLight& light){return light.age>=light.lifetime;}),m_qLights.end());
+}
+
+void ProjectileTrailRenderer::DrawQSoftLight(const Camera& camera)
+{
+    if(!m_initialized || m_qLights.empty())return;
+    /** @details （詳細）Qの外周だけ半径を15%広げ、濃さを0.35から0.28へ下げる。
+     * 芯は同じ寸法のまま濃さを0.65から0.78へ上げる。動き・粒数・寿命・花の光は変更しない。 */
+    constexpr float kQOuterRadiusScale=1.15f;
+    constexpr float kQOuterOpacity=.28f;
+    constexpr float kQCoreOpacity=.78f;
+    constexpr float kQOriginalCoreRadiusScale=.34f;
+    std::vector<SoftParticle> particles;particles.reserve(m_qLights.size());
+    for(const auto& light:m_qLights)
+    {
+        const float t=std::clamp(light.age/light.lifetime,0.f,1.f),fade=(1-t)*(1-t);
+        const float radius=light.radius*(light.burst ? 1+1.5f*t : 1-.7f*t);
+        const Color outer=light.fromPlayer ? Color(.2f,.65f,1,kQOuterOpacity*fade) : Color(1,.28f,.05f,kQOuterOpacity*fade);
+        const Color core=light.fromPlayer ? Color(.8f,.96f,1,kQCoreOpacity*fade) : Color(1,.85f,.55f,kQCoreOpacity*fade);
+        particles.push_back({light.position,radius*kQOuterRadiusScale,outer,core,kQOriginalCoreRadiusScale/kQOuterRadiusScale});
+    }
+    DrawSoftParticles(camera,particles);
+}
+
+void ProjectileTrailRenderer::DrawSoftParticles(const Camera& camera,const std::vector<SoftParticle>& particles)
+{
+    if(!m_initialized || particles.empty())return;
+    auto* context=Renderer::GetDeviceContext();
+    ComPtr<ID3D11DepthStencilState> oldDepth;UINT stencil=0;context->OMGetDepthStencilState(oldDepth.GetAddressOf(),&stencil);
+    ComPtr<ID3D11BlendState> oldBlend;float factors[4];UINT mask=0;context->OMGetBlendState(oldBlend.GetAddressOf(),factors,&mask);
+    ComPtr<ID3D11RasterizerState> oldRaster;context->RSGetState(oldRaster.GetAddressOf());
+    context->OMSetDepthStencilState(m_qLightDepth.Get(),0);Renderer::SetBlendState(BS_ADDITIVE);Renderer::SetCullMode(D3D11_CULL_NONE);
+    m_qLightShader.SetGPU();m_qLightTexture.SetGPU();
+    auto view=camera.GetViewMatrix(),projection=camera.GetProjMatrix();
+    Renderer::SetViewMatrix(&view);Renderer::SetProjectionMatrix(&projection);
+    for(const auto& light:particles)
+    {
+        const float radius=light.radius;
+        /** @details （詳細）外周は大きく薄い陣営色、芯は小さく白に近い色。サイズは半径から直径へ変換する。 */
+        for(int layer=0;layer<2;++layer)
+        {
+            const float size=2*radius*(layer==0 ? 1.f:light.coreRadiusScale);
+            Matrix4x4 world=Matrix4x4::CreateScale(size)*utility::CaliculateBillBoardMtx(camera.GetViewMatrix());
+            world._41=light.position.x;world._42=light.position.y;world._43=light.position.z;
+            Renderer::SetWorldMatrix(&world);
+            const Color color=layer==0 ? light.outer : light.core;
+            m_qLightMaterial.SetDiffuse(color);m_qLightMaterial.Update();m_qLightMaterial.SetGPU();m_qLightRenderer.Draw();
+        }
+    }
+    context->OMSetDepthStencilState(oldDepth.Get(),stencil);context->OMSetBlendState(oldBlend.Get(),factors,mask);context->RSSetState(oldRaster.Get());
 }

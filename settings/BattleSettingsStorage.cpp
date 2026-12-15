@@ -451,6 +451,22 @@ bool BattleScene::LoadSpacingSettings()
 	ReadJsonFloat(json, "aiRetreatDistance", m_spacingSettings.aiRetreatDistance);
 	ReadJsonFloat(json, "aiDodgeDistance", m_spacingSettings.aiDodgeDistance);
 	ReadJsonFloat(json, "resourceInterval", m_spacingSettings.resourceInterval);
+    /** @details （詳細）キーがない旧JSONは8秒・18秒を維持する。保存するのは設定だけで成長途中の時計は保存しない。 */
+    ReadJsonFloat(json,"flowerInitialSeconds",m_spacingSettings.flowerInitialSeconds);
+    ReadJsonFloat(json,"flowerRegrowSeconds",m_spacingSettings.flowerRegrowSeconds);
+    /** @details （詳細）光のキーがない旧保存では既定値を保ち、成長途中の時計は保存しない。 */
+    auto& flowerLight=m_spacingSettings.flowerBloom;
+    float flowerLightEnabled=flowerLight.enabled ? 1.f : 0.f;
+    if(ReadJsonFloat(json,"flowerBloomEnabled",flowerLightEnabled) && std::isfinite(flowerLightEnabled))flowerLight.enabled=flowerLightEnabled>=.5f;
+    const std::pair<const char*,float*> flowerLightValues[]={
+        {"flowerBloomScale",&flowerLight.scale},{"flowerBloomStrength",&flowerLight.strength},
+        {"flowerBloomBud",&flowerLight.bud},{"flowerBloomPreview",&flowerLight.preview},{"flowerBloomBurst",&flowerLight.bloom},
+        {"flowerBloomReady",&flowerLight.ready},{"flowerBloomPollen",&flowerLight.pollen},{"flowerBloomHeight",&flowerLight.height},
+        {"flowerBloomBurstSeconds",&flowerLight.burstSeconds},{"flowerBloomPulseSeconds",&flowerLight.pulseSeconds}};
+    for(const auto& [key,value]:flowerLightValues)ReadJsonFloat(json,key,*value);
+    flowerLight=flowerLight.Validated();
+    m_spacingSettings.flowerInitialSeconds=HealingFlowerRules::ValidSeconds(m_spacingSettings.flowerInitialSeconds,HealingFlowerRules::kInitialGrowSeconds);
+    m_spacingSettings.flowerRegrowSeconds=HealingFlowerRules::ValidSeconds(m_spacingSettings.flowerRegrowSeconds,HealingFlowerRules::kRegrowSeconds);
 	ReadJsonFloat(json, "resourceModelScale", m_spacingSettings.resourceModelScale);
 	ReadJsonFloat(json, "resourceModelOffsetY", m_spacingSettings.resourceModelOffsetY);
 	ReadJsonFloat(json, "resourceRiseDistance", m_spacingSettings.resourceRiseDistance);
@@ -602,6 +618,14 @@ bool BattleScene::SaveSpacingSettings() const
 	/** @details （詳細）秒読み・開戦の表示設定も、既存の対戦設定と同じ一時ファイルへ保存する。 */
 	const auto countdown=m_spacingSettings.countdown.Validated();
 	const auto success=m_spacingSettings.spacingSuccess.Validated();
+    const auto flowerLight=m_spacingSettings.flowerBloom.Validated();
+    output<<"  \"flowerBloomEnabled\": "<<(flowerLight.enabled ? 1 : 0)<<",\n";
+    const std::pair<const char*,float> flowerLightValues[]={
+        {"flowerBloomScale",flowerLight.scale},{"flowerBloomStrength",flowerLight.strength},
+        {"flowerBloomBud",flowerLight.bud},{"flowerBloomPreview",flowerLight.preview},{"flowerBloomBurst",flowerLight.bloom},
+        {"flowerBloomReady",flowerLight.ready},{"flowerBloomPollen",flowerLight.pollen},{"flowerBloomHeight",flowerLight.height},
+        {"flowerBloomBurstSeconds",flowerLight.burstSeconds},{"flowerBloomPulseSeconds",flowerLight.pulseSeconds}};
+    for(const auto& [key,value]:flowerLightValues)output<<"  \""<<key<<"\": "<<value<<",\n";
 	const auto bonus=m_spacingSettings.spacingBonus.Validated();
 	output<<"  \"spacingBonusInvulnerabilityRingEnabled\": "<<(bonus.invulnerabilityRingEnabled ? 1 : 0)<<",\n";
 	for(int side=0;side<2;++side) {
@@ -854,6 +878,8 @@ bool BattleScene::SaveSpacingSettings() const
 		<< "  \"aiRetreatDistance\": " << m_spacingSettings.aiRetreatDistance << ",\n"
 		<< "  \"aiDodgeDistance\": " << m_spacingSettings.aiDodgeDistance << ",\n"
 		<< "  \"resourceInterval\": " << m_spacingSettings.resourceInterval << ",\n"
+        << "  \"flowerInitialSeconds\": " << HealingFlowerRules::ValidSeconds(m_spacingSettings.flowerInitialSeconds,HealingFlowerRules::kInitialGrowSeconds) << ",\n"
+        << "  \"flowerRegrowSeconds\": " << HealingFlowerRules::ValidSeconds(m_spacingSettings.flowerRegrowSeconds,HealingFlowerRules::kRegrowSeconds) << ",\n"
 		<< "  \"resourceModelScale\": " << m_spacingSettings.resourceModelScale << ",\n"
 		<< "  \"resourceModelOffsetY\": " << m_spacingSettings.resourceModelOffsetY << ",\n"
 		<< "  \"resourceRiseDistance\": " << m_spacingSettings.resourceRiseDistance << ",\n"

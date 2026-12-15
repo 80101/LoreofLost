@@ -576,7 +576,8 @@ void BattleScene::draw(uint64_t deltatime)
 				drawFootShadow(e->getPos());
 		}
 	}
-    m_garden.Draw();
+    m_garden.Draw(m_matchStarted && !m_spacingMatchEnded && !m_gameMenu.Paused() &&
+        !UiRuntime::WantCaptureMouse() && !ImGui::GetIO().WantTextInput);
 	DrawArenaDecoration(m_mapMinZ, m_mapMaxZ, m_activeArenaMap.Left(), kPlayerTerritoryStoneColor, m_activeArenaMap.map == 0);
 	if (m_activeArenaMap.map == 1) DrawArenaDecoration(m_mapMinZ, m_mapMaxZ, m_activeArenaMap.Right(), kEnemyTerritoryStoneColor);
 	DrawSpacingMatch();
@@ -1108,6 +1109,8 @@ void BattleScene::draw(uint64_t deltatime)
 	// ============================================================
 
 	// 通常のパーティクル描画
+    m_projectileTrailRenderer.DrawQSoftLight(m_camera);
+    DrawFlowerBloomLight();
 	m_particleManager.Draw(
 		m_camera
 	);

@@ -211,6 +211,7 @@ void BattleScene::update(uint64_t deltatime)
 	if (!m_hitStop.IsActive())
 	{
 		ProcessBattleCommands(uiCapturingInput, easyControls, hoveredTarget);
+        m_projectileTrailRenderer.AdvanceQSoftLight(static_cast<float>(deltatime)/1000000.f);
 		UpdateSpacingMatch(static_cast<float>(deltatime) / 1000000.0f);
 		// Q・敵陣ダメージによる決着も、通常攻撃と同じ終了演出へ入る。
 
@@ -271,6 +272,7 @@ bool BattleScene::TryEndMatch()
 
 	// 勝敗確定と結果画面を分離する。以降は戦闘・AI・入力を更新せず演出だけ進める。
 	m_spacingMatchEnded = true;
+    m_healingFeedback.clear();
 	m_guardSoundGate.Reset();
 	m_sound.Stop(SOUND_LABEL_GUARD_ARROW);m_sound.Stop(SOUND_LABEL_GUARD_Q);
 	m_player->SuccessBonus().Reset();
@@ -314,6 +316,7 @@ void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 {
 	const float dt = static_cast<float>(deltatime) / 1000000.0f;
 	m_projectileTrailRenderer.Advance(dt);
+    m_projectileTrailRenderer.AdvanceQSoftLight(dt);
 	/** @details （詳細）死亡モーションを待つ間にも決着演出を進め、二つの待ち時間を足し合わせない。 */
 	if (GameSession::Campaign().directBattle)
 	{
@@ -400,6 +403,7 @@ void BattleScene::ResetMatch()
 	CursorController::SetCursorsHidden(false);
 	/** @details （詳細）前の試合の命中・取得・Q通知を再戦へ持ち越さない。GPU素材は保持する。 */
 	m_qOutcomes.Clear(); m_feedbackSprites.clear(); m_hitFeedback={}; m_resourceFeedback={};
+    m_healingFeedback.clear();
 	m_guardSoundGate.Reset();
 	m_sound.Stop(SOUND_LABEL_GUARD_ARROW);m_sound.Stop(SOUND_LABEL_GUARD_Q);
 	m_qUnavailableFeedback=m_qMissFeedback=0;
@@ -449,6 +453,7 @@ void BattleScene::ResetMatch()
 	m_playerPoke = PokeState{};
 	m_enemyPoke = PokeState{};
 	m_resource.Reset();
+    m_garden.ConfigureGrowth(m_spacingSettings.flowerInitialSeconds,m_spacingSettings.flowerRegrowSeconds);
     m_garden.Reset(!m_practice.Active());m_flowerAiTimer=0;m_enemyFlowerGoal=nullptr;
 	m_resourceTimer = 2.5f;
 	m_resourceWaitDuration = 2.5f;

@@ -26,7 +26,9 @@ public:
     void RefreshPose();
     void SetNormalizedTime(float progress, float transitionDeltaSeconds = 0.0f);
     void BlendUpdate(float dt);
-    void Draw();
+    /** @brief （概要）現在の姿勢で指定部分を描く。時刻や攻撃状態は進めない。
+     * @param shouldDraw （引数）描くサブセット番号の選択関数。省略時の表示は従来と同じ。 */
+    void Draw(const std::function<bool(std::size_t)>& shouldDraw = {});
     void PlayAnimation(
         const aiAnimation* animation,
         bool loop = true,

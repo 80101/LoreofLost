@@ -126,12 +126,12 @@ void CAnimationObject::BlendUpdate(float dt)
     m_AnimMesh->UpdateBlended(m_BoneCombMatrix, m_CurrentTimeSeconds);
 }
 
-void CAnimationObject::Draw()
+void CAnimationObject::Draw(const std::function<bool(std::size_t)>& shouldDraw)
 {
     if (m_AnimMesh == nullptr)
     {
         return;
     }
 
-    m_AnimMesh->Draw(m_BoneCombMatrix);
+    m_AnimMesh->Draw(m_BoneCombMatrix,shouldDraw);
 }

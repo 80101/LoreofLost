@@ -667,6 +667,45 @@ void BattleScene::DebugSpacingMatch()
 	ImGui::SliderFloat(UiUtf8(u8"AIの通常攻撃が狙う高さ"), &m_spacingSettings.enemyAutoAimHeight, 0.0f, 120.0f, "%.0f");
 	ImGui::SliderFloat(UiUtf8(u8"AIのQ回避距離"), &m_spacingSettings.aiDodgeDistance, 20.0f, 250.0f, "%.0f");
 	ImGui::SliderFloat(UiUtf8(u8"資源の再出現間隔"), &m_spacingSettings.resourceInterval, 0.5f, 30.0f, UiUtf8(u8"%.1f秒"));
+    if(ImGui::CollapsingHeader(UiUtf8(u8"回復花：開花・光の演出")))
+    {
+        auto& light=m_spacingSettings.flowerBloom;
+        if(ImGui::TreeNode(UiUtf8(u8"開花間隔")))
+        {
+        /** @details （詳細）0.1～120は秒単位の調整範囲。攻撃や回復量ではなく、満開までの待ち時間だけを変更する。 */
+        ImGui::SliderFloat(UiUtf8(u8"初回の開花待ち時間"),&m_spacingSettings.flowerInitialSeconds,.1f,120.f,UiUtf8(u8"%.1f秒"));
+        ImGui::SliderFloat(UiUtf8(u8"取得後の再開花間隔"),&m_spacingSettings.flowerRegrowSeconds,.1f,120.f,UiUtf8(u8"%.1f秒"));
+        ImGui::TextWrapped(UiUtf8(u8"両方の花に共通。変更は次の戦闘更新で反映し、経過済み時間を維持します。満開の花はそのままです。"));
+            ImGui::TreePop();
+        }
+        ImGui::Checkbox(UiUtf8(u8"開花の光を表示"),&light.enabled);
+        ImGui::SliderFloat(UiUtf8(u8"光全体の大きさ"),&light.scale,.1f,3,UiUtf8(u8"%.2f倍"));
+        ImGui::SliderFloat(UiUtf8(u8"光全体の強さ"),&light.strength,0,2,UiUtf8(u8"%.2f倍"));
+        if(ImGui::TreeNode(UiUtf8(u8"つぼみ・開花予告")))
+        {
+            ImGui::SliderFloat(UiUtf8(u8"待機中の光の濃さ"),&light.bud,0,1,"%.2f");
+            ImGui::SliderFloat(UiUtf8(u8"下降光の濃さ"),&light.preview,0,1,"%.2f");
+            ImGui::SliderFloat(UiUtf8(u8"下降光の開始高さ"),&light.height,5,120,UiUtf8(u8"%.1f（ワールド単位）"));
+            ImGui::TreePop();
+        }
+        if(ImGui::TreeNode(UiUtf8(u8"開花した瞬間")))
+        {
+            ImGui::SliderFloat(UiUtf8(u8"開花光の濃さ"),&light.bloom,0,1,"%.2f");
+            ImGui::SliderFloat(UiUtf8(u8"開花光の表示時間"),&light.burstSeconds,.1f,2,UiUtf8(u8"%.2f秒"));
+            ImGui::TreePop();
+        }
+        if(ImGui::TreeNode(UiUtf8(u8"満開・花粉")))
+        {
+            ImGui::SliderFloat(UiUtf8(u8"満開中の光の濃さ"),&light.ready,0,1,"%.2f");
+            ImGui::SliderFloat(UiUtf8(u8"明滅と花粉の周期"),&light.pulseSeconds,.3f,8,UiUtf8(u8"%.2f秒"));
+            ImGui::SliderFloat(UiUtf8(u8"花粉の濃さ"),&light.pollen,0,1,"%.2f");
+            ImGui::TreePop();
+        }
+        if(ImGui::Button(UiUtf8(u8"回復花の設定を保存")))SaveSpacingSettings();
+        ImGui::SameLine();
+        if(ImGui::Button(UiUtf8(u8"回復花の設定を初期値に戻す")))
+        {light={};m_spacingSettings.flowerInitialSeconds=HealingFlowerRules::kInitialGrowSeconds;m_spacingSettings.flowerRegrowSeconds=HealingFlowerRules::kRegrowSeconds;}
+    }
 	ImGui::Separator();
 	ImGui::TextUnformatted(UiUtf8(u8"資源モデルの出現演出"));
 	ImGui::SliderFloat(UiUtf8(u8"資源モデルの大きさ"), &m_spacingSettings.resourceModelScale, 0.1f, 2.0f, "%.2f");

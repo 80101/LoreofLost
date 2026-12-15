@@ -46,7 +46,16 @@ public:
     void Initialize(MapCollision& floor,const Vector3& minimum,const Vector3& maximum,bool enabled);
     void Reset(bool enabled);
     void Advance(float seconds);
-    void Draw();
+    /** @brief （概要）両株へ共通の成長秒数を反映する。HP・取得者・保存処理には触れない。
+     * @param initial （引数）初回の開花待ち秒数。
+     * @param regrow （引数）取得後の再開花秒数。 */
+    void ConfigureGrowth(float initial,float regrow) { for(auto& flower:m_flowers)flower.growth.Configure(initial,regrow); }
+    /** @brief （概要）通常表示と、満開時の中心部を除く赤いホバー輪郭を描く。
+     * @param allowHover （引数）対戦中かつメニュー・UI操作中でない場合だけtrue。 */
+    void Draw(bool allowHover);
+    /** @brief （概要）実際のクリック選択と同じ対象を輪郭へ渡す。nullptrで解除する。
+     * @param target （引数）この更新の入力選択対象。花以外なら強調しない。 */
+    void SetHoveredTarget(DamageTarget* target) { m_hoveredFlower=Find(target); }
     /** @brief （概要）現在の花の姿勢と壁を、既に設定済みの深度シェーダーへ描く。 */
     void DrawShadow();
     /** @brief （概要）描画壁の外形と一致する閉じた箱を一度生成し、歩行判定へ渡す。 */
@@ -59,6 +68,8 @@ public:
 private:
     bool m_enabled=false;
     bool m_ready=false;
+    HealingFlower* m_hoveredFlower=nullptr; ///< @brief （概要）シーン内に保持する花への参照。取得・リセット・UI操作中は描画側でも無効にする。
+    std::vector<bool> m_outlineSubsets; ///< @brief （概要）中心部の金色素材以外を輪郭の対象にする。通常表示・影には適用しない。
     std::array<HealingFlower,2> m_flowers;
     std::array<SRT,2> m_walls{}; ///< @brief （概要）描画と通行判定で共有する壁の配置。
     CAnimationMeshBlender m_flowerMesh;

@@ -124,6 +124,7 @@ void BattleScene::UpdateSpacingMatch(float dt)
 {
 	if (!m_player) return;
 	const float step = (std::max)(0.0f, dt);
+    m_garden.ConfigureGrowth(m_spacingSettings.flowerInitialSeconds,m_spacingSettings.flowerRegrowSeconds);
     m_garden.Advance(step);
 	if (m_resource.IsDead() && !m_practice.Active())
 	{
@@ -210,6 +211,7 @@ void BattleScene::UpdateSpacingMatch(float dt)
         shot.order = ++m_combatOrder;
         m_qOutcomes.Begin(shot.order);
         m_pokeShots.push_back(shot);
+        m_projectileTrailRenderer.EmitQSoftLight(shot.position,fromPlayer,false);
         state.recoveryTimer = state.activeRecovery;
         state.recoveryDuration = state.activeRecovery;
     };
@@ -331,6 +333,7 @@ void BattleScene::ResolveCombatFrame(float dt)
         const float duration = (std::min)(dt - begin, shot.remaining / (std::max)(1.0f, shot.speed));
         const float travel = shot.speed * duration;
         const Vector3 end = shot.position + shot.direction * travel;
+        m_projectileTrailRenderer.TrackQSoftLight(shot.position,end,duration,shot.softLightRemainder,shot.fromPlayer);
         float contact = 0.0f;
         /** @details （詳細）命中後もQを残し、キャラクターと資源をそれぞれ一度ずつ貫通する。 */
         if (!shot.hitCharacter && MatchCombat::MovingContact(shot.position, end, shot.radius,
@@ -378,13 +381,7 @@ void BattleScene::ResolveCombatFrame(float dt)
             else boss->Heal(amount);
             hit.flower->growth.Advance((std::max)(0.f,dt-static_cast<float>(hit.time)));
             const int healed=(hit.fromPlayer ? m_player->GetHP() : boss->GetHP())-hp;
-            const Vector3 position=hit.fromPlayer ? m_player->getPos() : boss->getPos();
-            if(healed>0)
-            {
-                auto number=std::make_unique<DamageNumber>();
-                number->StartHealing(healed,position+Vector3(0,32,0),m_camera);
-                m_damageNumbers.push_back(std::move(number));
-            }
+            AddHealingFeedback(hit.flower->getPos(),hit.fromPlayer,healed);
             /** @details （詳細）取得確認は既存命中音を高めの音程・控えめな音量で使う。新しい音源や勝利資源の紫演出は追加しない。 */
             m_sound.Play(SOUND_LABEL_HIT,1.4f,.3f);
         }

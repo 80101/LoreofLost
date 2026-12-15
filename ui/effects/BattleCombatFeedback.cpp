@@ -1,4 +1,4 @@
-﻿/** @file
+/** @file
  * @brief （概要）命中・資源取得・Q空振りの一時的な反応。
  * @details （詳細）状態はBattleSceneが所有し、呼び出し位置・描画順・時間進行を維持する。
  */
@@ -17,6 +17,22 @@ using BattleUiDetail::UiUtf8;
 void BattleScene::UpdateCombatFeedback(float seconds)
 {
 	if (!std::isfinite(seconds) || seconds<=0) return;
+    BossEnemy* healingBoss=nullptr;
+    for(const auto& enemy:m_enemies)if((healingBoss=dynamic_cast<BossEnemy*>(enemy.get())))break;
+    for(auto& effect:m_healingFeedback)
+    {
+        const float before=effect.age;effect.age+=seconds;
+        /** @details （詳細）0.5秒は光の到着時刻。数値だけを遅らせ、HPの回復は命中時に既に確定済み。 */
+        if(before<.5f && effect.age>=.5f && effect.healed>0 &&
+            (effect.fromPlayer ? m_player && !m_player->IsDead() : healingBoss && !healingBoss->IsDead()))
+        {
+            auto number=std::make_unique<DamageNumber>();
+            number->StartHealing(effect.healed,(effect.fromPlayer ? m_player->getPos() : healingBoss->getPos())+Vector3(0,32,0),m_camera);
+            m_damageNumbers.push_back(std::move(number));
+        }
+    }
+    m_healingFeedback.erase(std::remove_if(m_healingFeedback.begin(),m_healingFeedback.end(),
+        [](const HealingFeedback& effect){return effect.age>=.76f;}),m_healingFeedback.end());
 	m_guardSoundGate.Advance(seconds);
 	const auto guardSettings=m_spacingSettings.spacingBonus.Validated();
 	for (auto& sprite:m_feedbackSprites) {
@@ -30,6 +46,14 @@ void BattleScene::UpdateCombatFeedback(float seconds)
 	for (auto& side:m_resourceFeedback) for (auto& timer:side) timer=(std::max)(0.0f,timer-seconds);
 	m_qUnavailableFeedback=(std::max)(0.0f,m_qUnavailableFeedback-seconds);
 	m_qMissFeedback=(std::max)(0.0f,m_qMissFeedback-seconds);
+}
+
+void BattleScene::AddHealingFeedback(const Vector3& origin,bool fromPlayer,int healed)
+{
+    if(m_practice.Active() || m_spacingMatchEnded)return;
+    /** @details （詳細）8件で古い光だけを取り除く。表示制限によって取得や回復量は変えない。 */
+    if(m_healingFeedback.size()>=8)m_healingFeedback.erase(m_healingFeedback.begin());
+    m_healingFeedback.push_back({origin,fromPlayer,(std::max)(0,healed),0});
 }
 
 /** @brief （概要）無敵の防御成立だけに短い光と音を追加する。チュートリアル・陣地被害からは呼ばない。
@@ -60,6 +84,8 @@ void BattleScene::AddGuardFeedback(bool q,const Vector3& position,const Vector3&
  * @param fromPlayer （引数）攻撃者・取得者がプレイヤーか。 */
 void BattleScene::AddCombatFeedback(int kind,const Vector3& position,const Vector3& direction,bool fromPlayer)
 {
+    /** @details （詳細）実際に成立したQ命中だけへ3Dの柔らかい光を追加する。既存の命中画像と音は維持する。 */
+    if(kind==1)m_projectileTrailRenderer.EmitQSoftLight(position,fromPlayer,true);
 	/** @details （詳細）種別2の5枚は資源取得の欠片数。他は一接触一表示。96は全演出の保持上限、0.44・0.035・0.3・0.24は実表示秒数と欠片ごとの寿命差。 */
 	const int count=kind==2 ? 5 : 1;
 	for (int i=0;i<count;++i)
@@ -147,6 +173,72 @@ void BattleScene::DrawCombatFeedback()
 			}
 		}
 	}
+    /** @brief （概要）半透明の円を重ね、硬い縁のない黄緑の光を描く。
+     * @param point （引数）ワールド位置。現在のカメラで毎回投影する。
+     * @param radius （引数）光の半径（ワールド単位）。
+     * @param alpha （引数）0～1の不透明度。画像・追加の描画資源は不要。 */
+    const auto healingGlow=[&](const Vector3& point,float radius,float alpha)
+    {
+        ImVec2 p,edge;
+        if(alpha<=0 || !project(point,p) || !project(point+right*radius,edge))return;
+        const float pixels=(std::max)(1.f,std::abs(edge.x-p.x));
+        /** @details （詳細）6層で外側を薄く、中心を黄緑色にする。24は円の分割数で、明るさではない。 */
+        for(int layer=6;layer>=1;--layer)
+            draw->AddCircleFilled(p,pixels*layer/6.f,IM_COL32(121,255,137,static_cast<int>(24*std::clamp(alpha,0.f,1.f))),24);
+        draw->AddCircleFilled(p,pixels*.18f,IM_COL32(229,255,164,static_cast<int>(210*std::clamp(alpha,0.f,1.f))),16);
+    };
+    for(const auto& effect:m_healingFeedback)
+    {
+        if(!effect.fromPlayer && !boss)continue;
+        const Vector3 actor=effect.fromPlayer ? m_player->getPos() : boss->getPos();
+        const Vector3 target=actor+Vector3(0,22,0);
+        /** @details （詳細）0.16秒の花の発光、0.5秒までの飛翔、最後0.26秒の身体光。距離によらず合計0.76秒で終える。 */
+        const float burst=std::clamp(1.f-effect.age/.16f,0.f,1.f);
+        healingGlow(effect.origin,9.f+7.f*(1-burst),burst);
+        if(effect.age<.5f)
+        {
+            /** @brief （概要）粒を花から胸元へ運ぶ短い弧。終点は移動中の取得者へ追従する。
+             * @param age （引数）演出開始からの秒数。
+             * @param particle （引数）4個の光の軌道を区別する番号。 */
+            const auto particlePosition=[&](float age,int particle)
+            {
+                const float t=std::clamp(age/.5f,0.f,1.f),ease=t*t*(3-2*t);
+                const float angle=particle*2.f*PI/4.f;
+                const float spread=std::sin(PI*t);
+                return Vector3::Lerp(effect.origin,target,ease)+
+                    Vector3(std::cos(angle)*9.f*spread,(14.f+particle*2.f)*spread,std::sin(angle)*9.f*spread);
+            };
+            for(int particle=0;particle<4;++particle)
+            {
+                /** @details （詳細）直近0.09秒を6区間の細い軌跡にする。線幅は基準720pxに対する倍率で、当たり判定は持たない。 */
+                for(int segment=0;segment<6;++segment)
+                {
+                    const float a=(std::max)(0.f,effect.age-.09f+segment*.015f);
+                    const float b=(std::max)(0.f,effect.age-.09f+(segment+1)*.015f);
+                    ImVec2 p,q;
+                    if(project(particlePosition(a,particle),p)&&project(particlePosition(b,particle),q))
+                    {
+                        const float size=viewport->Size.y/720.f;
+                        draw->AddLine(p,q,IM_COL32(91,246,113,18+segment*8),4.f*size);
+                        draw->AddLine(p,q,IM_COL32(181,255,137,35+segment*17),1.3f*size);
+                    }
+                }
+                healingGlow(particlePosition(effect.age,particle),3.2f,1.f);
+            }
+        }
+        const bool alive=effect.fromPlayer ? !m_player->IsDead() : !boss->IsDead();
+        if(effect.healed>0 && alive && effect.age>=.5f)
+        {
+            const float t=std::clamp((effect.age-.5f)/.26f,0.f,1.f);
+            /** @details （詳細）身体の周囲を半径12・3粒の薄い緑光が上昇する。閉じた膜や足元の無敵リングにはしない。高さ・半径はワールド単位。 */
+            for(int particle=0;particle<3;++particle)
+            {
+                const float angle=particle*2*PI/3.f+t*1.5f;
+                healingGlow(actor+Vector3(std::cos(angle)*12.f,4.f+32.f*t,std::sin(angle)*12.f),
+                    8.f,std::sin(PI*t)*.65f);
+            }
+        }
+    }
 	/** @brief （概要）画像の縦横比を保った矩形を中心回転させて描く。
 	 * @param texture （引数）透過付きの画像。
 	 * @param center （引数）画面上の中心。

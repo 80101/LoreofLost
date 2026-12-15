@@ -175,6 +175,7 @@ public:
 		float remaining = 0.0f;
 		bool fromPlayer = false;
         float speed = 0.0f;
+        float softLightRemainder=0; ///< @brief （概要）Qの残光サンプルの余り秒。飛翔・命中判定には使用しない。
         float radius = 0.0f;
         int damage = 1;
         float frameBegin = 0.0f;
@@ -418,6 +419,8 @@ public:
 	void DrawOverheadStatus();
 	/** @brief （概要）命中光・吸い込み・空振りの短い反応を画面へ描く。 */
 	void DrawCombatFeedback();
+    /** @brief （概要）開花の光だけを既存の成長時計・設定で3D描画する。取得時の回復光・HPは変更しない。 */
+    void DrawFlowerBloomLight();
 	/** @brief （概要）戦闘の成否を変えず、演出の寿命だけを秒単位で進める。
 	 * @param seconds （引数）今回の更新で経過した秒数。 */
 	void UpdateCombatFeedback(float seconds);
@@ -442,6 +445,19 @@ public:
 	};
 	std::array<CTexture,3> m_combatFeedbackTextures; ///< @brief （概要）金白の命中光、氷の命中光、紫の欠片。
 	std::vector<FeedbackSprite> m_feedbackSprites; ///< @brief （概要）一時的に表示中の演出。追加数に上限を設ける。
+    /** @brief （概要）取得済みの花から取得者へ飛ぶ回復光。花の再成長やHP確定とは独立して保持する。 */
+    struct HealingFeedback {
+        Vector3 origin=Vector3::Zero; ///< @brief （概要）取得時の花の中心。つぼみに戻っても変化させない。
+        bool fromPlayer=false; ///< @brief （概要）光の行き先。falseなら敵へ送る。
+        int healed=0; ///< @brief （概要）実際に増えたHP。0なら身体の回復光・回復数字は出さない。
+        float age=0; ///< @brief （概要）一時停止を除く実経過秒。0.5秒で到着、0.76秒で消える。
+    };
+    std::vector<HealingFeedback> m_healingFeedback; ///< @brief （概要）同時に最大8件。再戦・決着時に破棄する。
+    /** @brief （概要）HPを変更せず、成立済みの花取得の光だけを登録する。
+     * @param origin （引数）取得した花のワールド中心。
+     * @param fromPlayer （引数）取得者がプレイヤーならtrue。
+     * @param healed （引数）最大HPで制限した実回復量。 */
+    void AddHealingFeedback(const Vector3& origin,bool fromPlayer,int healed);
 	CombatFeedback::QOutcomes m_qOutcomes; ///< @brief （概要）Qごとの有効な命中結果。接触済みフラグとは別に保持する。
 	CombatFeedback::GuardSoundGate m_guardSoundGate; ///< @brief （概要）無敵防御専用の実時間SE制限。成功演出の再生間隔とは別。
 	SpacingSuccessFeedback m_spacingSuccess; ///< @brief （概要）間合い成功の実時間時計と連続制限。練習・保存値から独立する。

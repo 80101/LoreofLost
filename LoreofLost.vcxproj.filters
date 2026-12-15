@@ -1099,6 +1099,9 @@
     <FxCompile Include="shader\environmentSkinVS.hlsl">
       <Filter>リソース ファイル\shader</Filter>
     </FxCompile>
+    <FxCompile Include="shader\qSoftLightPS.hlsl">
+      <Filter>リソース ファイル\shader</Filter>
+    </FxCompile>
     <FxCompile Include="shader\vertexLightingOneSkinVS.hlsl">
       <Filter>リソース ファイル\shader</Filter>
     </FxCompile>

@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "../system/rendering/CharacterLighting.h"
+#include "../gameplay/environment/HealingFlowerRules.h"
 #include <array>
 #include <string>
 #include "../system/core/CommonTypes.h"
@@ -214,6 +215,9 @@ namespace BattleConfiguration {
 		float aiRetreatDistance = 120.0f;
 		float aiDodgeDistance = 95.0f;
 		float resourceInterval = 3.5f;
+        float flowerInitialSeconds=8.f; ///< @brief （概要）開戦から最初の満開までの秒数。旧保存データでは従来の8秒を維持する。
+        float flowerRegrowSeconds=18.f; ///< @brief （概要）回復花の取得から次の満開までの秒数。両陣営に共通。
+        HealingFlowerRules::BloomAppearance flowerBloom; ///< @brief （概要）開花の光の調整値。成長途中の時計は保存しない。
 		float resourceModelScale = 0.55f;
 		float resourceModelOffsetY = 0.0f;
 		float resourceRiseDistance = 50.0f;

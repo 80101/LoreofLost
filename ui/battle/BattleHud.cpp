@@ -297,29 +297,6 @@ void BattleScene::DrawMatchHUD()
 	const float scale = (std::min)(1.25f,
 		(std::min)(viewport->Size.x / 900.0f, viewport->Size.y / 600.0f)) * m_spacingSettings.hudScale;
 	ImDrawList* draw = ImGui::GetBackgroundDrawList(ImGui::GetMainViewport());
-    /** @details （詳細）花はホバー・攻撃指定時だけ用途を案内し、既存メニューより後面へ描く。 */
-    if(m_matchStarted && !m_spacingMatchEnded && m_garden.Enabled())
-    {
-        HealingFlower* hovered=m_garden.Pick(GetMouseRay());
-        const Matrix4x4 vp=m_camera.GetViewMatrix()*m_camera.GetProjMatrix();
-        for(auto& flower:m_garden.Flowers())
-        {
-            if(flower.IsDead() || (&flower!=hovered && m_player->GetAttackTarget()!=&flower))continue;
-            const Vector3 point=flower.ground+Vector3(0,45,0);
-            const Vector4 clip=Vector4::Transform(Vector4(point.x,point.y,point.z,1),vp);
-            if(clip.w<=.0001f || clip.z<0 || clip.z>clip.w)continue;
-            const ImVec2 position(viewport->Pos.x+(clip.x/clip.w+1)*viewport->Size.x*.5f,
-                viewport->Pos.y+(1-clip.y/clip.w)*viewport->Size.y*.5f);
-            const char* text=UiUtf8(u8"通常攻撃で回復 +50 HP");
-            /** @details （詳細）16は文字サイズ、8・5は背景の左右・上下余白。画面pxに共通scaleを掛ける。 */
-            const float size=16.f*scale;
-            const ImVec2 extent=ImGui::GetFont()->CalcTextSizeA(size,FLT_MAX,0,text);
-            const ImVec2 start(position.x-extent.x*.5f,position.y-extent.y);
-            draw->AddRectFilled(ImVec2(start.x-8*scale,start.y-5*scale),
-                ImVec2(start.x+extent.x+8*scale,start.y+extent.y+5*scale),IM_COL32(9,26,15,225),4*scale);
-            draw->AddText(ImGui::GetFont(),size,start,IM_COL32(213,240,171,255),text);
-        }
-    }
 	/** @brief （概要）敵陣の危険を、画面の四辺から内側へ薄くなる色で伝える。 */
 	if (m_practice.TerritoryDamageEnabled(m_spacingSettings.territoryPenaltyEnabled) && m_playerTerritoryTimer > 0.0f)
 	{

@@ -31,6 +31,26 @@ int main()
         flower.Reset(false);flower.Advance(100);
         assert(!flower.Ready() && !flower.TryHarvest(0) && flower.OpenFraction()==0);
     }
+    Growth adjusted;adjusted.Configure(5,10);adjusted.Reset(true);
+    adjusted.Advance(2);adjusted.Configure(4,10);
+    assert(adjusted.remaining==2 && adjusted.generation==0);
+    adjusted.Configure(1,10);assert(adjusted.Ready() && adjusted.generation==1);
+    adjusted.Configure(50,3);assert(adjusted.Ready() && adjusted.generation==1);
+    assert(adjusted.TryHarvest(1) && adjusted.remaining==3);
+    adjusted.Advance(1);adjusted.Configure(50,4);assert(adjusted.remaining==3);
+    adjusted.Reset(true);assert(adjusted.remaining==50);
+    adjusted.Configure(NAN,INFINITY);assert(adjusted.initialSeconds==8 && adjusted.regrowSeconds==18);
+    adjusted.Configure(.01f,999);assert(adjusted.initialSeconds==.1f && adjusted.regrowSeconds==120);
+    adjusted.Reset(true);assert(adjusted.OpenFraction()==0);
+    adjusted.Advance(.1f);assert(adjusted.Ready() && adjusted.OpenFraction()==1);
+    Growth timing;timing.Reset(true);timing.Advance(8.25f);
+    assert(timing.Ready() && timing.readyAge==.25f);
+    timing.Advance(.5f);assert(timing.readyAge==.75f && timing.generation==1);
+    assert(timing.TryHarvest(1) && timing.readyAge==0);
+    timing.Reset(false);timing.Advance(100);assert(timing.readyAge==0);
+    BloomAppearance invalid;invalid.scale=NAN;invalid.height=999;invalid.burstSeconds=-1;invalid.pollen=INFINITY;
+    const auto valid=invalid.Validated();
+    assert(valid.scale==1 && valid.height==120 && valid.burstSeconds==.1f && valid.pollen==.65f);
     assert(HealedHP(400,500)==450);
     assert(HealedHP(490,500)==500);
     assert(HealedHP(500,500)==500);
