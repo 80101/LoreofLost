@@ -174,14 +174,14 @@ int GameMenuUi::DrawPracticeChoice(ImVec2 origin,float scale){
  const auto p=[&](float x,float y){return ImVec2(origin.x+x*scale,origin.y+y*scale);};
  Image(wide,origin,p(1000,562));
  Text(T(u8"短い練習をしますか？"),p(500,60),30*scale,Gold,850*scale);
- Text(T(u8"移動 → 通常攻撃 → Q → 間合い → 資源取得"),p(500,224),24*scale,Ivory,850*scale);
+ Text(T(u8"移動・壁・陣地 → 攻撃・Q・間合い → 回復花・資源"),p(500,224),24*scale,Ivory,850*scale);
  Text(T(u8"実際の1対1ステージで練習できます。途中でスキップも可能です。"),p(500,272),19*scale,Ivory,850*scale);
  if(Button(T(u8"練習してから始める"),p(270,326),{460*scale,64*scale}))return 1;
  if(Button(T(u8"練習せず敵を選ぶ"),p(270,410),{460*scale,56*scale}))return 2;
  if(Button(T(u8"タイトルに戻る"),p(65,493),{210*scale,43*scale}))return 3;
  return 0;
 }
-int GameMenuUi::DrawPractice(const char* title,const char* line1,const char* line2,bool success,bool complete,ImVec2 origin){
+int GameMenuUi::DrawPractice(const char* title,const char* line1,const char* line2,bool success,bool complete,ImVec2 origin,const char* successTitle){
  auto* vp=ImGui::GetMainViewport();if(!vp || vp->Size.x<=0 || vp->Size.y<=0)return 0;
  const float scale=std::min(vp->Size.x/1280.f,vp->Size.y/720.f);
  /** @details （詳細）配置元から受け取ったoriginで背景・文字・入力領域をまとめて動かす。 */
@@ -192,7 +192,8 @@ int GameMenuUi::DrawPractice(const char* title,const char* line1,const char* lin
  /** @details （詳細）課題表示も頭上UIの後へ描き、入力はパネル内だけで受け付ける。試合中メニューはさらにこの後へ描く。 */
  m_drawList=ImGui::GetForegroundDrawList(vp);
  HelpPanel(notesFrame,origin,p(650,190),{56.f/2172,193.f/724},{2115.f/2172,527.f/724},{80.f/2172,60.f/724},16*scale,DrawList());
- Text(success ? T(u8"成功！ 次の練習へ") : title,p(325,30),25*scale,Gold,606*scale);
+ /** @details （詳細）繰り返し課題の成功見出しは進行側から受け取る。未指定の1回課題は従来の表示を維持する。 */
+ Text(success ? (successTitle ? successTitle : T(u8"成功！ 次の練習へ")) : title,p(325,30),25*scale,Gold,606*scale);
  Text(line1,p(325,75),21*scale,Ivory,606*scale);
  Text(line2,p(325,109),18*scale,Ivory,606*scale);
  int action=0;

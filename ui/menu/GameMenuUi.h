@@ -32,8 +32,9 @@ public:
      * @param success （引数）成功演出中か。
      * @param complete （引数）全課題が完了したか。
      * @param origin （引数）配置処理が選んだ画面上の左上。背景・文字・ボタン判定で共用する。
+     * @param successTitle （引数）成功時の専用見出し。nullptrなら1回課題用の従来見出しを使う。
      * @return （戻り値）0は待機、1はスキップまたは敵選択、2は再練習。 */
-    int DrawPractice(const char* title,const char* line1,const char* line2,bool success,bool complete,ImVec2 origin);
+    int DrawPractice(const char* title,const char* line1,const char* line2,bool success,bool complete,ImVec2 origin,const char* successTitle=nullptr);
     /** @brief （概要）右上のメニューボタンと、開いている右側パネルを描く。
      * @details （詳細）操作音のBeginFrame・EndFrameは、練習案内とまとめてBattleSceneのHUD呼び出し元で管理する。
      * @param menu （引数）一時停止の状態。

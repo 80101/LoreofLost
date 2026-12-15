@@ -44,11 +44,11 @@ void BattleScene::update(uint64_t deltatime)
 	UpdateCombatFeedback(static_cast<float>(deltatime)/1000000.0f);
 	/** @details （詳細）演出制限は実時間で進める。後段の戦闘・移動・AI・弾だけに同じ積分済み時間を渡し、入力とカメラは実時間を保つ。 */
 	const uint64_t realDelta=deltatime;
-	if(m_player)m_player->SuccessBonus().Configure(m_spacingSettings.spacingBonus,!m_practice.Active());
+	if(m_player)m_player->SuccessBonus().Configure(m_spacingSettings.spacingBonus,m_practice.SpacingEffectsAllowed());
 	m_spacingSuccess.Configure(m_spacingSettings.spacingSuccess);
 	if (!m_spacingSettings.spacingSuccess.enabled || !m_spacingSettings.spacingSuccess.soundEnabled)
 		m_sound.Stop(SOUND_LABEL_SPACING_SUCCESS);
-	if (m_practice.Active()) m_spacingSuccess.Reset();
+	if (!m_practice.SpacingEffectsAllowed()) m_spacingSuccess.Reset();
 	const float simulationSeconds=m_spacingSuccess.Advance(static_cast<float>(realDelta)/1000000.f);
     /** @brief （概要）早期returnする歓迎・結果画面も含め、HP演出を更新終了時に一度進める。
      * @details （詳細）ダメージ確定後の値を使用し、描画を省略・複数回実行しても演出時間を変えない。 */
@@ -454,7 +454,7 @@ void BattleScene::ResetMatch()
 	m_enemyPoke = PokeState{};
 	m_resource.Reset();
     m_garden.ConfigureGrowth(m_spacingSettings.flowerInitialSeconds,m_spacingSettings.flowerRegrowSeconds);
-    m_garden.Reset(!m_practice.Active());m_flowerAiTimer=0;m_enemyFlowerGoal=nullptr;
+    m_garden.Reset(true);if(m_practice.Active())m_garden.SetPracticeFlowers(false);m_flowerAiTimer=0;m_enemyFlowerGoal=nullptr;
 	m_resourceTimer = 2.5f;
 	m_resourceWaitDuration = 2.5f;
 	m_resourceVisualAge = 0.0f;

@@ -397,6 +397,7 @@ public:
     float m_practiceGoalAge=0; ///< @brief （概要）課題開始後の演出秒数。一時停止中は進めない。
     BattlePracticeState m_practice;
     BattlePracticeState::Step m_practicePrepared=BattlePracticeState::Step::Inactive;
+    int m_practicePreparedSuccesses=0; ///< @brief （概要）配置済みの成功回数。1回目の成功表示終了後だけ同じ課題を再配置し、成功数は保持する。
     Vector3 m_practiceMoveGoal=Vector3::Zero,m_practiceShotTarget=Vector3::Zero;
     float m_practiceShotTimer=2.f;
     bool m_practiceExit=false,m_practiceRetry=false,m_practiceSuccessPlayed=false;

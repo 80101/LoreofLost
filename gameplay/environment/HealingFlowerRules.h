@@ -42,7 +42,7 @@ namespace HealingFlowerRules
     {
         float remaining = kInitialGrowSeconds; ///< @brief （概要）満開までのシミュレーション秒。停止中は進めない。
         int generation = 0; ///< @brief （概要）満開になった回数。攻撃開始・発射・命中で一致を確認する。
-        bool enabled = false; ///< @brief （概要）通常対戦だけ有効。既存の練習には追加しない。
+        bool enabled = false; ///< @brief （概要）通常対戦と回復花の練習課題で有効。他の課題では生成・取得しない。
         float initialSeconds=kInitialGrowSeconds,regrowSeconds=kRegrowSeconds; ///< @brief （概要）設定から受け取る初回・再開花の秒数。
         float waitDuration=kInitialGrowSeconds; ///< @brief （概要）現在の成長周期の総秒数。途中変更時に経過済み時間を保持する。
         bool firstGrowth=true; ///< @brief （概要）最初の開花までtrue。取得後は再開花間隔を使う。

@@ -42,10 +42,15 @@ public:
      * @param floor （引数）株元と壁の接地高さを取得する床。
      * @param minimum （引数）床のXZ最小座標。
      * @param maximum （引数）床のXZ最大座標。
-     * @param enabled （引数）通常対戦のみtrue。練習の配置・課題を変更しない。 */
+     * @param enabled （引数）素材を読み込む場合true。練習では花の有効化を課題ごとに別途指定する。 */
     void Initialize(MapCollision& floor,const Vector3& minimum,const Vector3& maximum,bool enabled);
     void Reset(bool enabled);
     void Advance(float seconds);
+    /** @brief （概要）練習では壁を本番と共通にし、花は取得課題の1株だけを有効にする。
+     * @param flowers （引数）回復花の課題だけtrue。保存済みの開花秒数は変更しない。 */
+    void SetPracticeFlowers(bool flowers) { for(size_t i=0;i<m_flowers.size();++i)m_flowers[i].growth.Reset(flowers&&i==0); }
+    /** @brief （概要）迂回練習の開始・目的地を、実際に描画と衝突に使う最初の壁へ合わせる。 */
+    Vector3 PracticeWallCenter() const { return m_walls[0].pos; }
     /** @brief （概要）両株へ共通の成長秒数を反映する。HP・取得者・保存処理には触れない。
      * @param initial （引数）初回の開花待ち秒数。
      * @param regrow （引数）取得後の再開花秒数。 */

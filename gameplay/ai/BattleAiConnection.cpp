@@ -23,8 +23,8 @@ using BattleUiDetail::UiUtf8;
 void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 {
 	if (!boss || !m_player || m_spacingMatchEnded) return;
-	/** @details （詳細）練習では通常AIの判断と資源狙いを止め、間合い課題の予告付きQだけを別途進める。倍率と保存値は保持する。 */
-	if(m_practice.Active()){boss->SetPrototypePlan(boss->getPos(),false);boss->SetPrototypeResourceTarget(m_resource.getPos(),m_resource.GetGeneration(),false);return;}
+	/** @details （詳細）練習では通常AIの判断・移動・資源狙いを止める。通常間合い課題だけ実際の通常攻撃を許可し、Q課題は別途進める。 */
+	if(m_practice.Active()){boss->SetPrototypePlan(boss->getPos(),m_practice.step==BattlePracticeState::Step::NormalSpacing&&m_practice.counterRemaining==0&&m_practice.successRemaining==0);boss->SetPrototypeResourceTarget(m_resource.getPos(),m_resource.GetGeneration(),false);return;}
 	/** @details （詳細）開始前の選択は実行時だけ優先し、保存済みのAI切替や倍率には代入しない。 */
 	const int selectedType=GameSession::Opponent().type;
 	const bool selectedOpponent=GameSession::Campaign().directBattle && selectedType>=0 && selectedType<3;

@@ -61,7 +61,7 @@ class SpacingSuccessBonus {
 public:
     /** @brief （概要）設定OFFは対応する権利を即解除する。
      * @param settings （引数）保存可能な倍率と秒数。
-     * @param enabled （引数）通常対戦中のみtrue。練習ではfalse。 */
+     * @param enabled （引数）通常対戦と通常攻撃の間合い課題でtrue。他の練習ではfalse。 */
     void Configure(const SpacingSuccessBonusSettings& settings,bool enabled=true) {
         m_settings=settings.Validated();
         if (!enabled || !m_settings.invulnerabilityEnabled)m_invulnerableUntil=m_previousUntil=0;

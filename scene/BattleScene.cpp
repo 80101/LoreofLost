@@ -712,7 +712,7 @@ void BattleScene::draw(uint64_t deltatime)
         /** @details （詳細）輪郭幅0.45はワールド法線方向への拡大量、RGB(0.58,0.86,1)は青白い色、0.55は最大アルファ。
          * 表示のみの調整値で、無敵判定・当たり判定の半径は変えない。
          */
-        const float guardGlow=m_practice.Active() ? 0.f : m_player->SuccessBonus().InvulnerabilityGlow();
+        const float guardGlow=!m_practice.SpacingEffectsAllowed() ? 0.f : m_player->SuccessBonus().InvulnerabilityGlow();
         if(guardGlow>0 && !m_player->IsDead()) {
             Renderer::SetDepthEnable(true);
             Renderer::SetOutline(.45f,.58f,.86f,1.f,.55f*guardGlow);
@@ -1186,7 +1186,7 @@ void BattleScene::draw(uint64_t deltatime)
 		m_sceneRenderTarget.GetShaderResourceView(),
 		m_blurVerticalRenderTarget.GetShaderResourceView(),
 		1.0f,
-		m_practice.Active() ? 0.f : m_spacingSuccess.Desaturation()
+		!m_practice.SpacingEffectsAllowed() ? 0.f : m_spacingSuccess.Desaturation()
 	);
 
 }
@@ -1708,8 +1708,8 @@ void BattleScene::init()
 		m_mapMaxZ = (std::max)(m_mapMaxZ, vertex.Position.z);
 	}
 	/** @details （詳細）側面と遠景は一度だけ構築する。再戦時は保持し、当たり判定や陣地の境界は変えない。 */
-    /** @details （詳細）花前の短い壁を外周壁へ追加してからグリッドを作る。練習には新しい障害物を持ち込まない。 */
-    m_garden.Initialize(m_floorCollision,Vector3(m_mapMinX,0,m_mapMinZ),Vector3(m_mapMaxX,0,m_mapMaxZ),!GameSession::Practice().requested);
+    /** @details （詳細）花前の短い壁を外周壁へ追加してからグリッドを作る。練習も同じ壁・通行判定を使い、課題切替によるグリッド再構築を避ける。 */
+    m_garden.Initialize(m_floorCollision,Vector3(m_mapMinX,0,m_mapMinZ),Vector3(m_mapMaxX,0,m_mapMaxZ),true);
     m_wallCollision.AppendWallTriangles(m_garden.WallTriangles());
 	const float arenaGround = m_floorCollision.GetGroundHeight((m_mapMinX + m_mapMaxX) * 0.5f,
 		(m_mapMinZ + m_mapMaxZ) * 0.5f);

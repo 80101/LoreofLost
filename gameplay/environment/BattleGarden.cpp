@@ -77,6 +77,7 @@ void BattleGarden::DrawShadow()
     if (!m_enabled || !m_ready) return;
     for (auto& flower:m_flowers)
     {
+        if(!flower.growth.enabled)continue;
         SRT pose{};pose.pos=flower.ground;pose.scale=Vector3(kFlowerScale,kFlowerScale,kFlowerScale);
         auto world=pose.GetMatrix();Renderer::SetWorldMatrix(&world);
         flower.animation.SetNormalizedTime(flower.growth.OpenFraction());flower.animation.Draw();
@@ -98,6 +99,7 @@ void BattleGarden::Draw(bool allowHover)
     m_flowerShader.SetGPU();
     for (auto& flower:m_flowers)
     {
+        if(!flower.growth.enabled)continue;
         SRT pose{};pose.pos=flower.ground;pose.scale=Vector3(kFlowerScale,kFlowerScale,kFlowerScale);
         auto world=pose.GetMatrix();Renderer::SetWorldMatrix(&world);
         flower.animation.SetNormalizedTime(flower.growth.OpenFraction());flower.animation.Draw();

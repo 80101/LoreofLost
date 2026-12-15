@@ -1,5 +1,5 @@
 ﻿/** @file
- * @brief （概要）移動・陣地・攻撃・Q・間合い・資源取得の練習進行と案内表示。
+ * @brief （概要）移動・壁・陣地・攻撃・Q・間合い・回復花・資源取得の練習進行と案内表示。
  */
 /** @details （詳細）数値の表記：ImVec2と描画APIの位置・線幅・角丸は画面px（scaleが掛かる値は基準解像度からの拡縮前）。
  * IM_COL32はRGBA各0～255、UVは画像の正規化位置0～1。
@@ -23,13 +23,20 @@ const char* PracticeText(const char8_t* text){return reinterpret_cast<const char
 
 void BattleScene::PrepareBattlePracticeStep()
 {
-    m_practicePrepared=m_practice.step;m_practiceSuccessPlayed=false;m_practiceShotTimer=2.f;
+    m_practicePrepared=m_practice.step;m_practicePreparedSuccesses=m_practice.successes;m_practiceSuccessPlayed=false;m_practiceShotTimer=2.f;
     m_practiceGoalAge=0;m_practiceGroundRevision=~uint64_t(0);
     m_practicePanelLayout.Reset();m_practiceGoalBoundsValid=false;
     m_player->StopAttack();m_player->StopDestination(m_player->getPos());
     m_attackMoveActive=m_attackMoveArmed=m_pendingMoveAfterCommit=m_hasAttackPath=false;
     m_projectiles.clear();m_enemyProjectiles.clear();m_pokeShots.clear();m_qOutcomes.Clear();
     m_projectileTrailRenderer.Clear();m_playerPoke={};m_enemyPoke={};m_resource.Reset();
+    /** @details （詳細）課題をまたいだ反撃特典・スロー・取得光・経路表示を残さない。配置変更前に対象付きの矢をすべて破棄する。 */
+    m_player->SuccessBonus().Reset();m_spacingSuccess.Reset();m_healingFeedback.clear();
+    m_feedbackSprites.clear();m_hitFeedback={};m_resourceFeedback={};m_smoothPath.clear();
+    m_damageNumbers.clear();m_particleManager.Clear();m_hitStop.Reset();m_cameraShake.Reset();m_camera.ClearShake();
+    m_qUnavailableFeedback=m_qMissFeedback=0;
+    m_garden.ConfigureGrowth(BattlePracticeState::FlowerGrowSeconds,BattlePracticeState::FlowerGrowSeconds);
+    m_garden.SetPracticeFlowers(m_practice.step==BattlePracticeState::Step::Flower);
     m_matchWinner=0;
     /** @details （詳細）再練習・課題変更時に陣地の猶予と被害間隔を初期化する。HPは直下のResetSpacingMatchで全回復する。 */
     m_playerTerritoryTimer=m_enemyTerritoryTimer=0;
@@ -38,7 +45,9 @@ void BattleScene::PrepareBattlePracticeStep()
     m_playerResources=m_enemyResources=0;
     /** @details （詳細）現在選択中のステージ中央の歩行可能点へ配置し、モデルの床からの高さを保つ。保存された開始位置は変更しない。 */
     const float centerX=(m_mapMinX+m_mapMaxX)*.5f,centerZ=(m_mapMinZ+m_mapMaxZ)*.5f;
-    const float gap=(std::max)(30.f,(std::min)(m_spacingSettings.attackRange*.85f,m_spacingSettings.qRange*.65f));
+    /** @details （詳細）通常間合い課題の0.94は射程端の6%内側から開始する割合。40単位の後退で離脱しやすくする。 */
+    const float gap=m_practice.step==BattlePracticeState::Step::NormalSpacing ? m_spacingSettings.attackRange*.94f :
+        (std::max)(30.f,(std::min)(m_spacingSettings.attackRange*.85f,m_spacingSettings.qRange*.65f));
     const auto place=[&](const SRT& source,float x,float z){
         SRT result=source;result.pos=ResolveMoveGoal(Vector3(x,0,z));
         const float offset=source.pos.y-m_floorCollision.GetGroundHeight(source.pos.x,source.pos.z);
@@ -57,15 +66,31 @@ void BattleScene::PrepareBattlePracticeStep()
         const float x=std::clamp(m_activeArenaMap.Right()-45.f,m_mapMinX+20.f,m_mapMaxX-20.f);
         playerStart=place(m_playerStartSrt,x,centerZ);
     }
-    m_player->ResetSpacingMatch(playerStart,m_spacingSettings.hp,m_spacingSettings.attackRange,m_spacingSettings.attackCycle);
+    if(m_practice.step==BattlePracticeState::Step::Wall){
+        /** @details （詳細）壁の奥行き28に身体の余裕を加え、壁を挟んだZ方向に配置する。中央への直進は通れず、両端への迂回が必要。 */
+        const auto wall=m_garden.PracticeWallCenter();playerStart=place(m_playerStartSrt,wall.x,wall.z-65.f);
+    }
+    if(m_practice.step==BattlePracticeState::Step::Flower){
+        const auto flower=m_garden.Flowers()[0].ground;playerStart=place(m_playerStartSrt,flower.x-70.f,flower.z);
+    }
+    const int maximum=m_practice.PlayerMaxHP(m_spacingSettings.hp);
+    m_player->ResetSpacingMatch(playerStart,maximum,m_spacingSettings.attackRange,m_spacingSettings.attackCycle);
+    if(m_practice.step==BattlePracticeState::Step::Flower)m_player->Damage(HealingFlowerRules::kHealAmount);
     synchronizeSphere(m_player.get());
-    if(m_playerHPBar){m_playerHPBar->SetMaxHP(m_spacingSettings.hp);m_playerHPBar->SetHP(m_player->GetHP());m_playerHPBar->ResetVisual();}
+    if(m_playerHPBar){m_playerHPBar->SetMaxHP(maximum);m_playerHPBar->SetHP(m_player->GetHP());m_playerHPBar->ResetVisual();}
     for(auto& enemy:m_enemies)if(auto* boss=dynamic_cast<BossEnemy*>(enemy.get())){
         boss->ResetSpacingMatch(place(m_enemyStartSrt,centerX+gap*.5f,centerZ),m_spacingSettings.hp,m_spacingSettings.attackRange,m_spacingSettings.enemyAttackCycle);
         synchronizeSphere(boss);
         boss->GetHPBar()->ResetVisual();break;
     }
     m_practiceMoveGoal=ResolveMoveGoal(playerStart.pos+Vector3(0,0,(std::max)(45.f,gap*.65f)));
+    m_practiceMoveGoal.y=m_floorCollision.GetGroundHeight(m_practiceMoveGoal.x,m_practiceMoveGoal.z);
+    if(m_practice.step==BattlePracticeState::Step::Wall){
+        const auto wall=m_garden.PracticeWallCenter();m_practiceMoveGoal=ResolveMoveGoal(wall+Vector3(0,0,65.f));
+    }
+    if(m_practice.step==BattlePracticeState::Step::Flower)m_practiceMoveGoal=m_garden.Flowers()[0].ground;
+    if(m_practice.step==BattlePracticeState::Step::NormalSpacing)
+        m_practiceMoveGoal=ResolveMoveGoal(playerStart.pos-Vector3(40.f,0,0));
     m_practiceMoveGoal.y=m_floorCollision.GetGroundHeight(m_practiceMoveGoal.x,m_practiceMoveGoal.z);
     if(m_practice.step==BattlePracticeState::Step::Resource){
         Vector3 point=ResolveMoveGoal(Vector3(centerX,0,centerZ+gap*.3f));
@@ -84,9 +109,11 @@ void BattleScene::UpdateBattlePractice(float dt)
 {
     m_practice.Advance(dt);
     m_practiceGoalAge+=(std::max)(0.f,dt);
-    if(m_practicePrepared!=m_practice.step)PrepareBattlePracticeStep();
+    /** @details （詳細）繰り返しの初期化は成功表示の後、入力・戦闘より前に行う。弾・HP・位置・特典は戻し、1回目の成功記録だけ残す。 */
+    if(m_practicePrepared!=m_practice.step || (m_practice.successRemaining==0&&m_practicePreparedSuccesses!=m_practice.successes))
+        PrepareBattlePracticeStep();
     if(m_practice.successRemaining>0&&!m_practiceSuccessPlayed){m_practiceSuccessPlayed=true;m_sound.Play(SOUND_LABEL_HIT,1.65f,.25f);}
-    if(m_practice.step==BattlePracticeState::Step::Move){
+    if(m_practice.step==BattlePracticeState::Step::Move||m_practice.step==BattlePracticeState::Step::Wall){
         Vector3 distance=m_player->getPos()-m_practiceMoveGoal;distance.y=0;
         if(distance.LengthSquared()<BattlePracticeState::MoveGoalRadius*BattlePracticeState::MoveGoalRadius)m_practice.ReachedGoal();
     }
@@ -218,10 +245,13 @@ void BattleScene::DrawBattlePractice()
     using Step=BattlePracticeState::Step;
     const bool easy=ControlMode::Get()==ControlMode::Mode::Easy;
     const char* title="",*line1="",*line2=PracticeText(u8"練習中は敗北しません。Escでメニュー・一時停止。");
-    char territoryText[256]{};
+    char territoryText[256]{},bonusText[256]{};
     switch(m_practice.step){
-    case Step::Move:title=PracticeText(u8"1 / 6　移動");line1=PracticeText(u8"金色の目印の地面を右クリックして移動しましょう。");break;
-    case Step::Territory:title=PracticeText(u8"2 / 6　陣地を知る");
+    case Step::Move:title=PracticeText(u8"1 / 9　移動");line1=PracticeText(u8"金色の目印の地面を右クリックして移動しましょう。");break;
+    case Step::Wall:title=PracticeText(u8"2 / 9　壁を回り込む");
+        line1=PracticeText(u8"壁の向こうの金色の目印を右クリックしましょう。自動で回り込みます。");
+        line2=PracticeText(u8"壁は移動を遮りますが、矢やQは通ります。通路では相手のQに注意。");break;
+    case Step::Territory:title=PracticeText(u8"3 / 9　陣地を知る");
         line1=PracticeText(m_practice.successRemaining>0 ? u8"帰還成功！ 次の課題でHPが全回復します。" :
             m_practice.enteredEnemyTerritory ? u8"敵陣に入りました。赤い境界の外の目印へ戻りましょう。" :
             u8"青は自陣、赤は敵陣の境界です。赤い石を越えて目印へ進みましょう。");
@@ -231,18 +261,56 @@ void BattleScene::DrawBattlePractice()
             std::snprintf(territoryText,sizeof(territoryText),PracticeText(u8"敵陣に%.1f秒いると継続ダメージ。早く戻っても成功。HPは1残ります。"),
                 (std::max)(0.f,m_spacingSettings.territoryGraceSeconds));line2=territoryText;
         }break;
-    case Step::AutoAttack:title=PracticeText(u8"3 / 6　通常攻撃");line1=PracticeText(u8"練習相手を右クリックし、通常攻撃を1回当てましょう。");line2=PracticeText(easy ? u8"左クリックの攻撃移動も使えます。射程に入ると攻撃します。" : u8"A → 左クリックの攻撃移動も使えます。射程内で攻撃します。");break;
-    case Step::Q:title=PracticeText(u8"4 / 6　Qスキル");line1=PracticeText(u8"Qを押して相手を狙い、離して命中させましょう。");line2=PracticeText(u8"青い照準が発射方向です。外しても再使用できれば再挑戦できます。");break;
-    case Step::Spacing:title=PracticeText(u8"5 / 6　避けて反撃");
+    case Step::AutoAttack:title=PracticeText(u8"4 / 9　通常攻撃");line1=PracticeText(u8"練習相手を右クリックし、通常攻撃を1回当てましょう。");line2=PracticeText(easy ? u8"左クリックの攻撃移動も使えます。射程に入ると攻撃します。" : u8"A → 左クリックの攻撃移動も使えます。射程内で攻撃します。");break;
+    case Step::Q:title=PracticeText(u8"5 / 9　Qスキル");line1=PracticeText(u8"Qを押して相手を狙い、離して命中させましょう。");line2=PracticeText(u8"青い照準が発射方向です。外しても再使用できれば再挑戦できます。");break;
+    case Step::Spacing:title=PracticeText(u8"6 / 9　避けて反撃");
         line1=PracticeText(m_practice.counterRemaining>0 ? u8"回避成功！ 今の隙に通常攻撃を当てましょう。" : u8"相手に近づき、オレンジ色の予告線から横へ移動して避けましょう。");
         line2=PracticeText(u8"発射方向は途中で変わりません。避けてから射程に入り反撃します。");break;
-    case Step::Resource:title=PracticeText(u8"6 / 6　資源取得");line1=PracticeText(u8"紫の資源を右クリックして攻撃し、1個獲得しましょう。");line2=PracticeText(u8"本番は相手のHPを0にするか、資源を先に5個集めると勝利です。");break;
+    case Step::NormalSpacing:title=PracticeText(u8"7 / 9　通常攻撃を誘って反撃");
+        line1=PracticeText(m_practice.counterRemaining>0 ? u8"スペーシング成功！ 通常攻撃で反撃しましょう。" :
+            u8"相手が弓を引いたら、左の金色の目印へ移動して射程から出ましょう。");
+        if(m_practice.counterRemaining>0||m_practice.successRemaining>0){
+            /** @details （詳細）効果の有効秒数は実際と同じ検証済み設定から表示する。OFF・0秒・速度1倍の効果を説明で約束しない。 */
+            const auto bonus=m_spacingSettings.spacingBonus.Validated();
+            const bool invulnerable=bonus.invulnerabilityEnabled&&bonus.invulnerabilitySeconds>0;
+            const bool fast=bonus.fastAttackEnabled&&bonus.attackSeconds>0&&bonus.attackMultiplier>1;
+            if(invulnerable&&fast)
+                std::snprintf(bonusText,sizeof(bonusText),PracticeText(u8"成功後%.2f秒無敵／%.1f秒以内に始める次の通常攻撃が速くなります。"),bonus.invulnerabilitySeconds,bonus.attackSeconds);
+            else if(invulnerable)
+                std::snprintf(bonusText,sizeof(bonusText),PracticeText(u8"成功後%.2f秒は相手の攻撃を防ぎます。7秒以内に通常攻撃で反撃。"),bonus.invulnerabilitySeconds);
+            else if(fast)
+                std::snprintf(bonusText,sizeof(bonusText),PracticeText(u8"成功から%.1f秒以内に始める次の通常攻撃が速くなります。"),bonus.attackSeconds);
+            else std::snprintf(bonusText,sizeof(bonusText),"%s",PracticeText(u8"相手の準備中に射程から離れられました。7秒以内に通常矢を当てましょう。"));
+            line2=bonusText;
+        }else line2=PracticeText(u8"失敗しても敗北しません。相手の射程に入り直せば何度でも練習できます。");break;
+    case Step::Flower:title=PracticeText(u8"8 / 9　花でHPを回復");
+        line1=PracticeText(m_garden.Flowers()[0].IsDead() ? u8"金色の目印のつぼみが、光とともに咲くのを待ちましょう。" :
+            u8"満開の花を右クリックし、通常攻撃で取得してHPを50回復しましょう。");
+        line2=PracticeText(u8"Qでは取得できません。花は敵も取得でき、紫の勝利資源とは別のものです。");break;
+    case Step::Resource:title=PracticeText(u8"9 / 9　資源取得");line1=PracticeText(u8"紫の資源を右クリックして攻撃し、1個獲得しましょう。");line2=PracticeText(u8"本番は相手のHPを0にするか、資源を先に5個集めると勝利です。");break;
     case Step::Complete:title=PracticeText(u8"練習完了！");line1=PracticeText(u8"間合いを保ち、相手の隙に攻めましょう。");line2=PracticeText(u8"本番では敵陣に長くいると継続ダメージ。Escでメニューを開けます。");break;
     default:return;
+    }
+    char progressTitle[256]{},successTitle[256]{};
+    const char* successHeading=nullptr;
+    if(m_practice.RequiredSuccesses()==2){
+        /** @details （詳細）成功表示と挑戦中の見出しを分け、1回目で課題が終わったという誤解を防ぐ。 */
+        std::snprintf(progressTitle,sizeof(progressTitle),PracticeText(u8"%s　成功 %d／2"),title,m_practice.successes);title=progressTitle;
+        if(m_practice.successRemaining>0){
+            std::snprintf(successTitle,sizeof(successTitle),PracticeText(m_practice.successes<2 ?
+                u8"成功 %d／2　もう一度やってみよう" : u8"成功 %d／2　次の練習へ"),m_practice.successes);
+            successHeading=successTitle;
+            if(m_practice.successes<2){line1=PracticeText(u8"同じ位置から、もう一度避けて通常攻撃で反撃しましょう。");
+                /** @details （詳細）通常間合い課題は成功待ち中も特典説明を残し、反撃直後に読む時間を確保する。 */
+                if(m_practice.step!=Step::NormalSpacing)line2=PracticeText(u8"1回目の成功は記録済みです。失敗しても回数は戻りません。");}
+        }
     }
     m_practiceGoalBoundsValid=false;
     if(m_practice.successRemaining==0){
         if(m_practice.step==Step::Move)DrawPracticeMoveGoal(PracticeText(u8"ここへ移動"));
+        if(m_practice.step==Step::Wall)DrawPracticeMoveGoal(PracticeText(u8"壁の向こうへ"));
+        if(m_practice.step==Step::NormalSpacing&&m_practice.counterRemaining==0)DrawPracticeMoveGoal(PracticeText(u8"引いたら離れる"));
+        if(m_practice.step==Step::Flower)DrawPracticeMoveGoal(PracticeText(u8"満開の花を攻撃"));
         /** @details （詳細）陣地のリングは進む方向の目印。成功条件は従来のX境界の侵入・帰還で、円への到達には変更しない。 */
         if(m_practice.step==Step::Territory)DrawPracticeMoveGoal(PracticeText(m_practice.enteredEnemyTerritory ?
             u8"境界の外へ戻る" : u8"敵陣へ移動"));
@@ -256,7 +324,7 @@ void BattleScene::DrawBattlePractice()
     const auto panel=m_practicePanelLayout.Update(viewport->Size.x,viewport->Size.y,scale,m_practiceGoalBounds,
         m_practiceGoalBoundsValid,m_practiceGoalAge,m_gameMenu.Paused()||operating);
     const int action=m_gameMenuUi.DrawPractice(title,line1,line2,m_practice.successRemaining>0,m_practice.step==Step::Complete,
-        {viewport->Pos.x+panel.left,viewport->Pos.y+panel.top});
+        {viewport->Pos.x+panel.left,viewport->Pos.y+panel.top},successHeading);
     /** @brief （概要）スキップ・完了後の移動では、この描画フレームから両方のカーソルを隠す。
      * @details （詳細）カーソル画像のないフレームをPresentしてから次の更新でロードする。通常カーソルはタイトル側の初回Present後に復帰する。 */
     if(action==1){m_practiceExit=true;CursorController::SetCursorsHidden(true);}

@@ -50,19 +50,19 @@ void BattleScene::UpdateCombatFeedback(float seconds)
 
 void BattleScene::AddHealingFeedback(const Vector3& origin,bool fromPlayer,int healed)
 {
-    if(m_practice.Active() || m_spacingMatchEnded)return;
+    if((m_practice.Active()&&m_practice.step!=BattlePracticeState::Step::Flower) || m_spacingMatchEnded)return;
     /** @details （詳細）8件で古い光だけを取り除く。表示制限によって取得や回復量は変えない。 */
     if(m_healingFeedback.size()>=8)m_healingFeedback.erase(m_healingFeedback.begin());
     m_healingFeedback.push_back({origin,fromPlayer,(std::max)(0,healed),0});
 }
 
-/** @brief （概要）無敵の防御成立だけに短い光と音を追加する。チュートリアル・陣地被害からは呼ばない。
+/** @brief （概要）無敵の防御成立だけに短い光と音を追加する。通常間合い課題以外の練習・陣地被害からは呼ばない。
  * @param q （引数）Qと通常矢の音・膜の大きさを区別する。
  * @param position （引数）弾の掃引判定で確定した接触位置。
  * @param direction （引数）見た目の向きを決める進行方向。 */
 void BattleScene::AddGuardFeedback(bool q,const Vector3& position,const Vector3& direction)
 {
-    if(m_practice.Active() || m_spacingMatchEnded)return;
+    if(!m_practice.SpacingEffectsAllowed() || m_spacingMatchEnded)return;
     /** @details （詳細）通常矢0.65・Q0.75は防御音の個別音量倍率。全体SEと対戦SEの音量へ追加で掛ける。1は原音の音程を保つ再生倍率。 */
     if(m_guardSoundGate.TryPlay())m_sound.Play(q ? SOUND_LABEL_GUARD_Q : SOUND_LABEL_GUARD_ARROW,1.f,q ? .75f : .65f);
     const auto settings=m_spacingSettings.spacingBonus.Validated();
@@ -126,9 +126,9 @@ void BattleScene::DrawCombatFeedback()
 	for (const auto& e:m_enemies) if ((boss=dynamic_cast<const BossEnemy*>(e.get()))) break;
 	auto* draw=ImGui::GetForegroundDrawList(viewport);
 	draw->PushClipRect(viewport->Pos,ImVec2(viewport->Pos.x+viewport->Size.x,viewport->Pos.y+viewport->Size.y),true);
-	/** @details （詳細）成功は自分の足元と短い文字へ集約する。敵の成功・練習・メニューには表示せず、頭上HPや資源の色を変えない。 */
+	/** @details （詳細）成功は自分の足元と短い文字へ集約する。敵の成功・通常間合い課題以外の練習・メニューには表示せず、頭上HPや資源の色を変えない。 */
 	const auto success=m_spacingSettings.spacingSuccess.Validated();
-	if (success.enabled && !m_practice.Active() && !m_gameMenu.Paused() && m_spacingSuccess.Visible()>0)
+	if (success.enabled && m_practice.SpacingEffectsAllowed() && !m_gameMenu.Paused() && m_spacingSuccess.Visible()>0)
 	{
 		const float age=m_spacingSuccess.Age();
 		const float ringAlpha=std::clamp((success.ringSeconds-age)/(std::min)(.28f,success.ringSeconds),0.f,1.f);
@@ -148,7 +148,8 @@ void BattleScene::DrawCombatFeedback()
 		ImVec2 label;
 		if (success.textEnabled && textAlpha>0 && project(m_player->getPos()+Vector3(0,82+age*6,0),label))
 		{
-			const char* text=UiUtf8(u8"間合い成功");
+			/** @details （詳細）練習の浮き文字は案内パネルと用語を統一する。通常対戦の表記は維持する。 */
+            const char* text=m_practice.Active() ? UiUtf8(u8"スペーシング成功") : UiUtf8(u8"間合い成功");
 			const float uiScale=viewport->Size.y/720.f;
 			label.x+=success.textX*uiScale;label.y+=success.textY*uiScale;
 			const float size=success.textSize*uiScale;
@@ -159,7 +160,7 @@ void BattleScene::DrawCombatFeedback()
 		}
 	}
 	/** @details （詳細）無敵は成功演出の表示制限と独立した青白い輪で示し、効果がある間だけ表示する。 */
-	if(m_spacingSettings.spacingBonus.invulnerabilityRingEnabled && !m_practice.Active() && !m_gameMenu.Paused() && !m_player->IsDead() && m_player->SuccessBonus().Invulnerable()) {
+	if(m_spacingSettings.spacingBonus.invulnerabilityRingEnabled && m_practice.SpacingEffectsAllowed() && !m_gameMenu.Paused() && !m_player->IsDead() && m_player->SuccessBonus().Invulnerable()) {
 		Vector3 foot=m_player->getPos();foot.y=m_floorCollision.GetGroundHeight(foot.x,foot.z)+1;
 		const float glow=m_player->SuccessBonus().InvulnerabilityGlow();
 		/** @details （詳細）19は無敵リングの初期半径、4は拡大幅（ワールド単位）、0.07は拡大を終える戦闘秒数。輪郭光とは別の見た目だけの値。 */
@@ -285,7 +286,7 @@ void BattleScene::DrawCombatFeedback()
 			angle=std::atan2(direction.y-center.y,direction.x-center.x);
 		if (sprite.kind>=4)
 		{
-			if(m_practice.Active() || m_spacingMatchEnded || m_gameMenu.Paused())continue;
+			if(!m_practice.SpacingEffectsAllowed() || m_spacingMatchEnded || m_gameMenu.Paused())continue;
 			const auto settings=m_spacingSettings.spacingBonus.Validated();
 			const auto& appearance=settings.guardAppearance[sprite.kind==5 ? 1 : 0];
 			const float membraneT=std::clamp(sprite.age/appearance.membrane.seconds,0.f,1.f);

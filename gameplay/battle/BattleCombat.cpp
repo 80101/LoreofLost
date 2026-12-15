@@ -124,7 +124,10 @@ void BattleScene::UpdateSpacingMatch(float dt)
 {
 	if (!m_player) return;
 	const float step = (std::max)(0.0f, dt);
-    m_garden.ConfigureGrowth(m_spacingSettings.flowerInitialSeconds,m_spacingSettings.flowerRegrowSeconds);
+    /** @details （詳細）練習の待ち時間は実行時だけ3秒へ短縮する。設定オブジェクトや保存ファイルに代入しない。 */
+    const bool flowerPractice=m_practice.step==BattlePracticeState::Step::Flower;
+    m_garden.ConfigureGrowth(flowerPractice ? BattlePracticeState::FlowerGrowSeconds : m_spacingSettings.flowerInitialSeconds,
+        flowerPractice ? BattlePracticeState::FlowerGrowSeconds : m_spacingSettings.flowerRegrowSeconds);
     m_garden.Advance(step);
 	if (m_resource.IsDead() && !m_practice.Active())
 	{
@@ -144,7 +147,7 @@ void BattleScene::UpdateSpacingMatch(float dt)
 	m_player->SetSpacingAttackPhaseRatios(m_spacingSettings.playerAttackPhases.prepare,
 		m_spacingSettings.playerAttackPhases.commit, m_spacingSettings.playerAttackPhases.recovery);
 	m_player->SetSpacingAttackRange(m_spacingSettings.attackRange);
-	m_player->SetSpacingMaxHP(m_spacingSettings.hp);
+	m_player->SetSpacingMaxHP(m_practice.PlayerMaxHP(m_spacingSettings.hp));
 
 	BossEnemy* boss = nullptr;
 	for (auto& candidate : m_enemies)
@@ -160,7 +163,10 @@ void BattleScene::UpdateSpacingMatch(float dt)
 		boss->SetSpacingMaxHP(m_spacingSettings.hp);
 		boss->SetSpacingAttackPhaseRatios(m_spacingSettings.enemyAttackPhases.prepare,
 			m_spacingSettings.enemyAttackPhases.commit, m_spacingSettings.enemyAttackPhases.recovery);
-		boss->SetSpacingAttackInterval(boss->getPos().x < m_activeArenaMap.Left()
+        /** @details （詳細）通常間合い課題だけ準備1.4秒・確定0.2秒・後隙0.4秒を確保する。段階遷移とキャンセル条件は本番のまま。 */
+        const bool normalPractice=m_practice.step==BattlePracticeState::Step::NormalSpacing;
+        if(normalPractice)boss->SetSpacingAttackPhaseRatios(.7f,.1f,.2f);
+		boss->SetSpacingAttackInterval(normalPractice ? 2.f : boss->getPos().x < m_activeArenaMap.Left()
 			? m_spacingSettings.enemyTerritoryAttackCycle
 			: m_spacingSettings.enemyAttackCycle);
 	}
@@ -382,6 +388,7 @@ void BattleScene::ResolveCombatFrame(float dt)
             hit.flower->growth.Advance((std::max)(0.f,dt-static_cast<float>(hit.time)));
             const int healed=(hit.fromPlayer ? m_player->GetHP() : boss->GetHP())-hp;
             AddHealingFeedback(hit.flower->getPos(),hit.fromPlayer,healed);
+            if(hit.fromPlayer&&healed>0)m_practice.CollectedFlower();
             /** @details （詳細）取得確認は既存命中音を高めの音程・控えめな音量で使う。新しい音源や勝利資源の紫演出は追加しない。 */
             m_sound.Play(SOUND_LABEL_HIT,1.4f,.3f);
         }
@@ -409,7 +416,7 @@ void BattleScene::ResolveCombatFrame(float dt)
             const int hp = hit.fromPlayer ? boss->GetHP() : m_player->GetHP();
             if (hp <= 0) continue;
             /** @details （詳細）無敵でも接触・通常矢消去・Q貫通は既存通り。陣地被害は防がず、接触時刻で期限を評価する。 */
-            if(!hit.fromPlayer && !hit.territory && !m_practice.Active() &&
+            if(!hit.fromPlayer && !hit.territory && m_practice.SpacingEffectsAllowed() &&
                 m_player->SuccessBonus().Invulnerable(dt-hit.time)) {
                 AddGuardFeedback(hit.q,hit.contactPosition,hit.direction);
                 continue;

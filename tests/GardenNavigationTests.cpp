@@ -56,5 +56,19 @@ int main()
     for(auto* node:astar.GetPath())
     {assert(node->walkable);if(std::abs(node->worldPos.z)>60)around=true;}
     assert(around);
+    /** @details （詳細）練習の苔石壁と同じ幅120・奥行28、前後65の開始点と目的地を使い、到達円の手前でも壁を越えていることを検証する。 */
+    MapCollision practiceWall;practiceWall.Build(&mesh,Matrix4x4::Identity,true);
+    for(int i=0;i<8;++i)p[i]=Vector3(i&1 ? 60.f:-60.f,i&2 ? 42.f:-.8f,i&4 ? 14.f:-14.f);
+    triangles.clear();
+    for(const auto& f:faces){triangles.push_back({p[f[0]],p[f[1]],p[f[2]]});triangles.push_back({p[f[0]],p[f[2]],p[f[3]]});}
+    practiceWall.AppendWallTriangles(triangles);
+    NavigationGrid practiceGrid;practiceGrid.Build(floor,practiceWall,-200,200,-200,200,20,8,true);
+    Vector3 practiceStart(0,8,-65),practiceGoal(0,8,65);
+    assert(practiceGrid.IsWalkable(practiceStart,8)&&practiceGrid.IsWalkable(practiceGoal,8));
+    assert(!practiceGrid.IsLineWalkable(practiceStart,practiceGoal,8));
+    AStar practicePath;assert(practicePath.FindPath(practiceGrid,practiceGrid.GetNodeFromWorld(practiceStart),practiceGrid.GetNodeFromWorld(practiceGoal)));
+    bool detoured=false;for(auto* node:practicePath.GetPath()){assert(node->walkable);if(std::abs(node->worldPos.x)>60)detoured=true;}
+    assert(detoured&&65-18>14+8);
+    std::cout<<"PASS: tutorial wall endpoints, blocked direct route, A* side detour and arrival radius\n";
     std::cout<<"PASS: appended closed walls, preserved perimeter/floor, cache identity, blocked interiors and A* detour\n";
 }
