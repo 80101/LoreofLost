@@ -8,6 +8,8 @@
 #include "../../system/scene/SceneManager.h"
 #include "../battle/MatchCombatRules.h"
 #include "AiTacticalEvaluator.h"
+#include "AiDodgePreference.h"
+#include <array>
 #include "../../ui/battle/BattleUiText.h"
 #include <algorithm>
 #include <cmath>
@@ -238,17 +240,20 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
 	}
 	if (territoryDanger) m_aiIntentRemaining = 0.0f;
 	// Qの予告線に当たりそうなら、通常の行動判断より先に横へ避ける。
-	// 左右の候補のうち、線から離れる方を選ぶ。
+	/** @details （詳細）周囲16方向×2距離と現在位置を評価し、安全性が同程度なら画面左を選びやすくする。 */
 	if (transition.rule == AiStateMachine::RuleId::QThreat)
 	{
 		const Vector3 end = qEnd;
 		const float hitRadius = qHitRadius;
 		m_aiLastDodgedPoke = observed.pokeId;
-            // Evaluate reachable candidates, not just distance from the Q line.
-            // Q avoidance is the primary cost; territory/AA/wall proximity break safe ties.
+            /** @details （詳細）射線から離れる距離だけでなく、到達時間・壁・陣地・攻撃射程の従来評価を維持する。
+             * カメラのビュー行列で左右を定義し、相手の向きやワールドX軸と画面左右を混同しない。 */
             const float bodyRadius = EnemyHitCapsule(*boss).radius;
             Vector3 best = enemyPosition;
-            float bestCost = FLT_MAX;
+            const auto dodgeView=m_camera.GetViewMatrix();
+            std::array<Vector3,33> positions{};
+            std::array<AiDodgePreference::Candidate,33> candidates{};
+            std::size_t candidateCount=0;
             const auto consider = [&](const Vector3& candidate)
             {
                 if (candidate.x < m_mapMinX + bodyRadius || candidate.x > m_mapMaxX - bodyRadius ||
@@ -260,7 +265,9 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
                     (std::min)(1.0f, (observed.pokeWindup + distance /
                         (std::max)(1.0f, m_spacingSettings.qProjectileSpeed)) / (std::max)(0.001f, seconds));
                 const float clearance = SegmentDistanceXZ(reachable, observed.playerPosition, end);
-                float cost = (std::max)(0.0f, hitRadius - clearance) * 1000.0f + travel * 0.1f;
+                const float qPenetration=(std::max)(0.0f,hitRadius-clearance);
+                const float territoryDepth=(std::max)(0.0f,m_activeArenaMap.Left()-candidate.x);
+                float cost = qPenetration * 1000.0f + travel * 0.1f;
                 if (candidate.x < m_activeArenaMap.Left())
                 {
                     const float depth = m_activeArenaMap.Left() - candidate.x;
@@ -272,8 +279,12 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
                 cost += m_spacingSettings.aiDodgeAttackPenalty * attackDepth /
                     (std::max)(1.0f, m_spacingSettings.attackRange);
                 // Prefer some room to move again after the dodge.
-                if (!m_navigationGrid.IsWalkable(candidate, bodyRadius + 10.0f)) cost += 50.0f;
-                if (cost < bestCost) { bestCost = cost; best = candidate; }
+                const bool nearWall=!m_navigationGrid.IsWalkable(candidate,bodyRadius+10.0f);
+                if(nearWall)cost+=50.0f;
+                const auto viewTravel=Vector3::TransformNormal(candidate-enemyPosition,dodgeView);
+                const float leftward=travel>0 ? -viewTravel.x/travel : 0;
+                positions[candidateCount]=candidate;
+                candidates[candidateCount++]={cost,qPenetration,territoryDepth,nearWall,leftward};
             };
             consider(enemyPosition);
             for (int i = 0; i < 16; ++i)
@@ -283,6 +294,8 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
                 consider(enemyPosition + direction * m_spacingSettings.aiDodgeDistance);
                 consider(enemyPosition + direction * (m_spacingSettings.aiDodgeDistance * 0.5f));
             }
+            const auto selected=AiDodgePreference::Select(candidates.data(),candidateCount);
+            if(selected<candidateCount)best=positions[selected];
             m_aiDestination = best;
 			m_aiStateMachine.SetState(MatchIntent::Dodge);
 			m_aiIntentRemaining = (std::max)(0.5f,

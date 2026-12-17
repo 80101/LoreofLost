@@ -566,6 +566,9 @@
     <ClInclude Include="gameplay\ai\AiStateMachine.h">
       <Filter>ソース ファイル\gameplay\ai</Filter>
     </ClInclude>
+    <ClInclude Include="gameplay\ai\AiDodgePreference.h">
+      <Filter>ソース ファイル\gameplay\ai</Filter>
+    </ClInclude>
     <ClInclude Include="gameplay\ai\AiTacticalEvaluator.h">
       <Filter>ソース ファイル\gameplay\ai</Filter>
     </ClInclude>

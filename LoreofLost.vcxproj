@@ -394,6 +394,7 @@
     <ClInclude Include="system\rendering\CharacterLighting.h" />
     <ClInclude Include="system\rendering\ShadowMap.h" />
     <ClInclude Include="gameplay\ai\AiTacticalEvaluator.h" />
+    <ClInclude Include="gameplay\ai\AiDodgePreference.h" />
     <ClInclude Include="system\animation\AssimpLoader.h" />
     <ClInclude Include="system\navigation\AStar.h" />
     <ClInclude Include="system\animation\BoneCombMatrix.h" />
