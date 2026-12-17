@@ -1,4 +1,7 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）対戦の能力値・AI・表示・音の設定型と欠損時の既定値。進行中の状態は保持しない。
+ */
+#pragma once
 #include "../system/rendering/CharacterLighting.h"
 #include "../gameplay/environment/HealingFlowerRules.h"
 #include <array>
@@ -21,16 +24,18 @@ namespace BattleConfiguration {
 		ResultTitle, VictoryText, DefeatText, ScoreValue, ScoreCaption,
 		HpValue, ResourceValue, RematchButton, OverlayLineCount
 	};
+    /** @brief （概要）設定画面から編集する表示文章と、0～1のRGBA色。実行中の寿命や所有先は持たない。 */
 	struct OverlayLine
 	{
 		std::string text;
 		std::array<float, 4> color;
 	};
+    /** @brief （概要）通常攻撃の準備・確定・後隙へ周期を割り当てる無次元の割合。攻撃側の設定関数で合計を正規化する。 */
 	struct AttackPhaseRatio
 	{
-		float prepare = 0.30f;
-		float commit = 0.20f;
-		float recovery = 0.50f;
+		float prepare = 0.30f; ///< @brief （概要）射程離脱や移動指示で中止できる準備段階への配分。
+		float commit = 0.20f; ///< @brief （概要）標的と発射を確定し、移動指示を保留する段階への配分。
+		float recovery = 0.50f; ///< @brief （概要）発射後の後隙への配分。高速反撃でもこの段階と周期は維持する。
 	};
 	/** @details （詳細）ここで宣言する数値はゲーム調整の既定値。
 	 * 距離はワールド単位、時間は各メンバー記載の秒、colorはRGBAの0～1、Offset/Scaleは該当UIの基準位置・寸法に対する補正。

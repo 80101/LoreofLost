@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）箱の頂点・インデックスと、基本形状としての描画データを生成する。
+ */
 #pragma once
 #include	"../core/CommonTypes.h"
 #include	"CMesh.h"

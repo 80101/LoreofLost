@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）関節付きメッシュの二つのアニメーションと姿勢を混合する再生処理。
+ */
 #include	<iostream>
 #include	"CAnimationMeshBlender.h"
 #include    "../math/Transform.h"

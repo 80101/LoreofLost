@@ -9,9 +9,10 @@
 class BattlePracticeState {
 public:
     static constexpr float MoveGoalRadius=18.f; ///< @brief （概要）移動練習の到達半径。単位はXZ平面のワールド単位。判定と案内リングで共用する。
+    /** @brief （概要）課題の実行順。Spacingは敵Qの回避後に反撃、NormalSpacingは通常攻撃の準備を射程離脱で中止させて反撃する課題。 */
     enum class Step { Inactive, Move, Wall, Territory, AutoAttack, Q, Spacing, NormalSpacing, Flower, Resource, Complete };
     Step step=Step::Inactive;
-    float successRemaining=0, counterRemaining=0;
+    float successRemaining=0, counterRemaining=0; ///< @brief （概要）成功表示と反撃猶予の残り実秒数。課題進行はスロー適用前の時間を受け取り、メニュー停止中は更新しない。
     int successes=0; ///< @brief （概要）現在の課題で完了した独立した成功の回数。配置のリセットでは保持し、課題変更・再練習・終了で0に戻す。
     bool enteredEnemyTerritory=false; ///< @brief （概要）陣地課題で敵陣へ入った記録。戻るだけでは成功させない。
     /** @brief （概要）移動から練習を開始・再開始する。 */
@@ -35,7 +36,7 @@ public:
      * @return （戻り値）現在の課題に必要な成功回数。保存設定には含めない。 */
     int RequiredSuccesses() const{return step==Step::Spacing||step==Step::NormalSpacing ? 2 : 1;}
     /** @brief （概要）成功表示と反撃猶予を秒単位で進める。
-     * @param seconds （引数）一時停止を除く経過秒数。 */
+     * @param seconds （引数）スロー適用前の実秒数。メニュー停止中は呼び出さず、戦闘時計とは区別する。 */
     void Advance(float seconds){
         const float dt=std::isfinite(seconds) ? (std::max)(0.f,seconds) : 0.f;
         counterRemaining=(std::max)(0.f,counterRemaining-dt);
@@ -55,8 +56,9 @@ public:
     void PlayerHit(bool q){if((step==Step::AutoAttack&&!q)||(step==Step::Q&&q)||((step==Step::Spacing||step==Step::NormalSpacing)&&!q&&counterRemaining>0))Succeed();}
     /** @brief （概要）敵Qを動いて回避した時に反撃の猶予を作る。
      * @param moved （引数）発射時の狙い位置から実際に離れたか。 */
+    /** @details （詳細）7は回避から通常矢の命中まで許す実秒数。Qや移動の速度ではなく、練習の採点猶予。 */
     void DodgedQ(bool moved){if(step==Step::Spacing&&moved&&successRemaining==0)counterRemaining=7.f;}
-    /** @brief （概要）被弾時は回避成功を取り消す。敗北にはしない。 */
+    /** @brief （概要）被弾時は今回の反撃猶予を取り消す。完了済みの成功回数は保持し、練習の敗北判定には使わない。 */
     void EnemyHit(){if(step==Step::Spacing||step==Step::NormalSpacing)counterRemaining=0;}
     /** @brief （概要）実際の資源取得で最後の課題を成功にする。 */
     void CollectedResource(){if(step==Step::Resource)Succeed();}
@@ -64,7 +66,7 @@ public:
     void EscapedNormalAttack(){if(step==Step::NormalSpacing&&successRemaining==0)counterRemaining=7.f;}
     /** @brief （概要）通常矢による花の取得でHPが実際に回復した時だけ成功する。 */
     void CollectedFlower(){if(step==Step::Flower)Succeed();}
-    /** @brief （概要）通常攻撃の間合い課題だけ成功演出と特典を許可する。保存値は変更しない。 */
+    /** @brief （概要）通常対戦と、練習の通常攻撃スペーシング課題で成功演出・特典を許可する。他の課題は除外し、保存値は変更しない。 */
     bool SpacingEffectsAllowed() const{return !Active()||step==Step::NormalSpacing;}
     /** @brief （概要）練習時の最大HP。回復課題ではHP設定が低くても50回復を体験できる余地を確保する。
      * @param configured （引数）本番の最大HP。単位はHP。 */
@@ -72,5 +74,6 @@ public:
     static constexpr float FlowerGrowSeconds=3.f; ///< @brief （概要）花課題だけの初回・再開花秒数。開花前の2秒の光を省略しない。
 private:
     /** @brief （概要）1回の実成功を記録し、1秒の表示を挟む。反撃猶予を消費して同じ回避からの連続命中を二重計上しない。 */
+    /** @details （詳細）successRemainingの1は成功を読めるようにする実秒数。成功数は即時記録し、移動・攻撃の再配置はシーン更新側で表示後に行う。 */
     void Succeed(){if(successRemaining==0){++successes;successRemaining=1.f;counterRemaining=0;}}
 };

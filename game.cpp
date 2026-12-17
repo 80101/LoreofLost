@@ -1,4 +1,7 @@
-﻿#include "ui/UiRuntime.h"
+﻿/** @file
+ * @brief （概要）描画・入力・音声・シーンの初期化とフレーム更新を接続し、Presentとフレーム時間を管理する。
+ */
+#include "ui/UiRuntime.h"
 #include "ui/CursorController.h"
 #include "Application.h"
 #include "diagnostics/DeveloperUi.h"
@@ -23,6 +26,7 @@ namespace
     { return std::chrono::duration<double,std::milli>(to-from).count(); }
 }
 
+/** @brief （概要）ゲームで共有する描画・入力・UIと開始シーンを初期化する。 */
 void gameinit() 
 {
 	// レンダラの初期化    
@@ -54,6 +58,8 @@ void gameinit()
 
 }
 
+/** @brief （概要）入力を取得し、安全な境界でシーン変更を適用してからシーンを更新する。
+ * @param deltatime （引数）前回からの経過時間（マイクロ秒）。シーン側で必要な秒へ換算する。 */
 void gameupdate(uint64_t deltatime)
 {
 	CInputManager::GetInstance().Update();
@@ -74,6 +80,8 @@ void gameupdate(uint64_t deltatime)
 	SceneManager::ApplySceneChange();
 }
 
+/** @brief （概要）シーン・UI・カーソルを描き、Present完了をシーンへ通知する。
+ * @param deltatime （引数）今回の経過時間（マイクロ秒）。 */
 void gamedraw(uint64_t deltatime) 
 {
     const auto drawStart=FrameClock::now();
@@ -103,6 +111,7 @@ void gamedraw(uint64_t deltatime)
 	SceneManager::OnFramePresented();
 }
 
+/** @brief （概要）シーンと共有モデルを解放してから描画装置を終了する。 */
 void gamedispose() 
 {
 	// デバッグUIの終了処理
@@ -118,6 +127,7 @@ void gamedispose()
 
 }
 
+/** @brief （概要）実経過時間を測り、入力・更新・描画・Present・任意のソフト待機を1回進める。 */
 void gameloop()
 {
 	const auto frameStart=FrameClock::now();

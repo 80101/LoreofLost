@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）試作版スペーシングのシミュレーション検証。本番ゲームの起動処理ではない。
+ */
 #include "SpacingSimulation.h"
 #include "SettingsStore.h"
 #include <chrono>

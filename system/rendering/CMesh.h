@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）メッシュの頂点・インデックス・サブセット・材質を扱う共通のデータ型。
+ */
 #pragma once
 #include	<vector>
 #include	"Renderer.h"

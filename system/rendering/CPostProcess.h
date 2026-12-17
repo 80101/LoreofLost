@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）画面画像の方向別ぼかしと、世界画像・ブルーム・減彩度の合成を行う。
+ */
 #pragma once
 
 #include "CShader.h"
@@ -31,6 +34,9 @@ public:
 
     bool Init();
 
+    /** @brief （概要）指定画像へ横または縦のぼかしを適用し、現在の描画先へ出力する。
+     * @param texture （引数）入力画像への非所有参照。
+     * @param direction （引数）0は横、0以外は縦。TexelSizeは画面幅・高さの逆数（UV／画素）。 */
     void Draw(
         ID3D11ShaderResourceView* texture,
         int direction

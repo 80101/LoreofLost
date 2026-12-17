@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）円柱の頂点・インデックスを生成し、基本形状の描画へ渡す。
+ */
 #include	<iostream>
 #include	"CCylinderMesh.h"
 

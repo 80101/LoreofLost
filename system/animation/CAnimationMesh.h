@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）関節付きメッシュの読込・姿勢計算・描画と、関節行列・関節内の形状範囲の取得。
+ */
 #pragma once
 
 #include <assimp/Importer.hpp>

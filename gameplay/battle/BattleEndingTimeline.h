@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）勝敗決着の登場・表示・退場・暗転の時間と表示設定を管理する。
+ */
 #pragma once
 #include <algorithm>
 #include <cmath>

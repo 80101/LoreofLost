@@ -1,8 +1,9 @@
-﻿#include "../session/GameSession.h"
-/** @file
+﻿/** @file
  * @brief （概要）遅延観測・AI判断・移動攻撃への接続と診断記録。
  * @details （詳細）対戦状態はBattleSceneが所有する。このファイルでは担当する処理だけを実装する。
  */
+#include "../session/GameSession.h"
+
 #include "../../scene/BattleScene.h"
 #include "../battle/BattleGeometry.h"
 #include "../../system/scene/SceneManager.h"
@@ -251,6 +252,7 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
             const float bodyRadius = EnemyHitCapsule(*boss).radius;
             Vector3 best = enemyPosition;
             const auto dodgeView=m_camera.GetViewMatrix();
+            /** @details （詳細）33は現在位置1点＋16方向×遠近2点の上限。方向間隔は22.5度、近距離は設定距離の半分。 */
             std::array<Vector3,33> positions{};
             std::array<AiDodgePreference::Candidate,33> candidates{};
             std::size_t candidateCount=0;
@@ -267,10 +269,14 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
                 const float clearance = SegmentDistanceXZ(reachable, observed.playerPosition, end);
                 const float qPenetration=(std::max)(0.0f,hitRadius-clearance);
                 const float territoryDepth=(std::max)(0.0f,m_activeArenaMap.Left()-candidate.x);
+                /** @details （詳細）1000はQを避け切れない不足距離1単位あたりの罰点、0.1は移動距離1単位あたりのコスト。
+                 * Qを避ける評価を移動の短さより強くする調整係数で、秒・確率ではない。 */
                 float cost = qPenetration * 1000.0f + travel * 0.1f;
                 if (candidate.x < m_activeArenaMap.Left())
                 {
                     const float depth = m_activeArenaMap.Left() - candidate.x;
+                    /** @details （詳細）depth/100は侵入深さを100ワールド単位で正規化する量。1は侵入直後からの基本罰点。
+                     * 10000は既に陣地危険状態のとき、さらに侵入する候補へ加える無次元の強い罰点。 */
                     cost += m_spacingSettings.aiDodgeTerritoryPenalty * (1.0f + depth / 100.0f);
                     if (territoryDanger) cost += 10000.0f;
                 }
@@ -278,7 +284,8 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
                     m_spacingSettings.attackRange - DistanceXZ(candidate, observed.playerPosition));
                 cost += m_spacingSettings.aiDodgeAttackPenalty * attackDepth /
                     (std::max)(1.0f, m_spacingSettings.attackRange);
-                // Prefer some room to move again after the dodge.
+                /** @details （詳細）身体半径+10は回避後も再移動できる壁との余裕（ワールド単位）。
+                 * 50は余裕不足への罰点で、直接の通行不可候補は上のIsLineWalkableですでに除外する。 */
                 const bool nearWall=!m_navigationGrid.IsWalkable(candidate,bodyRadius+10.0f);
                 if(nearWall)cost+=50.0f;
                 const auto viewTravel=Vector3::TransformNormal(candidate-enemyPosition,dodgeView);
@@ -298,6 +305,7 @@ void BattleScene::UpdateEnemyAI(BossEnemy* boss, float dt)
             if(selected<candidateCount)best=positions[selected];
             m_aiDestination = best;
 			m_aiStateMachine.SetState(MatchIntent::Dodge);
+            /** @details （詳細）0.5秒は回避目的地を保持する最低戦闘時間。予告＋反応遅延から0.2秒を引いた値と大きい方を使う。 */
 			m_aiIntentRemaining = (std::max)(0.5f,
 				observed.pokeWindup + m_spacingSettings.aiReaction - 0.2f);
 			m_aiReason = reasonFor(transition.rule, transition.state);

@@ -1,9 +1,10 @@
-#pragma once
-
 /**
  * @file Renderer.h
  * @brief （概要） DirectXレンダリングで使用する各種構造体とRendererクラスの宣言
  */
+#pragma once
+
+
 
 #include "../core/CommonTypes.h"
 #include "../core/NonCopyable.h"

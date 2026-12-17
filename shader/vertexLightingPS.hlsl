@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）頂点段から受け取った色へ材質・テクスチャを反映する。
+ */
 #include "common.hlsl"
 
 Texture2D g_Texture : register(t0);

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）旧フィールドのネクサス建造物の初期化と描画。対戦の勝敗判定とは別。
+ */
 #pragma once
 
 #include "../../gameplay/world/Structure.h"

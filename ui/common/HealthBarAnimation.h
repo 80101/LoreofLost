@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）HPの実値と表示値を分離し、変化・遅延ゲージ・強調を時間で補間する。
+ */
 #pragma once
 
 #include <algorithm>

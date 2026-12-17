@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）対戦の壁クリック補正に必要な安全点・接続・到達領域を再利用し、候補探索を減らす。
+ */
 #pragma once
 #include "BattleMoveGoal.h"
 #include "BattleNavigationData.h"

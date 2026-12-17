@@ -1,4 +1,7 @@
-﻿#include "../../scene/FieldScene.h"
+﻿/** @file
+ * @brief （概要）フィールドの守備敵を建造物の持ち場へ結び付け、調整値・保存・範囲表示を接続する。
+ */
+#include "../../scene/FieldScene.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>

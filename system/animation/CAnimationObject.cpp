@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）個体ごとの再生時刻・関節行列を保持し、共有メッシュを使ってアニメーションを更新・描画する。
+ */
 #include <algorithm>
 #include "CAnimationObject.h"
 

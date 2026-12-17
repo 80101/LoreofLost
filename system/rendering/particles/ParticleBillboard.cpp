@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）粒子画像の矩形をカメラへ向けて描画する。粒子の発生・寿命判定は管理側が担当する。
+ */
 #include "ParticleBillboard.h"
 
 #include "../Camera.h"

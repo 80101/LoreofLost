@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）命中・空振り・スペーシング成功の演出・特典の時間と状態を検証するテスト。
+ */
 #include "../gameplay/battle/CombatFeedback.h"
 #include "../gameplay/battle/SpacingSuccessFeedback.h"
 #include "../gameplay/battle/SpacingSuccessBonus.h"

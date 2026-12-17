@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）チュートリアルの案内と重ならない説明パネルの配置を検証するテスト。
+ */
 #include "../ui/menu/TutorialPanelLayout.h"
 #include <cassert>
 #include <iostream>

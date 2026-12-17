@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）三角形の三頂点から平面方程式と元の頂点情報を保持する。平面メッシュ描画とは別。
+ */
 #include	"../core/CommonTypes.h"
 #include	"CPlane.h"
 

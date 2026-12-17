@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）チュートリアルの段階・実操作の採点・成功回数・中断・再練習を検証するテスト。
+ */
 #include "../gameplay/tutorial/BattlePracticeState.h"
 #include <cassert>
 #include <iostream>

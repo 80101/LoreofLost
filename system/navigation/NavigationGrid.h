@@ -24,7 +24,7 @@ public:
 
     /** @brief （概要）床と壁から歩行グリッドを生成する。
      * @param fillWallInteriors （引数）trueなら閉じた壁の内部も塞ぎ、孤立した歩行不可マスの自動復元を行わない。
-     * @details （詳細）探索フィールドはtrueを指定する。他シーンは従来の設定を既定値として使う。 */
+     * @details （詳細）探索フィールドと壁を追加する対戦ステージはtrueを指定する。省略時のfalseは既存の呼び出しとの互換用。 */
     void Build(
         MapCollision& floor,
         MapCollision& wall,
@@ -38,6 +38,10 @@ public:
 
     void Draw();
 
+    /** @brief （概要）セルの整数添字からノードへの非所有参照を取得する。
+     * @param x （引数）横方向のセル添字。ワールド距離ではない。
+     * @param z （引数）奥行き方向のセル添字。ワールド距離ではない。
+     * @return （戻り値）範囲内のノード。範囲外ならnullptr。グリッド再構築後は保持した参照を使わない。 */
     Node* GetNode(int x, int z);
 
     /** @brief （概要）指定した円を囲むグリッドの添字範囲を取得する。

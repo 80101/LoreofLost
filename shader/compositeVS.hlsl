@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）世界画像とブルームを合成する全画面矩形の頂点・UVを渡す。
+ */
 #include "common.hlsl"
 
 PS_IN main(in VS_IN In)

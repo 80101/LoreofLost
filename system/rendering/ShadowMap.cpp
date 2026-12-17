@@ -62,6 +62,9 @@ bool ShadowMap::Begin(const Vector3& center, float extent)
     m_previousViewportCount = D3D11_VIEWPORT_AND_SCISSORRECT_OBJECT_COUNT_PER_PIPELINE;
     context->RSGetViewports(&m_previousViewportCount, m_previousViewports);
 
+    /** @details （詳細）0.0001は光方向の長さ二乗の退化閾値。代替方向(0.5,-1,0.8)は正規化して使う既存の斜め下向き。
+     * |Y|>0.98では光方向と上向きがほぼ平行になるため、LookAtの上方向をZ軸へ替える。
+     * 1000は光カメラまでの最低ワールド距離、near=1とfar=distance×2は正射影の奥行き範囲。 */
     Vector3 direction(Renderer::GetLight().Direction.x, Renderer::GetLight().Direction.y, Renderer::GetLight().Direction.z);
     if (direction.LengthSquared() < 0.0001f) direction = Vector3(0.5f, -1.0f, 0.8f);
     direction.Normalize();

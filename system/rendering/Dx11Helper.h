@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）シェーダーのコンパイルと、頂点・インデックス・定数バッファの生成を補助する。
+ */
 #pragma once
 #include	<d3dcompiler.h>
 #include	<locale.h>

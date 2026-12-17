@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）描画・数値計算で共有するベクトル・行列・色・頂点・材質などの型定義。
+ */
 #pragma once
 #include	<DirectXMath.h>
 #include	<wrl/client.h>

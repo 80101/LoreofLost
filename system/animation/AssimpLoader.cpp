@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）Assimpのシーンから頂点・材質・階層・関節情報を読み、ゲーム用のメッシュデータへ変換する。
+ */
 #include	<vector>
 #include	<iostream>
 #include	<unordered_map>

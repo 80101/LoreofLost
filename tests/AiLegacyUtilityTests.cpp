@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）旧AIの評価と状態遷移、戦術補正を検証するテスト。
+ */
 #include "../gameplay/ai/AiUtility.h"
 #include "../gameplay/ai/AiStateMachine.h"
 #include "../gameplay/ai/AiTacticalEvaluator.h"

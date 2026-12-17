@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）静的モデルの位置と法線を変換し、頂点ごとの照明色を計算する。
+ */
 #include "common.hlsl"
 
 PS_IN main(in VS_IN In)

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）旧ミニマップの描画部品。現行フィールドのカメラ・目的地表示とは別に保持する。
+ */
 #pragma once
 
 #include "../../system/rendering/CSprite.h"

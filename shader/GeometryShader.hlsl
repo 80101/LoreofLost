@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）入力三角形から頂点を追加し、三角形ストリップを出力するジオメトリシェーダー。
+ */
 #include "common.hlsl"
 
 [maxvertexcount(6)]

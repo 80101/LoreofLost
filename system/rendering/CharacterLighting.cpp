@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）キャラクター専用の主光・補助光・背面光・環境光を生成し、既存の地形照明と分けてGPUへ渡す。
+ */
 #include "CharacterLighting.h"
 #include "Renderer.h"
 #include <algorithm>

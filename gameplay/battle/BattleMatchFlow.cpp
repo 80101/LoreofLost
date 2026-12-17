@@ -1,10 +1,11 @@
-﻿#include "../session/GameSession.h"
-#include "../../ui/UiRuntime.h"
-#include "../../ui/CursorController.h"
-/** @file
+﻿/** @file
  * @brief （概要）一時停止・開始待ち・更新順・決着・再戦の進行。
  * @details （詳細）対戦状態はBattleSceneが所有する。このファイルでは担当する処理だけを実装する。
  */
+#include "../session/GameSession.h"
+#include "../../ui/UiRuntime.h"
+#include "../../ui/CursorController.h"
+
 #include "../../scene/BattleScene.h"
 #include "BattleGeometry.h"
 #include "../../system/input/InputManager.h"

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）キャラクター照明の設定・定数配置とシェーダーを検証するテスト。
+ */
 #include "../system/rendering/CharacterLighting.h"
 #include "../system/rendering/Renderer.h"
 #include <d3dcompiler.h>

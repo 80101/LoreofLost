@@ -1,17 +1,3 @@
-// RandomEngine.h
-#pragma once
-#include <algorithm>
-#include <array>
-#include <chrono>
-#include <cstdint>
-#include <limits>
-#include <random>
-#include <span>
-#include <string_view>
-#include <type_traits>
-#include <utility>
-#include <vector>
-
 /**
  * @file   RandomEngine.h
  * @brief （概要）  乱数ユーティリティ：決定論/エントロピー初期化・サブストリーム・分布・シャッフル等を提供するヘッダオンリークラス
@@ -20,7 +6,7 @@
  *
  * @details （詳細）
  * - 乱数エンジンに std::mt19937_64（メルセンヌツイスター64）を採用
- * - 真のエントロピー（std::random_device）＋時刻等から安全に初期化
+ * - std::random_deviceと時刻等からゲーム用に初期化（暗号用途には使用しない）
  * - 固定シードでの決定論的な再現も可能
  * - 名前付きサブストリーム（"enemyAI" や "loot" など）を簡単に分離
  * - 各種分布：一様(整数/実数)、ベルヌーイ、正規、離散（重み付きインデックス）
@@ -37,6 +23,21 @@
  *   auto lootRng = rng.stream("loot");               // 名前で独立ストリーム
  *   std::vector<int> a{1,2,3,4,5}; rng.shuffle(a);   // シャッフル
  */
+// RandomEngine.h
+#pragma once
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <limits>
+#include <random>
+#include <span>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+
 
 class RandomEngine {
 public:

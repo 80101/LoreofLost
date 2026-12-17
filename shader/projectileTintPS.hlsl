@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）矢などの画像・材質へ指定の色と透明度を反映する。
+ */
 #include "common.hlsl"
 
 Texture2D g_Texture : register(t0);

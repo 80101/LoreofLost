@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）秒読み・開戦の時間遷移と音の発火条件を検証するテスト。
+ */
 #include "../gameplay/battle/BattleCountdownTimeline.h"
 #include <cassert>
 #include <iostream>

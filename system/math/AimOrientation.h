@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）狙い方向とモデルの基準方向から、照準・発射に使う向きの計算を共用する。
+ */
 #pragma once
 #include "../core/CommonTypes.h"
 #include "Utility.h"

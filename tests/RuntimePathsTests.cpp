@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）実行環境と開発環境の資源・設定パスを検証するテスト。
+ */
 #include "../system/platform/RuntimePaths.h"
 #include <cassert>
 #include <iostream>

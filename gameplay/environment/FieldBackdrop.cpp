@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）床範囲を囲む森の背景・外周の影・霧を生成し、環境設定に従って描画する。
+ */
 #include "FieldBackdrop.h"
 #include <algorithm>
 #include <cmath>

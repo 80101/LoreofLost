@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）最大4関節の重みで位置を変形し、法線と光源から頂点照明を計算する。
+ */
 #include "common.hlsl"
 
 PS_IN main(in VSONESKIN_IN In)

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）照明計算を行わず、テクスチャと頂点色を合成して表示する。
+ */
 #include "common.hlsl"
 
 Texture2D		g_Texture : register(t0);

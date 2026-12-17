@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）世界画像とブルームを合成し、指定量だけ彩度を下げる。
+ */
 #include "common.hlsl"
 
 Texture2D g_SceneTexture : register(t0);

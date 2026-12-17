@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）対戦ナビゲーションの共有・保存・復元と無効化条件を検証するテスト。
+ */
 #include "../gameplay/battle/BattleNavigationStore.h"
 #include "../gameplay/battle/BattleWallClickCache.h"
 #include <cassert>

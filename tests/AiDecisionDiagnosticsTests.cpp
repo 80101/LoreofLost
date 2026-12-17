@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）AI判断の共通評価・候補・診断記録の整合性を検証するテスト。
+ */
 #include "../gameplay/ai/evaluation/AiDecisionDiagnostics.h"
 #include "../gameplay/ai/evaluation/AiSituationEvaluator.h"
 #include "../gameplay/ai/evaluation/AiCandidateController.h"

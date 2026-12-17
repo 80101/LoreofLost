@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）線分の頂点データを保持し、三次元の線として描く。
+ */
 #pragma once
 
 #include	"../core/CommonTypes.h"

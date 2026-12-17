@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）タイトルの弓矢アイコンの回転・再クリック・加減速・停止姿勢を検証するテスト。
+ */
 #include "../ui/menu/TitleIconSpin.h"
 #include <cassert>
 #include <cmath>

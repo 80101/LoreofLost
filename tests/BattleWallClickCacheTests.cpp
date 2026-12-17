@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）壁クリックの固定接続・到達領域・候補削減と再生成条件を検証するテスト。
+ */
 #include "../gameplay/battle/BattleWallClickCache.h"
 #include <cassert>
 #include <iostream>

@@ -1,4 +1,7 @@
-﻿#pragma once
+﻿/** @file
+ * @brief （概要）対戦設定の保存キー・個性プリセット・JSON補助・入力値補正を内部で共用する。
+ */
+#pragma once
 #include "BattleSettings.h"
 #include <algorithm>
 #include <cmath>

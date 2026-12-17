@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）Direct3Dのインデックスバッファを生成・保持し、描画装置へ設定する。
+ */
 #pragma once
 
 #include	<vector>

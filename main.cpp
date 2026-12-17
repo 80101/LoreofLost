@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）アプリケーションの起動入口と、初期画面サイズなど起動に使う共通定義。
+ */
 #include "Application.h"
 #include "main.h"
 #include "system/platform/RuntimePaths.h"

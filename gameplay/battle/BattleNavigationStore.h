@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）対戦用の固定地形データをメモリ共有・JSON情報・バイナリ本体から復元し、不一致時に再生成する。
+ */
 #pragma once
 #include "BattleNavigationData.h"
 #include "../../system/navigation/NavigationCache.h"

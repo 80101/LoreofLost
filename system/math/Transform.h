@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）モデルの拡縮・回転・平行移動をSRTとして保持し、ワールド行列へ変換する。
+ */
 #pragma once
 #include	"../core/CommonTypes.h"
 

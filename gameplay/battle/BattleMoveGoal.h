@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）壁内・歩行不能なクリック位置から、安全な目的地候補を比較して選ぶ。経路探索そのものとは分ける。
+ */
 #pragma once
 #include <algorithm>
 #include <cmath>

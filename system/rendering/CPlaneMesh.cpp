@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）平面の頂点・インデックスを作り、材質付きの基本形状として描く。
+ */
 #include	"CPlaneMesh.h"
 #include	<iostream>
 

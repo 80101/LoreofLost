@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）画像の一方向の近傍をサンプリングしてぼかすピクセルシェーダー。
+ */
 #include "common.hlsl"
 
 Texture2D g_Texture : register(t0);

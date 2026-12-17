@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）シェーダーのコンパイルと、頂点・インデックス・定数バッファの生成を補助する。
+ */
 #include	<vector>
 #include	<string>
 #include	"Dx11Helper.h"

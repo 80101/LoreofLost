@@ -1,4 +1,7 @@
-﻿#include "../../scene/FieldScene.h"
+﻿/** @file
+ * @brief （概要）フィールドの進行から現在の目標と対象を選び、表示・調整・保存へ接続する。
+ */
+#include "../../scene/FieldScene.h"
 #include "../../gameplay/session/GameSession.h"
 #include "../../Application.h"
 #include <algorithm>

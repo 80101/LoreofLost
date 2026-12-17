@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）壁内クリックの近傍候補・目的地補正・到達条件を検証するテスト。
+ */
 #include "../gameplay/battle/BattleMoveGoal.h"
 #include <cassert>
 #include <iostream>

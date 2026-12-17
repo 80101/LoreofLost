@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）勝敗決着の登場・表示・退場・音の段階を検証するテスト。
+ */
 #include "../gameplay/battle/BattleEndingTimeline.h"
 #include <cassert>
 #include <iostream>

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）材質の色・反射・テクスチャ有効状態を定数バッファとしてGPUへ渡す。
+ */
 #pragma once
 #include	<Windows.h>
 #include	<d3d11.h>

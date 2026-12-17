@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）画面外描画用のテクスチャ・描画先ビュー・参照ビューを保持し、描画先を切り替える。
+ */
 #include "CRenderTarget.h"
 
 #include "Renderer.h"

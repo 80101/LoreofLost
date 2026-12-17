@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）球形状を描く共有資源の初期化・描画・解放。
+ */
 #pragma once
 
 #include	"../core/CommonTypes.h"

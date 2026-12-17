@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）地面の照明に深度シャドウを重ね、近傍サンプルで影の境界を和らげる。
+ */
 #include "common.hlsl"
 cbuffer ShadowBuffer : register(b8)
 {

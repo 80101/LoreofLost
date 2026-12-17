@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）AIの個性倍率と行動評価の基本条件を検証するテスト。
+ */
 #include "../gameplay/ai/AiUtility.h"
 #include <cassert>
 #include <limits>

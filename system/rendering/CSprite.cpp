@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）テクスチャ付きの矩形を配置・描画するスプライト。
+ */
 #include "../math/Transform.h"
 #include "CSprite.h"
 #include "Renderer.h"

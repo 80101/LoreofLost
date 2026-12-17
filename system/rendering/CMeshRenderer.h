@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）メッシュの頂点・インデックス・材質をGPUへ設定する描画側のインターフェース。
+ */
 #pragma once
 #include	"CVertexBuffer.h"
 #include	"CIndexBuffer.h"

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）個性ごとの候補選択と調整倍率を検証するテスト。
+ */
 #include "../gameplay/ai/evaluation/AiPersonalitySelector.h"
 #include "../gameplay/ai/evaluation/AiCandidateController.h"
 #include <cassert>

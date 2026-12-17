@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）スペーシング成功の表示・SE・スロー・減彩度と、連続再生を抑える時間を管理する。
+ */
 #pragma once
 #include <algorithm>
 #include <cmath>

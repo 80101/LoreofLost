@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）旧フィールド用のHP・状態表示。現行の対戦頭上UIとは別。
+ */
 #pragma once
 
 #include "../../system/rendering/CSprite.h"

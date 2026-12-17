@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）HLSLの頂点・ピクセルシェーダーと入力レイアウトを生成し、GPUへ設定する。
+ */
 #include	"CShader.h"
 #include	"Dx11Helper.h"
 #include	"Renderer.h"

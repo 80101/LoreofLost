@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）旧フィールドの遠距離雑魚敵。敵の生成・移動・攻撃の既存処理を保持する。
+ */
 #include "RangedMinion.h"
 #include	"../../system/core/RandomEngine.h"
 #include "../../gameplay/characters/Player.h"

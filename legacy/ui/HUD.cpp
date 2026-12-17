@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）旧フィールド用のHP・状態表示。現行の対戦頭上UIとは別。
+ */
 #include "HUD.h"
 
 #include "../../system/math/Transform.h"

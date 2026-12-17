@@ -31,19 +31,6 @@ float BattleScene::GetQRecoveryDuration() const
 void BattleScene::CreateProjectile(DamageTarget* target)
 {
 
-	//if (target == nullptr)
-	//{
-	//	OutputDebugStringA("Target NULL\n");
-	//	return;
-	//}
-
-	//char buf[128];
-	//sprintf_s(buf,
-	//	"Target=%p Dead=%d\n",
-	//	target,
-	//	target->IsDead());
-
-	//OutputDebugStringA(buf);
 
 	if (target == nullptr || target->IsDead())
 	{

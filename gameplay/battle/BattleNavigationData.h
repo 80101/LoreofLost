@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）対戦シーン間で共有するセル安全性・隣接接続・到達領域の固定地形データ。
+ */
 #pragma once
 #include "BattleMoveGoal.h"
 

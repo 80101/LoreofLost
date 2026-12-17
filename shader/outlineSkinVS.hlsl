@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）関節変形を反映し、法線方向へ膨張させた輪郭用の頂点を画面へ渡す。
+ */
 #include "common.hlsl"
 
 PS_IN main(in VSONESKIN_IN In)

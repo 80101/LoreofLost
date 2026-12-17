@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）画面画像の方向別ぼかしと、世界画像・ブルーム・減彩度の合成を行う。
+ */
 #include "CPostProcess.h"
 
 #include "Renderer.h"

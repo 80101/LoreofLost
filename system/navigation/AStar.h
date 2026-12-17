@@ -41,7 +41,12 @@ public:
     // ゴールまでの距離計算
     float GetDistance(Node* a, Node* b);
 
-    // 敵からプレイヤーへの経路探索
+    /** @brief （概要）開始点からの範囲を制限できる同期A*。対象はプレイヤー以外の花・資源の地点も許可する。
+     * @param grid （引数）ノードと通行情報を所有するグリッド。探索用状態を書き換える。
+     * @param start （引数）開始ノードへの非所有参照。
+     * @param goal （引数）目的ノードへの非所有参照。
+     * @param searchRange （引数）開始点からのワールド距離の上限。探索ノード数や時間予算ではない。
+     * @return （戻り値）到達できればtrue。成功経路はGetPathから逆順で取得する。 */
     bool FindPathEnemy(
         NavigationGrid& grid,
         Node* start,

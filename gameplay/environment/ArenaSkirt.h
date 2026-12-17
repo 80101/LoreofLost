@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）対戦床の外側に森へつながる斜面を生成・描画し、外周の岩・木の接地高さを返す。
+ */
 #pragma once
 #include "../../system/rendering/CShader.h"
 #include "../../system/rendering/CTexture.h"

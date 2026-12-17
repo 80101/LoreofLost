@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）対戦ステージの床・陣地・装飾の配置設定と、実行時に使う境界を定義する。
+ */
 #pragma once
 #include <algorithm>
 

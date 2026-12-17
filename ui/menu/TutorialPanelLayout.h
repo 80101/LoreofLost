@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）目標の案内表示と重ならない説明パネルの位置を選び、配置の頻繁な切り替えを抑える。
+ */
 #pragma once
 #include <algorithm>
 #include <array>

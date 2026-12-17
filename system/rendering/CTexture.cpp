@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）画像からDirect3Dテクスチャを読み込み、シェーダー参照ビューと寿命を管理する。
+ */
 #include	<iostream>
 #include	<fstream>
 #include	"CTexture.h"

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）秒読み・開戦の時刻と表示・効果音の設定を管理し、操作解禁を判定する。
+ */
 #pragma once
 #include <algorithm>
 #include <cmath>

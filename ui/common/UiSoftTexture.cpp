@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）既存UI画像からぼかした画像を用意し、決着演出などの柔らかい表示へ使う。
+ */
 #include "UiSoftTexture.h"
 #include <cstdint>
 #include <cstring>

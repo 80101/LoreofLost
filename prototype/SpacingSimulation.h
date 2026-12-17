@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）試作版スペーシングの状態・時間・行動のシミュレーション。本番の対戦実装とは別。
+ */
 #pragma once
 
 #include <algorithm>

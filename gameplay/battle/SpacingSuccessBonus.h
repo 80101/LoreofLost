@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）スペーシング成功後の無敵区間と、次の通常攻撃の高速化権利・期限・消費を管理する。
+ */
 #pragma once
 #include <algorithm>
 #include <cmath>

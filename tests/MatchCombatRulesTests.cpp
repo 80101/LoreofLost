@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）掃引接触・移動対象・イベント順序・陣地被害を検証するテスト。
+ */
 #include "../gameplay/battle/MatchCombatRules.h"
 #include <cassert>
 #include <iostream>

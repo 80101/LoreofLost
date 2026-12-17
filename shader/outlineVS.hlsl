@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）静的モデルの頂点を法線方向へ膨張させ、輪郭として描く。
+ */
 #include "common.hlsl"
 
 PS_IN main(in VS_IN In)

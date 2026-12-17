@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）地面頂点の画面位置と、光源視点での影参照座標を計算する。
+ */
 #include "common.hlsl"
 cbuffer ShadowBuffer : register(b8)
 {

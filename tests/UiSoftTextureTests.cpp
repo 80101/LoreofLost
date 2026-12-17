@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）既存画像から柔らかい表示用の画像を作る計算を検証するテスト。
+ */
 #include "../ui/common/UiSoftTexture.h"
 #include <array>
 #include <cassert>

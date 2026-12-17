@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）DirectWriteでフォント・文字配置・色を管理し、画面へ文字を描画する。
+ */
 #pragma once
 
 #ifndef WIN32_LEAN_AND_MEAN

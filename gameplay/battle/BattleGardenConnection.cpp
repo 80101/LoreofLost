@@ -6,6 +6,10 @@
 #include <algorithm>
 #include <cfloat>
 
+/** @brief （概要）通常判断の前に回復花の取得計画を更新し、到達可能な株への移動・通常攻撃へ接続する。
+ * @param boss （引数）現在の対戦相手。寿命と所有権はシーンが管理する。
+ * @param seconds （引数）この更新の戦闘秒数。候補検査の再実行間隔に使う。
+ * @return （戻り値）回復計画を採用した場合true。緊急回避・帰還の優先判断は呼び出し側が先に行う。 */
 bool BattleScene::UpdateEnemyHealingPlan(BossEnemy& boss,float seconds)
 {
     boss.SetHealingFlowerTarget(nullptr);
@@ -29,6 +33,7 @@ bool BattleScene::UpdateEnemyHealingPlan(BossEnemy& boss,float seconds)
             if(distance>260.f || distance>=best)continue;
             Node* goal=m_navigationGrid.GetNodeFromWorld(flower.ground);
             if(!start || !goal || !goal->walkable)continue;
+            /** @details （詳細）2500は探索開始点からの探索範囲（ワールド距離）。ノード数やミリ秒の予算ではない。 */
             if(!m_enemyAster.FindPathEnemy(m_navigationGrid,start,goal,2500.f))continue;
             best=distance;m_enemyFlowerGoal=&flower;
         }

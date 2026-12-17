@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）敵選択・リザルトの枠を巡る光の速さ・明るさ・休止時間と保存を管理する。
+ */
 #pragma once
 #include "../system/platform/RuntimePaths.h"
 #include "../system/audio/BgmManager.h"

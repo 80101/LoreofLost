@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）Assimpで読み込んだアニメーションを名前で管理し、再生側へ参照を渡す。
+ */
 #pragma once
 
 #include <assimp/Importer.hpp>

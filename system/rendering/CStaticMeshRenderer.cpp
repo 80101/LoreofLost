@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）静的メッシュのバッファと材質を用意し、サブセット単位で描画する。
+ */
 #include "CStaticMeshRenderer.h"
 
 void CStaticMeshRenderer::Init(CStaticMesh& mesh)

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）移動する対象への矢・Qの接触、陣地被害、戦闘イベントの確定順を計算する。
+ */
 #pragma once
 #include "../../system/core/CommonTypes.h"
 #include "../../system/collision/Collision.h"

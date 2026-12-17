@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）位置・法線をスキニングし、キャラクター照明用のワールド座標をピクセル段へ渡す。
+ */
 #include "common.hlsl"
 
 struct CHARACTER_IN {

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）BGMのシーン別選曲・遷移・音量・ループ設定を検証するテスト。
+ */
 #include "../system/audio/BgmState.h"
 #include <cassert>
 #include <iostream>

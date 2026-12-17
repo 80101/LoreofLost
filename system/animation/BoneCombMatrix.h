@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）モデルの関節階層とオフセットから、各個体のスキニング用合成行列を管理する。
+ */
 #pragma once
 
 #include	<Windows.h>

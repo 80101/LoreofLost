@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）Win32ウィンドウとメッセージ処理を管理し、ゲームの初期化・更新・描画・終了を呼び出す。
+ */
 #pragma once
 
 #pragma comment(lib, "winmm.lib")

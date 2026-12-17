@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）試作版スペーシング設定の保存・読込。本番のJSON設定とは別の実装。
+ */
 #pragma once
 
 #include "SpacingSimulation.h"

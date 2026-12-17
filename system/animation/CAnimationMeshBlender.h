@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）関節付きメッシュの二つのアニメーションと姿勢を混合する再生処理。
+ */
 #pragma once
 
 #include	"CAnimationMesh.h"

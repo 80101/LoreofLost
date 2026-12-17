@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）C++側の頂点・材質・光・行列と対応する、HLSLの定数バッファ・入出力構造体。
+ */
 cbuffer WorldBuffer : register(b0)
 {
 	matrix World;

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）一時停止・入力遮断と共通音量の設定を検証するテスト。
+ */
 #include "../ui/menu/GameMenuState.h"
 #include "../settings/GlobalAudioSettings.h"
 #include <cassert>

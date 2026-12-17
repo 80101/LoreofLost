@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）命中・資源取得・Q空振りなどの演出を支える、時刻・判定結果の状態と計算。
+ */
 #pragma once
 #include <algorithm>
 #include <cstdint>

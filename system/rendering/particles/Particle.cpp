@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）粒子の位置・速度・重力・寿命・不透明度・大きさと、それらの時間変化を表す。
+ */
 #include "Particle.h"
 
 #include "ParticleBillboard.h"

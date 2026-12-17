@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）ベクトル・角度・行列などの共通数値計算を提供する。
+ */
 #pragma once
 #include    "../core/CommonTypes.h"
 #include	<string>

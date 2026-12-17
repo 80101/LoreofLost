@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）森の画像・外周の影・霧を、設定した色と不透明度で表示する。
+ */
 #include "common.hlsl"
 
 Texture2D Forest : register(t0);

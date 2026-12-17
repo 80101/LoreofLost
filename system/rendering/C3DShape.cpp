@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）SRT・行列・色を受け取って三次元基本形状を描画する共通インターフェース。
+ */
 #include <iostream>
 #include "C3DShape.h"
 #include "../core/CommonTypes.h"

@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）旧フィールドの遠距離雑魚敵。敵の生成・移動・攻撃の既存処理を保持する。
+ */
 #pragma once
 
 #include "../../gameplay/characters/Enemy.h"

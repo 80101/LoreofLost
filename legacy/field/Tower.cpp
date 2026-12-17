@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）旧フィールドのタワー建造物。新しい対戦ステージの壁とは別。
+ */
 #include "Tower.h"
 
 Tower::Tower(IScene* scene) : Structure(scene)

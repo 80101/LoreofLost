@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）現在の目標パネルと目的地方向の矢印、登場・退場・フェードの状態と描画。
+ */
 #pragma once
 #include "../../system/core/CommonTypes.h"
 #include "../../gameplay/session/FieldCampaignState.h"

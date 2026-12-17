@@ -1,4 +1,7 @@
-﻿#include "../gameplay/session/GameSession.h"
+﻿/** @file
+ * @brief （概要）シーン間で受け渡す敵選択・練習・結果などの状態を検証するテスト。
+ */
+#include "../gameplay/session/GameSession.h"
 #include "../system/platform/RuntimePaths.h"
 #include <cassert>
 #include <iostream>

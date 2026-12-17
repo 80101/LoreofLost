@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）頂点型に応じたDirect3Dバッファを生成・保持・設定する。
+ */
 #pragma once
 #include	<vector>
 #include	<wrl/client.h>

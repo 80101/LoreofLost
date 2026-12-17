@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）旧攻撃速度効果の表示。現行の成功特典とは別の既存処理として保持する。
+ */
 #include "AttackSpeedEffect.h"
 
 void AttackSpeedEffect::init()

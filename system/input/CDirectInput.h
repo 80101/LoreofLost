@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）DirectInputのキーボード・マウス装置を初期化し、押下状態・移動量を取得する。
+ */
 #pragma once
 #include	<dinput.h>
 

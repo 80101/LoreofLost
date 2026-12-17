@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）関節を持たないモデルの頂点・材質・サブセットを読み込み、静的メッシュとして保持する。
+ */
 #include	<memory>
 #include    "../core/CommonTypes.h"
 #include	"CStaticMesh.h"

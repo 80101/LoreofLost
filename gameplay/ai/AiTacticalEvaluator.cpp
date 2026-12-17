@@ -9,7 +9,7 @@ namespace
 {
 	using State = AiStateMachine::State;
 
-	/** @brief （概要）0から1の範囲に収め、点数計算で急な変化を防ぐ。 */
+	/** @brief （概要）評価材料を0～1へ制限し、加重和へ渡す量の上下限を保証する。時間補間や平滑化は行わない。 */
 	float Unit(float value) { return std::clamp(value, 0.0f, 1.0f); }
 
 	/**
@@ -42,6 +42,8 @@ void AiTacticalEvaluator::Apply(const AiUtility::Context& u, const Context& t,
 	const float approachSeconds = (std::max)(0.0f, u.distance - u.attackRange) / speed;
 	const float shotFlightSeconds = u.distance / projectileSpeed;
 	const float timeToEnemyShot = approachSeconds + (std::max)(0.0f, t.enemyPrepareSeconds) + shotFlightSeconds;
+    /** @details （詳細）0.25秒は攻撃が先に届く見込みの評価位置をずらす余裕、0.75秒は時間差を0～1へ変換する幅。
+     * 正の差が大きいほど先手有利、逆の差が大きいほど被反撃の危険となる。測定された反射時間ではなくゲーム調整値。 */
 	const float playerAdvantage = Unit((u.playerAttackCooldown - timeToEnemyShot + 0.25f) / 0.75f);
 	const float enemyThreat = Unit((timeToEnemyShot - u.playerAttackCooldown + 0.25f) / 0.75f);
 
@@ -54,10 +56,18 @@ void AiTacticalEvaluator::Apply(const AiUtility::Context& u, const Context& t,
 		: u.playerAttackCooldown + (std::max)(0.0f, t.playerPrepareSeconds);
 	const float playerResourceEta = playerResourceApproach + playerShotDelay +
 		u.playerResourceDistance / projectileSpeed;
+    /** @details （詳細）0.4秒は資源取得競争の評価位置の余裕、1.2秒は時間差の正規化幅。
+     * 資源までの直線距離・準備時間・弾速からの概算で、壁を回る実経路の所要時間ではない。 */
 	const float resourceRaceLead = Unit((playerResourceEta - enemyResourceEta + 0.4f) / 1.2f);
+    /** @details （詳細）1.5は通常攻撃射程への倍率。資源付近にいると見なす範囲を射程より広く取る。 */
 	const bool playerNearResource = u.playerResourceDistance <= u.attackRange * 1.5f;
 	const bool AInearResource = u.resourceDistance <= u.attackRange * 1.5f;
 
+    /** @details （詳細）以下の0.34・0.28などは基本点へ加減する無次元の係数で、確率や秒ではない。
+     * 100は通常攻撃1回相当のHP閾値、資源4個は5個勝利の直前。攻撃距離の+20だけはワールド距離の余白。
+     * 攻撃は即攻撃・先手・一撃圏・相手の勝利直前、資源は先着見込み・自分の勝利直前・妨害の危険を評価する。
+     * 迎撃・退避・Q・資源妨害も各caseの条件にだけ加減し、最後に個性倍率を掛ける。
+     * 個々の係数の採用経緯は未記録のため、バランス調整値として役割のみを示す。 */
 	for (AiUtility::Score& score : result.scores)
 	{
 		if (!score.available) continue;

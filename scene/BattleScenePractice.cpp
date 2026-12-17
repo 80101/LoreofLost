@@ -23,6 +23,9 @@ const char* PracticeText(const char8_t* text){return reinterpret_cast<const char
 
 void BattleScene::PrepareBattlePracticeStep()
 {
+    /** @details （詳細）課題の2秒は敵Qの最初の予告までの待ち時間、座標の0.5はステージ中央の計算。
+     * 移動目標の45・陣地境界からの45・床端からの20・壁の前後65・花から70・後退40はワールド距離の配置余白。
+     * gapの最小30と射程倍率0.85・0.65は基本攻撃・Qを練習できる初期間隔の調整値。保存された配置は変更しない。 */
     m_practicePrepared=m_practice.step;m_practicePreparedSuccesses=m_practice.successes;m_practiceSuccessPlayed=false;m_practiceShotTimer=2.f;
     m_practiceGoalAge=0;m_practiceGroundRevision=~uint64_t(0);
     m_practicePanelLayout.Reset();m_practiceGoalBoundsValid=false;
@@ -38,7 +41,7 @@ void BattleScene::PrepareBattlePracticeStep()
     m_garden.ConfigureGrowth(BattlePracticeState::FlowerGrowSeconds,BattlePracticeState::FlowerGrowSeconds);
     m_garden.SetPracticeFlowers(m_practice.step==BattlePracticeState::Step::Flower);
     m_matchWinner=0;
-    /** @details （詳細）再練習・課題変更時に陣地の猶予と被害間隔を初期化する。HPは直下のResetSpacingMatchで全回復する。 */
+    /** @details （詳細）再練習・課題変更時に陣地の猶予と被害間隔を初期化する。HPはResetSpacingMatchで復元し、回復花課題だけ直後に50減らして回復を練習する。 */
     m_playerTerritoryTimer=m_enemyTerritoryTimer=0;
     m_playerTerritoryClock=TerritoryClock{};m_enemyTerritoryClock=TerritoryClock{};
     if(m_practice.step==BattlePracticeState::Step::Complete)return;
@@ -124,6 +127,8 @@ void BattleScene::UpdateBattlePractice(float dt)
         m_practiceMoveGoal=ResolveMoveGoal(Vector3(x,0,(m_mapMinZ+m_mapMaxZ)*.5f));
         m_practiceMoveGoal.y=m_floorCollision.GetGroundHeight(m_practiceMoveGoal.x,m_practiceMoveGoal.z);
     }
+    /** @details （詳細）Q回避課題だけ予告付きQを出す。最低1秒の予告、次の試行まで3.5秒、
+     * 狙い位置の先80までの飛距離余白、回避成立に必要な20の移動距離は練習用の条件。距離はワールド単位。 */
     if(m_practice.step!=BattlePracticeState::Step::Spacing || m_practice.successRemaining>0 || m_practice.counterRemaining>0)return;
     m_practiceShotTimer=(std::max)(0.f,m_practiceShotTimer-dt);
     if(m_practiceShotTimer>0||m_enemyPoke.windingUp||m_enemyPoke.recoveryTimer>0)return;

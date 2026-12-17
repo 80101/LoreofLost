@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）ホバー・選択・決定・戻るの音の発火と重複防止を検証するテスト。
+ */
 #include "../system/audio/MenuAudioState.h"
 #include <cassert>
 #include <iostream>

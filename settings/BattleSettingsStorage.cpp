@@ -1,4 +1,7 @@
-﻿/** @details （詳細）保存処理の数値：各キーのclamp範囲は読込時の補正範囲、既定値は欠落・不正値の復旧用。
+﻿/** @file
+ * @brief （概要）既存JSONと見た目設定の読込・保存。
+ * @details （詳細）設定値の所有者はBattleSceneのまま、処理の担当ファイルを分離する。 */
+/** @details （詳細）保存処理の数値：各キーのclamp範囲は読込時の補正範囲、既定値は欠落・不正値の復旧用。
  * setprecisionは出力小数桁数、0/1は保存用のフラグ。
  * 配列の人物・部品番号は既存JSONの対応であり、順番を変えると別の設定として復元される。
  */
@@ -57,9 +60,6 @@
 #include "../ui/common/ForestUi.h"
 
 #include "BattleSettingsDetail.h"
-/** @file
- * @brief （概要）既存JSONと見た目設定の読込・保存。
- * @details （詳細）設定値の所有者はBattleSceneのまま、処理の担当ファイルを分離する。 */
 
 bool BattleScene::LoadSpacingSettings()
 {

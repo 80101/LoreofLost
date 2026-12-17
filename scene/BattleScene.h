@@ -150,37 +150,37 @@ public:
 	struct PokeState
 	{
 		bool aiming = false; // プレイヤーのQ長押し中。移動でき、モーションと攻撃硬直は始めない。
-		bool windingUp = false;
-		bool windupFresh = false;
-		float windupTimer = 0.0f;
-		float windupDuration = 0.0f;
-		float releaseTiming = 1.0f;
-		float recoveryTimer = 0.0f;
-		float recoveryDuration = 0.0f;
-		float cooldownTimer = 0.0f;
+		bool windingUp = false; ///< @brief （概要）Q発射前の動作中か。照準を出すだけのaimingとは分け、移動・通常攻撃をロックする。
+		bool windupFresh = false; ///< @brief （概要）発動直後の更新を識別するフラグ。更新時に解除し、ため時間は同じステップから消費する。
+		float windupTimer = 0.0f; ///< @brief （概要）発射までの残り戦闘秒数。スローと一時停止の影響を受ける。
+		float windupDuration = 0.0f; ///< @brief （概要）Q開始時に確定した発射前動作の総戦闘秒数。動作進捗の分母に使う。
+		float releaseTiming = 1.0f; ///< @brief （概要）開始時に保持したアニメーション内の発射割合（0～1）。表示と発射時刻の対応に使う。
+		float recoveryTimer = 0.0f; ///< @brief （概要）発射後に残る行動ロックの戦闘秒数。再使用待ちとは別。
+		float recoveryDuration = 0.0f; ///< @brief （概要）発射時に確定した反動の総戦闘秒数。反動モーションの進捗計算用。
+		float cooldownTimer = 0.0f; ///< @brief （概要）次のQを使えるまでの残り戦闘秒数。反動中でなくても0になるまで再使用できない。
 		/** @brief （概要）Q開始時に確定した待ち時間。表示中の設定変更でも割合を保つ。 */
 		float cooldownDuration = 0.0f;
-		float releaseOffset = 0.0f;
-		float activeRecovery = 0.0f;
-		Vector3 start;
-		Vector3 direction;
-		int castId = 0;
+		float releaseOffset = 0.0f; ///< @brief （概要）今回の戦闘ステップ開始から発射までの秒数。発射後の残り時間だけ弾を進めるために使う。
+		float activeRecovery = 0.0f; ///< @brief （概要）Q開始時に固定した発射後の反動秒数。途中の設定変更を開始済みQへ混ぜない。
+		Vector3 start; ///< @brief （概要）発射位置のワールド座標。方向の始点で、地面クリックの位置ではない。
+		Vector3 direction; ///< @brief （概要）発動時に固定したQのワールド方向。発射後に標的を追尾しない。
+		int castId = 0; ///< @brief （概要）この個体がQを開始した連番。AIが同じ予告へ何度も回避判断しないために観測する。
 	};
 	struct PokeShot
 	{
-		Vector3 position;
+		Vector3 position; ///< @brief （概要）このステップで命中判定を始めるQのワールド位置。判定後は移動先へ更新する。
 		/** @brief （概要）このフレームでQが移動した区間の始点。 */
 		Vector3 previousPosition;
-		Vector3 direction;
-		float remaining = 0.0f;
-		bool fromPlayer = false;
-        float speed = 0.0f;
+		Vector3 direction; ///< @brief （概要）発射時の直進方向。標的の現在位置から再計算しない。
+		float remaining = 0.0f; ///< @brief （概要）Qが進める残り距離。単位はワールド距離で、秒数ではない。
+		bool fromPlayer = false; ///< @brief （概要）プレイヤー発射ならtrue、敵発射ならfalse。判定対象・色・取得者を分ける。
+        float speed = 0.0f; ///< @brief （概要）発射時に確定したQの速さ。単位はワールド距離／戦闘秒。
         float softLightRemainder=0; ///< @brief （概要）Qの残光サンプルの余り秒。飛翔・命中判定には使用しない。
-        float radius = 0.0f;
-        int damage = 1;
-        float frameBegin = 0.0f;
-        double launchedAt = 0.0;
-        uint64_t order = 0;
+        float radius = 0.0f; ///< @brief （概要）掃引接触判定で使うQの半径。単位はワールド距離。
+        int damage = 1; ///< @brief （概要）人物へ命中した時のHP減少量。勝利資源の取得回数とは別。
+        float frameBegin = 0.0f; ///< @brief （概要）このステップ開始から弾が有効になるまでの戦闘秒数。前ステップから飛んでいれば0。
+        double launchedAt = 0.0; ///< @brief （概要）発射時の累積戦闘時刻（秒）。接触時刻が同じ場合の処理順に使う。
+        uint64_t order = 0; ///< @brief （概要）発射順を一意に示す番号。命中順の決定とQ空振りの追跡に使う。
         bool hitCharacter = false; ///< @brief （概要）このQが相手キャラクターに命中済みならtrue。
         int hitResourceGeneration = -1; ///< @brief （概要）命中済みの資源の識別番号。同じ資源への重複命中を防ぐ。
     };
@@ -188,53 +188,63 @@ public:
 	// AIが「見た」情報。履歴を残し、aiReactionで指定した遅延を反映して行動を決める。
 	struct AIObservation
 	{
-		float time = 0.0f;
-		Vector3 playerPosition;
-		float playerAttackCooldown = 0.0f;
-		bool playerAttackWindup = false;
-		Vector3 pokeDirection;
-		float pokeWindup = 0.0f;
-		float pokeRecovery = 0.0f;
-		int pokeId = 0;
-		Vector3 resourcePosition;
-		bool resourceActive = false;
-		float resourceTimer = 0.0f;
-		int resourceGeneration = 0;
+		float time = 0.0f; ///< @brief （概要）観測を取得したAIの累積戦闘時刻（秒）。反応遅延を適用する履歴の基準。
+		Vector3 playerPosition; ///< @brief （概要）観測時点のプレイヤー位置。判断時点の最新位置とは限らない。
+		float playerAttackCooldown = 0.0f; ///< @brief （概要）観測時点の通常攻撃待ち時間。単位は戦闘秒。
+		bool playerAttackWindup = false; ///< @brief （概要）観測時点でプレイヤーが通常攻撃の準備中だったか。
+		Vector3 pokeDirection; ///< @brief （概要）観測したプレイヤーQの発射予定方向。
+		float pokeWindup = 0.0f; ///< @brief （概要）観測したQの発射までの残り戦闘秒数。0は準備していない状態。
+		float pokeRecovery = 0.0f; ///< @brief （概要）観測したQ発射後の反動の残り戦闘秒数。
+		int pokeId = 0; ///< @brief （概要）観測したQ開始番号。過去に回避した同じQへの再反応を防ぐ。
+		Vector3 resourcePosition; ///< @brief （概要）観測時点の勝利資源のワールド位置。
+		bool resourceActive = false; ///< @brief （概要）観測時点で勝利資源を取得できたか。
+		float resourceTimer = 0.0f; ///< @brief （概要）観測時点の勝利資源の再出現までの戦闘秒数。
+		int resourceGeneration = 0; ///< @brief （概要）観測した資源の世代。再出現後の別世代と混同しないための番号。
 		bool playerTargetsResource = false; ///< @brief （概要）AIが観測した時点でプレイヤーが資源を攻撃対象にしている。
 		float pokeCooldown = 0.0f; ///< @brief （概要）診断表示用に履歴へ保存する相手のQ再使用待ち時間。
 	};
 	// All impacts share one timeline, independent of their container/update order.
     struct CombatEvent
     {
-        double time = 0.0;
-        double launchedAt = 0.0;
-        uint64_t order = 0;
-        bool fromPlayer = false;
-        bool resource = false;
-        int generation = 0;
-        int damage = 1;
-        Vector3 direction = Vector3::Zero;
-        bool territory = false;
+        double time = 0.0; ///< @brief （概要）今回の戦闘ステップ開始から接触までの秒数。発射側のコンテナ順と無関係に整列する。
+        double launchedAt = 0.0; ///< @brief （概要）発射時の累積戦闘時刻（秒）。同時接触時の比較に使う。
+        uint64_t order = 0; ///< @brief （概要）発射の連番。同時刻・同発射時刻のイベント順を安定させる。
+        bool fromPlayer = false; ///< @brief （概要）攻撃・取得の主体。trueはプレイヤー、falseは敵。
+        bool resource = false; ///< @brief （概要）紫の勝利資源への命中か。花への命中はflower参照で区別する。
+        int generation = 0; ///< @brief （概要）矢が記録した資源・花の世代。接触確定時に現在世代と照合する。
+        int damage = 1; ///< @brief （概要）人物へのHP減少量。資源・花ではそれぞれの取得規則を使う。
+        Vector3 direction = Vector3::Zero; ///< @brief （概要）接触演出に渡すワールド方向。
+        bool territory = false; ///< @brief （概要）陣地の継続被害か。弾による接触と区別し、無敵の適用対象から外す。
         bool q = false; ///< @brief （概要）Qの命中結果か。通常矢と陣地ダメージはfalse。
         Vector3 contactPosition=Vector3::Zero; ///< @brief （概要）接触時刻のワールド座標。命中光を出す位置。
         HealingFlower* flower=nullptr; ///< @brief （概要）通常矢の回復花への命中。勝利条件用資源・人物への命中とは別に処理する。
     };
     struct TerritoryClock
     {
-        double nextDamage = -1.0;
-        double interval = 1.0;
-        int damage = 1;
+        double nextDamage = -1.0; ///< @brief （概要）次に陣地被害を与える累積戦闘時刻（秒）。負値は未開始。
+        double interval = 1.0; ///< @brief （概要）陣地被害の間隔（戦闘秒）。描画FPSでは数えない。
+        int damage = 1; ///< @brief （概要）1回の陣地被害で減らすHP。
     };
-    std::vector<CombatEvent> m_combatEvents;
-    TerritoryClock m_playerTerritoryClock, m_enemyTerritoryClock;
-    double m_combatTime = 0.0;
-    uint64_t m_combatOrder = 0;
+    std::vector<CombatEvent> m_combatEvents; ///< @brief （概要）このステップの接触候補。時刻順に並べてからHP・取得を確定する。
+    TerritoryClock m_playerTerritoryClock, m_enemyTerritoryClock; ///< @brief （概要）両陣営それぞれの継続被害時計。侵入者ごとに開始・解除する。
+    double m_combatTime = 0.0; ///< @brief （概要）対戦開始からの累積戦闘秒数。スロー・一時停止を反映する。
+    uint64_t m_combatOrder = 0; ///< @brief （概要）この対戦の発射順の発番元。
     int m_matchWinner = 0; // 0: playing, 1: player, 2: AI
-    int m_playerDamageDealt = 0, m_enemyDamageDealt = 0;
-    float m_combatStep = 0.0f;
-    Vector3 m_playerFrameStart, m_enemyFrameStart;
+    int m_playerDamageDealt = 0, m_enemyDamageDealt = 0; ///< @brief （概要）リザルトへ渡す両陣営の確定済み与ダメージ（HP）。
+    float m_combatStep = 0.0f; ///< @brief （概要）今回の移動・戦闘に共用する時間幅（戦闘秒）。
+    Vector3 m_playerFrameStart, m_enemyFrameStart; ///< @brief （概要）ステップ開始時の両者のワールド位置。移動対象と弾の掃引判定に使う。
+    /** @brief （概要）弾と移動対象の掃引接触を求め、時刻順にダメージ・取得・回復を確定する。
+     * @param dt （引数）今回の戦闘秒数。弾・対象とも同じ時間区間を使う。 */
     void ResolveCombatFrame(float dt);
+    /** @brief （概要）陣地内の滞在時間から、このステップ中の継続被害イベントを追加する。
+     * @param dt （引数）今回の戦闘秒数。
+     * @param boss （引数）敵個体への非所有参照。敵がいなければnullptr。 */
     void QueueTerritoryEvents(float dt, BossEnemy* boss);
+    /** @brief （概要）通常攻撃が実際に発射された時刻と標的世代を持つ追尾矢を生成する。
+     * @param fromPlayer （引数）プレイヤーからの発射ならtrue。
+     * @param target （引数）プレイヤー矢の対象。敵矢はnullptrでプレイヤーを狙う。対象はシーンが所有する。
+     * @param start （引数）ステップ終了位置基準の発射ワールド座標。移動分から発射時の位置へ補正する。
+     * @param releaseOffset （引数）ステップ開始から発射までの戦闘秒数。 */
     void SpawnAutoShot(bool fromPlayer, DamageTarget* target, const Vector3& start, float releaseOffset);
     SpacingMatchSettings m_spacingSettings;
 	/** @brief （概要）敵の行動を一時停止するデバッグ専用状態。起動時は解除し、設定ファイルには保存しない。 */

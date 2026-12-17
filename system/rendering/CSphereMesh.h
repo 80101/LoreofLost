@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）球の頂点・インデックスと基本形状の描画データを生成する。
+ */
 #pragma once
 #include "../core/CommonTypes.h"
 #include "CMesh.h"

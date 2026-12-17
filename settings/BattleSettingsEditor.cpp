@@ -1,4 +1,7 @@
-﻿/** @details （詳細）編集用数値の表記：Slider/Dragの最小・最大は右側ラベルに対応する設定の編集範囲、Dragの直後の小数はマウス移動への感度。
+﻿/** @file
+ * @brief （概要）対戦設定のImGui編集画面。
+ * @details （詳細）設定値の所有者はBattleSceneのまま、処理の担当ファイルを分離する。 */
+/** @details （詳細）編集用数値の表記：Slider/Dragの最小・最大は右側ラベルに対応する設定の編集範囲、Dragの直後の小数はマウス移動への感度。
  * %.nfのnは表示小数桁数で保存精度ではない。
  * 色は0～1またはIM_COL32の0～255、単位は各項目の秒・倍率・px表示に従う。
  * 採用範囲の実測根拠は未記録のものを含む。
@@ -58,9 +61,6 @@
 #include "../ui/common/ForestUi.h"
 
 #include "BattleSettingsDetail.h"
-/** @file
- * @brief （概要）対戦設定のImGui編集画面。
- * @details （詳細）設定値の所有者はBattleSceneのまま、処理の担当ファイルを分離する。 */
 
 /** @brief （概要）成功ボーナスの独立ON/OFF・秒数・倍率と保存を提供する。 */
 void BattleScene::DebugSpacingBonus()
@@ -116,13 +116,13 @@ void BattleScene::DebugSpacingBonus()
 }
 
 /** @brief （概要）成功演出の場所を分類見出しと単位で示し、保存・初期値復帰を提供する。
- * @details （詳細）成功判定と練習除外は編集項目にせず、見た目・音・時間だけを変更する。 */
+ * @details （詳細）成功判定と課題ごとの適用範囲は編集項目にせず、見た目・音・時間だけを変更する。 */
 void BattleScene::DebugSpacingSuccess()
 {
     if (!ImGui::CollapsingHeader(UiUtf8(u8"スペーシング成功演出"))) return;
     ImGui::PushID("SpacingSuccessSettings");
     auto& s=m_spacingSettings.spacingSuccess;
-    ImGui::TextWrapped(UiUtf8(u8"敵の通常攻撃が確定する前に、自分が射程から離れた時の演出です。チュートリアルには適用しません。"));
+    ImGui::TextWrapped(UiUtf8(u8"敵の通常攻撃が確定する前に、自分が射程から離れた時の演出です。チュートリアルでは通常攻撃のスペーシング課題だけに適用します。"));
     const auto section=[](const char* title){return ImGui::TreeNodeEx(title,ImGuiTreeNodeFlags_DefaultOpen);};
     if (section(UiUtf8(u8"1. 全体"))) {
         ImGui::Checkbox(UiUtf8(u8"成功演出を有効にする"),&s.enabled);

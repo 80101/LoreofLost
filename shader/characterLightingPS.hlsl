@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）関節変形後の法線を使い、キャラクター専用の三点照明と材質色を合成する。
+ */
 #include "common.hlsl"
 
 /** @brief （概要）C++のCharacterLighting::Constantsと同じ7個のfloat4。b10はキャラクター専用。 */

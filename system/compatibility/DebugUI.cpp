@@ -1,10 +1,11 @@
-﻿#include "DebugUI.h"
+﻿/** @file
+ * @brief （概要）旧DebugUI呼び出し元との互換窓口。
+ * @details （詳細）状態を所有せず、UI基盤・開発画面・カーソルの各担当へ委譲する。 */
+#include "DebugUI.h"
 #include "../../ui/UiRuntime.h"
 #include "../../ui/CursorController.h"
 #include <utility>
-/** @file
- * @brief （概要）旧DebugUI呼び出し元との互換窓口。
- * @details （詳細）状態を所有せず、UI基盤・開発画面・カーソルの各担当へ委譲する。 */
+
 void DebugUI::RecordFrameTiming(const FrameTiming& timing){DeveloperUi::RecordFrameTiming(timing);}
 bool DebugUI::IsFrameLimitEnabled(){return DeveloperUi::IsFrameLimitEnabled();}
 void DebugUI::Init(ID3D11Device* device, ID3D11DeviceContext* context){UiRuntime::Init(device,context);}

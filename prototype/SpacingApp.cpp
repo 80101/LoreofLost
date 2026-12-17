@@ -1,3 +1,6 @@
+/** @file
+ * @brief （概要）試作版スペーシングのアプリケーション。本番シーンの進行とは別に保持する。
+ */
 #define WIN32_LEAN_AND_MEAN
 #ifndef NOMINMAX
 #define NOMINMAX
