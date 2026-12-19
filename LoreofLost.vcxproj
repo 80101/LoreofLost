@@ -205,6 +205,7 @@
     <ClCompile Include="gameplay\battle\BattleMatchFlow.cpp"></ClCompile>
     <ClCompile Include="gameplay\ai\BattleAiConnection.cpp"></ClCompile>
     <ClCompile Include="diagnostics\BattleAiDiagnostics.cpp"></ClCompile>
+    <ClCompile Include="diagnostics\BattleAiMonitor.cpp" />
     <ClCompile Include="gameplay\session\GameSession.cpp"></ClCompile>
     <ClCompile Include="ui\UiRuntime.cpp"></ClCompile>
     <ClCompile Include="ui\CursorController.cpp"></ClCompile>

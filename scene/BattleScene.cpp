@@ -1655,6 +1655,10 @@ void BattleScene::init()
         /** @details （詳細）練習案内と右側メニューの操作音を一つのフレームとして扱い、ホバー履歴の相互リセットを防ぐ。 */
         MenuAudio::BeginFrame(300+static_cast<int>(m_gameMenu.page),GetForegroundWindow()==Application::GetWindow());
         ImGui::BeginDisabled(m_gameMenu.Paused());DrawAttackTargetMarkers();DrawMatchHUD();DrawCombatFeedback();DrawOverheadStatus();DrawMatchOverlay();if(m_practice.Active())DrawBattlePractice();ImGui::EndDisabled();
+#if defined(_DEBUG) || defined(LORE_SUBMISSION_DEBUG)
+        /** @details （詳細）敵AIモニターは対戦設定と別に毎描画フレーム呼ぶ。停止中もF3を受け付け、メニューはこの後に描く。 */
+        DrawAiMonitor();
+#endif
         if(m_gameMenuUi.DrawBattle(m_gameMenu,!m_spacingMatchEnded))m_menuReturnTitle=true;
         MenuAudio::EndFrame(); });
 

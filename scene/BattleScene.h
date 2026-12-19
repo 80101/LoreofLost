@@ -375,6 +375,15 @@ public:
 	void CaptureAiDiagnostics(const AiDecisionDiagnostics::Input& input, const char* phase, bool evaluated);
 	/** @brief （概要）判断材料・候補・比較用記録を対戦設定へ表示する。 */
 	void DrawAiDiagnostics();
+#if defined(_DEBUG) || defined(LORE_SUBMISSION_DEBUG)
+    /** @brief （概要）F3で開閉する読み取り専用の敵AI監視パネル。対戦設定の登録・保存から独立する。 */
+    void DrawAiMonitor();
+    bool m_aiMonitorVisible=false; ///< @brief （概要）このシーンの表示状態。初期OFFで、保存値へ書き込まない。
+    bool m_aiMonitorPositioned=false; ///< @brief （概要）左上への初期配置を実行済みか。再表示時の手動配置を保つ。
+    std::string m_aiMonitorLastAction; ///< @brief （概要）表示中に最後に観測した実行目的。AIの行動選択には使わない。
+    double m_aiMonitorChangedAt=0; ///< @brief （概要）見出し強調の開始実時刻（ImGuiの秒）。戦闘時計と分離する。
+    std::deque<std::string> m_aiMonitorChanges; ///< @brief （概要）表示中の直近3件の行動変更。再戦時に破棄する。
+#endif
 	std::deque<AiDiagnosticFrame> m_aiDiagnosticHistory; ///< @brief （概要）再戦ごとに消す直近64件の判断記録。
 	AiDiagnosticFrame m_aiDiagnosticPinned; ///< @brief （概要）ユーザーが比較用に固定した一件。再戦しても保持する。
 	AiDiagnosticFrame m_aiDiagnosticViewed; ///< @brief （概要）履歴が流れても値が変わらない閲覧中の記録。

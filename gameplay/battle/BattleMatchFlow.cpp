@@ -393,6 +393,10 @@ void BattleScene::UpdateMatchEnding(uint64_t deltatime)
 /** @brief （概要）読み込み済みの素材を保って試合の状態と配置を初期化する。 */
 void BattleScene::ResetMatch()
 {
+#if defined(_DEBUG) || defined(LORE_SUBMISSION_DEBUG)
+    /** @details （詳細）表示・配置は再戦で保ち、敵AIモニターの履歴と強調だけを新しい試合へリセットする。 */
+    m_aiMonitorChanges.clear();m_aiMonitorLastAction.clear();m_aiMonitorChangedAt=0;
+#endif
     if(GameSession::Practice().requested)m_practice.Start();else m_practice.Stop();
     m_practicePrepared=BattlePracticeState::Step::Inactive;
     m_practiceExit=m_practiceRetry=false;

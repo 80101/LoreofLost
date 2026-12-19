@@ -144,6 +144,9 @@
     <ClCompile Include="Application.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="diagnostics\BattleAiMonitor.cpp">
+      <Filter>ソース ファイル\diagnostics</Filter>
+    </ClCompile>
     <ClCompile Include="diagnostics\BattleAiDiagnostics.cpp">
       <Filter>ソース ファイル\diagnostics</Filter>
     </ClCompile>
